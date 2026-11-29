@@ -187,16 +187,29 @@ function showResult(record, { mode, savedAt } = {}) {
 function summaryOf(result) { try { return publicSummary(result); } catch { return null; } }
 
 // ---- 共有された結果（/jagan/?s=<回答の共有キー>。X の共有リンクから） ----
-//   元素診断と同じく、共有した人の完了ページをそのまま表示する。見る人の端末の記録（最後の結果）は書き換えない。
-//   保存・購入・共有・画像保存は、共有した本人の記録に対する操作なので出さない（見る人には「自分も診断する」）。
+//   元素診断と同じく、共有した人の完了ページをそのまま表示し、この結果のレポート（¥1,000・¥3,000）も申し込める。
+//   この端末の最後の結果と同じ回答なら（共有した本人）、ふだんの完了ページとして開く（保存・共有もできる）。
+//   見る人の端末の記録（最後の結果）は、申し込むまで書き換えない。保存・共有は本人の完了ページだけ。
+const SHARED_RID = 'jagan_shared_rid_v1';
+function sameAnswers(a, b) { return !!a && !!b && ORDER.every((id) => a[id] === b[id]); }
 function openShared(k) {
   const p = parseAnswerShareKey(k);
   if (!p || p.itemSetVersion !== VERSION) { message('この共有リンクの結果は、現在の邪眼診断では表示できません。'); return; }
-  showResult({ answers: p.answers, resultId: null }, { mode: 'shared' });
+  const last = store.get(K.last);
+  if (last && last.v === VERSION && UUID_RE.test(last.resultId || '') && sameAnswers(last.answers, p.answers)) {
+    showResult(last, { mode: 'fresh' });
+    try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ }
+    return;
+  }
+  // 申込に使う結果の ID（同じタブで開き直しても同じ ID。購入 API は UUID の resultId を求める）
+  let rid = null;
+  try { const m = JSON.parse(sessionStorage.getItem(SHARED_RID) || 'null'); if (m && m.k === k && UUID_RE.test(m.rid || '')) rid = m.rid; } catch { /* noop */ }
+  if (!rid) { rid = newResultId(); try { sessionStorage.setItem(SHARED_RID, JSON.stringify({ k, rid })); } catch { /* noop */ } }
+  showResult({ answers: p.answers, resultId: rid }, { mode: 'shared' });
 }
 function showShared() {
   const body = $('resultBody');
-  body.querySelectorAll('.rx-share-row, .rx-seeing, .rx-all, .rx-save, .rx-preview-btn, [data-buy]').forEach((el) => el.remove());
+  body.querySelectorAll('.rx-share-row, .rx-save').forEach((el) => el.remove());
   const banner = $('savedBanner');
   banner.hidden = false;
   banner.textContent = '共有された邪眼診断の結果です。';
@@ -206,6 +219,8 @@ function showShared() {
       <a class="rx-save-btn" href="/jagan/" data-shared-start style="display:inline-block;text-decoration:none">邪眼診断をはじめる</a>
     </section>`);
   body.querySelector('[data-shared-start]').addEventListener('click', () => track('jagan_shared_start', {}));
+  setupBuy();
+  wireSampleLinks(body, () => current && current.result, 'result');
   document.querySelectorAll('#resultBody details.rx-more-main').forEach((d) => d.addEventListener('toggle', () => { if (d.open) track('jagan_detail_open', { source: 'shared' }); }));
   $('retryBtn').textContent = '自分も診断する';
   track('jagan_shared_open', {});
@@ -345,7 +360,7 @@ function bindResult() {
 //   元素診断と同じく、完了ページの導線はログイン・購入済みかどうかで変えない（常に ¥1,000・¥3,000。再購入も受け付ける）。
 //   購入済みのレポートは、マイページ・固有リンクから読む。
 // 申込ボタンの場所（GA4 の source。購入 API へ送る source と同じ値）
-const ctaSource = () => (current && current.mode === 'saved' ? 'saved_result' : 'result');
+const ctaSource = () => (current && current.mode === 'saved' ? 'saved_result' : current && current.mode === 'shared' ? 'shared' : 'result');
 const productOfBtn = (b) => (b.getAttribute('data-buy') === 'complete' ? 'complete' : 'report');
 function setupBuy() {
   const btns = Array.from(document.querySelectorAll('#resultBody [data-buy]'));
@@ -380,7 +395,9 @@ async function onBuy(btn, product) {
   const label = btn.innerHTML;
   btn.disabled = true;
   btn.textContent = '決済の画面を準備しています…';
-  const out = await buy({ resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: current.answers, source: current.mode === 'saved' ? 'saved_result' : 'result', product });
+  // 共有リンクから申し込む：決済を中止して戻った時に、この結果へ戻れるよう最後の結果にする
+  if (current.mode === 'shared') store.set(K.last, { v: VERSION, resultId: r.resultId, answers: current.answers, completedAt: new Date().toISOString() });
+  const out = await buy({ resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: current.answers, source: ctaSource(), product });
   if (out.ok) return;
   btn.disabled = false;
   btn.innerHTML = label;
