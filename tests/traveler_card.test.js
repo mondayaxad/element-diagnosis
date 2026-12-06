@@ -1,0 +1,168 @@
+// 旅人の記録（仮称）β1 カードメーカーの回帰テスト（ブラウザ不要の部分）。
+//   ・正式データ：タイプ名は js/type-report-texts.js の TYPE_NAME と同じ、35タイプがそろう、生成物が最新。
+//   ・入力の整形：上限（名前24・推し3・ひとこと70・タグ6・AR1〜60）、未知の値を捨てる、性別は初期で表示しない。
+//   ・活動時間：終了が開始以前なら「翌」。
+//   ・投稿文に名前・自由記述を入れない。
+//   ・作成画面はサーバーへ何も送らない（fetch・Supabase・決済の参照が無い）。本番ドメインでは準備中だけ。
+//   ・公開ファイル・noindex の設定。
+//   実行: node --test tests/traveler_card.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const D = require('../js/traveler-data.js');
+const C = require('../js/traveler-card.js');
+
+function typeNames() {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/type-report-texts.js'), 'utf8'), ctx);
+  return ctx.window.ED_TYPE_REPORT_TEXTS.TYPE_NAME;
+}
+
+test('正式データ：35タイプ（PY/HY/CR/EL/AN/GE/DE × SW/CM/PL/CT/BW）の名前が TYPE_NAME と一致する', () => {
+  const names = typeNames();
+  const codes = Object.keys(D.TYPES);
+  assert.equal(codes.length, 35);
+  for (const e of D.ELEMENTS) for (const w of D.WEAPONS) {
+    const t = D.TYPES[e.code + w.code];
+    assert.ok(t, e.code + w.code);
+    assert.equal(t.name, names[e.ja][w.ja]);
+    assert.equal(t.element, e.key);
+    assert.equal(t.weapon, w.key);
+    assert.match(t.keywords, /^[^・]+(・[^・]+){2}$/);
+  }
+  assert.equal(D.TYPES.ANSW.name, '随風者');
+});
+
+test('正式データ：元素の色・記章のパスが仕様どおり、記章の画像が存在する', () => {
+  const want = { pyro: '#c84a20', hydro: '#2a7aaa', cryo: '#4a80c0', electro: '#9040d0', anemo: '#3a8a60', geo: '#a07830', dendro: '#4a8020' };
+  for (const e of D.ELEMENTS) {
+    assert.equal(e.color, want[e.key]);
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets/emblems/2026-autumn/record', e.key + '.png')), e.key);
+  }
+});
+
+test('正式データ：js/traveler-data.js が生成スクリプトの結果と一致する', () => {
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-traveler-data.mjs'), '--check'], { stdio: 'pipe' });
+});
+
+test('タグ：6分類（心理・グルメ・価値観・趣味・生活・ゲーム）、お酒の分類なし、重複なし', () => {
+  assert.deepEqual(D.TAG_GROUPS.map((g) => g.label), ['心理', 'グルメ', '価値観', '趣味', '生活', 'ゲーム']);
+  const all = D.TAG_GROUPS.flatMap((g) => g.tags);
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(!all.some((t) => /酒|ビール|ワイン/.test(t)));
+  assert.ok(all.includes('探索好き') && all.includes('推しを極める'));
+});
+
+test('入力の整形：上限で切る・未知の値を捨てる・初期の性別は表示しない', () => {
+  const s = C.normalizeState({
+    theme: 'gold', accent: 'x', name: 'あ'.repeat(40), gender: 'unknown',
+    oshi: ['一', '', '二', '三', '四'], ar: '999', devices: ['PC', 'Switch', 'iOS'], vc: 'maybe',
+    bio: 'い'.repeat(100), eti: { show: true, code: 'ZZZZ' },
+    favorites: ['anemo', 'void'], tags: ['探索好き', '探索好き', '存在しない', '読書', '夜型', '猫好き', '料理好き', '映画', '写真'],
+    image: { zoom: 99, cx: -3, cy: 'a', flip: 1 },
+  }, D);
+  assert.equal(s.theme, 'night');
+  assert.equal(s.accent, 'auto');
+  assert.equal(C.textLength(s.name), 24);
+  assert.equal(s.gender, 'hidden');
+  assert.deepEqual(s.oshi, ['一', '二', '三']);
+  assert.equal(s.ar, '60');
+  assert.deepEqual(s.devices, ['PC', 'iOS']);
+  assert.equal(s.vc, 'hidden');
+  assert.equal(C.textLength(s.bio), 70);
+  assert.equal(s.eti.show, false);
+  assert.equal(s.eti.code, '');
+  assert.deepEqual(s.favorites, ['anemo']);
+  assert.equal(s.tags.length, 6);
+  assert.ok(!s.tags.includes('存在しない'));
+  assert.deepEqual(s.image, { zoom: 4, cx: 0, cy: 0.5, flip: false });
+  assert.equal(C.normalizeState({ ar: '0' }, D).ar, '1');
+  assert.equal(C.defaultState().gender, 'hidden');
+});
+
+test('入力の整形：絵文字は書記素で数え、制御文字・双方向制御文字を除く', () => {
+  assert.equal(C.textLength('👨‍👩‍👧‍👦🌸'), 2);
+  assert.equal(C.cleanText('a‮b\u0007c\n d', 10), 'abc d');
+  assert.equal(C.cleanText('x\n\n\ny', 10, true), 'x\ny');
+});
+
+test('活動時間：終了が開始以前なら「翌」、0:00 終了は 24:00', () => {
+  assert.equal(C.formatActiveTime('21:00', '00:00'), '21:00–24:00');
+  assert.equal(C.formatActiveTime('23:30', '02:00'), '23:30–翌2:00');
+  assert.equal(C.formatActiveTime('09:00', '18:30'), '9:00–18:30');
+  assert.equal(C.formatActiveTime('20:00', '20:00'), '20:00–翌20:00');
+  assert.equal(C.formatActiveTime('25:00', '01:00'), '');
+});
+
+test('見本：本人の情報と区別できるよう sample の印を持つ。白紙の状態は印なし', () => {
+  assert.equal(C.normalizeState(C.sampleState(), D).sample, true);
+  assert.equal(C.normalizeState(C.defaultState(), D).sample, false);
+});
+
+test('投稿文：名前・推し・ひとことなどの自由記述を入れず、ETI は「自己選択」と明記する', () => {
+  const s = C.normalizeState(Object.assign(C.sampleState(), { name: '秘密の名前', bio: '自由記述', oshi: ['推しX'] }), D);
+  const t = C.shareText(s, D, 'https://element-diagnosis-five.vercel.app/');
+  assert.doesNotMatch(t, /秘密の名前|自由記述|推しX/);
+  assert.match(t, /随風者（ANSW・自己選択）/);
+});
+
+test('公開前の確認：性別は選ぶまで「表示しない」、ETI は自己選択と表示する', () => {
+  const items = Object.fromEntries(C.visibleItems(C.normalizeState(C.sampleState(), D), D));
+  assert.equal(items['性別'], '表示しない');
+  assert.match(items.ETI, /自己選択/);
+});
+
+test('作成画面：サーバーへ送信しない（fetch・XHR・Supabase・決済・API の参照がない）', () => {
+  for (const f of ['js/traveler-studio.js', 'js/traveler-card.js', 'js/traveler-data.js', 'traveler.html']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.doesNotMatch(src, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|supabase|stripe|checkout|\/api\//i, f);
+  }
+});
+
+test('作成画面：本番ドメインでは準備中だけを出して作成画面を動かさない', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
+  const gate = src.indexOf("if (location.hostname === PRODUCTION_HOST)");
+  assert.ok(gate > 0);
+  assert.ok(gate < src.indexOf("$('studio').hidden = false"));
+  assert.match(src, /PRODUCTION_HOST = 'element-diagnosis-five\.vercel\.app'/);
+});
+
+test('段階の比較見本：opts.compare が無ければ上位の意匠を描かない。保存は常に段階0で描き直す', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
+  assert.match(src, /var tier = TIERS\.indexOf\(opts\.tier\) >= 0 && opts\.compare === true \? opts\.tier : 0;/);
+  const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
+  assert.match(st, /C\.draw\(out\.getContext\('2d'\), state, assetsFor\(state\.theme\), \{ data: D, tier: 0 \}\)/);
+  assert.match(st, /if \(tier > 0 \|\| !state\.name\) return;/);
+});
+
+test('公開ファイル・検索の方針：traveler は公開リストにあり、noindex（meta・ヘッダー）、sitemap に載せない', () => {
+  const B = require('../scripts/build-public.js');
+  const { files, problems } = B.listPublicFiles();
+  assert.deepEqual(problems, []);
+  for (const f of ['traveler.html', 'js/traveler-data.js', 'js/traveler-card.js', 'js/traveler-studio.js']) assert.ok(files.includes(f), f);
+  const html = fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8');
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const h = v.headers.find((x) => x.source === '/traveler{/}?');
+  assert.ok(h && h.headers.some((x) => x.key === 'X-Robots-Tag' && /noindex/.test(x.value)));
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8'), /traveler/);
+  assert.equal(require('../scripts/seo-policy.js').PAGES['traveler.html'].policy, 'noindex');
+});
+
+test('画像：画像の矩形は枠を必ず覆う（拡大・位置の端でも隙間を作らない）', () => {
+  const img = { naturalWidth: 1200, naturalHeight: 1600 };
+  for (const theme of C.THEMES) {
+    const box = C.layoutFor(theme).photo;
+    for (const im of [{ zoom: 1, cx: 0, cy: 0 }, { zoom: 1, cx: 1, cy: 1 }, { zoom: 3, cx: 0.2, cy: 0.9 }]) {
+      const r = C.imageRect(img, box, im);
+      assert.ok(r.x <= box.x + 1e-6 && r.y <= box.y + 1e-6, theme);
+      assert.ok(r.x + r.w >= box.x + box.w - 1e-6 && r.y + r.h >= box.y + box.h - 1e-6, theme);
+    }
+  }
+});

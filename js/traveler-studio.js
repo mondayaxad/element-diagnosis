@@ -1,0 +1,557 @@
+// js/traveler-studio.js
+// 旅人の記録（仮称）β1：カードメーカーの画面の操作。
+//   ・登録・ログイン・診断は不要（ログイン基盤・決済・サーバーの API へは一切接続しない）。
+//   ・入力は localStorage（ed_traveler_card_v1）にだけ保存。画像は保存しない（メモリ内だけ。再読み込みで選び直し）。
+//   ・本番ドメインでは「準備中」だけを出し、作成画面を動かさない（承認前の公開を防ぐ）。
+//   ・段階の比較見本（3/5/6）は Preview だけ。比較中は保存・共有を止める（権限の偽装を防ぐ）。
+(function () {
+  'use strict';
+  var D = window.TravelerData, C = window.TravelerCard;
+  var PRODUCTION_HOST = 'element-diagnosis-five.vercel.app';
+  var SHARE_URL = 'https://element-diagnosis-five.vercel.app/';
+  var STORE_KEY = 'ed_traveler_card_v1';
+  var L = D.LIMITS;
+  var $ = function (id) { return document.getElementById(id); };
+
+  if (location.hostname === PRODUCTION_HOST) {
+    $('closed').hidden = false;
+    return;
+  }
+  $('studio').hidden = false;
+
+  // GA4（本番でだけ gtag がある。β1 は本番で閉じているため実質送らない。値は列挙値だけ）
+  function track(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) { /* 計測だけ */ } }
+
+  // ---------- 状態 ----------
+  function load() {
+    try { var raw = localStorage.getItem(STORE_KEY); if (raw) return C.normalizeState(JSON.parse(raw), D); } catch (e) { /* 読めなければ見本から */ }
+    return C.normalizeState(C.sampleState(), D);
+  }
+  var state = load();
+  var step = 0, tier = 0;
+  var photo = null; // 端末内で縮小し直した canvas（EXIF を含まない）
+  var assets = { photo: null, emblems: {}, emblemsGray: {} };
+  var saveTimer = null;
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できなくても作成は続けられる */ } }, 250);
+  }
+  // 入力で状態を変える。最初の編集で「見本」の印を外す
+  function update(fn, keepSample) {
+    fn(state);
+    if (!keepSample) state.sample = false;
+    state = C.normalizeState(state, D);
+    persist();
+    sync();
+    schedule();
+  }
+
+  // ---------- 記章（既存の正式素材） ----------
+  var pendingImgs = D.ELEMENTS.length;
+  D.ELEMENTS.forEach(function (e) {
+    var img = new Image();
+    img.decoding = 'async';
+    img.onload = function () {
+      assets.emblems[e.key] = img;
+      assets.emblemsGray[e.key] = C.grayEmblem(img, true);
+      assets.emblemsGrayLight = assets.emblemsGrayLight || {};
+      assets.emblemsGrayLight[e.key] = C.grayEmblem(img, false);
+      if (--pendingImgs <= 0) schedule(); else schedule();
+    };
+    img.onerror = function () { pendingImgs--; };
+    img.src = '/assets/emblems/2026-autumn/record/' + e.key + '.png';
+  });
+
+  // ---------- 描画 ----------
+  var canvas = $('card'), ctx = canvas.getContext('2d');
+  var rafId = 0;
+  function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
+  function assetsFor(theme) {
+    var dark = theme === 'night';
+    return { photo: photo, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+  }
+  var lastReport = null;
+  function render() {
+    lastReport = C.draw(ctx, state, assetsFor(state.theme), { data: D, tier: tier, compare: tier > 0 });
+    canvas.dataset.truncated = lastReport.truncated.join(',');
+    canvas.dataset.overflow = String(lastReport.overflowY);
+    renderThumbs();
+    ensureFonts();
+  }
+  var thumbs = {};
+  var thumbTimer = null;
+  function renderThumbs() {
+    clearTimeout(thumbTimer);
+    thumbTimer = setTimeout(function () {
+      C.THEMES.forEach(function (t) {
+        var c = thumbs[t];
+        if (!c) return;
+        var x = c.getContext('2d');
+        x.save();
+        x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
+        var s = Object.assign({}, state, { theme: t, sample: false });
+        C.draw(x, s, assetsFor(t), { data: D, tier: 0 });
+        x.restore();
+      });
+    }, 120);
+  }
+  // フォント（Google Fonts は字の範囲ごとに読む）。使う字を読み終えたら描き直す
+  var fontKeys = {};
+  function ensureFonts() {
+    if (!document.fonts || !document.fonts.load) return;
+    var texts = [state.name || '旅人', '旅人の記録', state.oshi.join(''), state.bio, state.tags.join(''), '性別推し可時々聞き専不可翌自己選択診断連携解析完全見本比較×／：0123456789AR VC'];
+    if (state.eti.code) { var t = D.TYPES[state.eti.code]; texts.push(t.name + t.keywords); }
+    D.ELEMENTS.forEach(function (e) { texts.push(e.ja); });
+    D.WEAPONS.forEach(function (w) { texts.push(w.ja); });
+    var all = texts.join('');
+    var key = all;
+    if (fontKeys[key]) return;
+    fontKeys[key] = true;
+    Promise.all([
+      document.fonts.load('400 32px "Noto Serif JP"', all),
+      document.fonts.load('500 46px "Noto Serif JP"', all),
+      document.fonts.load('600 34px "Noto Serif JP"', all),
+      document.fonts.load('700 108px "Noto Serif JP"', all),
+      document.fonts.load('italic 500 150px "Cormorant Garamond"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/' + (state.name || '')),
+    ]).then(function (res) {
+      var loadedAny = res.some(function (r) { return r && r.length; });
+      if (loadedAny) schedule();
+    }).catch(function () { /* 代わりの字体で描く */ });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+
+  // ---------- 画面の部品 ----------
+  function chipButtons(box, items, isOn, onClick, isDisabled) {
+    box.replaceChildren();
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = it.label;
+      b.setAttribute('aria-pressed', String(!!isOn(it)));
+      if (isDisabled && isDisabled(it)) b.disabled = true;
+      b.addEventListener('click', function () { onClick(it); });
+      box.append(b);
+    });
+  }
+
+  // テーマ（縮小プレビュー付き）
+  var themeDesc = { night: '濃紺の斜め分割（標準）', silver: '明るい曲線と余白', edge: '白黒と大胆な直線' };
+  (function buildThemes() {
+    var box = $('themes');
+    C.THEMES.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.theme = t;
+      var c = document.createElement('canvas'); c.width = 320; c.height = 180;
+      thumbs[t] = c;
+      var s = document.createElement('span');
+      s.textContent = C.THEME_LABEL[t];
+      var sm = document.createElement('small'); sm.textContent = themeDesc[t]; s.append(sm);
+      b.append(c, s);
+      b.addEventListener('click', function () { update(function (st) { st.theme = t; }, true); });
+      box.append(b);
+    });
+  })();
+
+  function syncThemes() {
+    document.querySelectorAll('#themes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)); });
+  }
+  function syncAccents() {
+    var items = [{ key: 'auto', label: '自動' }].concat(D.ELEMENTS.map(function (e) { return { key: e.key, label: e.ja }; }));
+    chipButtons($('accents'), items, function (it) { return state.accent === it.key; }, function (it) { update(function (st) { st.accent = it.key; }, true); });
+  }
+  function syncTiers() {
+    var items = [{ t: 0, label: '無料 0/6' }, { t: 3, label: '診断連携 3/6' }, { t: 5, label: '解析 5/6' }, { t: 6, label: '完全解析 6/6' }];
+    chipButtons($('tiers'), items, function (it) { return tier === it.t; }, function (it) {
+      tier = it.t;
+      if (tier > 0) track('traveler_tier_preview', { tier: tier, theme: state.theme });
+      sync(); schedule();
+    });
+  }
+  $('compareBox').hidden = false; // 本番では上で return 済み（ここへ来るのは Preview・ローカルだけ）
+
+  // 推し
+  function syncOshi() {
+    var box = $('oshiList');
+    var list = state.oshi.length ? state.oshi.slice() : [''];
+    var active = document.activeElement;
+    var focusIdx = active && active.dataset && active.dataset.oshi != null ? +active.dataset.oshi : -1;
+    if (box.children.length === list.length && focusIdx >= 0) {
+      $('oshiCount').textContent = state.oshi.length + '/' + L.oshi;
+      $('addOshi').disabled = state.oshi.length >= L.oshi || !state.oshi.length;
+      return; // 入力中は作り直さない（変換中の文字を失わない）
+    }
+    box.replaceChildren();
+    list.forEach(function (v, i) {
+      var row = document.createElement('div'); row.className = 'row';
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = i === 0 ? '例：旅の仲間' : '推し ' + (i + 1);
+      inp.dataset.oshi = String(i);
+      inp.setAttribute('aria-label', '推し ' + (i + 1));
+      inp.addEventListener('input', function () { onOshiInput(); });
+      row.append(inp);
+      if (list.length > 1) {
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = '削除';
+        del.setAttribute('aria-label', '推し ' + (i + 1) + ' を削除');
+        del.addEventListener('click', function () {
+          update(function (st) { var a = currentOshiInputs(); a.splice(i, 1); st.oshi = a; });
+          $('oshiList').replaceChildren(); syncOshi();
+        });
+        row.append(del);
+      }
+      box.append(row);
+    });
+    $('oshiCount').textContent = state.oshi.length + '/' + L.oshi;
+    $('addOshi').disabled = state.oshi.length >= L.oshi || !state.oshi.length;
+  }
+  function currentOshiInputs() { return Array.prototype.map.call(document.querySelectorAll('#oshiList input'), function (x) { return x.value; }); }
+  function onOshiInput() { update(function (st) { st.oshi = currentOshiInputs(); }); }
+  $('addOshi').addEventListener('click', function () {
+    if (state.oshi.length >= L.oshi) return;
+    var row = document.createElement('div'); row.className = 'row';
+    var vals = currentOshiInputs().filter(Boolean);
+    vals.push('');
+    $('oshiList').replaceChildren();
+    // 空欄を一つ足して描き直す（空欄は状態には入らない）
+    var box = $('oshiList');
+    vals.forEach(function (v, i) {
+      var r = document.createElement('div'); r.className = 'row';
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = '推し ' + (i + 1); inp.dataset.oshi = String(i);
+      inp.setAttribute('aria-label', '推し ' + (i + 1));
+      inp.addEventListener('input', onOshiInput);
+      r.append(inp); box.append(r);
+    });
+    box.lastChild.querySelector('input').focus();
+  });
+
+  function syncDevices() {
+    chipButtons($('devices'), C.DEVICES.map(function (d) { return { key: d, label: d }; }), function (it) { return state.devices.indexOf(it.key) >= 0; }, function (it) {
+      update(function (st) { var i = st.devices.indexOf(it.key); if (i >= 0) st.devices.splice(i, 1); else st.devices.push(it.key); });
+    });
+  }
+
+  // ETI（自己選択）
+  var pickEl = null, pickWp = null;
+  function syncEti() {
+    var t = state.eti.code ? D.TYPES[state.eti.code] : null;
+    if (t) { pickEl = t.element; pickWp = t.weapon; }
+    chipButtons($('etiEl'), D.ELEMENTS.map(function (e) { return { key: e.key, label: e.ja }; }), function (it) { return pickEl === it.key; }, function (it) { pickEl = it.key; applyPick(); });
+    chipButtons($('etiWp'), D.WEAPONS.map(function (w) { return { key: w.key, label: w.ja }; }), function (it) { return pickWp === it.key; }, function (it) { pickWp = it.key; applyPick(); });
+    $('etiShow').checked = state.eti.show;
+    $('etiKw').checked = state.eti.keywords;
+    var out = $('typeOut');
+    if (t) {
+      out.hidden = false;
+      out.replaceChildren();
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = t.name;
+      var cd = document.createElement('span'); cd.className = 'cd'; cd.textContent = t.code;
+      var kw = document.createElement('div'); kw.className = 'kw'; kw.textContent = t.keywords;
+      var lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = '自己選択';
+      var link = document.createElement('a'); link.href = '/type/' + t.code.toLowerCase(); link.textContent = 'このタイプの解説を見る'; link.target = '_blank'; link.rel = 'noopener';
+      link.style.cssText = 'font-size:12px;margin-left:10px';
+      out.append(nm, cd, kw, lb, link);
+    } else out.hidden = true;
+  }
+  function applyPick() {
+    var e = D.ELEMENTS.filter(function (x) { return x.key === pickEl; })[0];
+    var w = D.WEAPONS.filter(function (x) { return x.key === pickWp; })[0];
+    if (e && w) update(function (st) { st.eti.code = e.code + w.code; st.eti.show = true; });
+    else syncEti();
+  }
+
+  function syncFavorites() {
+    var box = $('favorites');
+    if (!box.children.length) {
+      D.ELEMENTS.forEach(function (e) {
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.el = e.key;
+        var img = document.createElement('img'); img.src = '/assets/emblems/2026-autumn/record/' + e.key + '.png'; img.alt = ''; img.width = 48; img.height = 48;
+        var s = document.createElement('span'); s.textContent = e.ja;
+        b.append(img, s);
+        b.setAttribute('aria-label', '好きな元素：' + e.ja);
+        b.addEventListener('click', function () { update(function (st) { var i = st.favorites.indexOf(e.key); if (i >= 0) st.favorites.splice(i, 1); else st.favorites.push(e.key); }); });
+        box.append(b);
+      });
+    }
+    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(state.favorites.indexOf(b.dataset.el) >= 0)); });
+  }
+
+  function syncTags() {
+    var box = $('tagGroups');
+    box.replaceChildren();
+    D.TAG_GROUPS.forEach(function (g) {
+      var wrap = document.createElement('div'); wrap.className = 'tag-group';
+      var h = document.createElement('div'); h.className = 'g'; h.textContent = g.label;
+      var chips = document.createElement('div'); chips.className = 'chips';
+      chipButtons(chips, g.tags.map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
+        update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); });
+      }, function (it) { return state.tags.length >= L.tags && state.tags.indexOf(it.key) < 0; });
+      wrap.append(h, chips); box.append(wrap);
+    });
+    $('tagCount').textContent = state.tags.length + '/' + L.tags;
+  }
+
+  function syncChecklist() {
+    var ul = $('checklist');
+    ul.replaceChildren();
+    C.visibleItems(state, D).forEach(function (p) {
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = p[0];
+      var b = document.createElement('span'); b.textContent = p[1];
+      li.append(a, b); ul.append(li);
+    });
+    var li2 = document.createElement('li');
+    var a2 = document.createElement('span'); a2.textContent = '画像';
+    var b2 = document.createElement('span'); b2.textContent = photo ? 'あり（端末内で処理）' : 'なし';
+    li2.append(a2, b2); ul.append(li2);
+    var blocked = tier > 0;
+    var noName = !state.name;
+    $('savePng').disabled = blocked || noName;
+    $('shareBtn').disabled = blocked || noName;
+    $('copyText').disabled = blocked;
+    $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 0/6」に戻してください）。'
+      : noName ? 'ニックネームを入力すると保存できます（基本情報）。'
+      : state.sample ? '見本の内容のままです。保存すると「見本」の印が入ります。'
+      : '保存した画像はこの端末に残ります。サーバーには何も送信されません。';
+  }
+
+  function setCount(id, len, max) { var el = $(id); el.textContent = len + '/' + max; el.classList.toggle('over', len > max); }
+
+  // ---------- 入力欄 ⇄ 状態 ----------
+  function syncInputs() {
+    var setVal = function (id, v) { var el = $(id); if (document.activeElement !== el && el.value !== v) el.value = v; };
+    setVal('name', state.name);
+    $('gender').value = state.gender;
+    setVal('ar', state.ar);
+    $('timeShow').checked = state.timeShow;
+    setVal('timeStart', state.timeStart);
+    setVal('timeEnd', state.timeEnd);
+    $('vc').value = state.vc;
+    setVal('bio', state.bio);
+    setCount('nameCount', C.textLength($('name').value), L.name);
+    setCount('bioCount', C.textLength($('bio').value), L.bio);
+    var tp = C.formatActiveTime(state.timeStart, state.timeEnd);
+    $('timePreview').textContent = tp ? 'カードの表示：' + tp + (state.timeShow ? '' : '（非表示）') : '';
+    $('zoom').value = state.image.zoom; $('zoomOut').textContent = (+state.image.zoom).toFixed(2);
+    $('posX').value = state.image.cx; $('posXOut').textContent = Math.round(state.image.cx * 100);
+    $('posY').value = state.image.cy; $('posYOut').textContent = Math.round(state.image.cy * 100);
+    $('imageControls').style.opacity = photo ? '1' : '.45';
+    ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
+  }
+  function sync() {
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
+    if (step === 4) syncChecklist();
+    $('sampleNote').hidden = !state.sample;
+    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版 · ' + (state.eti.show ? 'ETI 自己選択' : 'ETI 非表示');
+    $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
+  }
+
+  $('name').addEventListener('input', function (e) { setCount('nameCount', C.textLength(e.target.value), L.name); update(function (st) { st.name = e.target.value; }); });
+  $('gender').addEventListener('change', function (e) { update(function (st) { st.gender = e.target.value; }); });
+  $('ar').addEventListener('input', function (e) { update(function (st) { st.ar = e.target.value; }); });
+  $('ar').addEventListener('blur', function () { $('ar').value = state.ar; });
+  $('timeShow').addEventListener('change', function (e) { update(function (st) { st.timeShow = e.target.checked; }); });
+  $('timeStart').addEventListener('change', function (e) { update(function (st) { st.timeStart = e.target.value; st.timeShow = true; }); });
+  $('timeEnd').addEventListener('change', function (e) { update(function (st) { st.timeEnd = e.target.value; st.timeShow = true; }); });
+  $('vc').addEventListener('change', function (e) { update(function (st) { st.vc = e.target.value; }); });
+  $('bio').addEventListener('input', function (e) { setCount('bioCount', C.textLength(e.target.value), L.bio); update(function (st) { st.bio = e.target.value; }); });
+  $('etiShow').addEventListener('change', function (e) {
+    if (e.target.checked && !state.eti.code) { e.target.checked = false; toast('元素と武器を選ぶと表示できます'); return; }
+    update(function (st) { st.eti.show = e.target.checked; });
+  });
+  $('etiKw').addEventListener('change', function (e) { update(function (st) { st.eti.keywords = e.target.checked; }); });
+  $('clearSample').addEventListener('click', function () {
+    state = C.normalizeState(Object.assign(C.defaultState(), { theme: state.theme, accent: state.accent }), D);
+    pickEl = pickWp = null;
+    $('oshiList').replaceChildren();
+    persist(); sync(); schedule();
+    goStep(2);
+    setTimeout(function () { $('name').focus(); }, 50);
+  });
+  $('resetAll').addEventListener('click', function () {
+    if (!window.confirm('入力した内容と画像をすべて消します。よろしいですか？')) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* なし */ }
+    state = C.normalizeState(C.defaultState(), D);
+    photo = null; pickEl = pickWp = null; tier = 0;
+    $('oshiList').replaceChildren();
+    sync(); schedule(); goStep(0);
+  });
+
+  // ---------- 画像（端末内だけ） ----------
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function loadFile(file) {
+    if (!file) return;
+    if (file.size > L.imageMB * 1024 * 1024) { toast('画像が大きすぎます（' + L.imageMB + 'MB まで）'); return; }
+    if (file.type && !/^image\//.test(file.type)) { toast('画像ファイルを選んでください'); return; }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      // 長辺 2400px に縮めて描き直す（向きは画像の情報どおり。EXIF などは引き継がない）
+      var iw = img.naturalWidth, ih = img.naturalHeight;
+      var sc = Math.min(1, 2400 / Math.max(iw, ih));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      photo = c;
+      update(function (st) { st.image = { zoom: 1, cx: 0.5, cy: 0.42, flip: false }; }, true);
+      $('dragHint').classList.add('on'); setTimeout(function () { $('dragHint').classList.remove('on'); }, 2500);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('この画像は読み込めませんでした（HEIC は JPEG に変換してお試しください）'); };
+    img.src = url;
+  }
+  $('file').addEventListener('change', function (e) { loadFile(e.target.files && e.target.files[0]); e.target.value = ''; });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { loadFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+  $('zoom').addEventListener('input', function (e) { update(function (st) { st.image.zoom = +e.target.value; }, true); });
+  $('posX').addEventListener('input', function (e) { update(function (st) { st.image.cx = +e.target.value; }, true); });
+  $('posY').addEventListener('input', function (e) { update(function (st) { st.image.cy = +e.target.value; }, true); });
+  $('flip').addEventListener('click', function () { update(function (st) { st.image.flip = !st.image.flip; }, true); });
+  $('resetImage').addEventListener('click', function () { update(function (st) { st.image = { zoom: 1, cx: 0.5, cy: 0.5, flip: false }; }, true); });
+  $('removeImage').addEventListener('click', function () { photo = null; update(function () {}, true); });
+
+  // プレビューのドラッグ（1本指：移動、2本指：拡大）
+  var pointers = {}, dragStart = null;
+  function canvasScale() { var r = canvas.getBoundingClientRect(); return C.W / r.width; }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!photo) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    canvas.classList.add('dragging');
+    dragStart = { image: Object.assign({}, state.image), pts: JSON.parse(JSON.stringify(pointers)) };
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!photo || !pointers[e.pointerId] || !dragStart) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pointers);
+    var lay = C.layoutFor(state.theme);
+    var r = C.imageRect(photo, lay.photo, dragStart.image);
+    if (!r) return;
+    var s = canvasScale();
+    if (ids.length >= 2 && dragStart.pts[ids[0]] && dragStart.pts[ids[1]]) {
+      var d0 = Math.hypot(dragStart.pts[ids[0]].x - dragStart.pts[ids[1]].x, dragStart.pts[ids[0]].y - dragStart.pts[ids[1]].y);
+      var d1 = Math.hypot(pointers[ids[0]].x - pointers[ids[1]].x, pointers[ids[0]].y - pointers[ids[1]].y);
+      if (d0 > 10) update(function (st) { st.image.zoom = dragStart.image.zoom * d1 / d0; }, true);
+      return;
+    }
+    var p0 = dragStart.pts[e.pointerId];
+    if (!p0) return;
+    var dx = (e.clientX - p0.x) * s, dy = (e.clientY - p0.y) * s;
+    update(function (st) {
+      st.image.cx = dragStart.image.cx + (dragStart.image.flip ? dx : -dx) / r.w;
+      st.image.cy = dragStart.image.cy - dy / r.h;
+    }, true);
+  });
+  function endPointer(e) {
+    delete pointers[e.pointerId];
+    if (!Object.keys(pointers).length) { canvas.classList.remove('dragging'); dragStart = null; }
+    else dragStart = { image: Object.assign({}, state.image), pts: JSON.parse(JSON.stringify(pointers)) };
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // ---------- 手順（戻る操作で入力を保ったまま前の手順へ） ----------
+  var STEP_NAMES = ['design', 'image', 'basic', 'self', 'done'];
+  function goStep(n, fromHistory) {
+    n = Math.max(0, Math.min(4, n));
+    var changed = n !== step;
+    step = n;
+    document.querySelectorAll('.step').forEach(function (p) { p.classList.toggle('active', +p.dataset.panel === n); });
+    document.querySelectorAll('#steps button').forEach(function (b) {
+      var k = +b.dataset.step;
+      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('done', k < n);
+    });
+    $('prevBtn').disabled = n === 0;
+    $('nextBtn').hidden = n === 4;
+    $('nextBtn').textContent = n === 3 ? '完成へ' : '次へ';
+    if (n === 4) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); track('traveler_card_complete', { theme: state.theme }); }
+    if (changed && !fromHistory) {
+      try { history.pushState({ travelerStep: n }, '', '#' + STEP_NAMES[n]); } catch (e) { /* なし */ }
+    }
+    if (changed && window.matchMedia('(max-width: 979px)').matches) {
+      var panel = document.querySelector('.panel');
+      var top = panel.getBoundingClientRect().top + window.scrollY - document.querySelector('.preview').offsetHeight;
+      if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' in window ? 'instant' : 'auto' });
+    }
+  }
+  $('steps').addEventListener('click', function (e) { var b = e.target.closest('button[data-step]'); if (b) goStep(+b.dataset.step); });
+  $('prevBtn').addEventListener('click', function () { if (step > 0) history.back(); });
+  $('nextBtn').addEventListener('click', function () { goStep(step + 1); });
+  window.addEventListener('popstate', function (e) {
+    var n = e.state && typeof e.state.travelerStep === 'number' ? e.state.travelerStep : STEP_NAMES.indexOf(location.hash.slice(1));
+    goStep(n < 0 ? 0 : n, true);
+  });
+
+  // ---------- 保存・共有 ----------
+  function canShareFiles() {
+    try {
+      if (!navigator.canShare || !window.File) return false;
+      return navigator.canShare({ files: [new File([new Blob([''], { type: 'image/png' })], 'a.png', { type: 'image/png' })] });
+    } catch (e) { return false; }
+  }
+  function cardBlob() {
+    return new Promise(function (resolve, reject) {
+      // 保存用は描き直してから（プレビューと同じ描画・比較見本は描かない）
+      var out = document.createElement('canvas'); out.width = C.W; out.height = C.H;
+      C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });
+      if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
+      else reject(new Error('toBlob'));
+    });
+  }
+  function fileName() { return 'traveler-record-' + state.theme + '.png'; }
+  $('savePng').addEventListener('click', function () {
+    if (tier > 0 || !state.name) return;
+    cardBlob().then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = fileName();
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      track('traveler_png_save', { theme: state.theme });
+      toast('PNG を保存しました');
+    }).catch(function () { toast('保存できませんでした。もう一度お試しください'); });
+  });
+  $('shareBtn').addEventListener('click', function () {
+    if (tier > 0 || !state.name) return;
+    cardBlob().then(function (blob) {
+      var file = new File([blob], fileName(), { type: 'image/png' });
+      track('traveler_share_action', { theme: state.theme, method: 'web_share' });
+      return navigator.share({ files: [file], text: C.shareText(state, D, SHARE_URL) });
+    }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
+  });
+  $('copyText').addEventListener('click', function () {
+    var text = C.shareText(state, D, SHARE_URL);
+    var done = function () { toast('投稿文をコピーしました'); track('traveler_share_action', { theme: state.theme, method: 'copy' }); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('コピーできませんでした'); }
+      ta.remove();
+    }
+  });
+  $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
+
+  // ---------- 開始 ----------
+  var initial = STEP_NAMES.indexOf(location.hash.slice(1));
+  try { history.replaceState({ travelerStep: initial < 0 ? 0 : initial }, '', location.hash || '#design'); } catch (e) { /* なし */ }
+  step = -1;
+  goStep(initial < 0 ? 0 : initial, true);
+  sync();
+  render();
+  track('traveler_studio_start', { theme: state.theme });
+
+  // テスト用（Preview・ローカルだけ。値は描画の報告だけで個人情報は含めない）
+  window.__travelerStudio = {
+    state: function () { return JSON.parse(JSON.stringify(state)); },
+    report: function () { return lastReport; },
+    setTier: function (t) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; sync(); render(); },
+    set: function (patch) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }); render(); return lastReport; },
+    goStep: goStep,
+  };
+})();

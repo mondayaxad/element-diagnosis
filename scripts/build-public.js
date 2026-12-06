@@ -73,6 +73,10 @@ const PUBLIC_FILES = [
   'js/registration-onboarding.js',
   'js/jagan-mypage.js',                                       // マイページの「邪眼診断の記録」
   'assets/backgrounds/quiet-starry-lake.jpg',
+  'traveler.html',                                            // 旅人の記録（仮称）β1 カードメーカー（Preview 限定。本番ドメインでは準備中だけを表示。noindex）
+  'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
+  'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形
+  'js/traveler-studio.js',                                    // 同・作成画面の操作（端末内だけで処理。サーバーへ送らない）
 ];
 // ディレクトリ直下の指定拡張子だけ（再帰しない）
 const PUBLIC_DIRS = [
