@@ -62,13 +62,26 @@
     img.src = '/assets/emblems/2026-autumn/record/' + e.key + '.png';
   });
 
+  // ---------- 見本の人物画像 ----------
+  // 見本表示は人物画像ありで見せる（承認モックと同じ条件）。承認モックの人物は製品に流用しない決まりのため、
+  // 権利を確認した見本画像を受け取ったら、そのパスをここに入れる（assets 配下に置き、公開リストにも加える）。
+  // 空のあいだは画像なしの面で描く。本人が画像を選ぶと、こちらは使わない。
+  var SAMPLE_PORTRAIT = '';
+  var samplePhoto = null;
+  if (SAMPLE_PORTRAIT) {
+    var sp = new Image();
+    sp.decoding = 'async';
+    sp.onload = function () { samplePhoto = sp; schedule(); };
+    sp.src = SAMPLE_PORTRAIT;
+  }
+
   // ---------- 描画 ----------
   var canvas = $('card'), ctx = canvas.getContext('2d');
   var rafId = 0;
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night';
-    return { photo: photo, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    return { photo: photo || (state.sample ? samplePhoto : null), emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {
@@ -113,6 +126,7 @@
       document.fonts.load('600 34px "Noto Serif JP"', all),
       document.fonts.load('700 108px "Noto Serif JP"', all),
       document.fonts.load('italic 500 150px "Cormorant Garamond"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/' + (state.name || '')),
+      document.fonts.load('italic 600 20px "Cormorant Garamond"', 'ETI0123456789/'),
     ]).then(function (res) {
       var loadedAny = res.some(function (r) { return r && r.length; });
       if (loadedAny) schedule();
