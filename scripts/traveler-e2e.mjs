@@ -7,7 +7,7 @@
 //     ・35タイプ × 3テーマで切れが無い
 //     ・画像（縦長・横長・透過 PNG）を読み込める。保存した PNG が 1600×900 で、EXIF などの付加情報を含まない
 //     ・比較見本の表示中は保存できない、ニックネームが空なら保存できない
-//     ・320px・390px（iPhone 13）・1280px で横スクロールが出ない、ブラウザの「戻る」で手順だけが戻り入力は残る
+//     ・320px・390px（iPhone 13）・1280px で横スクロールが出ない、操作部品の高さが 44px 以上、ブラウザの「戻る」で手順だけが戻り入力は残る
 //     ・本番のドメイン名では準備中の表示だけ（作成画面を出さない）
 //     ・ページのエラー（pageerror・console.error）が無い
 import fs from 'node:fs';
@@ -145,6 +145,11 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
       const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(ov <= 0, `${label}px 手順${s + 1}で横にはみ出す: ${ov}px`);
       if (OUT) await p.screenshot({ path: path.join(OUT, `ui-${label}-step${s + 1}.png`) });
+      // 操作できる部品は高さ 44px 以上（トグル・スライダーは行全体が押せる高さで確かめる）
+      const small = await p.evaluate(() => [...document.querySelectorAll('.step.active button, .step.active a, .step.active input[type=range], .step.active label.switch, .nav button, .steps button, header a')]
+        .filter((e) => e.offsetParent).map((e) => ({ t: (e.textContent || e.id).trim().slice(0, 10), h: Math.round(e.getBoundingClientRect().height) })).filter((r) => r.h < 44));
+      check(!small.length, `${label}px 手順${s + 1}で 44px 未満の操作部品: ${JSON.stringify(small)}`);
+      check(await p.isHidden('#nextBtn') === (s === 4), `${label}px 手順${s + 1}の「次へ」の表示が誤り`);
     }
     await p.evaluate(() => window.__travelerStudio.goStep(2));
     await p.fill('#name', 'テスト');

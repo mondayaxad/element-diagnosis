@@ -13,156 +13,233 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
+  /* 基準：文字のコントラスト 4.5:1 以上、操作できる部品は高さ 44px 以上・間隔 8px 以上、選択状態は色だけでなく印でも示す、
+     動きは控えめ（持ち上げ 2px・0.18 秒）、動きを減らす設定では止める。幅 320〜1440px で崩れないこと */
   :root {
-    --bg: #0b141c; --bg2: #101c26; --panel: #13212c; --panel2: #182936; --line: rgba(196,214,224,.14); --line2: rgba(196,214,224,.26);
-    --fg: #e7eef1; --muted: #9fb1ba; --faint: #6c7f89; --accent: #7fc4b0; --accent2: #3a8a60; --warn: #e2c08c; --danger: #e59a8f;
-    --jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif; --en: 'IM Fell English', var(--jp);
-    --radius: 10px;
+    --bg: #0b141c; --bg2: #101c26; --panel: #13212c; --panel2: #182936; --field: #0c1720;
+    --line: rgba(196,214,224,.13); --line2: rgba(196,214,224,.32); --line3: rgba(196,214,224,.5);
+    --fg: #e7eef1; --muted: #a9bac2; --faint: #8a9ca6; --accent: #7fc4b0; --accent-ink: #0d1f1a; --accent2: #3a8a60; --warn: #e2c08c; --danger: #eba59b;
+    --jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif; --en: 'Cormorant Garamond', 'IM Fell English', var(--jp);
+    --r-s: 8px; --r-m: 12px; --r-l: 16px; --tap: 44px;
+    --ease: cubic-bezier(.2,.7,.2,1); --t: .18s;
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px rgba(0,0,0,.35);
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: radial-gradient(1200px 700px at 20% -10%, #17283a 0%, rgba(23,40,58,0) 60%), var(--bg); color: var(--fg); font-family: var(--jp); font-size: 15px; line-height: 1.7; min-height: 100vh; }
-  a { color: var(--accent); }
+  body { margin: 0; background: radial-gradient(1200px 700px at 18% -12%, #17283a 0%, rgba(23,40,58,0) 62%), radial-gradient(900px 600px at 110% 10%, rgba(58,138,96,.10), rgba(58,138,96,0) 60%), var(--bg); color: var(--fg); font-family: var(--jp); font-size: 16px; line-height: 1.75; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 3px; }
   button, input, select, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .ico { width: 18px; height: 18px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(14px, 3vw, 32px); border-bottom: 1px solid var(--line); }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(14px, 3vw, 32px); border-bottom: 1px solid var(--line); min-height: 64px; }
   .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-  .brand h1 { margin: 0; font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: .14em; white-space: nowrap; }
-  .brand .en { font-family: var(--en); font-style: italic; color: var(--muted); letter-spacing: .2em; font-size: 12px; white-space: nowrap; }
-  .chip-beta { font-size: 11px; letter-spacing: .14em; border: 1px solid var(--line2); color: var(--muted); padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
-  header.top a.back { font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .brand h1 { margin: 0; font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: .16em; white-space: nowrap; }
+  .brand .en { font-family: var(--en); font-style: italic; font-weight: 500; color: var(--muted); letter-spacing: .18em; font-size: 14px; white-space: nowrap; }
+  .chip-beta { align-self: center; font-size: 11px; letter-spacing: .16em; border: 1px solid var(--line2); color: var(--muted); padding: 1px 9px; border-radius: 99px; white-space: nowrap; }
+  header.top a.back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 6px; font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap; border-radius: var(--r-s); transition: color var(--t); }
   header.top a.back:hover { color: var(--fg); }
 
   .closed { max-width: 560px; margin: 18vh auto; padding: 0 24px; text-align: center; color: var(--muted); }
   .closed h2 { color: var(--fg); font-weight: 500; letter-spacing: .16em; }
 
-  .studio { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); gap: clamp(16px, 2.4vw, 32px); padding: clamp(14px, 2.4vw, 28px) clamp(14px, 3vw, 32px) 40px; max-width: 1560px; margin: 0 auto; align-items: start; }
-  .preview { position: sticky; top: 16px; }
-  .stage { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45), 0 0 0 1px var(--line); background: #0e1822; touch-action: none; }
+  .studio { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr); gap: clamp(20px, 2.6vw, 36px); padding: clamp(16px, 2.4vw, 32px) clamp(14px, 3vw, 32px) 48px; max-width: 1560px; margin: 0 auto; align-items: start; }
+  .preview { position: sticky; top: 20px; }
+  .stage { position: relative; border-radius: var(--r-m); overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px var(--line); background: #0e1822; touch-action: none; }
   .stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor: grab; }
   .stage canvas.dragging { cursor: grabbing; }
-  .stage .hint { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: #fff; background: rgba(0,0,0,.5); padding: 3px 9px; border-radius: 99px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .stage .hint { position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: #fff; background: rgba(0,0,0,.6); padding: 4px 12px; border-radius: 99px; pointer-events: none; opacity: 0; transition: opacity .3s; }
   .stage .hint.on { opacity: 1; }
-  .preview-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--faint); }
-  .preview-meta .status { color: var(--muted); }
-  .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 14px; border: 1px dashed rgba(226,192,140,.5); border-radius: var(--radius); color: var(--warn); font-size: 13px; }
-  .sample-note button { background: transparent; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: 12px; }
+  .preview-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--faint); }
+  .preview-meta .status { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+  .preview-meta .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(127,196,176,.18); }
+  .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 8px 8px 8px 16px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-m); background: rgba(226,192,140,.06); color: var(--warn); font-size: 14px; }
+  .sample-note button { min-height: var(--tap); background: transparent; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: var(--r-s); padding: 0 14px; cursor: pointer; font-size: 13px; transition: background var(--t); }
+  .sample-note button:hover { background: rgba(226,192,140,.12); }
   .sample-note[hidden] { display: none; }
 
-  .panel { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .steps { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); }
-  .steps button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 12px 4px 10px; cursor: pointer; color: var(--faint); font-size: 12.5px; letter-spacing: .06em; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .steps button .n { font-family: var(--en); font-style: italic; font-size: 12px; }
+  .panel { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); overflow: clip; }
+  .progress { height: 2px; background: var(--line); }
+  .progress i { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .3s var(--ease); }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); padding: 6px 6px 0; }
+  .steps button { min-height: 60px; background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 2px 8px; cursor: pointer; color: var(--faint); font-size: 13px; letter-spacing: .04em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: color var(--t); }
+  .steps button .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line2); font-family: var(--jp); font-style: normal; font-weight: 500; font-size: 12px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+  .steps button:hover { color: var(--muted); }
   .steps button[aria-current="step"] { color: var(--fg); border-bottom-color: var(--accent); }
+  .steps button[aria-current="step"] .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .steps button.done { color: var(--muted); }
-  .step { display: none; padding: 20px clamp(16px, 2vw, 24px) 8px; }
-  .step.active { display: block; }
-  .step h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: .12em; }
-  .step .lead { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
-  .field { margin-bottom: 20px; }
-  .field > label, .field > .label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 8px; letter-spacing: .06em; }
-  .field .count { font-family: var(--en); font-size: 12px; color: var(--faint); }
+  .steps button.done .n { border-color: var(--accent); color: var(--accent); font-size: 0; }
+  .steps button.done .n::after { content: ''; width: 8px; height: 4px; border: solid currentColor; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  .step { display: none; padding: 24px clamp(16px, 2.2vw, 28px) 12px; }
+  .step.active { display: block; animation: stepIn .22s var(--ease); }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step .eyebrow { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 14px; color: var(--accent); letter-spacing: .14em; margin-bottom: 2px; }
+  .step h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: .12em; }
+  .step .lead { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+  .field { margin-bottom: 28px; }
+  .field > label, .field > .label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--fg); margin-bottom: 10px; letter-spacing: .06em; font-weight: 500; }
+  .field > label .opt, .field > .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; letter-spacing: .04em; margin-left: 6px; }
+  .sub-label { font-size: 13px; color: var(--muted); margin: 0 0 8px; letter-spacing: .06em; }
+  .field .count { font-family: var(--jp); font-weight: 400; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .field .count.over { color: var(--danger); }
-  .field small.note { display: block; margin-top: 6px; color: var(--faint); font-size: 12px; line-height: 1.6; }
-  input[type=text], input[type=number], input[type=time], select, textarea { width: 100%; background: #0c1720; border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; font-size: 16px; color: var(--fg); }
-  textarea { resize: vertical; min-height: 76px; line-height: 1.6; }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+  .field small.note { display: block; margin-top: 8px; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  input[type=text], input[type=number], input[type=time], select, textarea { width: 100%; min-height: 48px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-s); padding: 10px 14px; font-size: 16px; color: var(--fg); transition: border-color var(--t), box-shadow var(--t); }
+  input::placeholder, textarea::placeholder { color: #6f818b; }
+  textarea { resize: vertical; min-height: 88px; line-height: 1.65; }
+  input:hover, select:hover, textarea:hover { border-color: var(--line3); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(127,196,176,.18); }
   .row { display: flex; gap: 10px; align-items: center; }
   .row > * { flex: 1; min-width: 0; }
   .row .tilde { flex: 0 0 auto; color: var(--faint); }
+
+  /* 選択の部品（チップ）：高さ 44px、選ぶとチェックの印が付く */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips button { background: #0c1720; border: 1px solid var(--line2); color: var(--muted); padding: 6px 12px; border-radius: 99px; cursor: pointer; font-size: 13px; line-height: 1.4; }
-  .chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); background: rgba(127,196,176,.14); }
-  .chips button:disabled { opacity: .38; cursor: not-allowed; }
-  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .themes button { background: #0c1720; border: 1px solid var(--line2); border-radius: 10px; padding: 0; cursor: pointer; overflow: hidden; text-align: left; color: var(--muted); }
+  .chips button { min-height: var(--tap); display: inline-flex; align-items: center; gap: 6px; background: var(--field); border: 1px solid var(--line2); color: var(--muted); padding: 0 16px; border-radius: 99px; cursor: pointer; font-size: 14px; line-height: 1.3; transition: border-color var(--t), background var(--t), color var(--t); }
+  .chips button:hover:not(:disabled) { border-color: var(--line3); color: var(--fg); }
+  .chips button[aria-pressed="true"], .chips button[aria-checked="true"] { border-color: var(--accent); color: var(--fg); background: rgba(127,196,176,.14); padding-left: 12px; }
+  .chips button[aria-pressed="true"]::before, .chips button[aria-checked="true"]::before { content: ''; width: 9px; height: 5px; border: solid var(--accent); border-width: 0 0 1.8px 1.8px; transform: translateY(-2px) rotate(-45deg); margin-right: 2px; }
+  .chips button:disabled { opacity: .4; cursor: not-allowed; }
+  .chips.seg button { flex: 1 1 auto; justify-content: center; }
+
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .themes button { position: relative; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); padding: 0; cursor: pointer; overflow: hidden; text-align: left; color: var(--muted); transition: transform var(--t) var(--ease), border-color var(--t), box-shadow var(--t); }
+  .themes button:hover { transform: translateY(-2px); border-color: var(--line3); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
   .themes button canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
-  .themes button span { display: block; padding: 7px 10px 8px; font-size: 13px; letter-spacing: .08em; }
-  .themes button span small { display: block; font-size: 11px; color: var(--faint); letter-spacing: 0; line-height: 1.5; }
+  .themes button span { display: block; padding: 10px 12px 12px; font-size: 14px; letter-spacing: .08em; }
+  .themes button span small { display: block; font-size: 12px; color: var(--faint); letter-spacing: 0; line-height: 1.5; margin-top: 2px; }
   .themes button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .elements { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .elements button { background: #0c1720; border: 1px solid var(--line2); border-radius: 10px; padding: 6px 2px 4px; cursor: pointer; color: var(--faint); display: flex; flex-direction: column; align-items: center; font-size: 12px; }
-  .elements button img { width: 100%; max-width: 48px; aspect-ratio: 1; filter: grayscale(1) brightness(.85); opacity: .55; transition: filter .2s, opacity .2s; }
-  .elements button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); }
+  .themes button[aria-pressed="true"]::after { content: ''; position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1f1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+
+  .elements { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .elements button { position: relative; min-height: 76px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); padding: 8px 2px 6px; cursor: pointer; color: var(--faint); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; transition: border-color var(--t), color var(--t), transform var(--t) var(--ease); }
+  .elements button:hover { border-color: var(--line3); transform: translateY(-2px); }
+  .elements button img { width: 100%; max-width: 44px; aspect-ratio: 1; filter: grayscale(1) brightness(.9); opacity: .6; transition: filter var(--t), opacity var(--t); }
+  .elements button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); background: rgba(127,196,176,.08); }
   .elements button[aria-pressed="true"] img { filter: none; opacity: 1; }
-  .field > label.switch { justify-content: flex-start; color: var(--fg); font-size: 14px; letter-spacing: 0; margin-bottom: 8px; }
-  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: var(--fg); }
-  .switch input { width: 18px; height: 18px; accent-color: var(--accent2); }
-  .type-out { margin-top: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12,23,32,.6); }
-  .type-out .nm { font-size: 18px; font-weight: 600; letter-spacing: .1em; }
-  .type-out .cd { font-family: var(--en); font-style: italic; color: var(--muted); margin-left: 8px; letter-spacing: .2em; }
-  .type-out .kw { font-size: 13px; color: var(--muted); }
-  .type-out .lbl { display: inline-block; margin-top: 6px; font-size: 11px; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: 4px; padding: 0 6px; letter-spacing: .1em; }
-  .tag-group { margin-bottom: 12px; }
-  .tag-group .g { font-size: 12px; color: var(--faint); margin-bottom: 6px; letter-spacing: .1em; }
-  .drop { border: 1px dashed var(--line2); border-radius: 12px; padding: 22px 16px; text-align: center; color: var(--muted); cursor: pointer; background: rgba(12,23,32,.5); }
-  .drop.over { border-color: var(--accent); background: rgba(127,196,176,.08); }
-  .drop strong { display: block; color: var(--fg); font-weight: 500; letter-spacing: .1em; margin-bottom: 4px; }
-  .range { display: grid; grid-template-columns: 64px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-  .range input { width: 100%; accent-color: var(--accent2); }
-  .range output { font-family: var(--en); font-size: 12px; text-align: right; color: var(--faint); }
+  .elements button[aria-pressed="true"]::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* 切り替え（チェックボックスを見た目だけトグルに。操作は標準のまま） */
+  .field > label.switch { justify-content: flex-start; align-items: center; font-weight: 400; letter-spacing: 0; margin-bottom: 10px; }
+  .switch { display: flex; align-items: center; line-height: 1.4; gap: 12px; min-height: var(--tap); cursor: pointer; font-size: 15px; color: var(--fg); }
+  .switch input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 44px; height: 26px; margin: 0; border-radius: 99px; background: #2a3a46; border: 1px solid var(--line2); position: relative; cursor: pointer; transition: background var(--t), border-color var(--t); }
+  .switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #c9d5da; transition: transform var(--t) var(--ease), background var(--t); }
+  .switch input:checked { background: var(--accent2); border-color: var(--accent); }
+  .switch input:checked::after { transform: translateX(18px); background: #fff; }
+
+  .type-out { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: linear-gradient(135deg, rgba(127,196,176,.07), rgba(12,23,32,.6)); }
+  .type-out .nm { font-size: 20px; font-weight: 600; letter-spacing: .12em; }
+  .type-out .cd { font-family: var(--en); font-style: italic; font-weight: 600; color: var(--muted); margin-left: 10px; letter-spacing: .22em; font-size: 17px; }
+  .type-out .kw { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .type-out .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
+  .type-out .lbl { display: inline-block; font-size: 12px; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: 4px; padding: 0 8px; letter-spacing: .1em; }
+  .type-out a { font-size: 13px; display: inline-flex; align-items: center; min-height: var(--tap); }
+  .tag-group { margin-bottom: 16px; }
+  .tag-group .g { font-size: 13px; color: var(--muted); margin-bottom: 8px; letter-spacing: .12em; }
+
+  .drop { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px dashed var(--line3); border-radius: var(--r-m); padding: 28px 16px; text-align: center; color: var(--muted); cursor: pointer; background: rgba(12,23,32,.5); font-size: 14px; transition: border-color var(--t), background var(--t); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: rgba(127,196,176,.07); }
+  .drop .ico { width: 28px; height: 28px; color: var(--accent); }
+  .drop strong { display: block; color: var(--fg); font-weight: 500; letter-spacing: .12em; font-size: 16px; }
+  .range { display: grid; grid-template-columns: 56px 1fr 44px; gap: 12px; align-items: center; min-height: var(--tap); font-size: 14px; color: var(--muted); }
+  .range input { width: 100%; height: var(--tap); margin: 0; accent-color: var(--accent2); cursor: pointer; }
+  .range output { font-family: var(--jp); font-size: 13px; text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; }
+
   .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-  .btn { background: #0c1720; border: 1px solid var(--line2); color: var(--fg); border-radius: 8px; padding: 9px 16px; cursor: pointer; font-size: 14px; letter-spacing: .06em; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
-  .btn:hover { border-color: var(--accent); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn.primary { background: linear-gradient(135deg, #1f5a52, #2b6d60 55%, #2e5a73); border-color: rgba(160,220,200,.35); color: #f2fbf8; }
+  .btn { min-height: var(--tap); background: var(--field); border: 1px solid var(--line2); color: var(--fg); border-radius: var(--r-s); padding: 0 16px; cursor: pointer; font-size: 14px; letter-spacing: .06em; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; justify-content: center; transition: border-color var(--t), background var(--t), transform var(--t) var(--ease), box-shadow var(--t); }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(135deg, #1f5a52, #2b6d60 55%, #2e5a73); border-color: rgba(160,220,200,.38); color: #f2fbf8; box-shadow: 0 8px 22px -8px rgba(58,138,96,.55), 0 1px 0 rgba(255,255,255,.12) inset; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
   .btn.ghost { background: transparent; }
-  .btn.block { width: 100%; padding: 13px 16px; font-size: 15px; }
+  .btn.block { width: 100%; min-height: 52px; font-size: 15px; }
   .oshi-list { display: grid; gap: 8px; }
   .oshi-list .row button { flex: 0 0 auto; }
-  .nav { display: flex; gap: 10px; padding: 14px clamp(16px, 2vw, 24px) 18px; border-top: 1px solid var(--line); }
-  .nav .btn { flex: 1; }
-  .checklist { margin: 0 0 16px; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .checklist li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .nav { display: flex; gap: 10px; padding: 14px clamp(16px, 2.2vw, 28px) 18px; border-top: 1px solid var(--line); }
+  .nav .btn { flex: 1; min-height: 50px; font-size: 15px; }
+  .nav .btn.primary { flex: 1.6; }
+  .checklist { margin: 0 0 20px; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+  .checklist li { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .checklist li:nth-child(odd) { background: rgba(255,255,255,.015); }
   .checklist li:last-child { border-bottom: 0; }
   .checklist li span:first-child { color: var(--faint); }
   .checklist li span:last-child { overflow-wrap: anywhere; }
-  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #f2f6f7; color: #13212c; padding: 10px 18px; border-radius: 99px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 50; max-width: calc(100vw - 32px); text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); background: #f2f6f7; color: #13212c; padding: 12px 20px; border-radius: 99px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s var(--ease); z-index: 50; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
   .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .privacy { font-size: 12px; color: var(--faint); line-height: 1.7; margin: 4px 0 16px; }
-  .compare { margin-top: 14px; border: 1px solid rgba(226,192,140,.45); border-radius: 12px; padding: 12px 14px; background: rgba(226,192,140,.05); }
-  .compare summary { cursor: pointer; color: var(--warn); font-size: 13px; letter-spacing: .08em; }
-  .compare p { margin: 8px 0; font-size: 12px; color: var(--muted); }
-  .cta-diag { margin-top: 18px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(12,23,32,.6); font-size: 13px; color: var(--muted); }
-  .cta-diag a { display: inline-block; margin-top: 8px; }
-  footer.foot { text-align: center; padding: 20px 16px 40px; font-size: 12px; color: var(--faint); }
-  footer.foot a { color: var(--faint); margin: 0 8px; }
+  .privacy { display: flex; gap: 8px; font-size: 13px; color: var(--faint); line-height: 1.75; margin: 12px 0 16px; }
+  .privacy .ico { width: 16px; height: 16px; margin-top: 4px; color: var(--accent); }
+  .compare { margin-top: 20px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-m); padding: 0 16px; background: rgba(226,192,140,.05); }
+  .compare summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--warn); font-size: 14px; letter-spacing: .06em; list-style: none; }
+  .compare summary::-webkit-details-marker { display: none; }
+  .compare summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform var(--t); }
+  .compare[open] summary::after { transform: rotate(-135deg); }
+  .compare p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .compare .chips { margin-bottom: 16px; }
+  .cta-diag { margin-top: 24px; padding: 18px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); font-size: 14px; color: var(--muted); }
+  .cta-diag .btn { margin-top: 12px; }
+  footer.foot { display: flex; justify-content: center; gap: 8px; padding: 24px 16px 48px; font-size: 13px; }
+  footer.foot a { color: var(--faint); display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; }
 
+  @media (max-width: 1100px) and (min-width: 980px) { .studio { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); } }
   @media (max-width: 979px) {
     .studio { grid-template-columns: 1fr; padding-top: 0; gap: 0; }
-    .preview { top: 0; z-index: 10; margin: 0 calc(-1 * clamp(14px, 3vw, 32px)); padding: 10px clamp(14px, 3vw, 32px) 10px; background: linear-gradient(180deg, var(--bg) 85%, rgba(11,20,28,0)); }
+    .preview { top: 0; z-index: 10; margin: 0 calc(-1 * clamp(14px, 3vw, 32px)); padding: 10px clamp(14px, 3vw, 32px) 10px; background: linear-gradient(180deg, var(--bg) 88%, rgba(11,20,28,0)); }
     .preview-meta { display: none; }
     .stage { border-radius: 10px; }
-    .panel { border-radius: 14px; margin-top: 4px; }
-    .sample-note { margin-top: 8px; padding: 6px 10px; font-size: 12px; }
-    .nav { position: sticky; bottom: 0; background: var(--bg2); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    .panel { border-radius: var(--r-l); margin-top: 4px; }
+    .sample-note { margin-top: 8px; font-size: 13px; }
+    .nav { position: sticky; bottom: 0; z-index: 5; background: rgba(16,28,38,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   }
   @media (max-width: 640px) {
     .brand .en { display: none; }
-    header.top { padding: 10px 14px; }
+    header.top { padding: 6px 10px 6px 14px; min-height: 56px; }
     header.top a.back .long { display: none; }
     .sample-note span { display: none; }
-    .sample-note { justify-content: space-between; border-style: solid; padding: 4px 8px 4px 12px; }
+    .sample-note { padding: 4px 4px 4px 14px; }
     .sample-note::before { content: '見本を表示中'; }
+    .steps { padding: 4px 2px 0; }
+    .steps button { font-size: 12px; min-height: 56px; }
+    .themes { gap: 8px; }
+    .elements { grid-template-columns: repeat(4, 1fr); }
   }
   @media (max-width: 420px) {
-    .steps button { font-size: 11px; }
+    .steps button { font-size: 11px; letter-spacing: 0; }
+    .themes button span { padding: 8px 10px 10px; font-size: 13px; }
     .themes button span small { display: none; }
-    .elements button { font-size: 11px; }
+    .checklist li { grid-template-columns: 84px 1fr; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .themes button:hover, .elements button:hover { transform: none; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5L12 3.8l4 3.7M6 11.5v7a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3.5v17M9 7L4 17h5zM15 7l5 10h-5z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5"/></symbol>
+</svg>
 <header class="top">
   <div class="brand">
     <h1>旅人の記録</h1>
     <span class="en">Traveler’s Record</span>
     <span class="chip-beta">β</span>
   </div>
-  <a class="back" href="/"><span class="long">元素診断</span>トップへ</a>
+  <a class="back" href="/"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span class="long">元素診断</span>トップへ</a>
 </header>
 
 <main id="closed" class="closed" hidden>
@@ -188,6 +265,7 @@
   </section>
 
   <section class="panel" aria-label="カードの編集">
+    <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
     <nav class="steps" id="steps" aria-label="作成の手順">
       <button type="button" data-step="0"><span class="n">1</span>デザイン</button>
       <button type="button" data-step="1"><span class="n">2</span>画像</button>
@@ -198,6 +276,7 @@
 
     <!-- 1 デザイン -->
     <div class="step" data-panel="0">
+      <div class="eyebrow">1 / 5 · Design</div>
       <h2>デザイン</h2>
       <p class="lead">三つの構図から選べます。あとからいつでも変えられます。</p>
       <div class="field">
@@ -218,15 +297,17 @@
 
     <!-- 2 画像 -->
     <div class="step" data-panel="1">
+      <div class="eyebrow">2 / 5 · Portrait</div>
       <h2>画像</h2>
       <p class="lead">画像は任意です。なくても美しく仕上がります。</p>
       <div class="field">
         <label class="drop" id="drop" for="file">
+          <svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>
           <strong>画像を選ぶ</strong>
           <span>タップして選択、またはここへドロップ（JPEG・PNG・WebP、20MB まで）</span>
         </label>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" class="sr">
-        <p class="privacy">画像はこの端末の中だけで処理され、サーバーへ送信・保存されません。保存する PNG には撮影日時や位置などの情報（EXIF）は含まれません。画像は作り直し（AI 再生成）をせず、切り抜きと配置だけを行います。</p>
+        <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>画像はこの端末の中だけで処理され、サーバーへ送信・保存されません。保存する PNG には撮影日時や位置などの情報（EXIF）は含まれません。画像は作り直し（AI 再生成）をせず、切り抜きと配置だけを行います。</span></p>
       </div>
       <div class="field" id="imageControls">
         <div class="label">位置と大きさ<span class="count">プレビューをドラッグしても動かせます</span></div>
@@ -234,37 +315,33 @@
         <div class="range"><span>左右</span><input type="range" id="posX" min="0" max="1" step="0.005" value="0.5" aria-label="左右の位置"><output id="posXOut">50</output></div>
         <div class="range"><span>上下</span><input type="range" id="posY" min="0" max="1" step="0.005" value="0.5" aria-label="上下の位置"><output id="posYOut">50</output></div>
         <div class="btns">
-          <button type="button" class="btn" id="flip">左右反転</button>
-          <button type="button" class="btn" id="resetImage">位置をリセット</button>
-          <button type="button" class="btn ghost" id="removeImage">画像を外す</button>
+          <button type="button" class="btn" id="flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg>左右反転</button>
+          <button type="button" class="btn" id="resetImage"><svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>位置をリセット</button>
+          <button type="button" class="btn ghost" id="removeImage"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>画像を外す</button>
         </div>
       </div>
     </div>
 
     <!-- 3 基本情報 -->
     <div class="step" data-panel="2">
+      <div class="eyebrow">3 / 5 · Profile</div>
       <h2>基本情報</h2>
       <p class="lead">ニックネーム以外は任意です。空欄の項目はカードに出ません。年齢・居住地・UID などは入力欄がありません。</p>
       <div class="field">
-        <label for="name">ニックネーム（必須）<span class="count" id="nameCount">0/24</span></label>
+        <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
         <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
       </div>
       <div class="field">
-        <label for="gender">性別（任意・初期は表示しない）</label>
-        <select id="gender">
-          <option value="hidden">表示しない</option>
-          <option value="female">女性</option>
-          <option value="male">男性</option>
-          <option value="other">その他</option>
-        </select>
+        <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="gender" role="radiogroup" aria-labelledby="genderLabel"></div>
       </div>
       <div class="field">
-        <div class="label">推し（3件まで）<span class="count" id="oshiCount">0/3</span></div>
+        <div class="label"><span>推し<span class="opt">3件まで</span></span><span class="count" id="oshiCount">0/3</span></div>
         <div class="oshi-list" id="oshiList"></div>
-        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi">＋ 推しを追加</button></div>
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
       </div>
       <div class="field">
-        <label for="ar">冒険ランク（任意・1〜60）</label>
+        <label for="ar"><span>冒険ランク<span class="opt">任意・1〜60</span></span></label>
         <input type="number" id="ar" inputmode="numeric" min="1" max="60" placeholder="例：60">
       </div>
       <div class="field">
@@ -278,32 +355,27 @@
         <small class="note" id="timePreview"></small>
       </div>
       <div class="field">
-        <div class="label">プレイ環境（複数可）</div>
+        <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
         <div class="chips" id="devices"></div>
       </div>
       <div class="field">
-        <label for="vc">ボイスチャット</label>
-        <select id="vc">
-          <option value="hidden">表示しない</option>
-          <option value="ok">可</option>
-          <option value="sometimes">時々</option>
-          <option value="listen">聞き専</option>
-          <option value="ng">不可</option>
-        </select>
+        <div class="label" id="vcLabel"><span>ボイスチャット<span class="opt">任意</span></span></div>
+        <div class="chips" id="vc" role="radiogroup" aria-labelledby="vcLabel"></div>
       </div>
     </div>
 
     <!-- 4 私らしさ -->
     <div class="step" data-panel="3">
+      <div class="eyebrow">4 / 5 · Persona</div>
       <h2>私らしさ</h2>
       <p class="lead">ETI のタイプ、好きな元素、タグ、ひとことで、あなたらしさを伝えます。</p>
       <div class="field">
         <div class="label">ETI（元素診断のタイプ）</div>
         <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="etiShow"> カードに表示する</label>
         <div id="etiPick">
-          <div class="label" style="font-size:12px">元素</div>
+          <div class="sub-label">元素</div>
           <div class="chips" id="etiEl" style="margin-bottom:10px"></div>
-          <div class="label" style="font-size:12px">武器</div>
+          <div class="sub-label">武器</div>
           <div class="chips" id="etiWp"></div>
           <div class="type-out" id="typeOut" hidden></div>
           <label class="switch" style="margin-top:10px"><input type="checkbox" id="etiKw" checked> タイプの特徴（短文）も表示する</label>
@@ -311,11 +383,11 @@
         </div>
       </div>
       <div class="field">
-        <div class="label">好きな元素（複数可・ETI とは別）</div>
+        <div class="label"><span>好きな元素<span class="opt">複数可・ETI とは別</span></span></div>
         <div class="elements" id="favorites"></div>
       </div>
       <div class="field">
-        <div class="label">プロフィールタグ（6分類から自由に・最大6件）<span class="count" id="tagCount">0/6</span></div>
+        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
         <div id="tagGroups"></div>
       </div>
       <div class="field">
@@ -326,25 +398,26 @@
 
     <!-- 5 完成 -->
     <div class="step" data-panel="4">
+      <div class="eyebrow">5 / 5 · Finish</div>
       <h2>完成</h2>
       <p class="lead">カードに載る内容を確認してから保存・共有してください。SNS への投稿は、あなたの操作でだけ行われます。</p>
       <ul class="checklist" id="checklist"></ul>
       <div class="btns" style="flex-direction:column">
-        <button type="button" class="btn primary block" id="savePng">PNG で保存</button>
-        <button type="button" class="btn block" id="shareBtn" hidden>共有する</button>
-        <button type="button" class="btn block" id="copyText">投稿文をコピー</button>
+        <button type="button" class="btn primary block" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
+        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>共有する</button>
+        <button type="button" class="btn block" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>投稿文をコピー</button>
       </div>
-      <p class="privacy" id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</p>
+      <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
       <div class="cta-diag" id="ctaDiag">
         自分のタイプを確かめたい方は、元素診断（100問・無料）へ。診断の結果をカードへ連携する機能は今後の対応です。
-        <br><a class="btn ghost" href="/" id="diagLink">元素診断を受ける</a>
+        <br><a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>元素診断を受ける</a>
       </div>
-      <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll">入力をすべて消す</button></div>
+      <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
     </div>
 
     <div class="nav">
-      <button type="button" class="btn ghost" id="prevBtn">戻る</button>
-      <button type="button" class="btn primary" id="nextBtn">次へ</button>
+      <button type="button" class="btn ghost" id="prevBtn"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>戻る</button>
+      <button type="button" class="btn primary" id="nextBtn"><span id="nextLabel">次へ</span><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
     </div>
   </section>
 </main>

@@ -190,7 +190,8 @@
       inp.addEventListener('input', function () { onOshiInput(); });
       row.append(inp);
       if (list.length > 1) {
-        var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = '削除';
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.style.width = '44px'; del.style.padding = '0';
+        del.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>';
         del.setAttribute('aria-label', '推し ' + (i + 1) + ' を削除');
         del.addEventListener('click', function () {
           update(function (st) { var a = currentOshiInputs(); a.splice(i, 1); st.oshi = a; });
@@ -224,6 +225,37 @@
     box.lastChild.querySelector('input').focus();
   });
 
+  // 一つだけ選ぶ部品（radiogroup）。矢印キーで移動・選択できる
+  function radioChips(box, items, current, onPick) {
+    box.replaceChildren();
+    items.forEach(function (it, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.textContent = it.label;
+      var on = it.key === current;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+      b.addEventListener('click', function () { onPick(it.key); });
+      b.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        var next = items[(i + d + items.length) % items.length];
+        onPick(next.key);
+        var btns = box.querySelectorAll('button');
+        btns[(i + d + items.length) % items.length].focus();
+      });
+      box.append(b);
+    });
+  }
+  function syncRadios() {
+    radioChips($('gender'), [{ key: 'hidden', label: '表示しない' }, { key: 'female', label: '女性' }, { key: 'male', label: '男性' }, { key: 'other', label: 'その他' }], state.gender,
+      function (k) { update(function (st) { st.gender = k; }); });
+    radioChips($('vc'), [{ key: 'hidden', label: '表示しない' }, { key: 'ok', label: '可' }, { key: 'sometimes', label: '時々' }, { key: 'listen', label: '聞き専' }, { key: 'ng', label: '不可' }], state.vc,
+      function (k) { update(function (st) { st.vc = k; }); });
+  }
+
   function syncDevices() {
     chipButtons($('devices'), C.DEVICES.map(function (d) { return { key: d, label: d }; }), function (it) { return state.devices.indexOf(it.key) >= 0; }, function (it) {
       update(function (st) { var i = st.devices.indexOf(it.key); if (i >= 0) st.devices.splice(i, 1); else st.devices.push(it.key); });
@@ -248,8 +280,8 @@
       var kw = document.createElement('div'); kw.className = 'kw'; kw.textContent = t.keywords;
       var lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = '自己選択';
       var link = document.createElement('a'); link.href = '/type/' + t.code.toLowerCase(); link.textContent = 'このタイプの解説を見る'; link.target = '_blank'; link.rel = 'noopener';
-      link.style.cssText = 'font-size:12px;margin-left:10px';
-      out.append(nm, cd, kw, lb, link);
+      var meta = document.createElement('div'); meta.className = 'meta'; meta.append(lb, link);
+      out.append(nm, cd, kw, meta);
     } else out.hidden = true;
   }
   function applyPick() {
@@ -320,12 +352,10 @@
   function syncInputs() {
     var setVal = function (id, v) { var el = $(id); if (document.activeElement !== el && el.value !== v) el.value = v; };
     setVal('name', state.name);
-    $('gender').value = state.gender;
     setVal('ar', state.ar);
     $('timeShow').checked = state.timeShow;
     setVal('timeStart', state.timeStart);
     setVal('timeEnd', state.timeEnd);
-    $('vc').value = state.vc;
     setVal('bio', state.bio);
     setCount('nameCount', C.textLength($('name').value), L.name);
     setCount('bioCount', C.textLength($('bio').value), L.bio);
@@ -338,7 +368,7 @@
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === 4) syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版 · ' + (state.eti.show ? 'ETI 自己選択' : 'ETI 非表示');
@@ -346,13 +376,11 @@
   }
 
   $('name').addEventListener('input', function (e) { setCount('nameCount', C.textLength(e.target.value), L.name); update(function (st) { st.name = e.target.value; }); });
-  $('gender').addEventListener('change', function (e) { update(function (st) { st.gender = e.target.value; }); });
   $('ar').addEventListener('input', function (e) { update(function (st) { st.ar = e.target.value; }); });
   $('ar').addEventListener('blur', function () { $('ar').value = state.ar; });
   $('timeShow').addEventListener('change', function (e) { update(function (st) { st.timeShow = e.target.checked; }); });
   $('timeStart').addEventListener('change', function (e) { update(function (st) { st.timeStart = e.target.value; st.timeShow = true; }); });
   $('timeEnd').addEventListener('change', function (e) { update(function (st) { st.timeEnd = e.target.value; st.timeShow = true; }); });
-  $('vc').addEventListener('change', function (e) { update(function (st) { st.vc = e.target.value; }); });
   $('bio').addEventListener('input', function (e) { setCount('bioCount', C.textLength(e.target.value), L.bio); update(function (st) { st.bio = e.target.value; }); });
   $('etiShow').addEventListener('change', function (e) {
     if (e.target.checked && !state.eti.code) { e.target.checked = false; toast('元素と武器を選ぶと表示できます'); return; }
@@ -468,7 +496,8 @@
     });
     $('prevBtn').disabled = n === 0;
     $('nextBtn').hidden = n === 4;
-    $('nextBtn').textContent = n === 3 ? '完成へ' : '次へ';
+    $('nextLabel').textContent = n === 3 ? '完成へ' : '次へ';
+    $('progressBar').style.width = ((n + 1) * 20) + '%';
     if (n === 4) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); track('traveler_card_complete', { theme: state.theme }); }
     if (changed && !fromHistory) {
       try { history.pushState({ travelerStep: n }, '', '#' + STEP_NAMES[n]); } catch (e) { /* なし */ }
