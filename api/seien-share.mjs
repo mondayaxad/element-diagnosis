@@ -10,15 +10,16 @@ import { renderSeienShell } from '../lib/seien-page.mjs';
 const require = createRequire(import.meta.url);
 const C = require('../js/seien-core.js');
 const DEMO = JSON.parse(readFileSync(new URL('../assets/seien/demo.json', import.meta.url), 'utf8'));
+const PROFILES = JSON.parse(readFileSync(new URL('../assets/seien/profiles.json', import.meta.url), 'utf8'));
 
 export function buildSharePage({ slug, origin, appEnv }) {
   if (appEnv === 'production') return { status: 404, html: renderSeienShell({ title: '準備中' }) };
-  const s = C.initialState(DEMO);
+  const s = C.initialState(DEMO, { profiles: PROFILES });
   const who = /^[a-z0-9-]{1,32}$/.test(String(slug || '')) ? C.personBySlug(s, slug) : null;
   const p = who ? C.publicProfile(s, who.id) : null;
   if (!p) return { status: 404, html: renderSeienShell({ title: '公開されていません｜星縁（デモ）' }) };
-  const title = `${p.name}さんの旅人カード｜星縁（デモ）`;
-  const description = `代表の好み：${p.featured}。「${p.reason}」`;
+  const title = `${p.name}（@${p.handle}）の旅人ページ｜星縁（デモ）`;
+  const description = `${p.headline ? p.headline + ' ' : ''}代表の好み：${p.featured}。「${p.reason}」`;
   return {
     status: 200,
     html: renderSeienShell({

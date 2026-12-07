@@ -19,10 +19,19 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'blocks', 'visibility'];
+  var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
+  var VIS_LEVELS = ['public', 'connected', 'private'];
+  var BLOCK_IDS = ['about', 'journey', 'likes', 'values', 'gallery', 'links'];
+  function defaultBlocks() { return BLOCK_IDS.map(function (id) { return { id: id, show: true }; }); }
+  // 02_demo.json の人物に、プロフィール項目（profiles.json の details）を重ねる。見本の旅人（samples）は一覧を見せるための人物
   function initialState(demo, opts) {
     var o = opts || {};
+    var prof = o.profiles || {};
     var people = {};
-    (demo.people || []).forEach(function (p) {
+    var all = (demo.people || []).slice();
+    (prof.samples || []).forEach(function (x) { all.push(Object.assign({ listed: true, published: true, sample: true, stars: 0 }, x)); });
+    all.forEach(function (p) {
       people[p.id] = {
         id: p.id, slug: slugOf(p), name: p.name, element: p.element, hours: p.hours, platform: p.platform, vc: p.vc,
         likes: (p.likes || []).slice(), featured: p.featured, reason: p.reason,
@@ -31,10 +40,24 @@
         agePublic: p.agePublic === true, genderPublic: p.genderPublic === true,
         listed: p.listed === true, published: p.published === true, publicVersion: p.published ? 1 : 0,
         compatibilityConsent: p.compatibilityConsent === true,
+        sample: p.sample === true,
       };
+      var d = Object.assign({}, p, (prof.details || {})[p.id] || {});
+      var q = people[p.id];
+      DETAIL_KEYS.forEach(function (k) { if (d[k] !== undefined) q[k] = clone(d[k]); });
+      if (d.gender) q.gender = d.gender;
+      if (d.uid) q.uid = d.uid;
+      q.handle = q.handle || q.slug;
+      q.headline = q.headline || '';
+      q.about = q.about || '';
+      ['playstyle', 'lookingFor', 'personality', 'values', 'oshi', 'links', 'gallery'].forEach(function (k) { if (!Array.isArray(q[k])) q[k] = []; });
+      if (!Array.isArray(q.blocks)) q.blocks = defaultBlocks();
+      q.visibility = Object.assign({}, VIS_KEYS.reduce(function (m, k) { m[k] = 'public'; return m; }, {}), q.visibility || {});
+      if (!q.diagnosis) q.diagnosis = { label: '', summary: '', consented: false };
+      if (!q.weekday) q.weekday = q.hours;
     });
     var stars = {};
-    (demo.people || []).forEach(function (p) { stars[p.id] = Math.max(0, p.stars | 0); });
+    all.forEach(function (p) { stars[p.id] = Math.max(0, p.stars | 0); });
     var init = demo.initialState || {};
     return {
       v: 1,
@@ -53,6 +76,7 @@
       ops: [],
       auth: {},
       sampleReport: demo.sampleReport ? clone(demo.sampleReport) : null,
+      visits: [],
       seq: 0,
     };
   }
@@ -85,14 +109,27 @@
 
   // ---------- 公開プロフィール ----------
   // 公開ページ・公開 PNG・OGP は、この1つの射影から作る（年齢・性別・UID は公開許可が無ければ出さない。デモは常に非公開）
-  function publicProfile(state, id) {
+  // viewer を省くと「全体に公開」の項目だけ（公開ページ・OGP・公開 PNG はこれ）。viewer がつながった相手なら「つながった人だけ」も出す。
+  // 本人は自分の物をすべて見る（編集画面のプレビュー用に previewAs で「他人からの見え方」も作れる）
+  function publicProfile(state, id, viewer, previewAs) {
     var p = state.people[id];
     if (!p || !p.published) return null;
+    var self = viewer === id && !previewAs;
+    var rel = self ? 'self' : (viewer && isMutual(state, viewer, id)) || previewAs === 'connected' ? 'connected' : 'public';
+    var can = function (k) { var v = p.visibility[k] || 'public'; return self || v === 'public' || (v === 'connected' && rel === 'connected'); };
     var out = {
-      id: p.id, slug: p.slug, name: p.name, element: p.element, hours: p.hours, platform: p.platform, vc: p.vc,
-      likes: p.likes.slice(), featured: p.featured, reason: p.reason, bio: p.bio, personality: p.personality,
-      publicVersion: p.publicVersion,
+      id: p.id, slug: p.slug, name: p.name, element: p.element, elementKey: p.elementKey || '', accent: p.accent || '', hours: p.hours, platform: p.platform, vc: p.vc,
+      likes: p.likes.slice(), featured: p.featured, reason: p.reason, bio: p.bio, sample: p.sample,
+      handle: p.handle, headline: p.headline, about: p.about, playstyle: p.playstyle.slice(), lookingFor: p.lookingFor.slice(), firstContact: p.firstContact || '',
+      personality: p.personality.slice(), values: clone(p.values), oshi: p.oshi.slice(),
+      blocks: p.blocks.filter(function (b) { return b.show; }).map(function (b) { return b.id; }),
+      publicVersion: p.publicVersion, relation: rel, hidden: [],
     };
+    ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { if (p[k] && can(k)) out[k] = p[k]; else if (p[k]) out.hidden.push(k); });
+    out.links = can('links') ? clone(p.links) : [];
+    out.gallery = can('gallery') ? clone(p.gallery) : [];
+    // 診断由来の性格紹介：本人が同意し、公開範囲が許す時だけ
+    out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.summary && can('diagnosis') ? clone(p.diagnosis) : null;
     if (p.agePublic && p.age) out.age = p.age;
     if (p.genderPublic && p.gender) out.gender = p.gender;
     return out;
@@ -334,7 +371,116 @@
     return { state: s, ok: true, person: p };
   }
 
+  // ---------- おすすめ・絞り込み ----------
+  // 並べる順の目安だけに使う（数値は画面に出さない）。共通の好み・活動時間の重なり・探している関係の重なり
+  function overlapMinutes(h1, h2) {
+    var a = parseHours(h1), b = parseHours(h2);
+    if (!a || !b) return 0;
+    return Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0]));
+  }
+  function commonPoints(state, viewer, id) {
+    var A = state.people[viewer], B = state.people[id];
+    if (!A || !B) return [];
+    var pts = [];
+    commonLikes(state, viewer, id).forEach(function (l) { pts.push({ kind: 'like', text: l }); });
+    var ov = hoursOverlap(A.hours, B.hours);
+    if (ov) pts.push({ kind: 'time', text: ov + 'に遊べる' });
+    A.lookingFor.filter(function (x) { return B.lookingFor.indexOf(x) >= 0; }).forEach(function (x) { pts.push({ kind: 'looking', text: x }); });
+    A.playstyle.filter(function (x) { return B.playstyle.indexOf(x) >= 0; }).forEach(function (x) { pts.push({ kind: 'style', text: x }); });
+    if (A.platform && B.platform && A.platform.split(/\s*\/\s*/).some(function (d) { return B.platform.indexOf(d) >= 0; })) pts.push({ kind: 'platform', text: '同じ端末' });
+    return pts;
+  }
+  var FILTERS = {
+    time: { label: '時間帯が合う', test: function (A, B) { return overlapMinutes(A.hours, B.hours) >= 30; } },
+    novc: { label: 'VCなしでOK', test: function (A, B) { return /なし|任意/.test(B.vc); } },
+    platform: { label: '同じ端末', test: function (A, B) { return A.platform.split(/\s*\/\s*/).some(function (d) { return B.platform.indexOf(d) >= 0; }); } },
+    element: { label: '同じ元素', test: function (A, B) { return A.element === B.element; } },
+    consent: { label: '相性を見られる', test: function (A, B) { return A.compatibilityConsent && B.compatibilityConsent; } },
+  };
+  function recommend(state, viewer, filters) {
+    var A = state.people[viewer];
+    if (!A) return [];
+    var fs = (filters || []).filter(function (f) { return FILTERS[f]; });
+    return Object.keys(state.people).map(function (k) { return state.people[k]; })
+      .filter(function (B) { return B.id !== viewer && B.published && B.listed; })
+      .filter(function (B) { return fs.every(function (f) { return FILTERS[f].test(A, B); }); })
+      .map(function (B) { var pts = commonPoints(state, viewer, B.id); return { p: publicProfile(state, B.id, viewer), points: pts, rank: pts.length * 10 + overlapMinutes(A.hours, B.hours) / 30 }; })
+      .sort(function (x, y) { return y.rank - x.rank; })
+      .map(function (x) { return { profile: x.p, points: x.points }; });
+  }
+  // 好みカードの参加人数（一覧に載せている公開旅人）
+  function likeCount(state, like) {
+    return Object.keys(state.people).filter(function (k) { var p = state.people[k]; return p.published && p.listed && p.likes.indexOf(like) >= 0; }).length;
+  }
+  // 好みカードに参加・外す（本人だけ。代表の好みは外せない）
+  function toggleLike(state, actor, like) {
+    var s = clone(state), p = s.people[actor];
+    if (!p || !categoryOf(s.catalog, like)) return { state: state, ok: false, error: 'not_found' };
+    var i = p.likes.indexOf(like);
+    if (i >= 0) { if (p.featured === like) return { state: state, ok: false, error: 'featured' }; p.likes.splice(i, 1); }
+    else { if (p.likes.length >= 20) return { state: state, ok: false, error: 'limit' }; p.likes.push(like); }
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true, joined: i < 0 };
+  }
+
+  // ---------- 足あと ----------
+  function recordVisit(state, viewer, id, day) {
+    if (!viewer || viewer === id || !state.people[id]) return { state: state, ok: false };
+    var d = day || today();
+    if (state.visits.some(function (v) { return v.from === viewer && v.to === id && v.day === d; })) return { state: state, ok: true, duplicate: true };
+    var s = clone(state);
+    s.visits.push({ from: viewer, to: id, day: d, seq: (s.seq = (s.seq | 0) + 1) });
+    if (s.visits.length > 300) s.visits = s.visits.slice(-300);
+    return { state: s, ok: true };
+  }
+  function footprints(state, me) {
+    return state.visits.filter(function (v) { return v.to === me; }).sort(function (a, b) { return b.seq - a.seq; });
+  }
+
+  // ---------- プロフィールの充実度（本人だけに見せる。相性の数値ではない） ----------
+  function completeness(state, id) {
+    var p = state.people[id];
+    if (!p) return { done: 0, total: 0, missing: [] };
+    var checks = [
+      ['headline', 'ひとこと', !!p.headline], ['about', '自己紹介', (p.about || '').length >= 30], ['likes', '好みカード（3つ以上）', p.likes.length >= 3],
+      ['reason', '代表の好みの理由', !!p.reason], ['playstyle', '遊び方', p.playstyle.length > 0], ['lookingFor', '探している関係', p.lookingFor.length > 0],
+      ['personality', '性格タグ', p.personality.length > 0], ['values', '価値観の質問（2つ以上）', p.values.filter(function (v) { return v.a; }).length >= 2],
+      ['links', 'リンク', p.links.length > 0], ['gallery', 'ギャラリー', p.gallery.length > 0],
+    ];
+    return { done: checks.filter(function (c) { return c[2]; }).length, total: checks.length, missing: checks.filter(function (c) { return !c[2]; }).map(function (c) { return c[1]; }) };
+  }
+
+  // ---------- プロフィールの編集（本人だけ。値は整形してから入れる） ----------
+  function cleanStr(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n); }
+  function pickList(v, allowed, n) { return (Array.isArray(v) ? v : []).filter(function (x, i, a) { return (!allowed || allowed.indexOf(x) >= 0) && a.indexOf(x) === i; }).slice(0, n); }
+  function setProfile(state, actor, id, patch, options) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var o = options || {}, x = patch || {};
+    if ('headline' in x) p.headline = cleanStr(x.headline, 40);
+    if ('about' in x) p.about = cleanStr(x.about, 400);
+    ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'firstContact'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
+    if ('playstyle' in x) p.playstyle = pickList(x.playstyle, o.playstyle, 8);
+    if ('lookingFor' in x) p.lookingFor = pickList(x.lookingFor, o.lookingFor, 6);
+    if ('personality' in x) p.personality = pickList(x.personality, o.personality, 6);
+    if ('values' in x && Array.isArray(x.values)) p.values = x.values.slice(0, 5).map(function (v) { return { q: cleanStr(v && v.q, 30), a: cleanStr(v && v.a, 140) }; }).filter(function (v) { return v.q; });
+    if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 40) }; }).filter(function (l) { return l.label; });
+    if ('blocks' in x && Array.isArray(x.blocks)) {
+      var seen = {};
+      var nb = x.blocks.filter(function (b) { return b && BLOCK_IDS.indexOf(b.id) >= 0 && !seen[b.id] && (seen[b.id] = 1); }).map(function (b) { return { id: b.id, show: b.show !== false }; });
+      BLOCK_IDS.forEach(function (id2) { if (!seen[id2]) nb.push({ id: id2, show: false }); });
+      p.blocks = nb;
+    }
+    if (x.visibility && typeof x.visibility === 'object') VIS_KEYS.forEach(function (k) { if (VIS_LEVELS.indexOf(x.visibility[k]) >= 0) p.visibility[k] = x.visibility[k]; });
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true, person: p };
+  }
+
   return {
+    VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS,
+    recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
+    completeness: completeness, setProfile: setProfile,
     CATEGORIES: CATEGORIES, DISCLOSE_FIELDS: DISCLOSE_FIELDS, INVITE_REPLIES: INVITE_REPLIES, REPORT_PRICE_JPY: REPORT_PRICE_JPY, SUBSCRIPTION: SUBSCRIPTION,
     initialState: initialState, slugOf: slugOf, personBySlug: personBySlug, categoryOf: categoryOf,
     publicProfile: publicProfile, searchByLike: searchByLike, commonLikes: commonLikes, hoursOverlap: hoursOverlap,

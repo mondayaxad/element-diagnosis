@@ -129,6 +129,7 @@ test('公開ページ /t/:slug：固有の OGP、年齢は出さない、未公�
   assert.equal(fs.readFileSync(require.resolve('../seien.html'), 'utf8'), renderSeienShell(), 'seien.html は scripts/build-seien-html.mjs で作り直す');
   const ok = buildSharePage({ slug: 'aster', origin: 'https://x.example', appEnv: 'preview' });
   assert.equal(ok.status, 200);
+  assert.match(ok.html, /og:description" content="景色のいい場所で立ち止まる旅を。 代表の好み/);
   assert.match(ok.html, /<meta property="og:image" content="https:\/\/x\.example\/assets\/seien\/card-aster\.jpg\?v=1">/);
   assert.match(ok.html, /og:url" content="https:\/\/x\.example\/t\/aster"/);
   assert.match(ok.html, /data-start="aster"/);
@@ -147,5 +148,72 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(r, /getItem\('seien_return'\)/);
   assert.match(r, /element-diagnosis-five\.vercel\.app/);
   const app = fs.readFileSync(require.resolve('../js/seien-app.js'), 'utf8');
-  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/demo\.json')/, 'デモの固定データ以外は送受信しない');
+  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/(demo|profiles)\.json')/, 'デモの固定データ以外は送受信しない');
+});
+
+const profiles = require('../assets/seien/profiles.json');
+const rich = () => C.initialState(demo, { sessionId: 't', profiles });
+
+test('プロフィール項目（仮）：公開範囲ごとに出し分ける。つながると「つながった人だけ」も見える。UID・性別は出さない', () => {
+  let s = rich();
+  const pub = C.publicProfile(s, 'B');
+  assert.equal(pub.headline, '寄り道しながら、のんびり。');
+  assert.ok(!('worldLevel' in pub) && !('holiday' in pub), 'つながった人だけの項目は公開側に出ない');
+  assert.deepEqual(pub.hidden.sort(), ['holiday', 'worldLevel']);
+  assert.ok(!JSON.stringify(pub).includes('8xx') && !JSON.stringify(pub).includes('女性'));
+  assert.equal(C.publicProfile(s, 'C').diagnosis, null, '同意していない診断の紹介は出さない');
+  assert.ok(C.publicProfile(s, 'A').diagnosis.summary);
+  s = C.sendStar(s, 'B', 'A').state; s = C.sendStar(s, 'A', 'B').state;
+  const con = C.publicProfile(s, 'B', 'A');
+  assert.equal(con.relation, 'connected'); assert.equal(con.worldLevel, '8');
+  assert.equal(C.publicProfile(s, 'B', 'C').worldLevel, undefined, '第三者には出ない');
+  assert.equal(C.publicProfile(s, 'B', 'B').holiday, '14:00–22:00', '本人は全部見える');
+  assert.equal(C.publicProfile(s, 'B', 'B', 'public').holiday, undefined, '本人の「他人からの見え方」');
+});
+
+test('おすすめ：見本も含めて並ぶ。絞り込みは条件どおり。自分・非掲載は出ない', () => {
+  let s = rich();
+  const all = C.recommend(s, 'B');
+  assert.ok(all.length >= 6);
+  assert.ok(all.every((r) => r.profile.id !== 'B'));
+  assert.ok(all.slice(0, 3).some((r) => r.profile.id === 'A'), 'Aster は上位');
+  for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].points.length >= all[i].points.length - 1, '共通点の多い順');
+  assert.ok(all.find((r) => r.profile.id === 'A').points.some((p) => p.kind === 'time'));
+  assert.ok(C.recommend(s, 'B', ['novc']).every((r) => /なし|任意/.test(r.profile.vc)));
+  assert.ok(C.recommend(s, 'B', ['consent']).every((r) => r.profile.id !== 'C' && r.profile.id !== 'S4'));
+  s = C.setOwnerFlags(s, 'A', 'A', { listed: false }).state;
+  assert.ok(!C.recommend(s, 'B').some((r) => r.profile.id === 'A'));
+});
+
+test('好みカード：参加・外す（代表は外せない）、人数。足あと（自分は残らない・1日1回）', () => {
+  let s = rich();
+  const n = C.likeCount(s, 'カフェ巡り');
+  s = C.toggleLike(s, 'A', 'カフェ巡り').state;
+  assert.equal(C.likeCount(s, 'カフェ巡り'), n + 1);
+  assert.equal(C.toggleLike(s, 'A', '世界探索').error, 'featured');
+  s = C.recordVisit(s, 'B', 'A', 'd').state;
+  assert.ok(C.recordVisit(s, 'B', 'A', 'd').duplicate);
+  assert.equal(C.recordVisit(s, 'A', 'A', 'd').ok, false);
+  assert.deepEqual(C.footprints(s, 'A').map((v) => v.from), ['B']);
+});
+
+test('プロフィール編集：本人だけ・整形・ブロック順と表示・公開範囲・充実度', () => {
+  let s = rich();
+  assert.equal(C.setProfile(s, 'B', 'A', { headline: 'x' }).ok, false);
+  const r = C.setProfile(s, 'A', 'A', {
+    headline: '  新しいひとこと\u0000  ', playstyle: ['探索', '不正な値', '探索'],
+    blocks: [{ id: 'links', show: true }, { id: 'about', show: false }, { id: 'evil' }],
+    visibility: { gallery: 'connected', ar: 'everyone' }, links: [{ kind: 'javascript', label: 'L', handle: 'h' }],
+  }, profiles.options);
+  s = r.state;
+  const A = s.people.A;
+  assert.equal(A.headline, '新しいひとこと');
+  assert.deepEqual(A.playstyle, ['探索']);
+  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'journey', 'likes', 'values', 'gallery']);
+  assert.deepEqual(C.publicProfile(s, 'A').blocks, ['links']);
+  assert.equal(A.visibility.gallery, 'connected'); assert.equal(A.visibility.ar, 'public');
+  assert.equal(A.links[0].kind, 'other');
+  assert.deepEqual(C.publicProfile(s, 'A').gallery, []);
+  const c = C.completeness(rich(), 'C');
+  assert.ok(c.done < c.total && c.missing.includes('ギャラリー'));
 });

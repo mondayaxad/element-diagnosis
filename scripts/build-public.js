@@ -77,8 +77,9 @@ const PUBLIC_FILES = [
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-app.js',                                          // 同・画面
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
-  'assets/seien/seien.css', 'assets/seien/demo.json',         // 同・見た目とデモの固定データ（02_demo.json）
+  'assets/seien/seien.css', 'assets/seien/demo.json', 'assets/seien/profiles.json', // 同・見た目、デモの固定データ（02_demo.json）とプロフィール項目（仮）
   'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
+  'assets/seien/card-luka.jpg', 'assets/seien/card-minato.jpg', 'assets/seien/card-mei.jpg', 'assets/seien/card-gaku.jpg', 'assets/seien/card-hayate.jpg', // 同・見本の旅人
   'traveler.html',                                            // 旅人の記録（仮称）β1 カードメーカー（Preview 限定。本番ドメインでは準備中だけを表示。noindex）
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形
