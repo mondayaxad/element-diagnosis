@@ -34,6 +34,8 @@
     if (a.mode === 'exact' && a.value) return a.value + '歳';
     return '';
   }
+  // MBTI：16 タイプから本人が選ぶ（任意・初期は表示しない＝''）
+  var MBTI_TYPES = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
   var VC_LABEL = { hidden: '', ok: '可', sometimes: '時々', listen: '聞き専', ng: '不可' };
   var DEVICES = ['PC', 'PS5', 'PS4', 'iOS', 'Android', 'Xbox'];
   var TIERS = [0, 3, 5, 6];
@@ -89,7 +91,7 @@
   function defaultState() {
     return {
       v: 1, theme: 'night', accent: 'auto', sample: false,
-      name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
+      name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
       favorites: [], tags: [],
@@ -120,6 +122,7 @@
     s.sample = i.sample === true;
     s.name = cleanText(i.name, L.name);
     if (Object.prototype.hasOwnProperty.call(GENDER_LABEL, i.gender)) s.gender = i.gender;
+    if (MBTI_TYPES.indexOf(String(i.mbti || '').toUpperCase()) >= 0) s.mbti = String(i.mbti).toUpperCase();
     var ag = i.age && typeof i.age === 'object' ? i.age : {};
     if (AGE_MODES.indexOf(ag.mode) >= 0) s.age.mode = ag.mode;
     if (AGE_DECADES.indexOf(String(ag.decade)) >= 0) s.age.decade = String(ag.decade);
@@ -173,6 +176,7 @@
     out.push(['ニックネーム', state.name || '（未入力：「旅人」と表示）']);
     out.push(['年齢', ageText(state) || '表示しない']);
     out.push(['性別', state.gender === 'hidden' ? '表示しない' : GENDER_LABEL[state.gender]]);
+    out.push(['MBTI', state.mbti || '表示しない']);
     if (state.oshi.length) out.push(['推し', state.oshi.join('・')]);
     if (state.ar) out.push(['冒険ランク', 'AR ' + state.ar]);
     if (state.timeShow) out.push(['活動時間', formatActiveTime(state.timeStart, state.timeEnd)]);
@@ -881,6 +885,12 @@
     g.addColorStop(0, '#f4f7f8'); g.addColorStop(1, '#c9d3da');
     ctx.fillStyle = g;
     fillTrackedCenter(ctx, type.name, EMBLEM.x, 282, sp);
+    // ETI の 4 文字のコード（診断結果から自動で入る。本人の入力はない）
+    if (type.code) {
+      ctx.font = 'italic 500 17px "Cormorant Garamond", ' + FONT_JP;
+      ctx.fillStyle = silverBright(0.72);
+      fillTrackedCenter(ctx, type.code, EMBLEM.x, 309, 17 * 0.5);
+    }
     ctx.restore();
   }
   function fillTrackedCenter(ctx, text, cx, y, sp) {
@@ -1365,7 +1375,7 @@
     if (v2) {
       // 情報は右上の紋章（2/4 以降は称号も）より下から始める（短い名前・縮んだ長い名前でも重ならない）
       // 紋章・称号の高さより上の行は、名前と同じ右端までにする（長い名前で縮んだ時も上の余白を詰める）
-      var clampY = tier >= 3 && type ? 302 : 250;
+      var clampY = tier >= 3 && type ? 322 : 250;
       var rightAt = function (yy) { return yy < clampY ? NAME_RIGHT : R; };
       // 名前の下の極細の区切り線
       (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), rightAt(dy), dy, pal, false); }); })(y);
@@ -1378,6 +1388,7 @@
       if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・' });
       if (ageText(state)) cells.push({ label: 'AGE', value: ageText(state) });
       if (state.gender !== 'hidden') cells.push({ label: 'GENDER', value: GENDER_LABEL[state.gender] });
+      if (state.mbti) cells.push({ label: 'MBTI', value: state.mbti });
       if (state.ar) cells.push({ label: 'AR', value: state.ar });
       if (state.vc !== 'hidden') cells.push({ label: 'VC', value: VC_LABEL[state.vc] });
       if (state.timeShow) cells.push({ label: 'ACTIVE HOURS', value: formatActiveTime(state.timeStart, state.timeEnd) });
@@ -1475,6 +1486,7 @@
     }
     if (ageText(state)) colRows[0].push('年齢：' + ageText(state));
     if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
+    if (state.mbti) colRows[0].push('MBTI：' + state.mbti);
     if (state.ar) colRows[1].push('AR ' + state.ar);
     if (state.timeShow) colRows[1].push(formatActiveTime(state.timeStart, state.timeEnd));
     if (state.devices.length) colRows[1].push({ text: state.devices.join(' / '), lines: 2 });
@@ -1687,6 +1699,7 @@
     var colRows = [[], [], []];
     if (ageText(state)) colRows[0].push('年齢：' + ageText(state));
     if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
+    if (state.mbti) colRows[0].push('MBTI：' + state.mbti);
     var oshiText = state.oshi.length ? '推し：' + state.oshi.join('・') : '';
     var oshiWide = false;
     if (oshiText) {
@@ -1877,7 +1890,7 @@
   }
 
   var API = {
-    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
+    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,

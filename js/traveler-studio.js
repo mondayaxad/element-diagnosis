@@ -311,6 +311,7 @@
       box.append(b);
     });
   }
+  var mbtiOpen = false, lastMbti = '';
   function syncRadios() {
     radioChips($('gender'), [{ key: 'hidden', label: '表示しない' }, { key: 'female', label: '女性' }, { key: 'male', label: '男性' }, { key: 'other', label: 'その他' }], state.gender,
       function (k) { update(function (st) { st.gender = k; }); });
@@ -324,6 +325,12 @@
     $('ageDecade').hidden = age.mode !== 'decade' && age.mode !== 'half';
     $('ageHalf').hidden = age.mode !== 'half';
     $('ageValue').hidden = age.mode !== 'exact';
+    // MBTI：表示する時だけ 16 タイプの選択肢を出す（最後に選んだタイプを覚えておく）
+    radioChips($('mbtiShow'), [{ key: 'hidden', label: '表示しない' }, { key: 'show', label: 'カードに表示する' }], state.mbti || mbtiOpen ? 'show' : 'hidden',
+      function (k) { mbtiOpen = k === 'show'; update(function (st) { st.mbti = k === 'show' ? (st.mbti || lastMbti) : ''; }); });
+    radioChips($('mbti'), C.MBTI_TYPES.map(function (t) { return { key: t, label: t }; }), state.mbti,
+      function (k) { lastMbti = k; update(function (st) { st.mbti = k; }); });
+    $('mbti').hidden = !(state.mbti || mbtiOpen);
     radioChips($('vc'), [{ key: 'hidden', label: '表示しない' }, { key: 'ok', label: '可' }, { key: 'sometimes', label: '時々' }, { key: 'listen', label: '聞き専' }, { key: 'ng', label: '不可' }], state.vc,
       function (k) { update(function (st) { st.vc = k; }); });
   }

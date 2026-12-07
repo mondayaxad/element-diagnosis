@@ -103,6 +103,8 @@
   .chips button[aria-pressed="true"]::before, .chips button[aria-checked="true"]::before { content: ''; width: 9px; height: 5px; border: solid var(--accent); border-width: 0 0 1.8px 1.8px; transform: translateY(-2px) rotate(-45deg); margin-right: 2px; }
   .chips button:disabled { opacity: .4; cursor: not-allowed; }
   .chips.seg button { flex: 1 1 auto; justify-content: center; }
+  .chips.mbti-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .chips.mbti-grid button { justify-content: center; padding: 0 8px; font-family: inherit; letter-spacing: .06em; }
 
   .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .themes button { position: relative; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); padding: 0; cursor: pointer; overflow: hidden; text-align: left; color: var(--muted); transition: transform var(--t) var(--ease), border-color var(--t), box-shadow var(--t); }
@@ -341,6 +343,11 @@
       <div class="field">
         <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>
         <div class="chips seg" id="gender" role="radiogroup" aria-labelledby="genderLabel"></div>
+      </div>
+      <div class="field">
+        <div class="label" id="mbtiLabel"><span>MBTI<span class="opt">任意・初期は表示しない・16タイプから選ぶ</span></span></div>
+        <div class="chips seg" id="mbtiShow" role="radiogroup" aria-labelledby="mbtiLabel"></div>
+        <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
       </div>
       <div class="field">
         <div class="label"><span>推し<span class="opt">3件まで</span></span><span class="count" id="oshiCount">0/3</span></div>

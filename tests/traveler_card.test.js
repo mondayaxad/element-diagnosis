@@ -86,6 +86,21 @@ test('入力の整形：上限で切る・未知の値を捨てる・初期の�
   assert.equal(C.defaultState().gender, 'hidden');
 });
 
+test('MBTI：16 タイプから選ぶ。初期は表示しない。ETI は診断結果の 4 文字のコードが称号の下に自動で入る', () => {
+  assert.equal(C.MBTI_TYPES.length, 16);
+  assert.ok(C.MBTI_TYPES.every((t) => /^[EI][NS][TF][JP]$/.test(t)));
+  assert.equal(new Set(C.MBTI_TYPES).size, 16);
+  assert.equal(C.defaultState().mbti, '');
+  assert.equal(C.normalizeState({ mbti: 'infp' }, D).mbti, 'INFP');
+  assert.equal(C.normalizeState({ mbti: 'XXXX' }, D).mbti, '');
+  assert.equal(Object.fromEntries(C.visibleItems(C.normalizeState({}, D), D))['MBTI'], '表示しない');
+  assert.equal(Object.fromEntries(C.visibleItems(C.normalizeState({ mbti: 'ENTP' }, D), D))['MBTI'], 'ENTP');
+  const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
+  assert.match(card, /if \(state\.mbti\) cells\.push\(\{ label: 'MBTI', value: state\.mbti \}\);/);
+  assert.match(card, /fillTrackedCenter\(ctx, type\.code, EMBLEM\.x, 309,/);
+  for (const code of Object.keys(D.TYPES)) assert.match(code, /^[A-Z]{4}$/, code);
+});
+
 test('年齢：初期は表示しない。年代・前半後半・直接入力から選び、掲載を選んだ時だけ出す', () => {
   assert.equal(C.defaultState().age.mode, 'hidden');
   assert.equal(C.ageText(C.normalizeState({}, D)), '');
