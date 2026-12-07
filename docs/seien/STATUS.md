@@ -87,3 +87,4 @@
 | 日時 | HEAD | Preview | テスト |
 |---|---|---|---|
 | 2026-12-07 | 696a1c6 | https://element-diagnosis-pgaci6q7t-nmkw0322-4497s-projects.vercel.app | 961 件（成功 871・失敗 0・スキップ 90） |
+| 2026-12-07 | 3c6590a | https://element-diagnosis-gu2ij95cp-nmkw0322-4497s-projects.vercel.app（Draft PR #51） | 961 件（成功 871・失敗 0・スキップ 90） |
