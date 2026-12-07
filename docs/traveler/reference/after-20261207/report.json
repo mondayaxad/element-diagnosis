@@ -1,8 +1,9 @@
 {
-  "base": "http://127.0.0.1:36163",
+  "base": "http://127.0.0.1:41357",
   "patch": {
     "theme": "night"
   },
+  "keepSample": true,
   "image": null,
   "errors": [],
   "mypageEntry": true,
