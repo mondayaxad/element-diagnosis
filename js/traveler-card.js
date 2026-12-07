@@ -89,6 +89,7 @@
     s.devices = ['PC', 'iOS']; s.vc = 'ok'; s.bio = '気軽に一緒に旅を。';
     s.eti = { show: true, code: 'ANSW', keywords: true };
     s.favorites = ['anemo']; s.tags = ['探索好き', '推しを極める', '読書', 'カフェ巡り'];
+    // 見本の人物画像（仮素材）の焦点：顔と肩を大きく（docs/traveler/ASSETS.md の推奨トリミング）
     return s;
   }
 
@@ -417,6 +418,12 @@
   }
 
   // ---------- テーマの構図 ----------
+  // 夜の斜線：背景画像 assets/traveler/night/bg-free.jpg に描かれた線の位置（1600×900 に縮めた時）
+  var NIGHT_TOP = 741, NIGHT_BOTTOM = 441;
+  function nightSplit(y) { return NIGHT_TOP + (NIGHT_BOTTOM - NIGHT_TOP) * y / H; }
+  // 夜の記章の並び（承認モックの順：炎・水・風・雷・草・氷・岩）
+  var NIGHT_EMBLEM_ORDER = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
+
   // 面の質感は光と陰の階調だけで出す（画素ごとの粒子は保存 PNG を 1MB 以上重くし、X の再圧縮で消えるため使わない）
   // photo：画像の矩形（覆う基準）、clip：画像の切り抜き、text：文字の領域
   function layoutFor(theme) {
@@ -434,16 +441,38 @@
         text: { x: 96, w: 690 }, badgeX: 800, bottomBand: true,
       };
     }
-    // 夜は drawNight（人物ポスター）が描く。ここでは人物の枠だけを返す（drawGhost などの共通処理用）
-    return { photo: { x: 0, y: 0, w: 900, h: H }, clip: function (ctx) { ctx.beginPath(); ctx.rect(0, 0, 900, H); }, text: { x: 830, w: 680 }, badgeX: 1540, bottomBand: false };
+    return {
+      photo: { x: 0, y: 0, w: NIGHT_TOP, h: H },
+      clip: function (ctx) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(NIGHT_TOP, 0); ctx.lineTo(NIGHT_BOTTOM, H); ctx.lineTo(0, H); ctx.closePath(); },
+      split: nightSplit,
+      // 文字の左端：分割線から一定の距離（モックでは見出し・名前・情報・タグ・ひとことが斜めに揃う）
+      slant: function (y) { return Math.round(nightSplit(y) + 108); },
+      right: 1522,
+      text: { x: 820, w: 702 }, badgeX: 1540, bottomBand: false,
+    };
   }
 
-  function drawBackground(ctx, theme, pal, accent) {
+  function drawBackground(ctx, theme, pal, accent, bg) {
     var g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, pal.bg0); g.addColorStop(1, pal.bg1);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.save();
-    if (theme === 'silver') {
+    if (theme === 'night' && bg && (bg.naturalWidth || bg.width)) {
+      // 夜：斜線入りの紙の質感（依頼者の生成画像）。斜線の位置は NIGHT_TOP / NIGHT_BOTTOM と同じ
+      ctx.drawImage(bg, 0, 0, W, H);
+    } else if (theme === 'night') {
+      ctx.fillStyle = pal.bg0; ctx.fillRect(0, 0, W, H);
+      // 文字の面の中央をわずかに明るく、右端と下端を沈める（面に奥行き。色は付けない）
+      var lift = ctx.createRadialGradient(1080, 330, 40, 1080, 330, 760);
+      lift.addColorStop(0, 'rgba(255,255,255,.035)'); lift.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = lift; ctx.fillRect(0, 0, W, H);
+      var edge = ctx.createLinearGradient(1180, 0, W, 0);
+      edge.addColorStop(0, 'rgba(6,9,14,0)'); edge.addColorStop(1, 'rgba(6,9,14,.22)');
+      ctx.fillStyle = edge; ctx.fillRect(0, 0, W, H);
+      var foot = ctx.createLinearGradient(0, 640, 0, H);
+      foot.addColorStop(0, 'rgba(6,9,14,0)'); foot.addColorStop(1, 'rgba(6,9,14,.18)');
+      ctx.fillStyle = foot; ctx.fillRect(0, 0, W, H);
+    } else if (theme === 'silver') {
       // 明るい曲線と余白
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2;
       for (var k = 0; k < 3; k++) {
@@ -464,8 +493,66 @@
     ctx.restore();
   }
 
+  function nightConstellation(ctx) {
+    var pts = [[150, 610], [250, 470], [205, 330], [330, 238], [470, 300], [520, 165]];
+    var glow = ctx.createRadialGradient(330, 360, 20, 330, 360, 480);
+    glow.addColorStop(0, 'rgba(170,205,214,.13)'); glow.addColorStop(1, 'rgba(170,205,214,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, NIGHT_TOP, H);
+    ctx.strokeStyle = 'rgba(200,220,226,.34)'; ctx.lineWidth = 1.3; ctx.setLineDash([3, 7]);
+    ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+    ctx.setLineDash([]);
+    pts.forEach(function (p) {
+      ctx.strokeStyle = 'rgba(222,234,238,.7)'; ctx.lineWidth = 1.4;
+      sparkle(ctx, p[0], p[1], 15, false);
+      ctx.fillStyle = 'rgba(236,242,244,.8)'; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, Math.PI * 2); ctx.fill();
+    });
+    var r = rng(17);
+    ctx.fillStyle = 'rgba(230,238,240,.42)';
+    for (var k = 0; k < 60; k++) { var sx = 20 + 700 * r(), sy = 20 + 860 * r(); if (sx < nightSplit(sy) - 12) { ctx.beginPath(); ctx.arc(sx, sy, 0.6 + 1.1 * r(), 0, Math.PI * 2); ctx.fill(); } }
+  }
+
+  // 段階3以上（Preview の比較見本）：元素の帯 assets/traveler/night/edge-*.webp（依頼者の生成画像・透過）
+  //   3/6 下辺の右に細く一筋／5/6 縦に伸ばして幅を出す／6/6 さらに、同じ帯を反転・傾けて人物の肩の手前を横切らせる
+  //   岩の層・氷の霧は面が大きいので伸ばさず、手前の帯も淡く
+  var NIGHT_EDGE_TUNE = { geo: { stretch: false, front: 0.35 }, cryo: { stretch: false, front: 0.4 }, dendro: { stretch: true, front: 0.6 } };
+  function edgeTune(key) { return NIGHT_EDGE_TUNE[key] || { stretch: true, front: 1 }; }
+  function imgReady(img) { return !!(img && (img.naturalWidth || img.width)); }
+  function nightEdge(ctx, edge, tier, key) {
+    if (!imgReady(edge) || tier < 3) return;
+    ctx.save();
+    if (tier >= 5 && edgeTune(key).stretch) {
+      var k = tier >= 6 ? 1.35 : 1.25;
+      ctx.globalAlpha = tier >= 6 ? 0.95 : 0.85;
+      ctx.translate(0, H); ctx.scale(1, k); ctx.translate(0, -H);
+    } else ctx.globalAlpha = tier >= 5 ? 0.85 : 0.7;
+    ctx.drawImage(edge, 0, 0, W, H);
+    ctx.restore();
+  }
+  function nightFrontBand(ctx, lay, edge, key) {
+    if (!imgReady(edge)) return;
+    var fa = edgeTune(key).front;
+    ctx.save();
+    lay.clip(ctx); ctx.clip();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.translate(0, -70);
+    ctx.translate(0, 820); ctx.rotate(-0.22); ctx.translate(0, -820);
+    ctx.translate(W, 0); ctx.scale(-1, 1);
+    ctx.globalAlpha = fa;
+    ctx.drawImage(edge, 0, 0, W, H);
+    if (fa >= 1) { ctx.globalAlpha = 0.55; ctx.drawImage(edge, 0, 0, W, H); }
+    ctx.restore();
+  }
+
   function drawPlaceholder(ctx, lay, pal, accentHex, assets, accentKey, name, theme) {
     var b = lay.photo;
+    if (theme === 'night') {
+      ctx.save();
+      lay.clip(ctx); ctx.clip();
+      // 画像が無い時：人物の位置を空けず、旅の記録を表す星座（0/6 は灯らない星）を描く。配置は固定
+      nightConstellation(ctx);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     lay.clip(ctx); ctx.clip();
     var g = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
@@ -495,8 +582,13 @@
     ctx.save();
     lay.clip(ctx); ctx.clip();
     drawImageIn(ctx, img, lay.photo, state.image);
-    // 文字側へなじませる薄い影（白銀・EDGE）
-    if (state.theme === 'silver') {
+    // 文字側へなじませる薄い影（夜・EDGE）
+    if (state.theme === 'night') {
+      bandAlongSplit(ctx, -46, 0, 'rgba(8,12,18,0)', 'rgba(8,12,18,.32)');
+      var foot = ctx.createLinearGradient(0, 700, 0, H);
+      foot.addColorStop(0, 'rgba(8,12,18,0)'); foot.addColorStop(1, 'rgba(8,12,18,.22)');
+      ctx.fillStyle = foot; ctx.fillRect(0, 0, NIGHT_TOP, H);
+    } else if (state.theme === 'silver') {
       var g3 = ctx.createLinearGradient(780, 0, 1020, 0);
       g3.addColorStop(0, 'rgba(244,245,246,.85)'); g3.addColorStop(1, 'rgba(244,245,246,0)');
       ctx.fillStyle = g3; ctx.fillRect(780, 0, 260, H);
@@ -508,9 +600,31 @@
     ctx.restore();
   }
 
-  function drawFrameLines(ctx, theme, pal, accent) {
+  // 夜の分割線に平行な帯を、線に垂直な向きのグラデーションで塗る（from→to：線からの距離）
+  function bandAlongSplit(ctx, from, to, c0, c1) {
+    var dx = NIGHT_BOTTOM - NIGHT_TOP, len = Math.sqrt(dx * dx + H * H);
+    var nx = H / len, ny = -dx / len; // 文字側を向く法線
+    var mx = (NIGHT_TOP + NIGHT_BOTTOM) / 2, my = H / 2;
+    var g = ctx.createLinearGradient(mx + nx * from, my + ny * from, mx + nx * to, my + ny * to);
+    g.addColorStop(0, c0); g.addColorStop(1, c1);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(NIGHT_TOP + nx * from - dx * 0.1, -H * 0.1 + ny * from);
+    ctx.lineTo(NIGHT_TOP + nx * to - dx * 0.1, -H * 0.1 + ny * to);
+    ctx.lineTo(NIGHT_BOTTOM + nx * to + dx * 0.1, H * 1.1 + ny * to);
+    ctx.lineTo(NIGHT_BOTTOM + nx * from + dx * 0.1, H * 1.1 + ny * from);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawFrameLines(ctx, theme, pal, accent, tier) {
     ctx.save();
-    if (theme === 'silver') {
+    if (theme === 'night') {
+      bandAlongSplit(ctx, 0, 34, 'rgba(5,8,12,.34)', 'rgba(5,8,12,0)');
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
+      // 段階3以上：斜線に元素色の光を帯びさせる（承認見本の 3/6〜6/6）
+      if (tier >= 3) { ctx.shadowColor = accent; ctx.shadowBlur = tier >= 6 ? 18 : 12; ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.moveTo(NIGHT_TOP, -2); ctx.lineTo(NIGHT_BOTTOM, H + 2); ctx.stroke();
+    } else if (theme === 'silver') {
       ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(1335, 450, 557, 712, 0, Math.PI * 0.62, Math.PI * 1.38); ctx.stroke();
       ctx.strokeStyle = rgba(accent, 0.45); ctx.lineWidth = 1.5;
@@ -521,371 +635,6 @@
       ctx.beginPath(); ctx.moveTo(970, 470); ctx.lineTo(982, 470); ctx.lineTo(872, H); ctx.lineTo(860, H); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-  }
-
-  // 夜のポスター用：指定の行数に収まる最大の大きさを探す（収まらなければ最小の大きさで折り返して切る）
-  function fitLines(ctx, text, f, maxW, minSize, maxLines) {
-    var last = null;
-    for (var size = f.size; size >= minSize; size -= 1) {
-      var r = fit(ctx, text, { style: f.style, weight: f.weight, family: f.family, size: size, track: f.track }, maxW, size, maxLines);
-      if (!r.truncated) return r;
-      last = r;
-    }
-    return last || fit(ctx, text, f, maxW, minSize, maxLines);
-  }
-  // 語（または推し・タグの一件）の途中では折り返さない：大きい順に試し、各行に語を詰める。どの大きさでも収まらなければ fitLines
-  function fitTokens(ctx, tokens, sep, f, maxW, minSize, maxLines) {
-    for (var size = f.size; size >= minSize; size -= 1) {
-      var ff = { style: f.style, weight: f.weight, family: f.family, size: size, track: f.track || 0 };
-      var lines = [], cur = '', ok = true;
-      for (var k = 0; k < tokens.length; k++) {
-        if (measure(ctx, tokens[k], ff) > maxW) { ok = false; break; }
-        var nxt = cur ? cur + sep + tokens[k] : tokens[k];
-        if (cur && measure(ctx, nxt, ff) > maxW) { lines.push(cur); cur = tokens[k]; } else cur = nxt;
-      }
-      if (cur) lines.push(cur);
-      if (ok && lines.length <= maxLines) return { lines: lines, font: ff, truncated: false };
-    }
-    return fitLines(ctx, tokens.join(sep), f, maxW, minSize, maxLines);
-  }
-  function fitNameLatin(ctx, name, f, maxW, S) {
-    var words = name.split(/\s+/).filter(Boolean);
-    var r = fitTokens(ctx, words, ' ', f, maxW, S(120), 1);
-    if (!r.truncated && r.lines.length === 1) return r;
-    r = fitTokens(ctx, words, ' ', f, maxW, S(84), 2);
-    if (!r.truncated) return r;
-    return fitTokens(ctx, words, ' ', f, maxW, S(64), 3);
-  }
-  // 和文の名前を二行にする時は、文字の種類が変わる所（かな→カタカナ、漢字→かな等）で切る（「アス／テリスク」のように語を割らない）
-  function charKind(c) { return /[゠-ヿｦ-ﾟ]/.test(c) ? 'k' : /[぀-ゟ]/.test(c) ? 'h' : /[一-鿿㐀-䶿]/.test(c) ? 'c' : /[A-Za-z0-9]/.test(c) ? 'l' : 'o'; }
-  function fitNameJa(ctx, name, f, maxW, minSize) {
-    var g = graphemes(name);
-    for (var size = f.size; size >= minSize; size -= 1) {
-      var ff = { style: f.style, weight: f.weight, family: f.family, size: size, track: f.track || 0 };
-      if (measure(ctx, name, ff) <= maxW) return { lines: [name], font: ff, truncated: false };
-      var best = -1, bestScore = Infinity;
-      for (var k = 1; k < g.length; k++) {
-        var a = charKind(g[k - 1]), b = charKind(g[k]);
-        var boundary = a !== b && !(a === 'c' && b === 'h') ; // 漢字＋送りがなは一語として割らない
-        if (!boundary) continue;
-        var l1 = g.slice(0, k).join(''), l2 = g.slice(k).join('');
-        var w1 = measure(ctx, l1, ff), w2 = measure(ctx, l2, ff);
-        if (w1 > maxW || w2 > maxW) continue;
-        var score = Math.abs(w1 - w2);
-        if (score < bestScore) { bestScore = score; best = k; }
-      }
-      if (best > 0) return { lines: [g.slice(0, best).join(''), g.slice(best).join('')], font: ff, truncated: false };
-    }
-    return fitLines(ctx, name, f, maxW, minSize, 3);
-  }
-
-  // ============================================================
-  // 夜テーマ（無料版 0/6 が基準）：斜線入りの夜の紙を背景に、斜線の左へ人物を大きく、右に名前とプロフィール（2026-12-07 改訂）
-  //   描く順序：背景（assets/traveler/night/bg-free.jpg・全面）→（段階3以上）元素の帯の奥側 → 人物（斜線の左で切る）
-  //             →（段階6）肩の手前を横切る帯 → 斜線 → 名前・推し・ひとこと → タグ・プレイ情報 → 正式記章
-  //   斜線は背景画像に描かれている位置（上端 x=741・下端 x=441）に合わせ、人物の切り抜きと線の引き直しに使う。
-  //   人物なし：斜線の左は空にせず、旅の記録を表す星座（0/6 は灯らない星）を描く。
-  // ============================================================
-  var NIGHT = {
-    moon: '#eef0e8', fg2: '#d3d8de', fg3: '#a9b2bc', navy: [8, 16, 22],
-    top: 741, bottom: 441, // 背景画像の斜線（1600×900 に縮めた時の位置）
-    photoBox: { x: 0, y: 0, w: 760, h: 900 }, // 斜線の左に見える範囲の中央へ人物を置く
-    textX: 830, textR: 1510,
-  };
-  function navy(a) { return 'rgba(' + NIGHT.navy.join(',') + ',' + a + ')'; }
-  function nightLineX(y) { return NIGHT.top + (NIGHT.bottom - NIGHT.top) * y / H; }
-  function nightClip(ctx) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(NIGHT.top, 0); ctx.lineTo(NIGHT.bottom, H); ctx.lineTo(0, H); ctx.closePath(); }
-  function ready(img) { return !!(img && (img.naturalWidth || img.width)); }
-
-  function nightBackground(ctx, bg) {
-    ctx.fillStyle = '#132632'; ctx.fillRect(0, 0, W, H);
-    if (ready(bg)) ctx.drawImage(bg, 0, 0, W, H);
-    else {
-      // 背景が読めない時：同じ配色の面と斜線（保存は whenReady で背景を待つため、通常は通らない）
-      ctx.fillStyle = '#0d1820'; ctx.beginPath(); ctx.moveTo(NIGHT.top, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(NIGHT.bottom, H); ctx.closePath(); ctx.fill();
-    }
-  }
-
-  // 元素ごとの帯の強さ（岩の層・氷の霧は面が大きいので、伸ばさず・手前の帯は淡く）
-  var NIGHT_EDGE_TUNE = { geo: { stretch: false, front: 0.35 }, cryo: { stretch: false, front: 0.4 }, dendro: { stretch: true, front: 0.6 } };
-  function edgeTune(key) { return NIGHT_EDGE_TUNE[key] || { stretch: true, front: 1 }; }
-  // 元素の帯（下辺右）。段階3：細い一筋／段階5：幅を持たせる／段階6：さらに濃く（肩の手前の帯は nightFrontBand）
-  function nightEdge(ctx, edge, tier, key) {
-    if (!ready(edge) || tier < 3) return;
-    ctx.save();
-    if (tier >= 5 && edgeTune(key).stretch) {
-      // 下辺を基準に縦へ伸ばして帯に幅を出す
-      var k = tier >= 6 ? 1.35 : 1.25;
-      ctx.globalAlpha = tier >= 6 ? 0.95 : 0.85;
-      ctx.translate(0, H); ctx.scale(1, k); ctx.translate(0, -H);
-    } else ctx.globalAlpha = tier >= 5 ? 0.85 : 0.7;
-    ctx.drawImage(edge, 0, 0, W, H);
-    ctx.restore();
-  }
-  // 段階6：同じ帯を左右反転して持ち上げ、人物の肩の手前を横切らせる（斜線の左だけ）。最も明るい縁は一か所に絞る
-  function nightFrontBand(ctx, edge, key) {
-    if (!ready(edge)) return;
-    var fa = edgeTune(key).front;
-    ctx.save();
-    nightClip(ctx); ctx.clip();
-    ctx.globalCompositeOperation = 'screen';
-    // 帯を左右反転し、斜めに傾けて肩の手前（左下）を横切らせる
-    ctx.translate(0, -70);
-    ctx.translate(0, 820); ctx.rotate(-0.22); ctx.translate(0, -820);
-    ctx.translate(W, 0); ctx.scale(-1, 1);
-    ctx.globalAlpha = fa;
-    ctx.drawImage(edge, 0, 0, W, H);
-    if (fa >= 1) { ctx.globalAlpha = 0.55; ctx.drawImage(edge, 0, 0, W, H); }
-    ctx.restore();
-  }
-
-  // 人物：斜線の左で切る。背景透過の原画も写真も同じ枠に置き、本人の位置・拡大を優先する
-  function nightPortrait(ctx, state, img) {
-    ctx.save();
-    nightClip(ctx); ctx.clip();
-    drawImageIn(ctx, img, NIGHT.photoBox, state.image);
-    // 斜線へ向かってわずかに沈め、文字の面と分ける
-    var g = ctx.createLinearGradient(380, 0, 760, 0);
-    g.addColorStop(0, navy(0)); g.addColorStop(1, navy(0.28));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 760, H);
-    var f = ctx.createLinearGradient(0, 700, 0, H);
-    f.addColorStop(0, navy(0)); f.addColorStop(1, navy(0.35));
-    ctx.fillStyle = f; ctx.fillRect(0, 700, 760, H - 700);
-    ctx.restore();
-  }
-
-  // 人物なし：斜線の左に星座（旅の記録の印）。0/6 は灯らない。配置は固定
-  function nightConstellation(ctx, col) {
-    var pts = [[150, 610], [250, 470], [205, 330], [330, 238], [470, 300], [520, 165]];
-    ctx.save();
-    nightClip(ctx); ctx.clip();
-    var glow = ctx.createRadialGradient(330, 360, 20, 330, 360, 480);
-    glow.addColorStop(0, 'rgba(170,205,214,.13)'); glow.addColorStop(1, 'rgba(170,205,214,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, 760, H);
-    ctx.strokeStyle = 'rgba(200,220,226,.34)'; ctx.lineWidth = 1.3; ctx.setLineDash([3, 7]);
-    ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
-    ctx.setLineDash([]);
-    pts.forEach(function (p) {
-      ctx.strokeStyle = 'rgba(222,234,238,.7)'; ctx.lineWidth = 1.4;
-      sparkle(ctx, p[0], p[1], 15, false);
-      ctx.fillStyle = 'rgba(236,242,244,.8)'; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, Math.PI * 2); ctx.fill();
-    });
-    // 細かな星（固定の乱数）
-    var r = rng(17);
-    ctx.fillStyle = 'rgba(230,238,240,.42)';
-    for (var k = 0; k < 60; k++) { var sx = 20 + 700 * r(), sy = 20 + 860 * r(); if (sx < nightLineX(sy) - 12) { ctx.beginPath(); ctx.arc(sx, sy, 0.6 + 1.1 * r(), 0, Math.PI * 2); ctx.fill(); } }
-    ctx.restore();
-  }
-
-  // 斜線を引き直す（人物の上にも細く通す）
-  function nightLine(ctx) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(176,206,212,.8)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(NIGHT.top, -2); ctx.lineTo(NIGHT.bottom, H + 2); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawNight(ctx, state, assets, data, tier, el, type, typeEl, typeW, report) {
-    var hasPhoto = ready(assets && assets.photo);
-    var edgeKey = type ? type.element : el.key;
-    var edge = assets && assets.edges && assets.edges[edgeKey];
-    nightBackground(ctx, assets && assets.background);
-    // 段階5以上：右奥に人物の横顔を淡く（同じ画像を反転）
-    if (tier >= 5 && hasPhoto) drawGhost(ctx, state, assets.photo, { dark: true });
-    nightEdge(ctx, edge, tier, edgeKey);
-    if (hasPhoto) nightPortrait(ctx, state, assets.photo);
-    else nightConstellation(ctx);
-    if (tier >= 6) nightFrontBand(ctx, edge, edgeKey);
-    nightLine(ctx);
-
-    var plan = null;
-    for (var sc = 1; sc >= 0.7; sc -= 0.05) {
-      plan = planNightPoster(ctx, state, data, type, typeEl, typeW, NIGHT.textX, NIGHT.textR, sc, tier, el, assets);
-      if (plan.ok) break;
-    }
-    if (!plan.ok) report.overflowY = true;
-    plan.ops.forEach(function (op) { op(); });
-    plan.truncated.forEach(function (t) { report.truncated.push(t); });
-  }
-
-  // 文字組み。上から：記章＋作品名 → 名前 → 推し → ひとこと → タグ。下辺にプレイ情報。sc で全体を縮める
-  function planNightPoster(ctx, state, data, type, typeEl, typeW, x0, R, sc, tier, el, assets) {
-    var ops = [], truncated = [];
-    var S = function (n) { return Math.round(n * sc); };
-    var tw = R - x0;
-    var jp = function (size, weight, track) { return { style: 'normal', weight: weight || '500', family: JP, size: size, track: track || 0 }; };
-
-    // 正式記章（元素色が最も鮮やかな一か所）＋ 小さな作品名。段階3以上は記章に武器の枠とタイプ名
-    var es = S(76);
-    var ey = S(96);
-    var titleBase = ey + es / 2 + S(9);
-    var emKey = type ? type.element : el.key;
-    ops.push(function () {
-      var em = assets && assets.emblems && assets.emblems[emKey];
-      var ecol = (type ? typeEl.color : el.color);
-      ctx.save();
-      if (tier >= 3 && type) weaponFrame(ctx, type.weapon, x0 + es / 2, ey + es / 2, es * 0.78, mix(ecol, '#ffffff', 0.35));
-      if (em && (em.naturalWidth || em.width)) {
-        ctx.shadowColor = rgba(mix(ecol, '#ffffff', 0.2), 0.85); ctx.shadowBlur = S(22);
-        var d = es * 1.3;
-        ctx.drawImage(em, x0 + es / 2 - d / 2, ey + es / 2 - d / 2, d, d);
-        ctx.drawImage(em, x0 + es / 2 - d / 2, ey + es / 2 - d / 2, d, d);
-      }
-      ctx.restore();
-      var tx = x0 + es + S(18);
-      var tf = jp(S(24), '500', 0.32);
-      drawLines(ctx, { lines: ['旅人の記録'], font: tf }, tx, titleBase, 0, NIGHT.fg3);
-      var w = measure(ctx, '旅人の記録', tf);
-      // 段階名（診断連携・解析・完全解析）は下端の情報に出すため、ここはタイプ名とコードだけ（星座と重ねない）
-      var sub = tier >= 3 && type ? type.name + '  ' + type.code : "TRAVELER'S RECORD";
-      ctx.font = 'italic 500 ' + S(22) + 'px ' + FONT_EN; ctx.fillStyle = NIGHT.fg3; ctx.textAlign = 'left';
-      if (tier >= 3 && type) { ctx.font = '500 ' + S(22) + 'px ' + FONT_JP; ctx.fillStyle = mix(ecol, '#ffffff', 0.55); }
-      ctx.fillText(sub, tx + w + S(22), titleBase);
-      var subEnd = tx + w + S(22) + ctx.measureText(sub).width;
-      // 星座（段階3以上で点灯。無料版は描かない。場所は作品名の行の右端に確保）
-      if (tier >= 3) {
-        var n = 6, sx = Math.max(R - n * S(30) + S(10), subEnd + S(30)), sy = titleBase - S(8);
-        if (tier >= 6) {
-          // 完全解析：6点をつなぐ
-          ctx.strokeStyle = rgba(mix(ecol, '#ffffff', 0.5), 0.55); ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          for (var q = 0; q < n; q++) { var px = sx + q * S(30), py = sy + (q % 2 ? -S(5) : S(5)); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-          ctx.stroke();
-        }
-        for (var k = 0; k < n; k++) {
-          var on = k < tier;
-          ctx.fillStyle = on ? mix(ecol, '#ffffff', 0.5) : 'transparent';
-          ctx.strokeStyle = on ? mix(ecol, '#ffffff', 0.5) : 'rgba(238,240,232,.35)';
-          ctx.lineWidth = 1.4;
-          if (on) { ctx.shadowColor = ecol; ctx.shadowBlur = 10; } else ctx.shadowBlur = 0;
-          sparkle(ctx, sx + k * S(30), sy + (k % 2 ? -S(5) : S(5)), on ? S(10) : S(8), on);
-        }
-        ctx.shadowBlur = 0;
-      }
-    });
-    var y = ey + es + S(40);
-
-    // 名前：最も大きく（月白）。欧文は Cormorant の斜体、和文は明朝。推し名より小さくしない
-    var name = state.name || '旅人';
-    var latin = isLatin(name);
-    var nf = latin ? { style: 'italic', weight: '600', family: EN, size: S(196) } : { style: 'normal', weight: '600', family: JP, size: S(124) };
-    var nfit = latin ? fitNameLatin(ctx, name, nf, tw, S) : fitNameJa(ctx, name, nf, tw, S(60));
-    if (nfit.truncated) truncated.push('name');
-    var nlh = nfit.font.size * (latin ? 0.96 : 1.14);
-    y += nfit.font.size * (latin ? 0.74 : 0.9);
-    (function (yy, f) {
-      ops.push(function () {
-        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = S(24); ctx.shadowOffsetY = S(4);
-        drawLines(ctx, f, x0 - (latin ? S(8) : 0), yy, nlh, NIGHT.moon);
-        ctx.restore();
-      });
-    })(y, nfit);
-    y += (nfit.lines.length - 1) * nlh + S(latin ? 40 : 44);
-
-    // 推し（名前の直下）
-    if (state.oshi.length) {
-      var lab = jp(S(24), '500', 0.2);
-      var labW = measure(ctx, '推し', lab) + S(20);
-      var of = fitTokens(ctx, state.oshi, '・', jp(S(40), '600'), tw - labW, S(26), 2);
-      if (of.truncated) truncated.push('oshi');
-      var olh = of.font.size * 1.3;
-      (function (yy, f) {
-        ops.push(function () {
-          drawLines(ctx, { lines: ['推し'], font: lab }, x0, yy - S(4), 0, NIGHT.fg3);
-          drawLines(ctx, f, x0 + labW, yy, olh, NIGHT.fg2);
-        });
-      })(y + of.font.size, of);
-      y += of.font.size + (of.lines.length - 1) * olh + S(52);
-    } else y += S(12);
-
-    // ひとこと（1〜2行）
-    if (state.bio) {
-      // 1〜2行を基本に、長い時だけ3行（切らずに読める大きさを優先）
-      var btext = state.bio.split('\n').join(' ');
-      var bf = fitLines(ctx, btext, jp(S(34), '500', 0.04), tw, S(27), 2);
-      if (bf.truncated) bf = fitLines(ctx, btext, jp(S(30), '500', 0.04), tw, S(22), 3);
-      if (bf.truncated) truncated.push('bio');
-      var blh = bf.font.size * 1.5;
-      (function (yy, f) { ops.push(function () { drawLines(ctx, f, x0, yy, blh, NIGHT.fg2); }); })(y + bf.font.size, bf);
-      y += bf.font.size + (bf.lines.length - 1) * blh + S(30);
-    }
-    // 段階5以上：本人同意の個別紹介（Preview 比較では見本の文）
-    if (tier >= 5) {
-      (function (yy) {
-        ops.push(function () {
-          ctx.font = '500 ' + S(28) + 'px ' + JP; ctx.fillStyle = mix(el.color, '#ffffff', 0.55);
-          ctx.fillText('— 自由な発想と柔軟な視点', x0, yy);
-        });
-      })(y + S(28));
-      y += S(50);
-    } else if (tier === 3 && type && state.eti.keywords) {
-      (function (yy) {
-        var f = fit(ctx, type.keywords, jp(S(26), '500'), tw, S(18), 1);
-        if (f.truncated) truncated.push('keywords');
-        ops.push(function () { drawLines(ctx, f, x0, yy, 0, mix(el.color, '#ffffff', 0.55)); });
-      })(y + S(26));
-      y += S(48);
-    }
-
-    // タグ（遊び方とゲーム外の趣味を同列に）
-    if (state.tags.length) {
-      var tf = fitTokens(ctx, state.tags.map(function (t) { return '#' + t; }), '　', jp(S(29), '500', 0.03), tw, S(20), 2);
-      if (tf.truncated) truncated.push('tags');
-      var tlh = tf.font.size * 1.5;
-      (function (yy, f) { ops.push(function () { drawLines(ctx, f, x0, yy, tlh, NIGHT.fg3); }); })(y + tf.font.size, tf);
-      y += tf.font.size + (tf.lines.length - 1) * tlh;
-    }
-    var textBottom = y;
-
-    // 下辺のプレイ情報（AR・活動時間・機種・VC・性別・ETI）と好きな元素
-    var items = [];
-    if (state.ar) items.push('AR ' + state.ar);
-    if (state.timeShow) items.push(formatActiveTime(state.timeStart, state.timeEnd));
-    if (state.devices.length) items.push(state.devices.join(' / '));
-    if (state.vc !== 'hidden') items.push('VC ' + VC_LABEL[state.vc]);
-    if (state.gender !== 'hidden') items.push(GENDER_LABEL[state.gender]);
-    if (type) items.push((tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択') + '  ' + typeEl.ja + '×' + typeW.ja);
-    var favs = data ? data.ELEMENTS.filter(function (e) { return state.favorites.indexOf(e.key) >= 0; }) : [];
-    var fs = S(34), favW = favs.length ? S(22) + favs.length * (fs + S(6)) : 0;
-    // 段階3以上は下辺に元素の帯が入るため、情報の行をその上へ上げる
-    var baseY = H - S(tier >= 3 ? 118 : 54);
-    // 項目の切れ目でだけ改行する（「風×片手剣」などを途中で割らない）。2行に収まるまで字を縮める
-    var inf = null, SEP = '   ·   ';
-    if (items.length) {
-      for (var isz = S(26); isz >= S(17); isz--) {
-        var f0 = jp(isz, '500', 0.04), lines = [], cur = '';
-        for (var q = 0; q < items.length; q++) {
-          var cand = cur ? cur + SEP + items[q] : items[q];
-          if (cur && measure(ctx, cand, f0) > tw - (q === items.length - 1 ? favW : 0)) { lines.push(cur); cur = items[q]; } else cur = cand;
-        }
-        lines.push(cur);
-        var widest = Math.max.apply(null, lines.map(function (l) { return measure(ctx, l, f0); }));
-        inf = { lines: lines, font: f0 };
-        if (lines.length <= 2 && widest <= tw && measure(ctx, lines[lines.length - 1], f0) + favW <= tw) break;
-      }
-      if (inf.lines.length > 2 || Math.max.apply(null, inf.lines.map(function (l) { return measure(ctx, l, inf.font); })) > tw) truncated.push('info');
-    }
-    var ilh = inf ? inf.font.size * 1.5 : 0;
-    var infoTop = baseY - (inf ? inf.font.size + (inf.lines.length - 1) * ilh : fs);
-    if (inf || favs.length) {
-      ops.push(function () {
-        var iy = baseY - (inf ? (inf.lines.length - 1) * ilh : 0);
-        if (inf) drawLines(ctx, inf, x0, iy, ilh, '#b9c1ca');
-        // 好きな元素：正式記章を小さく（ETI の判定元素とは別の入力。色は控えめ）
-        if (favs.length) {
-          var lastW = inf ? measure(ctx, inf.lines[inf.lines.length - 1], inf.font) : -S(22);
-          var fx = x0 + lastW + S(22);
-          favs.forEach(function (e, k) {
-            var im = assets && assets.emblems && assets.emblems[e.key];
-            if (!im || !(im.naturalWidth || im.width)) return;
-            ctx.save(); ctx.globalAlpha = 0.82;
-            ctx.drawImage(im, fx + k * (fs + S(6)), baseY - fs + S(6), fs, fs);
-            ctx.restore();
-          });
-        }
-      });
-    }
-    return { ops: ops, truncated: truncated, ok: textBottom <= infoTop - S(36) };
   }
 
   // ---------- 本体 ----------
@@ -909,19 +658,13 @@
     // 指定しないとプレビューと保存 PNG で空白の幅などが変わる）
     if ('lang' in ctx) ctx.lang = 'ja';
     ctx.clearRect(0, 0, W, H);
-    if (state.theme === 'night') {
-      drawNight(ctx, state, assets, data, tier, el, type, typeEl, typeW, report);
-      if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, state.theme);
-      if (opts.compare === true && tier > 0) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, state.theme, true);
-      ctx.restore();
-      return report;
-    }
-    drawBackground(ctx, state.theme, pal, pal.accent);
+    drawBackground(ctx, state.theme, pal, pal.accent, assets && assets.background);
 
     // 段階3以上：元素の効果（文字側に薄く）
-    if (tier >= 3) {
-      elementEffect(ctx, el.key, { x: 0, y: 0, w: 900, h: H }, pal.accent, tier >= 6 ? 0.2 : 0.12, 11);
-    }
+    var edgeKey = type ? type.element : el.key;
+    var edge = assets && assets.edges && assets.edges[edgeKey];
+    if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
+    else if (tier >= 3) elementEffect(ctx, el.key, { x: 0, y: 0, w: 900, h: H }, pal.accent, tier >= 6 ? 0.2 : 0.12, 11);
 
     if (hasPhoto) drawPhoto(ctx, lay, state, assets, pal);
     else drawPlaceholder(ctx, lay, pal, el.color, assets, el.key, state.name, state.theme);
@@ -929,14 +672,15 @@
     // 段階5以上：残像（半透明の多層画像）
     if (tier >= 5 && hasPhoto) drawGhost(ctx, state, assets.photo, pal);
     // 段階6：人物と背景の融合（画像の上にも元素の効果）
-    if (tier >= 6) {
+    if (tier >= 6 && state.theme === 'night') nightFrontBand(ctx, lay, edge, edgeKey);
+    else if (tier >= 6) {
       ctx.save();
       ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';
       elementEffect(ctx, el.key, lay.photo, pal.dark ? pal.accent : mix(el.color, '#ffffff', 0.25), 0.35, 23);
       ctx.restore();
     }
 
-    drawFrameLines(ctx, state.theme, pal, pal.accent);
+    drawFrameLines(ctx, state.theme, pal, pal.accent, tier);
 
     // EDGE：下の黒帯（ひとこと）
     var tx = lay.text.x, tw = lay.text.w;
@@ -946,13 +690,19 @@
     var badgeW = tier >= 3 && type ? 260 : 0;
     var plan = null;
     for (var sc = 1; sc >= 0.7; sc -= 0.05) {
-      plan = planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal);
+      plan = state.theme === 'night'
+        ? planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal)
+        : planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal);
       if (plan.bottom <= bottomLimit) break;
     }
     if (plan.bottom > bottomLimit) report.overflowY = true;
     plan.ops.forEach(function (op) { op(); });
     plan.truncated.forEach(function (t) { report.truncated.push(t); });
 
+    // 好きな元素の7記章（夜：点灯＝正式記章の色、未点灯＝同じ記章の灰色。ETI の判定元素は下に「ETI」の印。二つは別の入力）
+    if (state.theme === 'night' && data) {
+      drawNightEmblems(ctx, state, data, assets, pal, plan, tier, type);
+    }
     var ey = plan.emblemY;
     var es = Math.round(58 * plan.scale), egap = Math.round(16 * plan.scale);
     var starsW = 6 * 32 + 96;
@@ -960,7 +710,7 @@
       var per = Math.floor((tw - starsW - 20) / 7);
       if (per < es + egap) { es = Math.max(40, Math.round(per * 0.78)); egap = Math.max(6, per - es); }
     }
-    if (data) {
+    if (data && state.theme !== 'night') {
       data.ELEMENTS.forEach(function (e, k) {
         var x = tx + k * (es + egap);
         var lit = state.favorites.indexOf(e.key) >= 0;
@@ -980,11 +730,14 @@
       });
     }
     // 星座（段階3以上：0/3/5/6）
+    if (state.theme === 'night') { tx = plan.emblemX; es = plan.es; egap = plan.egap; }
     if (tier >= 3) {
       var sx = tx + 7 * (es + egap) + 4, sy = ey + es / 2;
+      var onBioRow = state.theme === 'night' && plan.starRowY;
+      if (onBioRow) { sx = plan.starR - (30 + 5 * 32 + 22 + 64); sy = plan.starRowY; }
       ctx.save();
       ctx.strokeStyle = pal.rule; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(sx, ey + 4); ctx.lineTo(sx, ey + es - 4); ctx.stroke();
+      if (!onBioRow) { ctx.beginPath(); ctx.moveTo(sx, ey + 4); ctx.lineTo(sx, ey + es - 4); ctx.stroke(); }
       var pts = [];
       for (var k = 0; k < 6; k++) pts.push([sx + 30 + k * 32, sy + (k % 2 ? -6 : 6)]);
       if (tier >= 6) {
@@ -1071,6 +824,229 @@
     ctx.restore();
   }
 
+  function drawNightEmblems(ctx, state, data, assets, pal, plan, tier, type) {
+    var es = plan.es, egap = plan.egap, ey = plan.emblemY, x0 = plan.emblemX;
+    var byKey = {};
+    data.ELEMENTS.forEach(function (e) { byKey[e.key] = e; });
+    var etiKey = type ? type.element : '';
+    NIGHT_EMBLEM_ORDER.forEach(function (key, k) {
+      var e = byKey[key];
+      if (!e) return;
+      var x = x0 + k * (es + egap);
+      var lit = state.favorites.indexOf(key) >= 0;
+      var img = lit ? assets && assets.emblems && assets.emblems[key] : assets && assets.emblemsGray && assets.emblemsGray[key];
+      ctx.save();
+      if (img && (img.naturalWidth || img.width)) {
+        // 記章の絵は枠いっぱいに菱形があるので、行の高さより少し大きく描いて図形の大きさを揃える
+        var d = es * 1.18;
+        ctx.globalAlpha = lit ? 1 : pal.unlit;
+        if (lit) { ctx.shadowColor = rgba(e.color, 0.4); ctx.shadowBlur = Math.round(es * 0.14); }
+        ctx.drawImage(img, x + es / 2 - d / 2, ey + es / 2 - d / 2, d, d);
+      } else {
+        ctx.strokeStyle = lit ? e.color : pal.faint; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + es / 2, ey); ctx.lineTo(x + es, ey + es / 2); ctx.lineTo(x + es / 2, ey + es); ctx.lineTo(x, ey + es / 2); ctx.closePath(); ctx.stroke();
+      }
+      ctx.restore();
+      if (key === etiKey) {
+        // ETI の判定元素：記章の下に小さな「ETI」と細い線（点灯＝好きな元素とは別の意味）
+        var cy = ey + es + Math.round(es * 0.36);
+        ctx.save();
+        ctx.fillStyle = pal.line; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.font = 'italic 600 ' + Math.round(es * 0.28) + 'px ' + FONT_EN;
+        var label = 'ETI';
+        var lw = ctx.measureText(label).width + 2 * Math.round(es * 0.06);
+        var sp = es * 0.06, gx = x + es / 2 - lw / 2;
+        ctx.textAlign = 'left';
+        fillTracked(ctx, label, gx, cy, sp);
+        ctx.fillRect(x + es / 2 - es * 0.26, cy + Math.round(es * 0.1), es * 0.52, 1.5);
+        ctx.restore();
+      }
+    });
+  }
+
+  // 夜の文字組み。左端は分割線に沿って斜めに揃え（lay.slant）、右端は lay.right。sc で全体を縮める
+  function planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal) {
+    var ops = [], truncated = [];
+    var S = function (n) { return Math.round(n * sc); };
+    var X = lay.slant, R = lay.right;
+    var y = S(108);
+    // 見出し「旅人の記録 ——」
+    (function (yy) {
+      var hf = { style: 'normal', weight: '600', family: JP, size: S(44), track: 0.1 };
+      ops.push(function () {
+        var x = X(yy - S(30));
+        drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, pal.fg);
+        var w = measure(ctx, '旅人の記録', hf);
+        var len = Math.max(0, Math.min(S(220), R - badgeW - (x + w + S(30)) - S(20)));
+        ctx.fillStyle = pal.ruleStrong; ctx.fillRect(x + w + S(30), yy - S(15), len, 1.5);
+      });
+    })(y);
+    // 名前（欧文は Cormorant の斜体、和文は明朝の太字。色は灰みの青緑）
+    var name = state.name || '旅人';
+    var latin = isLatin(name);
+    var nf = latin ? { style: 'italic', weight: '500', family: EN, size: S(178) } : { style: 'normal', weight: '600', family: JP, size: S(116) };
+    var nameTop = y + S(26);
+    var nx = X(nameTop + S(40));
+    var nfit = fit(ctx, name, nf, R - badgeW - nx, S(latin ? 60 : 48), 3);
+    if (nfit.truncated) truncated.push('name');
+    var nlh = nfit.font.size * (latin ? 0.98 : 1.12);
+    y = nameTop + nfit.font.size * (latin ? 0.74 : 0.88);
+    (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, pal.name); }); })(y, nfit, nx);
+    y += (nfit.lines.length - 1) * nlh + S(latin ? 66 : 60);
+
+    // 3列の情報（列の間に細い縦線）
+    // 1列目：推し（名前のすぐ下に置く）→ 性別（本人が公開を選んだ時だけ）
+    var colRows = [[], [], []];
+    var oshiText = state.oshi.length ? '推し：' + state.oshi.join('・') : '';
+    var oshiWide = false;
+    var info = function (size) { return { style: 'normal', weight: '500', family: JP, size: size }; };
+    if (oshiText) {
+      if (measure(ctx, oshiText, info(S(32))) > S(290) * 2) oshiWide = true;
+      else colRows[0].push({ text: oshiText, lines: 2 });
+    }
+    if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
+    if (state.ar) colRows[1].push('AR ' + state.ar);
+    if (state.timeShow) colRows[1].push(formatActiveTime(state.timeStart, state.timeEnd));
+    if (state.devices.length) colRows[1].push({ text: state.devices.join(' / '), lines: 2 });
+    if (state.vc !== 'hidden') colRows[2].push('VC：' + VC_LABEL[state.vc]);
+    if (type) {
+      colRows[2].push(typeEl.ja + ' × ' + typeW.ja);
+      colRows[2].push(tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択');
+    }
+    // 長い推しは、表の上（名前のすぐ下）に全幅で置く
+    if (oshiWide) {
+      var ox = X(y);
+      var of = fit(ctx, oshiText, info(S(31)), R - ox, S(22), 2);
+      if (of.truncated) truncated.push('oshi');
+      var olh = of.font.size * 1.42;
+      (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx, yy, olh, pal.body); }); })(y + of.font.size - S(6), of, ox);
+      y += of.font.size + (of.lines.length - 1) * olh + S(30);
+    }
+    var cols = colRows.map(function (r, k) { return { rows: r, k: k }; }).filter(function (c) { return c.rows.length; });
+    if (cols.length) {
+      var gap = S(30);
+      var top = y;
+      var x0 = X(top);
+      var avail = R - x0 - gap * 2 * (cols.length - 1);
+      var fs0 = S(33), fs = fs0;
+      cols.forEach(function (c) {
+        c.need = S(100);
+        c.rows.forEach(function (row) {
+          var w = typeof row === 'string' ? measure(ctx, row, info(fs0)) : Math.min(measure(ctx, row.text, info(fs0)), S(290));
+          c.need = Math.max(c.need, w);
+        });
+      });
+      var needSum = cols.reduce(function (a, c) { return a + c.need; }, 0);
+      if (needSum > avail) fs = Math.max(S(22), Math.floor(fs0 * avail / needSum));
+      var extra = Math.max(0, avail - needSum * fs / fs0);
+      // 余りは列の間ではなく右側に残す（モックは情報の塊が左に締まっている）。ただし最大 60px までは列に配る
+      var spread = Math.min(extra, S(60) * cols.length);
+      cols.forEach(function (c) { c.w = c.need * fs / fs0 + spread / cols.length; });
+      cols.forEach(function (c) {
+        c.rows.forEach(function (row) {
+          if (typeof row !== 'string') return;
+          fs = Math.min(fs, fit(ctx, row, info(fs), c.w, S(22), 1).font.size);
+        });
+      });
+      var lh = Math.round(fs * 1.62);
+      var maxBottom = top;
+      var cx = x0;
+      var dividers = [];
+      cols.forEach(function (c, ci) {
+        var cy = top + fs;
+        c.rows.forEach(function (row) {
+          var text = typeof row === 'string' ? row : row.text;
+          var ml = typeof row === 'string' ? 1 : row.lines;
+          var f = fit(ctx, text, info(fs), c.w, ml > 1 ? fs : S(22), ml);
+          // 二行でも入らなければ、字を縮めてから二行に収める
+          if (f.truncated && ml > 1) f = fit(ctx, text, info(fs), c.w, S(20), ml);
+          if (f.truncated) truncated.push('info');
+          (function (yy, ff, xx) { ops.push(function () { drawLines(ctx, ff, xx, yy, ff.font.size * 1.36, pal.body); }); })(cy, f, cx);
+          cy += lh + (f.lines.length - 1) * f.font.size * 1.36;
+        });
+        maxBottom = Math.max(maxBottom, cy - lh + S(14));
+        if (ci < cols.length - 1) dividers.push(cx + c.w + gap);
+        cx += c.w + gap * 2;
+      });
+      (function (t, b) {
+        ops.push(function () {
+          ctx.fillStyle = pal.ruleStrong;
+          dividers.forEach(function (dx) { ctx.globalAlpha = 0.6; ctx.fillRect(Math.round(dx), t - S(6), 1.5, b - t + S(6)); });
+          ctx.globalAlpha = 1;
+        });
+      })(top, maxBottom);
+      y = maxBottom + S(48);
+    }
+    // 段階3：性格傾向の短文。段階5以上：本人同意の個別紹介（Preview 比較では見本の文）。段階0 は承認モックどおり出さない
+    if (type && tier === 3 && state.eti.keywords) {
+      (function (yy, xx) {
+        var f = fit(ctx, type.keywords, info(S(27)), R - xx, S(18), 1);
+        if (f.truncated) truncated.push('keywords');
+        ops.push(function () { drawLines(ctx, f, xx, yy, S(30), pal.muted); });
+      })(y + S(24), X(y));
+      y += S(54);
+    }
+    if (tier >= 5) {
+      (function (yy, xx) {
+        ops.push(function () {
+          var t = '自由な発想と柔軟な視点';
+          ctx.font = '500 ' + S(30) + 'px ' + JP; ctx.fillStyle = pal.accent;
+          var w = ctx.measureText(t).width;
+          ctx.fillText(t, xx + S(70), yy);
+          ctx.globalAlpha = 0.6;
+          ctx.fillRect(xx, yy - S(10), S(54), 2); ctx.fillRect(xx + S(86) + w, yy - S(10), S(54), 2);
+          ctx.globalAlpha = 1;
+        });
+      })(y + S(28), X(y));
+      y += S(54);
+    }
+    // 記章の行（7つ。行の幅は残りの幅に合わせる）
+    var emblemY = y;
+    var emblemX = X(y);
+    var es = S(82), egap = S(24);
+    var rowW = R - emblemX - (tier >= 3 ? 6 * 32 + 96 + 20 : 0);
+    if (7 * es + 6 * egap > rowW) { var per = rowW / 7; es = Math.max(40, Math.round(per * 0.72)); egap = Math.max(6, Math.round(per - es)); }
+    y += es + (type ? S(60) : S(40));
+    // タグ（間隔を広く。色は本文より一段控えめ）
+    if (state.tags.length) {
+      var tx2 = X(y);
+      var tagText = state.tags.map(function (t) { return '#' + t; }).join('　 ');
+      var tf = fit(ctx, tagText, { style: 'normal', weight: '500', family: JP, size: S(31), track: 0.04 }, R - tx2, S(20), 2);
+      if (tf.truncated) truncated.push('tags');
+      (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx, yy, f.font.size * 1.45, pal.muted); }); })(y + tf.font.size, tf, tx2);
+      y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.45 + S(24);
+    }
+    var textBottom = y;
+    // ひとこと（下端に固定。全幅の細い罫線と、分割線と同じ傾きの斜線）
+    if (state.bio) {
+      var bioText = state.bio.split('\n').join(' ');
+      var baseY = H - S(62);
+      var slashX = X(baseY - S(20));
+      var bx = slashX + S(46);
+      // 段階5以上は、ひとことの行の右端に星座を置く（承認見本の 5/6・6/6）
+      var starW = tier >= 5 ? S(300) : 0;
+      var bf = fit(ctx, bioText, { style: 'normal', weight: '600', family: JP, size: S(42), track: 0.08 }, R - bx - starW, S(24), 3);
+      if (bf.truncated) truncated.push('bio');
+      var blh = bf.font.size * 1.4;
+      var bh = bf.font.size + (bf.lines.length - 1) * blh;
+      var by = baseY - (bf.lines.length - 1) * blh;
+      var ruleY = by - bf.font.size - S(34);
+      ops.push(function () {
+        var rx = X(ruleY) - S(30);
+        ctx.fillStyle = pal.rule; ctx.fillRect(rx, ruleY, R - rx, 1.5);
+        var h = bf.font.size * 1.02, slope = (NIGHT_TOP - NIGHT_BOTTOM) / H, top = by - bf.font.size * 0.86;
+        ctx.fillStyle = pal.line;
+        ctx.beginPath();
+        ctx.moveTo(slashX + h * slope, top); ctx.lineTo(slashX + h * slope + S(7), top);
+        ctx.lineTo(slashX + S(7), top + h); ctx.lineTo(slashX, top + h); ctx.closePath(); ctx.fill();
+        drawLines(ctx, bf, bx, by, blh, pal.body);
+      });
+      return { ops: ops, truncated: truncated, bottom: textBottom + bh + S(58), emblemY: emblemY, emblemX: emblemX, es: es, egap: egap, scale: sc, starRowY: tier >= 5 ? baseY - bf.font.size * 0.36 : 0, starR: R };
+    }
+    return { ops: ops, truncated: truncated, bottom: textBottom, emblemY: emblemY, emblemX: emblemX, es: es, egap: egap, scale: sc };
+  }
+
+  // 文字の配置を計画する（描く関数の列と、使った高さ）。sc で全体を縮める
   function planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal) {
     var ops = [], truncated = [];
     var y = Math.round(118 * sc);

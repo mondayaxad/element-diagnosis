@@ -9,7 +9,7 @@
 | 入口 | `mypage.html` の `mpTravelerHtml()`（記録一覧の下。本番ドメインでは出さない） |
 | 作成画面 | `traveler.html`（`/traveler`。本番ドメインでは準備中だけを表示。noindex） |
 | 画面の操作・保存 | `js/traveler-studio.js`（素材の読み込み、`assetsFor()`、`whenReady()`、`cardBlob()`） |
-| カードの描画 | `js/traveler-card.js`（`draw()`。夜は `drawNight()`（背景 `nightBackground()`→段階3以上の元素の帯 `nightEdge()`→人物 `nightPortrait()`（画像なしは星座 `nightConstellation()`）→段階6の手前の帯 `nightFrontBand()`→斜線 `nightLine()`→文字と記章 `planNightPoster()`）。白銀・EDGE は `layoutFor()` と `planText()`） |
+| カードの描画 | `js/traveler-card.js`（`draw()`。夜の構図は `layoutFor()`（斜線 `NIGHT_TOP` / `NIGHT_BOTTOM` は背景画像の線の位置）、文字組みは `planNight()`、7記章は `drawNightEmblems()`、背景は `drawBackground()`（`assets.background`）、段階3以上の元素の帯は `nightEdge()`・`nightFrontBand()`、画像なしの星座は `nightConstellation()`。白銀・EDGE は `layoutFor()` と `planText()`） |
 | 正式データ | `js/traveler-data.js`（`scripts/build-traveler-data.mjs` で生成。35タイプ名は `js/type-report-texts.js` と一致） |
 | 字体 | Google Fonts：和文 Noto Serif JP（400〜700）、欧文の名前 Cormorant Garamond 斜体（500・600）。`traveler.html` の `<link>` と `ensureFonts()` |
 
@@ -19,7 +19,7 @@
 ## 2. 承認見本の開き方
 
 `docs/traveler/reference/approved/` の画像を開く（配信対象外）。無料版の比較は `night-free-0of6.png`。
-夜テーマは 2026-12-07 に、依頼者が用意した斜線入りの背景（`assets/traveler/night/bg-free.jpg`）を土台にした構図へ改めた：斜線の左に人物を大きく、右に名前とプロフィール。一度試した「夜の湖の人物ポスター」案（b3841b7）は不採用。数値は `js/traveler-card.js` の `NIGHT` と `planNightPoster()` にある。
+夜テーマの完成イメージは `approved/night-4tiers-20261207.png`（依頼者、2026-12-07。`night-4tiers.jpg` と同じ構図）。ee10bfa の文字組み（`planNight()`）に、依頼者が用意した斜線入りの背景（`assets/traveler/night/bg-free.jpg`）と元素の帯を合わせた。一度試した「夜の湖の人物ポスター」案（b3841b7）は不採用。
 
 上位段階の演出は、まず静止画を完成させて保存 PNG で確認する。動きは最後に「帯が端から一度だけ現れる」演出として足す（まだ入れていない）。
 
@@ -27,7 +27,7 @@
 
 1. 承認見本から、人物の範囲・分割線・文字の左端・各要素のベースライン・色を読み取る。
 2. 新しいテーマの構図を `layoutFor()` に足す（人物の切り抜き `clip`、覆う基準 `photo`、文字の領域）。テーマの差を色替えだけにしない。
-3. 文字組みを足す（夜は `planNightPoster()`。他テーマは `planText()`）。名前を最も大きく、推しを名前の近くに。性別は本人が公開を選んだ時だけ。
+3. 文字組みを足す（夜は `planNight()`。他テーマは `planText()`）。名前を最も大きく、推しを名前の近くに。性別は本人が公開を選んだ時だけ。
 4. 下の「完成見本を撮る」で静止画を作り、承認見本と同じ高さで並べて差を確かめる。差が説明できるまで 1〜4 を繰り返す。
 5. 他のテーマの描画結果が変わっていないことを確かめる（画素単位で比較。今回の夜の作業では白銀・EDGE が同一であることを確認した）。
 

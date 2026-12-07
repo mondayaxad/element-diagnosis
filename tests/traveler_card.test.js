@@ -206,8 +206,9 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
   // 保存用 canvas とプレビューで文字の組み方（言語）を揃える
   assert.match(st, /out\.setAttribute\('lang', 'ja'\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8'), /if \('lang' in ctx\) ctx\.lang = 'ja';/);
-  // 夜：人物ポスター（背景→人物→文字の背後の明暗→文字→記章）。描く関数は drawNight
+  // 夜：斜線入りの背景（assets.background）を敷き、段階3以上は元素の帯（assets.edges）を重ねる
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  assert.match(card, /if \(state\.theme === 'night'\) \{\n\s*drawNight\(/);
+  assert.match(card, /drawBackground\(ctx, state\.theme, pal, pal\.accent, assets && assets\.background\)/);
+  assert.match(card, /assets\.edges\[edgeKey\]/);
   for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });
