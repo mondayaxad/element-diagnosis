@@ -63,15 +63,21 @@
   });
 
   // ---------- 夜テーマの背景（画像が無い時に人物の位置へ敷く。既存のトップページの夜景） ----------
-  var NIGHT_BACKGROUND = '/assets/backgrounds/quiet-starry-lake.jpg';
-  var nightBg = null;
-  var nightBgReady = new Promise(function (resolve) {
-    var im = new Image();
-    im.decoding = 'async';
-    im.onload = function () { nightBg = im; schedule(); resolve(); };
-    im.onerror = function () { resolve(); };
-    im.src = NIGHT_BACKGROUND;
-  });
+  // 夜テーマの背景（斜線入りの紙の質感）と、段階3以上で下辺に重ねる元素の帯（透過。元素ごと7枚）。docs/traveler/ASSETS.md
+  var NIGHT_BACKGROUND = '/assets/traveler/night/bg-free.jpg';
+  var NIGHT_EDGE_KEYS = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
+  function loadImage(src, done) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.decoding = 'async';
+      im.onload = function () { done(im); schedule(); resolve(); };
+      im.onerror = function () { resolve(); };
+      im.src = src;
+    });
+  }
+  var nightBg = null, nightEdges = {};
+  var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
+    NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); })));
 
   // ---------- 見本の人物画像 ----------
   // 正式な人物原画（利用条件を確認した物）を受け取ったら { src: 'assets/traveler/sample/…webp' } を入れ、公開リストにも加える。
@@ -97,7 +103,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, edges: dark ? nightEdges : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {
@@ -460,14 +466,6 @@
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      // 透過の有無（四隅と上端の中央が透明なら透過原画として扱い、境界のマスクをかけずに夜景へ直接重ねる）
-      try {
-        var t = document.createElement('canvas'); t.width = 32; t.height = 32;
-        var tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 32, 32);
-        var px = tc.getImageData(0, 0, 32, 32).data;
-        var at = function (x, y) { return px[(y * 32 + x) * 4 + 3]; };
-        c.__hasAlpha = at(0, 0) < 16 && at(31, 0) < 16 && at(16, 0) < 16 && at(31, 31) < 250;
-      } catch (e) { c.__hasAlpha = false; }
       URL.revokeObjectURL(url);
       photo = c;
       update(function (st) { st.image = { zoom: 1, cx: 0.5, cy: 0.42, flip: false }; }, true);

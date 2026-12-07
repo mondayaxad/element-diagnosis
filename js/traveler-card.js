@@ -523,13 +523,6 @@
     ctx.restore();
   }
 
-  // ============================================================
-  // 夜テーマ：夜の湖を背景にした、旅人の人物ポスター（2026-12-07 改訂）
-  //   描く順序：背景（夜景・全面）→ 人物（または風景の焦点）→ 文字の背後の明暗 → 名前・推し・ひとこと → タグ・プレイ情報 → 正式記章
-  //   色：濃紺・月白・本人の元素色。元素色が最も鮮やかなのは正式記章の一か所だけ。
-  //   人物あり：左半分に顔と肩。目の位置の目安は x=350〜530・y=230〜340。名前は x=830 から、右余白 90px。
-  //   人物なし：湖面の反射を大きく見せ、空の余白（左上）に名前を置く風景ポスター。
-  // ============================================================
   // 夜のポスター用：指定の行数に収まる最大の大きさを探す（収まらなければ最小の大きさで折り返して切る）
   function fitLines(ctx, text, f, maxW, minSize, maxLines) {
     var last = null;
@@ -586,88 +579,128 @@
     return fitLines(ctx, name, f, maxW, minSize, 3);
   }
 
+  // ============================================================
+  // 夜テーマ（無料版 0/6 が基準）：斜線入りの夜の紙を背景に、斜線の左へ人物を大きく、右に名前とプロフィール（2026-12-07 改訂）
+  //   描く順序：背景（assets/traveler/night/bg-free.jpg・全面）→（段階3以上）元素の帯の奥側 → 人物（斜線の左で切る）
+  //             →（段階6）肩の手前を横切る帯 → 斜線 → 名前・推し・ひとこと → タグ・プレイ情報 → 正式記章
+  //   斜線は背景画像に描かれている位置（上端 x=741・下端 x=441）に合わせ、人物の切り抜きと線の引き直しに使う。
+  //   人物なし：斜線の左は空にせず、旅の記録を表す星座（0/6 は灯らない星）を描く。
+  // ============================================================
   var NIGHT = {
-    moon: '#eef0e8', fg2: '#d3d8de', fg3: '#a9b2bc', navy: [12, 18, 32],
-    photoBox: { x: 0, y: 0, w: 900, h: 900 },
-    textX: 830, textR: 1510, emptyX: 120, emptyR: 1180,
+    moon: '#eef0e8', fg2: '#d3d8de', fg3: '#a9b2bc', navy: [8, 16, 22],
+    top: 741, bottom: 441, // 背景画像の斜線（1600×900 に縮めた時の位置）
+    photoBox: { x: 0, y: 0, w: 760, h: 900 }, // 斜線の左に見える範囲の中央へ人物を置く
+    textX: 830, textR: 1510,
   };
   function navy(a) { return 'rgba(' + NIGHT.navy.join(',') + ',' + a + ')'; }
+  function nightLineX(y) { return NIGHT.top + (NIGHT.bottom - NIGHT.top) * y / H; }
+  function nightClip(ctx) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(NIGHT.top, 0); ctx.lineTo(NIGHT.bottom, H); ctx.lineTo(0, H); ctx.closePath(); }
+  function ready(img) { return !!(img && (img.naturalWidth || img.width)); }
 
-  function nightBackground(ctx, bg, hasPhoto) {
-    ctx.fillStyle = '#141b2a'; ctx.fillRect(0, 0, W, H);
-    if (bg && (bg.naturalWidth || bg.width)) {
-      // 人物ありは湖面と稜線が名前の下に来るよう少し右へ。人物なしは月と反射を右に残す
-      drawImageIn(ctx, bg, { x: 0, y: 0, w: W, h: H }, { zoom: hasPhoto ? 1.06 : 1.02, cx: hasPhoto ? 0.56 : 0.5, cy: 0.56 });
+  function nightBackground(ctx, bg) {
+    ctx.fillStyle = '#132632'; ctx.fillRect(0, 0, W, H);
+    if (ready(bg)) ctx.drawImage(bg, 0, 0, W, H);
+    else {
+      // 背景が読めない時：同じ配色の面と斜線（保存は whenReady で背景を待つため、通常は通らない）
+      ctx.fillStyle = '#0d1820'; ctx.beginPath(); ctx.moveTo(NIGHT.top, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(NIGHT.bottom, H); ctx.closePath(); ctx.fill();
     }
-    // 夜景の紫を濃紺へ寄せて色数を絞る（色相だけを置き換え、明暗＝稜線と湖面の反射は残す）
+  }
+
+  // 元素ごとの帯の強さ（岩の層・氷の霧は面が大きいので、伸ばさず・手前の帯は淡く）
+  var NIGHT_EDGE_TUNE = { geo: { stretch: false, front: 0.35 }, cryo: { stretch: false, front: 0.4 }, dendro: { stretch: true, front: 0.6 } };
+  function edgeTune(key) { return NIGHT_EDGE_TUNE[key] || { stretch: true, front: 1 }; }
+  // 元素の帯（下辺右）。段階3：細い一筋／段階5：幅を持たせる／段階6：さらに濃く（肩の手前の帯は nightFrontBand）
+  function nightEdge(ctx, edge, tier, key) {
+    if (!ready(edge) || tier < 3) return;
     ctx.save();
-    ctx.globalCompositeOperation = 'color';
-    ctx.fillStyle = 'rgba(38,58,96,.55)'; ctx.fillRect(0, 0, W, H);
+    if (tier >= 5 && edgeTune(key).stretch) {
+      // 下辺を基準に縦へ伸ばして帯に幅を出す
+      var k = tier >= 6 ? 1.35 : 1.25;
+      ctx.globalAlpha = tier >= 6 ? 0.95 : 0.85;
+      ctx.translate(0, H); ctx.scale(1, k); ctx.translate(0, -H);
+    } else ctx.globalAlpha = tier >= 5 ? 0.85 : 0.7;
+    ctx.drawImage(edge, 0, 0, W, H);
     ctx.restore();
-    ctx.fillStyle = navy(0.16); ctx.fillRect(0, 0, W, H);
+  }
+  // 段階6：同じ帯を左右反転して持ち上げ、人物の肩の手前を横切らせる（斜線の左だけ）。最も明るい縁は一か所に絞る
+  function nightFrontBand(ctx, edge, key) {
+    if (!ready(edge)) return;
+    var fa = edgeTune(key).front;
+    ctx.save();
+    nightClip(ctx); ctx.clip();
+    ctx.globalCompositeOperation = 'screen';
+    // 帯を左右反転し、斜めに傾けて肩の手前（左下）を横切らせる
+    ctx.translate(0, -70);
+    ctx.translate(0, 820); ctx.rotate(-0.22); ctx.translate(0, -820);
+    ctx.translate(W, 0); ctx.scale(-1, 1);
+    ctx.globalAlpha = fa;
+    ctx.drawImage(edge, 0, 0, W, H);
+    if (fa >= 1) { ctx.globalAlpha = 0.55; ctx.drawImage(edge, 0, 0, W, H); }
+    ctx.restore();
   }
 
-  // 文字の背後だけを濃紺に落とす（左から右へひと続きの風景のまま）
-  function nightShade(ctx, hasPhoto) {
-    var g;
-    if (hasPhoto) {
-      g = ctx.createLinearGradient(640, 0, 1120, 0);
-      g.addColorStop(0, navy(0)); g.addColorStop(1, navy(0.7));
-      ctx.fillStyle = g; ctx.fillRect(640, 0, W - 640, H);
-    } else {
-      g = ctx.createRadialGradient(420, 300, 60, 420, 300, 900);
-      g.addColorStop(0, navy(0.62)); g.addColorStop(0.65, navy(0.3)); g.addColorStop(1, navy(0));
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    }
-    // 下辺のプレイ情報の帯（湖面の反射は透けて見える濃さ）
-    g = ctx.createLinearGradient(0, 720, 0, H);
-    g.addColorStop(0, navy(0)); g.addColorStop(1, navy(0.62));
-    ctx.fillStyle = g; ctx.fillRect(0, 720, W, H - 720);
-  }
-
-  // 人物：透過原画はそのまま重ねる。背景付きの画像は大きく置き、文字側の境界だけをマスクでなじませる
+  // 人物：斜線の左で切る。背景透過の原画も写真も同じ枠に置き、本人の位置・拡大を優先する
   function nightPortrait(ctx, state, img) {
-    var box = NIGHT.photoBox;
-    var r = imageRect(img, box, state.image);
-    if (!r) return;
-    if (img.__hasAlpha || typeof document === 'undefined') {
-      ctx.save();
-      if (state.image.flip) { ctx.translate(box.x * 2 + box.w, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(img, r.x, r.y, r.w, r.h);
-      ctx.restore();
-      return;
-    }
-    var c = document.createElement('canvas'); c.width = box.w + 140; c.height = box.h;
-    var x = c.getContext('2d');
-    drawImageIn(x, img, box, state.image);
-    x.globalCompositeOperation = 'destination-in';
-    var m = x.createLinearGradient(box.w - 330, 0, box.w + 20, 0);
-    m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.55, 'rgba(0,0,0,.55)'); m.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = m; x.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(c, 0, 0);
+    ctx.save();
+    nightClip(ctx); ctx.clip();
+    drawImageIn(ctx, img, NIGHT.photoBox, state.image);
+    // 斜線へ向かってわずかに沈め、文字の面と分ける
+    var g = ctx.createLinearGradient(380, 0, 760, 0);
+    g.addColorStop(0, navy(0)); g.addColorStop(1, navy(0.28));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 760, H);
+    var f = ctx.createLinearGradient(0, 700, 0, H);
+    f.addColorStop(0, navy(0)); f.addColorStop(1, navy(0.35));
+    ctx.fillStyle = f; ctx.fillRect(0, 700, 760, H - 700);
+    ctx.restore();
+  }
+
+  // 人物なし：斜線の左に星座（旅の記録の印）。0/6 は灯らない。配置は固定
+  function nightConstellation(ctx, col) {
+    var pts = [[150, 610], [250, 470], [205, 330], [330, 238], [470, 300], [520, 165]];
+    ctx.save();
+    nightClip(ctx); ctx.clip();
+    var glow = ctx.createRadialGradient(330, 360, 20, 330, 360, 480);
+    glow.addColorStop(0, 'rgba(170,205,214,.13)'); glow.addColorStop(1, 'rgba(170,205,214,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, 760, H);
+    ctx.strokeStyle = 'rgba(200,220,226,.34)'; ctx.lineWidth = 1.3; ctx.setLineDash([3, 7]);
+    ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+    ctx.setLineDash([]);
+    pts.forEach(function (p) {
+      ctx.strokeStyle = 'rgba(222,234,238,.7)'; ctx.lineWidth = 1.4;
+      sparkle(ctx, p[0], p[1], 15, false);
+      ctx.fillStyle = 'rgba(236,242,244,.8)'; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, Math.PI * 2); ctx.fill();
+    });
+    // 細かな星（固定の乱数）
+    var r = rng(17);
+    ctx.fillStyle = 'rgba(230,238,240,.42)';
+    for (var k = 0; k < 60; k++) { var sx = 20 + 700 * r(), sy = 20 + 860 * r(); if (sx < nightLineX(sy) - 12) { ctx.beginPath(); ctx.arc(sx, sy, 0.6 + 1.1 * r(), 0, Math.PI * 2); ctx.fill(); } }
+    ctx.restore();
+  }
+
+  // 斜線を引き直す（人物の上にも細く通す）
+  function nightLine(ctx) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(176,206,212,.8)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(NIGHT.top, -2); ctx.lineTo(NIGHT.bottom, H + 2); ctx.stroke();
+    ctx.restore();
   }
 
   function drawNight(ctx, state, assets, data, tier, el, type, typeEl, typeW, report) {
-    var hasPhoto = !!(assets && assets.photo && (assets.photo.naturalWidth || assets.photo.width));
-    nightBackground(ctx, assets && assets.background, hasPhoto);
-    // 段階6：元素の効果を背景へ（人物の奥）
-    if (tier >= 6) {
-      ctx.save(); ctx.globalCompositeOperation = 'screen';
-      elementEffect(ctx, el.key, { x: 0, y: 0, w: W, h: H }, mix(el.color, '#ffffff', 0.35), 0.28, 23);
-      ctx.restore();
-    }
-    if (hasPhoto) {
-      // 段階5以上：残像（同じ人物を反転して奥に淡く）
-      if (tier >= 5) drawGhost(ctx, state, assets.photo, { dark: true });
-      nightPortrait(ctx, state, assets.photo);
-    }
-    nightShade(ctx, hasPhoto);
+    var hasPhoto = ready(assets && assets.photo);
+    var edgeKey = type ? type.element : el.key;
+    var edge = assets && assets.edges && assets.edges[edgeKey];
+    nightBackground(ctx, assets && assets.background);
+    // 段階5以上：右奥に人物の横顔を淡く（同じ画像を反転）
+    if (tier >= 5 && hasPhoto) drawGhost(ctx, state, assets.photo, { dark: true });
+    nightEdge(ctx, edge, tier, edgeKey);
+    if (hasPhoto) nightPortrait(ctx, state, assets.photo);
+    else nightConstellation(ctx);
+    if (tier >= 6) nightFrontBand(ctx, edge, edgeKey);
+    nightLine(ctx);
 
-    var x0 = hasPhoto ? NIGHT.textX : NIGHT.emptyX;
-    var R = hasPhoto ? NIGHT.textR : NIGHT.emptyR;
     var plan = null;
     for (var sc = 1; sc >= 0.7; sc -= 0.05) {
-      plan = planNightPoster(ctx, state, data, type, typeEl, typeW, x0, R, sc, tier, el, assets);
+      plan = planNightPoster(ctx, state, data, type, typeEl, typeW, NIGHT.textX, NIGHT.textR, sc, tier, el, assets);
       if (plan.ok) break;
     }
     if (!plan.ok) report.overflowY = true;
@@ -712,6 +745,13 @@
       // 星座（段階3以上で点灯。無料版は描かない。場所は作品名の行の右端に確保）
       if (tier >= 3) {
         var n = 6, sx = Math.max(R - n * S(30) + S(10), subEnd + S(30)), sy = titleBase - S(8);
+        if (tier >= 6) {
+          // 完全解析：6点をつなぐ
+          ctx.strokeStyle = rgba(mix(ecol, '#ffffff', 0.5), 0.55); ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (var q = 0; q < n; q++) { var px = sx + q * S(30), py = sy + (q % 2 ? -S(5) : S(5)); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+          ctx.stroke();
+        }
         for (var k = 0; k < n; k++) {
           var on = k < tier;
           ctx.fillStyle = on ? mix(ecol, '#ffffff', 0.5) : 'transparent';
@@ -807,7 +847,8 @@
     if (type) items.push((tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択') + '  ' + typeEl.ja + '×' + typeW.ja);
     var favs = data ? data.ELEMENTS.filter(function (e) { return state.favorites.indexOf(e.key) >= 0; }) : [];
     var fs = S(34), favW = favs.length ? S(22) + favs.length * (fs + S(6)) : 0;
-    var baseY = H - S(54);
+    // 段階3以上は下辺に元素の帯が入るため、情報の行をその上へ上げる
+    var baseY = H - S(tier >= 3 ? 118 : 54);
     // 項目の切れ目でだけ改行する（「風×片手剣」などを途中で割らない）。2行に収まるまで字を縮める
     var inf = null, SEP = '   ·   ';
     if (items.length) {

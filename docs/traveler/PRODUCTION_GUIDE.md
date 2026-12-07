@@ -9,7 +9,7 @@
 | 入口 | `mypage.html` の `mpTravelerHtml()`（記録一覧の下。本番ドメインでは出さない） |
 | 作成画面 | `traveler.html`（`/traveler`。本番ドメインでは準備中だけを表示。noindex） |
 | 画面の操作・保存 | `js/traveler-studio.js`（素材の読み込み、`assetsFor()`、`whenReady()`、`cardBlob()`） |
-| カードの描画 | `js/traveler-card.js`（`draw()`。夜は人物ポスター `drawNight()`（背景 `nightBackground()`→人物 `nightPortrait()`→文字の背後の明暗 `nightShade()`→文字と記章 `planNightPoster()`）。白銀・EDGE は `layoutFor()` と `planText()`） |
+| カードの描画 | `js/traveler-card.js`（`draw()`。夜は `drawNight()`（背景 `nightBackground()`→段階3以上の元素の帯 `nightEdge()`→人物 `nightPortrait()`（画像なしは星座 `nightConstellation()`）→段階6の手前の帯 `nightFrontBand()`→斜線 `nightLine()`→文字と記章 `planNightPoster()`）。白銀・EDGE は `layoutFor()` と `planText()`） |
 | 正式データ | `js/traveler-data.js`（`scripts/build-traveler-data.mjs` で生成。35タイプ名は `js/type-report-texts.js` と一致） |
 | 字体 | Google Fonts：和文 Noto Serif JP（400〜700）、欧文の名前 Cormorant Garamond 斜体（500・600）。`traveler.html` の `<link>` と `ensureFonts()` |
 
@@ -19,7 +19,9 @@
 ## 2. 承認見本の開き方
 
 `docs/traveler/reference/approved/` の画像を開く（配信対象外）。無料版の比較は `night-free-0of6.png`。
-夜テーマは 2026-12-07 の改訂指示で「夜の湖を背景にした人物ポスター」に描き直した（承認見本の斜め分割の構図からは離れている）。数値は `js/traveler-card.js` の `NIGHT` と `planNightPoster()` にある。
+夜テーマは 2026-12-07 に、依頼者が用意した斜線入りの背景（`assets/traveler/night/bg-free.jpg`）を土台にした構図へ改めた：斜線の左に人物を大きく、右に名前とプロフィール。一度試した「夜の湖の人物ポスター」案（b3841b7）は不採用。数値は `js/traveler-card.js` の `NIGHT` と `planNightPoster()` にある。
+
+上位段階の演出は、まず静止画を完成させて保存 PNG で確認する。動きは最後に「帯が端から一度だけ現れる」演出として足す（まだ入れていない）。
 
 ## 3. 静止画で構図を固めてから実装する
 

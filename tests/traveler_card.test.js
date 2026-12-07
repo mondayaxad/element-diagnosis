@@ -192,11 +192,12 @@ test('マイページの入口：本番ドメインでは出さず、診断デ�
   assert.match(st, /get\('from'\) === 'mypage'/);
 });
 
-test('素材：夜の背景（湖）を配信し、図形の仮人物は配信しない。保存の前に読み込みを待つ。完成見本は配信しない', () => {
+test('素材：夜の背景と元素の帯を配信し、図形の仮人物は配信しない。保存の前に読み込みを待つ。完成見本は配信しない', () => {
   const B = require('../scripts/build-public.js');
   const { files } = B.listPublicFiles();
   assert.ok(!files.some((f) => /portrait-placeholder/.test(f)), '図形の仮人物は完成デモに使わない');
-  assert.ok(files.includes('assets/backgrounds/quiet-starry-lake.jpg'));
+  assert.ok(files.includes('assets/traveler/night/bg-free.jpg'));
+  for (const k of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.ok(files.includes(`assets/traveler/night/edge-${k}.webp`), k);
   assert.ok(!files.some((f) => f.startsWith('docs/')), '開発用資料（docs/traveler/reference）は配信しない');
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /var SAMPLE_PORTRAIT = null;/);

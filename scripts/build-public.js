@@ -77,6 +77,7 @@ const PUBLIC_FILES = [
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形
   'js/traveler-studio.js',                                    // 同・作成画面の操作（端末内だけで処理。サーバーへ送らない）
+  'assets/traveler/night/bg-free.jpg',                        // 同・夜テーマの背景（斜線入り。docs/traveler/ASSETS.md）
 ];
 // ディレクトリ直下の指定拡張子だけ（再帰しない）
 const PUBLIC_DIRS = [
@@ -85,6 +86,7 @@ const PUBLIC_DIRS = [
   { dir: 'assets/result', ext: '.webp' },                      // 結果画面の図（index が名前で組み立てる）
   { dir: 'assets/complete', ext: '.webp' },                    // 完全解析の三つの人物像の図（js/lens-constellation.js）
   { dir: 'assets/emblems/2026-autumn/record', ext: '.png' },   // マイページの記録エンブレム
+  { dir: 'assets/traveler/night', ext: '.webp' },              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム
   { dir: 'assets/emblems/jagan/record', ext: '.png' },        // 邪眼診断のマイページの証（覚醒前。元素ごと7枚）
   { dir: 'assets/emblems/jagan/awakened', ext: '.png' },      // 同・覚醒後（購入済みの記録。元素ごと7枚）
