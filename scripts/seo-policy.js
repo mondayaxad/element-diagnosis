@@ -30,6 +30,7 @@ const PAGES = {
   'jagan/complete-sample.html': { path: '/jagan/complete-sample',  policy: 'noindex' },
   'jagan/dipper.html':          { path: '/jagan/dipper',           policy: 'noindex' },
   'jagan/report.html':          { path: '/jagan/report',           policy: 'noindex' },
+  'seien.html':                 { path: '/seien',                  policy: 'noindex' }, // 星縁（仮）交流デモ（Preview 限定）
   'traveler.html':              { path: '/traveler',               policy: 'noindex' }, // 旅人の記録 β1（Preview 限定のカードメーカー）
 };
 const ELEMENTS = ['py', 'hy', 'cr', 'el', 'an', 'ge', 'de'];
@@ -43,6 +44,8 @@ const DYNAMIC = [
   { pattern: '/jagan/s/:id',       policy: 'noindex', samples: ['/jagan/s/AUDIT0000'] },              // 邪眼の共有ページ（rewrite → /api/jagan-share-page）
   { pattern: '/jagan/share',       policy: 'noindex', samples: ['/jagan/share'] },
   { pattern: '/j/:k',              policy: 'noindex', samples: ['/j/AUDIT000'] },
+  { pattern: '/t/:slug',          policy: 'noindex', samples: ['/t/aster'], header: 'function' },     // 星縁の公開プロフィール（rewrite → /api/seien-share。X-Robots-Tag は関数が返す）
+  { pattern: '/api/seien-share',   policy: 'noindex', samples: ['/api/seien-share'], header: 'function' },
   { pattern: '/api/share',         policy: 'noindex', samples: ['/api/share'], header: 'function' },  // 元素診断の共有ページ（api/share.js が X-Robots-Tag を返す）
   { pattern: '/api/jagan-share-page', policy: 'noindex', samples: ['/api/jagan-share-page'], header: 'function' }, // lib/jagan-api.mjs が返す
 ];

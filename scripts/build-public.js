@@ -73,6 +73,12 @@ const PUBLIC_FILES = [
   'js/registration-onboarding.js',
   'js/jagan-mypage.js',                                       // マイページの「邪眼診断の記録」
   'assets/backgrounds/quiet-starry-lake.jpg',
+  'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
+  'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
+  'js/seien-app.js',                                          // 同・画面
+  'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
+  'assets/seien/seien.css', 'assets/seien/demo.json',         // 同・見た目とデモの固定データ（02_demo.json）
+  'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
   'traveler.html',                                            // 旅人の記録（仮称）β1 カードメーカー（Preview 限定。本番ドメインでは準備中だけを表示。noindex）
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形
@@ -280,7 +286,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)$/;
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js)$/;  // seien-core：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));

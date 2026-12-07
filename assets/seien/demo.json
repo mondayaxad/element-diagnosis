@@ -1,0 +1,11 @@
+{
+  "scope": "isolated-preview-only",
+  "catalog": {"心理":["少人数だと話しやすい","まずは聞き役"],"グルメ":["カフェ巡り","自炊"],"価値観":["自分のペース","一緒に達成したい"],"お酒":["飲まない","たまに楽しむ"],"生活":["朝型","夜型"],"ゲーム":["世界探索","写真撮影","高難度挑戦"]},
+  "people": [
+    {"id":"A","name":"Aster","element":"風","hours":"21:00–24:00","platform":"PC / iOS","vc":"任意","likes":["世界探索","写真撮影","夜型"],"featured":"世界探索","reason":"宝箱を取り逃しても、景色のいいところで立ち止まる方が好きです。","age":"20代後半","agePublic":false,"genderPublic":false,"listed":true,"published":true,"compatibilityConsent":true,"stars":0},
+    {"id":"B","name":"澪","element":"氷","hours":"20:00–22:00","platform":"iOS","vc":"初回はVCなし","likes":["世界探索","カフェ巡り","少人数だと話しやすい"],"featured":"世界探索","reason":"寄り道しながら、気に入った場所を教え合いたいです。","age":"30代前半","agePublic":false,"genderPublic":false,"listed":true,"published":true,"compatibilityConsent":true,"stars":1},
+    {"id":"C","name":"紫苑","element":"雷","hours":"08:00–10:00","platform":"PC","vc":"可","likes":["高難度挑戦","朝型","一緒に達成したい"],"featured":"高難度挑戦","reason":"休日の朝に、編成を相談しながら挑戦しています。","age":"20代後半","agePublic":false,"genderPublic":false,"listed":true,"published":true,"compatibilityConsent":false,"stars":1}
+  ],
+  "initialState":{"heartDailyLimit":10,"purchases":[],"starTransfers":[],"disclosureGrants":[],"invites":[]},
+  "sampleReport":{"fixtureOnly":true,"buyer":"B","subject":"A","priceJPY":500,"basis":"共通の世界探索と活動時間の重なり","free":"二人とも世界探索が好きで、21時から22時は一緒に遊べそうです。","detail":"澪は初回VCなしを希望しています。Asterが写真を撮る間は待ち合わせ場所を決めておくと、それぞれのペースで寄り道できます。","invite":"週末の21時ごろ、VCなしで30分ほど世界探索しませんか？"}
+}
