@@ -473,7 +473,7 @@
     pyro: 'hsl(4, 42%, 11%)', hydro: 'hsl(216, 46%, 12%)', electro: 'hsl(266, 34%, 12%)', dendro: 'hsl(92, 30%, 10%)',
     cryo: 'hsl(198, 32%, 13%)', geo: 'hsl(36, 40%, 11%)',
   };
-  var NIGHT_BG_TINT_MIX = 0.35;
+  var NIGHT_BG_TINT_MIX = 0.55;
   function drawBackground(ctx, theme, pal, accent, bg, elKey) {
     var g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, pal.bg0); g.addColorStop(1, pal.bg1);
