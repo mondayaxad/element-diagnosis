@@ -286,7 +286,7 @@
       <div class="field">
         <div class="label">カードの色</div>
         <div class="chips" id="accents"></div>
-        <small class="note">「自動」は、ETI の元素（未設定なら好きな元素）の色を使います。</small>
+        <small class="note">「自動」は、好きな元素（一つ目）の色を使います。</small>
       </div>
       <details class="compare" id="compareBox" hidden>
         <summary>Preview 限定：段階の比較見本</summary>
@@ -368,8 +368,9 @@
     <div class="step" data-panel="3">
       <div class="eyebrow">4 / 5 · Persona</div>
       <h2>私らしさ</h2>
-      <p class="lead">ETI のタイプ、好きな元素、タグ、ひとことで、あなたらしさを伝えます。</p>
-      <div class="field">
+      <p class="lead">好きな元素、タグ、ひとことで、あなたらしさを伝えます。</p>
+      <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
+      <div class="field" id="etiField" hidden>
         <div class="label">ETI（元素診断のタイプ）</div>
         <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="etiShow"> カードに表示する</label>
         <div id="etiPick">
@@ -383,7 +384,7 @@
         </div>
       </div>
       <div class="field">
-        <div class="label"><span>好きな元素<span class="opt">複数可・ETI とは別</span></span></div>
+        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
         <div class="elements" id="favorites"></div>
       </div>
       <div class="field">

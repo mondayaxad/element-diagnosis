@@ -421,7 +421,7 @@
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === 4) syncChecklist();
     $('sampleNote').hidden = !state.sample;
-    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版 · ' + (state.eti.show ? 'ETI 自己選択' : 'ETI 非表示');
+    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版';
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
 

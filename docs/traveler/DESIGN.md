@@ -33,6 +33,7 @@ derived-colors:              # base＝カードの元素色。mix(a, b, t)＝a �
   accent: "mix(base, #ffffff, .42)"      # 点灯・光・ETI・星
   accent-soft: "rgba(mix(base, #ffffff, .3), .55)"
   unlit-alpha: 0.6                       # 未点灯の記章（アイコン使用時は 0.5）
+  name-gradient: "縦：#f7fafc（0）→ mix(base, #fff, .72)（.45）→ mix(base, #fff, .28)（1）＋光 rgba(base, .45)・ぼかし28"
 
 background-tint:             # 背景画像（青緑）を元素へ少しだけ寄せる。'color' 合成・不透明度 0.55。風は元のまま
   pyro: "hsl(4, 42%, 11%)"
@@ -47,10 +48,10 @@ typography:
   serif-jp: '"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif'
   serif-latin: '"Cormorant Garamond", "IM Fell English", <serif-jp>'
   sans: '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif'
-  eyebrow:    { family: serif-jp,    size: 42,  weight: 500, tracking: 0.28 }   # 旅人の記録
-  name-latin: { family: serif-latin, size: 178, weight: 500, style: italic, min: 60 }
-  name-jp:    { family: serif-jp,    size: 116, weight: 500, tracking: 0.04, min: 48 }
-  info:       { family: sans,        size: 33,  weight: 400, tracking: 0.04, min: 22, line-height: 1.36 }
+  eyebrow:    { family: serif-jp,    size: 32,  weight: 500, tracking: 0.42, color: accent }   # 旅人の記録（小さく・広く・元素の淡い色）
+  name-latin: { family: serif-latin, size: 178, weight: 600, style: italic, min: 60, fill: name-gradient }
+  name-jp:    { family: serif-jp,    size: 116, weight: 700, tracking: 0.04, min: 48, fill: name-gradient }
+  info:       { family: sans,        size: 33,  weight: 400, tracking: 0.04, min: 22, line-height: 1.36, label-scale: 0.8 }
   keywords:   { family: sans,        size: 27,  weight: 400, tracking: 0.04, min: 18 }
   catch:      { family: serif-jp,    size: 30,  weight: 500 }                   # 段階5以上のタイプの一言
   tag:        { family: sans,        size: 29,  weight: 400, tracking: 0.06, min: 20, line-height: 1.45 }
@@ -81,12 +82,12 @@ effects:
 
 - **静けさが基調。** 色はほぼ無彩色で、元素の色は「点灯した記章」「斜線の光」「段階が上がった時の帯」にだけ差す。
 - **二つの声。** 名前・見出し・ひとことは明朝（感情）、プレイ情報とタグは細いゴシック（事実）。
-- **強調は太さで付けない。** 大きさ・字間・明暗の差で階層を作る。太さは 400（ゴシック）と 500（明朝）の二つだけ（例外は ETI の小さな斜体 600）。
+- **メリハリは名前に集める。** 名前だけを太く（和文 700・欧文 600）大きく、元素のグラデーションで染める。ほかは小さく細く（400〜500）、見出し「旅人の記録」やラベルは一段小さく淡くして、名前との差を大きくする。
 - **斜めのリズム。** 本文の左端は斜線に沿って行ごとにずれる（`lay.slant`）。縦の揃えより、斜線との平行を優先する。
 
 **Key Characteristics**
 - 背景は元素ごとに色相だけ少し変わる（青緑が土台。`background-tint`）。紙の質感と斜線の明暗は変えない。
-- 名前は巨大な細い斜体（ラテン文字）か明朝（日本語）。カードの主役は写真と名前。
+- 名前は巨大な斜体（ラテン文字）か太い明朝（日本語）。上はほぼ白、下へ元素の色に染まる。カードの主役は写真と名前。
 - ラベルは値より一段淡く（`faint`）、値は明るい灰（`body`）。
 - 線は 1px・淡く。区切りに太い線や箱を使わない。
 - 段階（0〜6）は「光と帯が増えていく」ことで表す。配置は変えない。
@@ -101,7 +102,7 @@ effects:
 | 役割 | トークン | 使う所 |
 |---|---|---|
 | 主 | `ink` #d6dce2 | 見出し「旅人の記録」 |
-| 名前 | `name`（ほぼ白＋元素色 14%） | 名前 |
+| 名前 | `name-gradient`（ほぼ白 → 元素の淡い色） | 名前 |
 | 値 | `body` #ccd3d9 | AR・時間帯・機種・推しの値 |
 | 弱 | `muted` #aeb6bf | タグ・キーワード |
 | ラベル | `faint` #7d8893 | 「推し」「性別」「VC」 |
@@ -115,10 +116,10 @@ effects:
 ### 階層
 | トークン | 書体 | 大きさ | 太さ | 字間 | 用途 |
 |---|---|---|---|---|---|
-| `eyebrow` | Noto Serif JP | 42 | 500 | .28 | 「旅人の記録」＋右に淡い線 |
-| `name-latin` | Cormorant Garamond 斜体 | 178 | 500 | – | ラテン文字の名前（最小60・最大3行） |
-| `name-jp` | Noto Serif JP | 116 | 500 | .04 | 日本語の名前（最小48） |
-| `info` | Noto Sans JP | 33 | 400 | .04 | プレイ情報の3列（最小22） |
+| `eyebrow` | Noto Serif JP | 32 | 500 | .42 | 「旅人の記録」（`accent` 色）＋右に淡い線 |
+| `name-latin` | Cormorant Garamond 斜体 | 178 | 600 | – | ラテン文字の名前（最小60・最大3行・グラデーション） |
+| `name-jp` | Noto Serif JP | 116 | 700 | .04 | 日本語の名前（最小48・グラデーション） |
+| `info` | Noto Sans JP | 33 | 400 | .04 | プレイ情報の3列（最小22。ラベルは 0.8 倍） |
 | `keywords` | Noto Sans JP | 27 | 400 | .04 | タイプのキーワード |
 | `catch` | Noto Serif JP | 30 | 500 | – | 段階5以上のタイプの一言（両脇に短い線） |
 | `tag` | Noto Sans JP | 29 | 400 | .06 | #タグ（最大2行） |
@@ -158,7 +159,7 @@ effects:
 ### 7元素の行
 - 並び：炎・水・風・雷・草・氷・岩（`NIGHT_EMBLEM_ORDER`）。大きさ 82・間隔 24。
 - 素材：`assets/traveler/icons/*.webp`（依頼者提供）。点灯＝元の色＋光、未点灯＝淡い灰色（#c3cbd2 に塗り替え）・不透明度 .5。
-- ETI の判定元素の下に小さな斜体「ETI」。
+- ETI の判定元素の下に小さな斜体「ETI」（段階3以上の比較見本だけ。テスター版は ETI の自己選択を使わない＝`ETI_SELF_SELECT = false`）。
 
 ### タイプのバッジ（段階6）
 - 武器の形の枠（`weaponFrame()`、`accent`）の中に元素アイコン。右にタイプ名・英字コード・「完全解析」の札。
@@ -179,12 +180,12 @@ effects:
 ### Do
 - 元素の色は「光るもの」にだけ使う。
 - 新しい文字要素は、まず上の階層表のトークンから選ぶ。
-- ラベルは `faint`、値は `body` の二段で書く。
+- ラベルは `faint`・0.8 倍、値は `body` の二段で書く。
 - 変更したら保存PNGで確認する（プレビュー＝保存PNG。`docs/traveler/PRODUCTION_GUIDE.md`）。
 - 長い名前・長いひとこと・写真なしでも崩れないことを確かめる（`traveler-e2e`）。
 
 ### Don't
-- 太字（600 以上）で強調しない（ETI の小さな斜体だけ例外）。
+- 名前以外を太字（600 以上）にしない（ETI の小さな斜体だけ例外）。名前のグラデーションをほかの文字に広げない。
 - 元素色をそのまま文字色や面の塗りに使わない。
 - 背景の明るさや紙の質感を色替えで変えない（色相と彩度だけ）。
 - 線を太くしたり、箱で囲ったりしない。

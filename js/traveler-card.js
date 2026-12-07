@@ -20,6 +20,8 @@
   var THEMES = ['night', 'silver', 'edge'];
   var THEME_LABEL = { night: '夜', silver: '白銀', edge: 'EDGE' };
   var GENDER_LABEL = { hidden: '', female: '女性', male: '男性', other: 'その他' };
+  // テスター版：ETI の自己選択は使わない（無料版のカード・確認一覧・投稿文に出さない。段階3以上の比較見本だけ類型を使う）
+  var ETI_SELF_SELECT = false;
   var VC_LABEL = { hidden: '', ok: '可', sometimes: '時々', listen: '聞き専', ng: '不可' };
   var DEVICES = ['PC', 'PS5', 'PS4', 'iOS', 'Android', 'Xbox'];
   var TIERS = [0, 3, 5, 6];
@@ -138,7 +140,7 @@
   // 投稿文（コピー用）。個人を特定する情報・自由記述は入れない（名前も入れない：本人が投稿時に足す）
   function shareText(state, data, url) {
     var lines = ['旅人の記録をつくりました。'];
-    if (state.eti && state.eti.show && data && data.TYPES[state.eti.code]) {
+    if (ETI_SELF_SELECT && state.eti && state.eti.show && data && data.TYPES[state.eti.code]) {
       var t = data.TYPES[state.eti.code];
       lines.push('ETI：' + t.name + '（' + t.code + '・自己選択）');
     }
@@ -157,7 +159,7 @@
     if (state.timeShow) out.push(['活動時間', formatActiveTime(state.timeStart, state.timeEnd)]);
     if (state.devices.length) out.push(['ハード', state.devices.join(' / ')]);
     if (state.vc !== 'hidden') out.push(['VC', VC_LABEL[state.vc]]);
-    if (state.eti.show && data && data.TYPES[state.eti.code]) {
+    if (ETI_SELF_SELECT && state.eti.show && data && data.TYPES[state.eti.code]) {
       var t = data.TYPES[state.eti.code];
       out.push(['ETI', t.name + ' ' + t.code + '（自己選択）' + (state.eti.keywords ? '・' + t.keywords : '')]);
     }
@@ -187,7 +189,7 @@
     if (!data) return null;
     var key = state.accent;
     if (key === 'auto') {
-      if (state.eti.code && data.TYPES[state.eti.code]) key = data.TYPES[state.eti.code].element;
+      if (ETI_SELF_SELECT && state.eti.code && data.TYPES[state.eti.code]) key = data.TYPES[state.eti.code].element;
       else if (state.favorites.length) key = state.favorites[0];
       else key = 'anemo';
     }
@@ -197,7 +199,7 @@
 
   function palette(theme, base) {
     var p = paletteBase(theme, base);
-    p.name = p.name || p.fg; p.body = p.body || p.fg; p.line = p.line || p.accent;
+    p.base = base; p.name = p.name || p.fg; p.body = p.body || p.fg; p.line = p.line || p.accent;
     return p;
   }
   function paletteBase(theme, base) {
@@ -278,7 +280,9 @@
     if (k < 1 || k > 3) { drawLines(ctx, fitted, x, y, lh, color); return; }
     var label = first.slice(0, k), rest = first.slice(k + 1);
     var f = fitted.font;
-    drawLines(ctx, { lines: [label], font: f }, x, y, 0, labelColor);
+    // 見出しは値より一回り小さく淡く（メリハリ）
+    var lf = { style: f.style, weight: f.weight, family: f.family, size: Math.round(f.size * 0.8), track: f.track };
+    drawLines(ctx, { lines: [label], font: lf }, x, y, 0, labelColor);
     var dx = measure(ctx, label + '\u3000', f);
     drawLines(ctx, { lines: [rest], font: f }, x + dx, y, 0, color);
     if (fitted.lines.length > 1) drawLines(ctx, { lines: fitted.lines.slice(1), font: f }, x, y + lh, lh, color);
@@ -679,7 +683,12 @@
     var el = accentElement(state, data) || { key: 'anemo', color: '#3a8a60', ja: '風' };
     var pal = palette(state.theme, el.color);
     var lay = layoutFor(state.theme);
-    var type = state.eti.show && data ? data.TYPES[state.eti.code] : null;
+    var type = null;
+    if (data && (ETI_SELF_SELECT || tier >= 3)) {
+      type = state.eti.show ? data.TYPES[state.eti.code] : null;
+      // 比較見本で類型が未設定なら、カードの元素の類型を見本として使う
+      if (!type && tier >= 3) { for (var tc in data.TYPES) if (data.TYPES[tc].element === el.key) { type = data.TYPES[tc]; break; } }
+    }
     var typeEl = type ? data.ELEMENTS.filter(function (e) { return e.key === type.element; })[0] : null;
     var typeW = type ? data.WEAPONS.filter(function (w) { return w.key === type.weapon; })[0] : null;
     var hasPhoto = !!(assets && assets.photo && (assets.photo.naturalWidth || assets.photo.width));
@@ -915,10 +924,10 @@
     var y = S(108);
     // 見出し「旅人の記録 ——」
     (function (yy) {
-      var hf = { style: 'normal', weight: '500', family: JP, size: S(42), track: 0.28 };
+      var hf = { style: 'normal', weight: '500', family: JP, size: S(32), track: 0.42 };
       ops.push(function () {
         var x = X(yy - S(30));
-        drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, pal.fg);
+        drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, pal.dark ? pal.accent : pal.fg);
         var w = measure(ctx, '旅人の記録', hf);
         var len = Math.max(0, Math.min(S(220), R - badgeW - (x + w + S(30)) - S(20)));
         ctx.fillStyle = pal.ruleStrong; ctx.fillRect(x + w + S(30), yy - S(15), len, 1.5);
@@ -927,14 +936,27 @@
     // 名前（欧文は Cormorant の斜体、和文は明朝の太字。色は灰みの青緑）
     var name = state.name || '旅人';
     var latin = isLatin(name);
-    var nf = latin ? { style: 'italic', weight: '500', family: EN, size: S(178) } : { style: 'normal', weight: '500', family: JP, size: S(116), track: 0.04 };
+    var nf = latin ? { style: 'italic', weight: '600', family: EN, size: S(178) } : { style: 'normal', weight: '700', family: JP, size: S(116), track: 0.04 };
     var nameTop = y + S(26);
     var nx = X(nameTop + S(40));
     var nfit = fit(ctx, name, nf, R - badgeW - nx, S(latin ? 60 : 48), 3);
     if (nfit.truncated) truncated.push('name');
     var nlh = nfit.font.size * (latin ? 0.98 : 1.12);
     y = nameTop + nfit.font.size * (latin ? 0.74 : 0.88);
-    (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, pal.name); }); })(y, nfit, nx);
+    (function (yy, f, xx) {
+      ops.push(function () {
+        // 名前：上はほぼ白、下へ向かって元素の色に染まる縦のグラデーション＋淡い元素色の光
+        var top = yy - f.font.size * (latin ? 0.72 : 0.86), bot = yy + (f.lines.length - 1) * nlh + f.font.size * 0.08;
+        var g = ctx.createLinearGradient(0, top, 0, bot);
+        g.addColorStop(0, '#f7fafc');
+        g.addColorStop(0.45, mix(pal.base, '#ffffff', 0.72));
+        g.addColorStop(1, mix(pal.base, '#ffffff', 0.28));
+        ctx.save();
+        ctx.shadowColor = rgba(pal.base, 0.45); ctx.shadowBlur = S(28);
+        drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, g);
+        ctx.restore();
+      });
+    })(y, nfit, nx);
     y += (nfit.lines.length - 1) * nlh + S(latin ? 66 : 60);
 
     // 3列の情報（列の間に細い縦線）
@@ -954,7 +976,7 @@
     if (state.vc !== 'hidden') colRows[2].push('VC：' + VC_LABEL[state.vc]);
     if (type) {
       colRows[2].push(typeEl.ja + ' × ' + typeW.ja);
-      colRows[2].push(tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択');
+      if (tier >= 3) colRows[2].push('ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携'));
     }
     // 長い推しは、表の上（名前のすぐ下）に全幅で置く
     if (oshiWide) {
@@ -1130,7 +1152,7 @@
     if (state.vc !== 'hidden') colRows[2].push('VC：' + VC_LABEL[state.vc]);
     if (type) {
       colRows[2].push(typeEl.ja + ' × ' + typeW.ja);
-      colRows[2].push(tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択');
+      if (tier >= 3) colRows[2].push('ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携'));
     }
     var cols = colRows.map(function (r, k) { return { rows: r, k: k }; }).filter(function (c) { return c.rows.length; });
     if (cols.length) {
@@ -1310,7 +1332,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    ETI_SELF_SELECT: ETI_SELF_SELECT, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

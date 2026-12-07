@@ -105,17 +105,21 @@ test('見本：本人の情報と区別できるよう sample の印を持つ。
   assert.equal(C.normalizeState(C.defaultState(), D).sample, false);
 });
 
-test('投稿文：名前・推し・ひとことなどの自由記述を入れず、ETI は「自己選択」と明記する', () => {
+test('投稿文：名前・推し・ひとことなどの自由記述を入れず、テスター版では ETI も入れない', () => {
   const s = C.normalizeState(Object.assign(C.sampleState(), { name: '秘密の名前', bio: '自由記述', oshi: ['推しX'] }), D);
   const t = C.shareText(s, D, 'https://element-diagnosis-five.vercel.app/');
   assert.doesNotMatch(t, /秘密の名前|自由記述|推しX/);
-  assert.match(t, /随風者（ANSW・自己選択）/);
+  assert.equal(C.ETI_SELF_SELECT, false);
+  assert.doesNotMatch(t, /ETI|自己選択/);
 });
 
-test('公開前の確認：性別は選ぶまで「表示しない」、ETI は自己選択と表示する', () => {
+test('公開前の確認：性別は選ぶまで「表示しない」、テスター版では ETI の項目を出さない', () => {
   const items = Object.fromEntries(C.visibleItems(C.normalizeState(C.sampleState(), D), D));
   assert.equal(items['性別'], '表示しない');
-  assert.match(items.ETI, /自己選択/);
+  assert.equal(items.ETI, undefined);
+  const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
+  assert.doesNotMatch(card, /'ETI 自己選択'/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /id="etiField" hidden/);
 });
 
 test('作成画面：サーバーへ送信しない（fetch・XHR・Supabase・決済・API の参照がない）', () => {
