@@ -9,3 +9,8 @@
 - デザインの決まり（色・文字・配置・段階・Do/Don't）：[docs/traveler/DESIGN.md](docs/traveler/DESIGN.md)
 - 素材一覧（出典・利用条件・推奨トリミング・仮素材）：[docs/traveler/ASSETS.md](docs/traveler/ASSETS.md)
 - β1 の報告・未決事項：[docs/traveler/BETA1_REPORT.md](docs/traveler/BETA1_REPORT.md)
+
+## 星縁（仮）交流デモ
+
+- 作業記録・朝の5分手順・接続状況：[docs/seien/STATUS.md](docs/seien/STATUS.md)（指示書は docs/seien/01_START.md・03_QA.md）
+- 権限と消費の判断は `js/seien-core.js` に集約（画面と API は同じ関数を使う）。`seien.html` は `node scripts/build-seien-html.mjs` で作る。
