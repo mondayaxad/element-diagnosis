@@ -77,7 +77,6 @@ const PUBLIC_FILES = [
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形
   'js/traveler-studio.js',                                    // 同・作成画面の操作（端末内だけで処理。サーバーへ送らない）
-  'assets/traveler/sample/portrait-placeholder.webp',          // 同・見本の人物画像（構図確認用の仮素材。正式原画の入手後に差し替え。docs/traveler/ASSETS.md）
 ];
 // ディレクトリ直下の指定拡張子だけ（再帰しない）
 const PUBLIC_DIRS = [

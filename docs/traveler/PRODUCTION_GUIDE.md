@@ -9,23 +9,23 @@
 | 入口 | `mypage.html` の `mpTravelerHtml()`（記録一覧の下。本番ドメインでは出さない） |
 | 作成画面 | `traveler.html`（`/traveler`。本番ドメインでは準備中だけを表示。noindex） |
 | 画面の操作・保存 | `js/traveler-studio.js`（素材の読み込み、`assetsFor()`、`whenReady()`、`cardBlob()`） |
-| カードの描画 | `js/traveler-card.js`（`draw()`。テーマごとの構図は `layoutFor()`、夜の文字組みは `planNight()`、夜の記章は `drawNightEmblems()`） |
+| カードの描画 | `js/traveler-card.js`（`draw()`。夜は人物ポスター `drawNight()`（背景 `nightBackground()`→人物 `nightPortrait()`→文字の背後の明暗 `nightShade()`→文字と記章 `planNightPoster()`）。白銀・EDGE は `layoutFor()` と `planText()`） |
 | 正式データ | `js/traveler-data.js`（`scripts/build-traveler-data.mjs` で生成。35タイプ名は `js/type-report-texts.js` と一致） |
 | 字体 | Google Fonts：和文 Noto Serif JP（400〜700）、欧文の名前 Cormorant Garamond 斜体（500・600）。`traveler.html` の `<link>` と `ensureFonts()` |
 
-**PNG の作り方**：「PNG で保存」→ `whenReady()`（字体・見本の人物画像・夜の背景の読み込みを待つ）→ 保存用の canvas（1600×900）に `draw()` で描き直す → `toBlob('image/png')` → ダウンロード。
+**PNG の作り方**：「PNG で保存」→ `whenReady()`（字体・夜の背景・（あれば）見本の人物画像の読み込みを待つ）→ 保存用の canvas（1600×900）に `draw()` で描き直す → `toBlob('image/png')` → ダウンロード。
 プレビューと保存は同じ `draw()` と同じ素材を使う。保存用の canvas には `lang="ja"`（画面上の canvas はページの言語を受け継ぎ、受け継がない canvas とは空白の幅が変わるため。`draw()` でも `ctx.lang = 'ja'`）。
 
 ## 2. 承認見本の開き方
 
 `docs/traveler/reference/approved/` の画像を開く（配信対象外）。無料版の比較は `night-free-0of6.png`。
-数値（色・位置・文字の大きさ）は画像から実測して `palette()`・`layoutFor()`・`planNight()` に入れる。夜テーマの実測値は ASSETS.md の「承認モックの読み取り」。
+夜テーマは 2026-12-07 の改訂指示で「夜の湖を背景にした人物ポスター」に描き直した（承認見本の斜め分割の構図からは離れている）。数値は `js/traveler-card.js` の `NIGHT` と `planNightPoster()` にある。
 
 ## 3. 静止画で構図を固めてから実装する
 
 1. 承認見本から、人物の範囲・分割線・文字の左端・各要素のベースライン・色を読み取る。
 2. 新しいテーマの構図を `layoutFor()` に足す（人物の切り抜き `clip`、覆う基準 `photo`、文字の領域）。テーマの差を色替えだけにしない。
-3. 文字組みを足す（夜は `planNight()`。他テーマは `planText()`）。名前を最も大きく、推しを名前の近くに。性別は本人が公開を選んだ時だけ。
+3. 文字組みを足す（夜は `planNightPoster()`。他テーマは `planText()`）。名前を最も大きく、推しを名前の近くに。性別は本人が公開を選んだ時だけ。
 4. 下の「完成見本を撮る」で静止画を作り、承認見本と同じ高さで並べて差を確かめる。差が説明できるまで 1〜4 を繰り返す。
 5. 他のテーマの描画結果が変わっていないことを確かめる（画素単位で比較。今回の夜の作業では白銀・EDGE が同一であることを確認した）。
 
@@ -33,8 +33,10 @@
 
 ```sh
 node scripts/build-public.js
-# 見本のまま（「見本」の印と見本の人物画像あり）
+# 見本のまま（「見本」の印あり。正式な人物原画が無いあいだは人物なしの風景ポスター）
 node scripts/traveler-snapshot.mjs --out /tmp/traveler-shot
+# 人物ありの経路（背景が透明な画像はそのまま、不透明な写真は文字側の縁だけをぼかして置く）
+node scripts/traveler-snapshot.mjs --out /tmp/traveler-person --image path/to/portrait.png
 # 入力・画像を指定（性別を非公開にした確認、長い名前など）
 node scripts/traveler-snapshot.mjs --out /tmp/traveler-long --image path/to/portrait.webp \
   --state '{"name":"風を追いかける旅人アステリスク","oshi":["鍾離先生と放浪者","ナヒーダ"],"gender":"hidden"}'
@@ -54,7 +56,7 @@ node scripts/traveler-e2e.mjs              # ブラウザ：長文・絵文字�
 node scripts/traveler-snapshot.mjs --out <dir>   # 上の「完成見本を撮る」
 ```
 
-確認する項目：390px 幅で顔・名前・推しが判別できる／長い名前・推し名、ジャンルの違う複数のタグ、空の任意項目で崩れない／性別を非公開にすると画面と PNG の両方に出ない／保存 PNG が 1600×900 で、プレビューと顔の切れ方・書体・改行・タグ順・元素表示が一致する。
+確認する項目：390px 幅で①人物または湖面に視線が行く②名前と推しが読める③話すきっかけになる一言かタグが見つかる／原寸で顔の切れ方・文字の重なり・和文の名前の改行（語の途中で割らない）・隠れる項目・画像なしの構図／長い名前・推し名、ジャンルの違う複数のタグ、空の任意項目で崩れない／性別を非公開にすると画面と PNG の両方に出ない／保存 PNG が 1600×900 で、プレビューと顔の切れ方・書体・改行・タグ順・元素表示が一致する。
 
 ## 6. 制作ツール（スキル）の扱い
 
@@ -64,6 +66,6 @@ node scripts/traveler-snapshot.mjs --out <dir>   # 上の「完成見本を撮�
 |---|---|
 | Anthropic / canvas-design（Apache 2.0） | この開発環境に未導入。完成見本は上の `traveler-snapshot.mjs`（実際の描画コードで撮る）で作った。導入する場合は公式配布元・版（コミット）・呼び出し方をここに追記し、アプリの依存（package.json の dependencies）には入れない |
 | unslop（CC BY 4.0） | 未導入。余白・コントラスト・文字組みの確認は、承認見本の実測値との比較と、作成画面の配色テスト（コントラスト 4.5:1）で代替 |
-| Recent・Landdding・Land-book・60fps など | 参照先のカタログ。画像そのものは使わない。上位版の解放演出を検討する時に 60fps の事例を見る |
+| Recent・Landdding・Land-book・60fps など | 参照先のカタログ。画像そのものは使わない。上位版の解放演出を検討する時に 60fps の事例を見る。**2026-12-07 の人物ポスター改訂では、この開発環境から landdding.com・land-book.com・recent.design のいずれにも接続できず（DNS 解決・プロキシで拒否）、作品の選定は行っていない**（指示書の「アクセスできない場合は省略可」に従った）。接続できる環境で選んだら、URL と採用した判断（構図・文字組み）をここに追記する |
 
 新しい候補は「名称・公式URL｜使う場面｜無料でできること｜利用条件のURL｜確認日」を一行でここに追記する。

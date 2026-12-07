@@ -74,11 +74,10 @@
   });
 
   // ---------- 見本の人物画像 ----------
-  // 見本表示は人物画像ありで見せる（承認モックと同じ条件）。承認モックの人物は製品に流用しない決まりのため、
-  // 権利を確認した見本画像を受け取ったら、そのパスをここに入れる（assets 配下に置き、公開リストにも加える）。
-  // 空のあいだは画像なしの面で描く。本人が画像を選ぶと、こちらは使わない。
-  // 素材の一覧・差し替え手順：docs/traveler/ASSETS.md。provisional = 仮素材（正式な人物原画の入手後に差し替える）
-  var SAMPLE_PORTRAIT = { src: '/assets/traveler/sample/portrait-placeholder.webp', provisional: true };
+  // 正式な人物原画（利用条件を確認した物）を受け取ったら { src: 'assets/traveler/sample/…webp' } を入れ、公開リストにも加える。
+  // 無いあいだは null：見本は人物なしの風景ポスター（湖面を大きく、名前は空に）。承認モックの人物・図形の仮素材は使わない。
+  // 本人が画像を選ぶと、こちらは使わない。素材の一覧・差し替え手順：docs/traveler/ASSETS.md
+  var SAMPLE_PORTRAIT = null;
   var samplePhoto = null;
   var samplePhotoReady = Promise.resolve();
   if (SAMPLE_PORTRAIT && SAMPLE_PORTRAIT.src) {
@@ -410,7 +409,6 @@
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === 4) syncChecklist();
     $('sampleNote').hidden = !state.sample;
-    $('sampleProvisional').hidden = !(state.sample && SAMPLE_PORTRAIT && SAMPLE_PORTRAIT.provisional && !photo);
     var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版 · ' + (state.eti.show ? 'ETI 自己選択' : 'ETI 非表示');
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
@@ -462,6 +460,14 @@
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      // 透過の有無（四隅と上端の中央が透明なら透過原画として扱い、境界のマスクをかけずに夜景へ直接重ねる）
+      try {
+        var t = document.createElement('canvas'); t.width = 32; t.height = 32;
+        var tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 32, 32);
+        var px = tc.getImageData(0, 0, 32, 32).data;
+        var at = function (x, y) { return px[(y * 32 + x) * 4 + 3]; };
+        c.__hasAlpha = at(0, 0) < 16 && at(31, 0) < 16 && at(16, 0) < 16 && at(31, 31) < 250;
+      } catch (e) { c.__hasAlpha = false; }
       URL.revokeObjectURL(url);
       photo = c;
       update(function (st) { st.image = { zoom: 1, cx: 0.5, cy: 0.42, flip: false }; }, true);

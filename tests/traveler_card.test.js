@@ -192,17 +192,21 @@ test('マイページの入口：本番ドメインでは出さず、診断デ�
   assert.match(st, /get\('from'\) === 'mypage'/);
 });
 
-test('素材：見本の人物画像（仮素材）と夜の背景を配信し、保存の前に読み込みを待つ。完成見本は配信しない', () => {
+test('素材：夜の背景（湖）を配信し、図形の仮人物は配信しない。保存の前に読み込みを待つ。完成見本は配信しない', () => {
   const B = require('../scripts/build-public.js');
   const { files } = B.listPublicFiles();
-  assert.ok(files.includes('assets/traveler/sample/portrait-placeholder.webp'));
+  assert.ok(!files.some((f) => /portrait-placeholder/.test(f)), '図形の仮人物は完成デモに使わない');
   assert.ok(files.includes('assets/backgrounds/quiet-starry-lake.jpg'));
   assert.ok(!files.some((f) => f.startsWith('docs/')), '開発用資料（docs/traveler/reference）は配信しない');
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
-  assert.match(st, /provisional: true/);
+  assert.match(st, /var SAMPLE_PORTRAIT = null;/);
+  assert.doesNotMatch(st, /portrait-placeholder/);
   assert.match(st, /return whenReady\(\)\.then/);
   // 保存用 canvas とプレビューで文字の組み方（言語）を揃える
   assert.match(st, /out\.setAttribute\('lang', 'ja'\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8'), /if \('lang' in ctx\) ctx\.lang = 'ja';/);
+  // 夜：人物ポスター（背景→人物→文字の背後の明暗→文字→記章）。描く関数は drawNight
+  const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
+  assert.match(card, /if \(state\.theme === 'night'\) \{\n\s*drawNight\(/);
   for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });
