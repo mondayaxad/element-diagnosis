@@ -232,12 +232,20 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   for (const f of ['freeFrame', 'freeCrest', 'freeBrand', 'freeDivider', 'freeFlourish', 'freeLayers']) assert.match(card, new RegExp('function ' + f + '\\('), f);
   // 風の素材（背景と段階 3/5/6 の重ね素材）が公開リストに入る
   const { files } = require('../scripts/build-public.js').listPublicFiles();
-  for (const n of ['bg', 't3', 't5', 't6']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
+  for (const n of ['bg', 't3', 't5', 't6', 'frame', 'ring']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   // 段階で装飾の構成が進化する：紋章は全段階で描き（星座が灯り、3/6 以上で ETI の類型を刻む）、v2 では従来の菱形バッジと星の列を使わない
-  assert.match(card, /freeFrame\(ctx, pal, tier\)/);
+  assert.match(card, /freeFrame\(ctx, pal, tier, artSet\[artCfg\.frame\]\)/);
+  // 白銀の素材：6/6 だけ専用の白銀枠、5/6 以上で白銀円環（統合改修指示書の解放仕様）
+  assert.match(card, /if \(tier >= 6 && imgReady\(frameImg\)\) \{ freeFrameArt\(/);
+  assert.match(card, /if \(tier >= 5 && imgReady\(art\.ring\)\) \{ freeCrestArt\(/);
+  assert.deepEqual(C.freeArtSources(C.NIGHT_FREE_V2.anemo), ['frame', 'ring']);
   assert.match(card, /freeCrest\(ctx, assets && assets\.icons && assets\.icons\[el\.key\], pal, tier, NIGHT_FREE_V2\[el\.key\], type,/);
   assert.match(card, /if \(tier >= 3 && type && !v2\) drawBadge\(/);
-  assert.equal(C.NIGHT_FREE_V2.anemo.constellation.length, 6);
+  // 星座：六つの固定の点。0/6 は出さず、段階の数だけ灯る
+  assert.equal(C.NIGHT_FREE_V2.anemo.art.stars.nodes.length, 6);
+  assert.match(card, /if \(!st \|\| tier < 3\) return;/);
+  // 追加の気流は積み上げない（3/6 の気流は 5/6 で消える）
+  assert.equal(C.NIGHT_FREE_V2.anemo.layers.find((l) => l.src === 't3').alpha[5], 0);
   // 6/6：人物の手前の層は文字側を淡く、星屑は文字の範囲を避ける
   assert.ok(C.NIGHT_FREE_V2.anemo.layers.some((l) => l.front && l.textSide < 1));
   assert.match(card, /var inText = x > 560 && x < 1295/);

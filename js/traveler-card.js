@@ -468,16 +468,38 @@
   var NIGHT_FREE_V2 = {
     anemo: {
       tone: '#5fcdb4', dir: 'anemo',
+      // 追加の気流は積み上げず、段階ごとに構図を選ぶ（3＝右下、5＝外縁の多層、6＝下辺の前景＋5を薄く背景側に）
       layers: [
-        { src: 't3', from: 3, alpha: { 3: 0.9, 5: 0.55, 6: 0.4 } },          // 3/6 右下に半透明の薄布
-        { src: 't5', from: 5, alpha: { 5: 0.85, 6: 0.78 } },                // 5/6 幾層もの薄布と真珠光沢
-        { src: 't6', from: 6, alpha: { 6: 0.85 }, front: true, textSide: 0.5 }, // 6/6 人物の手前にも気流（文字側は textSide 倍に抑える）
+        { src: 't3', from: 3, alpha: { 3: 0.3, 5: 0 } },                     // 3/6 右下の追加気流（wind_stage3）
+        { src: 't5', from: 5, alpha: { 5: 0.36, 6: 0.2 } },                // 5/6 外縁の多層気流（wind_stage5）。6/6 は背景側に薄く
+        { src: 't6', from: 6, alpha: { 6: 0.32 }, front: true, textSide: 0.5 }, // 6/6 下辺の前景気流（wind_stage6）。文字側は textSide 倍
       ],
-      // 星座の六つの点（紋章の中心から見た角度°と、円からの距離）。風：右上へ吹き抜ける軌跡
-      constellation: [[150, 22], [118, 30], [62, 26], [-28, 24], [-62, 36], [-118, 26]],
       sparkles: [[176, 792], [402, 838], [1004, 846], [1372, 712], [1478, 520], [1512, 318], [1546, 128], [1268, 806]],
+      // 依頼者の統合改修指示書（2026-12-07・wind_card_handoff）の素材と星座
+      //   frame：6/6 専用の白銀枠、ring：5/6 以上の白銀円環（中央に既存の元素アイコン）
+      //   awake：6/6 遠景の局所覚醒光。素材（wind_awakening）は背景の遺跡と形が合わず二重に見えたため、背景の遺跡の位置に Canvas で光を足す
+      //          （x, y＝光の中心、r＝半径、alpha＝強さ）
+      //   stars：星座（参照画像 wind_constellation_reference.png の六つの星の位置＝nodes、結ぶ線＝edges、灯る順は nodes の順。
+      //          box＝カード上に置く範囲 [左, 上, 幅]。0/6 は表示しない）
+      art: {
+        frame: 'frame', ring: 'ring', ringSize: 270,
+        awake: { x: 1478, y: 452, r: 190, alpha: 0.3 },
+        stars: {
+          nodes: [[240, 765], [462, 650], [688, 500], [858, 645], [1103, 430], [1292, 268]],
+          edges: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 4], [4, 5]],
+          box: [1282, 592, 252],
+        },
+      },
     },
   };
+  // v2 の素材の名前（studio が読む。設定の art と layers から）
+  function freeArtSources(cfg) {
+    var a = cfg && cfg.art, out = [];
+    if (!a) return out;
+    if (a.frame) out.push(a.frame);
+    if (a.ring) out.push(a.ring);
+    return out;
+  }
   var FRAME = 46; // 外周フレームの内側の余白（px）
   function freeV2(theme, key) { return theme === 'night' && !!NIGHT_FREE_V2[key]; }
 
@@ -636,7 +658,7 @@
     ctx.closePath(); ctx.fill();
   }
   // v2 の銀色（淡い銀に元素色を少し）
-  function silverOf(base, a) { return rgba(mix(base, '#dfe8ea', 0.62), a); }
+  function silverOf(base, a) { return rgba(mix(base, '#d6dee6', 0.92), a); } // 中性〜青みの白銀（元素色は 8% だけ）
 
   // v2：段階ごとの元素の素材を重ねる（front＝人物の手前の層だけ／それ以外）。素材は依頼者の制作物（docs/traveler/ASSETS.md）
   function freeLayers(ctx, key, set, tier, front, lay) {
@@ -649,6 +671,7 @@
       var a = ly.alpha[tier];
       if (a == null) { for (var t = tier; t >= ly.from; t--) if (ly.alpha[t] != null) { a = ly.alpha[t]; break; } }
       a = a == null ? 1 : a;
+      if (a <= 0) return;
       if (ly.textSide != null && lay) {
         // 人物の側はそのまま、文字の側は淡く（可読性と人物の美しさの両立）
         ctx.save(); lay.clip(ctx); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.restore();
@@ -708,22 +731,84 @@
     g.addColorStop(0, 'rgba(255,255,255,.98)'); g.addColorStop(0.45, 'rgba(226,236,236,.95)'); g.addColorStop(1, 'rgba(150,170,176,.9)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
+  // 段階ごとの値（その段階に無ければ、下の段階の値）
+  function tierValue(map, tier, dflt) {
+    if (!map) return dflt;
+    for (var t = tier; t >= 0; t--) if (map[t] != null) return map[t];
+    return dflt;
+  }
+  // v2：6/6 の遠景の局所覚醒光（背景の遺跡のあたりを淡く照らし、斜めの光の筋を一本）
+  function freeAwake(ctx, cfg, tier) {
+    var aw = cfg.art && cfg.art.awake;
+    if (tier < 6 || !aw) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    var g = ctx.createRadialGradient(aw.x, aw.y, 0, aw.x, aw.y, aw.r);
+    g.addColorStop(0, 'rgba(178,232,214,' + aw.alpha + ')'); g.addColorStop(0.45, 'rgba(120,200,182,' + (aw.alpha * 0.45) + ')'); g.addColorStop(1, 'rgba(90,170,160,0)');
+    ctx.fillStyle = g; ctx.fillRect(aw.x - aw.r, aw.y - aw.r, aw.r * 2, aw.r * 2);
+    // 右上から差し込む光の筋
+    ctx.translate(aw.x, aw.y); ctx.rotate(-0.62);
+    var ray = ctx.createLinearGradient(0, -aw.r * 0.22, 0, aw.r * 0.22);
+    ray.addColorStop(0, 'rgba(200,240,226,0)'); ray.addColorStop(0.5, 'rgba(200,240,226,' + (aw.alpha * 0.32) + ')'); ray.addColorStop(1, 'rgba(200,240,226,0)');
+    ctx.fillStyle = ray; ctx.fillRect(-aw.r * 0.2, -aw.r * 0.22, aw.r * 1.3, aw.r * 0.44);
+    ctx.restore();
+  }
+  // v2：星座（六つの固定の点。0/6 は出さない。3/6 で三つ、5/6 で五つ、6/6 で六つ灯り、線がつながる）
+  //   灯っていない点は控えめな輪郭、灯った点は白銀とごく淡い元素色
+  function freeConstellation(ctx, cfg, tier, pal) {
+    var st = cfg.art && cfg.art.stars;
+    if (!st || tier < 3) return;
+    var xs = st.nodes.map(function (n) { return n[0]; }), ys = st.nodes.map(function (n) { return n[1]; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys);
+    var k = st.box[2] / (maxX - minX);
+    var pts = st.nodes.map(function (n) { return [st.box[0] + (n[0] - minX) * k, st.box[1] + (n[1] - minY) * k]; });
+    var lit = Math.min(tier, pts.length);
+    ctx.save();
+    // 線：両端が灯った線だけ（6/6 で全部つながる）
+    st.edges.forEach(function (e) {
+      if (e[0] >= lit || e[1] >= lit) return;
+      var p = pts[e[0]], q = pts[e[1]];
+      var g = ctx.createLinearGradient(p[0], p[1], q[0], q[1]);
+      g.addColorStop(0, silverBright(tier >= 6 ? 0.62 : 0.5)); g.addColorStop(0.5, rgba(mix(pal.base, '#e8f0f2', 0.55), tier >= 6 ? 0.5 : 0.38)); g.addColorStop(1, silverBright(tier >= 6 ? 0.62 : 0.5));
+      ctx.strokeStyle = g; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+      // わずかに弧を描く（風の流れ）
+      var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1];
+      ctx.quadraticCurveTo(mx + dy * 0.08, my - dx * 0.08, q[0], q[1]);
+      ctx.stroke();
+    });
+    pts.forEach(function (p, i) {
+      if (i < lit) {
+        var rr = tier >= 6 ? 16 : 13;
+        var glow = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr);
+        glow.addColorStop(0, rgba(mix(pal.base, '#ffffff', 0.55), tier >= 6 ? 0.42 : 0.32)); glow.addColorStop(1, rgba(pal.base, 0));
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = silverBright(0.96);
+        star4(ctx, p[0], p[1], i === pts.length - 1 ? 6 : 4.5, i === pts.length - 1 ? 10 : 8);
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], 1.1, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = silverBright(0.34); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(p[0], p[1], 2.8, 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
 
-  // v2：外周フレーム。段階で装飾の構成が進化する
-  //   0/6 極細の二重線・四隅の星／3/6 元素色の角飾りと上下中央の星／5/6 角の唐草の弧・内側の線も元素色／6/6 真珠光沢の縁取りと真珠
-  function freeFrame(ctx, pal, tier) {
+  // v2：外周フレーム（依頼者の統合改修指示書 2026-12-07：0/6・3/6 細線／5/6 内側に精細線／6/6 専用の白銀枠）
+  // 金属の装飾は白銀（中性〜青みの銀）で統一する。元素色は名前・アイコン・星座の光だけ
+  function silverBright(a) { return 'rgba(232,238,243,' + a + ')'; }
+  function freeFrame(ctx, pal, tier, frameImg) {
     var f = FRAME, g = f + 8, r = 16;
-    var tone = rgba(mix(pal.base, '#ffffff', 0.35), 0.85);
     ctx.save();
     ctx.fillStyle = 'rgba(4,7,10,.66)';
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(f, H - f, W - 2 * f, -(H - 2 * f)); ctx.fill('evenodd');
-    ctx.strokeStyle = tier >= 6 ? pearlStroke(ctx, f, f, W - f, H - f, 0.9) : silverOf(pal.base, 0.62);
-    ctx.lineWidth = tier >= 6 ? 1.8 : 1.2;
-    if (tier >= 6) { ctx.shadowColor = 'rgba(220,240,236,.45)'; ctx.shadowBlur = 6; }
+    // 6/6：専用の白銀枠（素材の二重線をフレームの位置に合わせる。Canvas の線とは重ねない）
+    if (tier >= 6 && imgReady(frameImg)) { freeFrameArt(ctx, frameImg); ctx.restore(); return; }
+    ctx.strokeStyle = silverOf(pal.base, 0.62);
+    ctx.lineWidth = 1.2;
     ctx.strokeRect(f + 0.5, f + 0.5, W - 2 * f - 1, H - 2 * f - 1);
-    ctx.shadowBlur = 0;
-    // 内側の線：四隅を小さくくぼませる（5/6 から元素色）
-    ctx.strokeStyle = tier >= 6 ? pearlStroke(ctx, W - g, g, g, H - g, 0.5) : tier >= 5 ? rgba(mix(pal.base, '#ffffff', 0.3), 0.42) : silverOf(pal.base, 0.3);
+    // 内側の線：四隅を小さくくぼませる（5/6 で少し明るく）
+    ctx.strokeStyle = tier >= 5 ? silverBright(0.42) : silverOf(pal.base, 0.3);
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(g + r, g); ctx.lineTo(W - g - r, g); ctx.arc(W - g, g, r, Math.PI, Math.PI / 2, true);
@@ -732,43 +817,54 @@
     ctx.lineTo(g, g + r); ctx.arc(g, g, r, Math.PI / 2, 0, true);
     ctx.stroke();
     var corners = [[f, f, 1, 1], [W - f, f, -1, 1], [W - f, H - f, -1, -1], [f, H - f, 1, -1]];
-    // 5/6：角の唐草（外枠に沿う二本の細い弧）
+    // 5/6：内側の精細線（三本目の極細線と、角の唐草の弧・上下中央の小さな星）
     if (tier >= 5) {
-      ctx.strokeStyle = tier >= 6 ? 'rgba(236,244,240,.6)' : rgba(mix(pal.base, '#ffffff', 0.4), 0.5); ctx.lineWidth = 1;
+      var h3 = g + 7;
+      ctx.strokeStyle = silverBright(0.2);
+      ctx.strokeRect(h3 + 0.5, h3 + 0.5, W - 2 * h3 - 1, H - 2 * h3 - 1);
+      ctx.strokeStyle = silverBright(0.5);
       corners.forEach(function (c) {
         var x = c[0], y = c[1], sx = c[2], sy = c[3];
         ctx.beginPath(); ctx.moveTo(x + sx * 26, y + sy * 4); ctx.quadraticCurveTo(x + sx * 70, y + sy * 6, x + sx * 96, y + sy * 22); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x + sx * 4, y + sy * 26); ctx.quadraticCurveTo(x + sx * 6, y + sy * 70, x + sx * 22, y + sy * 96); ctx.stroke();
       });
-    }
-    // 3/6：上下中央の星
-    if (tier >= 3) {
-      ctx.fillStyle = tier >= 6 ? 'rgba(244,248,244,.95)' : tone;
-      star4(ctx, W / 2, f, 8, 15); star4(ctx, W / 2, H - f, 8, 15);
+      ctx.fillStyle = silverBright(0.85);
+      star4(ctx, W / 2, f, 6, 11); star4(ctx, W / 2, H - f, 6, 11);
       ctx.fillStyle = silverOf(pal.base, 0.55);
-      star4(ctx, W / 2 - 22, f, 2.5, 2.5); star4(ctx, W / 2 + 22, f, 2.5, 2.5);
-      star4(ctx, W / 2 - 22, H - f, 2.5, 2.5); star4(ctx, W / 2 + 22, H - f, 2.5, 2.5);
+      star4(ctx, W / 2 - 20, f, 2.2, 2.2); star4(ctx, W / 2 + 20, f, 2.2, 2.2);
+      star4(ctx, W / 2 - 20, H - f, 2.2, 2.2); star4(ctx, W / 2 + 20, H - f, 2.2, 2.2);
     }
-    // 四隅の星（3/6 から元素色・少し大きく）
-    ctx.fillStyle = tier >= 6 ? 'rgba(246,250,246,.98)' : tier >= 3 ? tone : silverOf(pal.base, 0.85);
-    if (tier >= 3) { ctx.shadowColor = rgba(pal.base, 0.6); ctx.shadowBlur = tier >= 6 ? 10 : 6; }
-    corners.forEach(function (c) { star4(ctx, c[0], c[1], tier >= 3 ? 8 : 7, tier >= 3 ? 16 : 13); });
-    ctx.shadowBlur = 0;
+    // 四隅の小さな星（無料版から。発光は付けない）
+    ctx.fillStyle = silverOf(pal.base, 0.85);
+    corners.forEach(function (c) { star4(ctx, c[0], c[1], 7, 13); });
     ctx.fillStyle = silverOf(pal.base, 0.55);
     [[g + 14, g + 14], [W - g - 14, g + 14], [W - g - 14, H - g - 14], [g + 14, H - g - 14]].forEach(function (p) { star4(ctx, p[0], p[1], 4, 7); });
-    // 6/6：真珠（四隅の内側と、上下中央の両脇・左右の中央）
-    if (tier >= 6) {
-      corners.forEach(function (c) { pearl(ctx, c[0] + c[2] * 24, c[1] + c[3] * 24, 3.4); });
-      [[W / 2 - 40, f], [W / 2 + 40, f], [W / 2 - 40, H - f], [W / 2 + 40, H - f], [f, H / 2], [W - f, H / 2]].forEach(function (p) { pearl(ctx, p[0], p[1], 2.6); });
-    }
+    ctx.restore();
+  }
+  // 白銀枠の素材（1672×941）の二重線（外側 x 55・1617、y 47・889）を FRAME の位置へ合わせて描く
+  var FRAME_ART = { x0: 55, x1: 1617, y0: 47, y1: 889, alpha: 0.85 };
+  function freeFrameArt(ctx, img) {
+    var fa = FRAME_ART, f = FRAME;
+    var kx = (W - 2 * f) / (fa.x1 - fa.x0), ky = (H - 2 * f) / (fa.y1 - fa.y0);
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    ctx.save();
+    ctx.globalAlpha = fa.alpha;
+    ctx.drawImage(img, f - fa.x0 * kx, f - fa.y0 * ky, iw * kx, ih * ky);
+    // 銀の照り（同じ素材を淡く加算）
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.22;
+    ctx.drawImage(img, f - fa.x0 * kx, f - fa.y0 * ky, iw * kx, ih * ky);
     ctx.restore();
   }
 
   // v2：右上の大型紋章（元素アイコン＋星と方位を思わせる細い装飾。7元素で同じ構造）。段階で進化する
   //   0/6 二重の円・方位の星・灯らない六つの星座の点／3/6 目盛りの輪・星座が灯り始め、下に ETI の類型を刻む
   //   5/6 外側の弧（四方）／6/6 真珠光沢の輪・星座がすべて結ばれる
-  function freeCrest(ctx, icon, pal, tier, cfg, type, tierLabel) {
+  function freeCrest(ctx, icon, pal, tier, cfg, type, tierLabel, art) {
     var cx = 1376, cy = 206, r = 90;
+    art = art || {};
+    // 5/6 以上：白銀円環の素材（無い時は Canvas の円環のまま）
+    if (tier >= 5 && imgReady(art.ring)) { freeCrestArt(ctx, icon, pal, tier, cfg, art); freeCrestType(ctx, pal, tier, type, tierLabel); return; }
     ctx.save();
     ctx.strokeStyle = tier >= 6 ? pearlStroke(ctx, cx - r, cy - r, cx + r, cy + r, 0.85) : silverOf(pal.base, 0.5);
     ctx.lineWidth = tier >= 6 ? 1.6 : 1.2;
@@ -777,7 +873,7 @@
     ctx.beginPath(); ctx.arc(cx, cy, r - 12, 0, Math.PI * 2); ctx.stroke();
     // 3/6：目盛りの輪
     if (tier >= 3) {
-      ctx.strokeStyle = rgba(mix(pal.base, '#ffffff', 0.35), 0.35);
+      ctx.strokeStyle = silverBright(0.35);
       ctx.beginPath();
       for (var d = 0; d < 72; d++) {
         var tt = d * Math.PI / 36, l = d % 6 === 0 ? 7 : 3;
@@ -787,7 +883,7 @@
     }
     // 5/6：外側の弧（方位の間に四つ、両端に小さな星）
     if (tier >= 5) {
-      var arcColor = tier >= 6 ? 'rgba(236,244,240,.6)' : rgba(mix(pal.base, '#ffffff', 0.4), 0.5);
+      var arcColor = tier >= 6 ? 'rgba(236,244,240,.6)' : silverBright(0.5);
       ctx.strokeStyle = arcColor; ctx.fillStyle = arcColor; ctx.lineWidth = 1.1;
       for (var q = 0; q < 4; q++) {
         var a0 = q * Math.PI / 2 + 0.28, a1 = (q + 1) * Math.PI / 2 - 0.28, rr = r + 34;
@@ -816,7 +912,8 @@
       ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     // 星座（元素ごとの形 cfg.constellation。灯った点だけを線で結ぶ。0/6 は六つとも灯らない）
-    var pts = (cfg && cfg.constellation || []).map(function (p) {
+    // 星座の設定（art.stars）がある元素は、星座を紋章の外に別に描く（freeConstellation）
+    var pts = (cfg && cfg.art && cfg.art.stars ? [] : cfg && cfg.constellation || []).map(function (p) {
       var ang = p[0] * Math.PI / 180, rad = r + p[1];
       return [cx + Math.cos(ang) * rad, cy - Math.sin(ang) * rad];
     });
@@ -838,7 +935,50 @@
         ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2); ctx.stroke();
       }
     });
-    // 3/6 以上：紋章の下に ETI の類型を刻む（類型名・コード・解放段階）
+    ctx.restore();
+    freeCrestType(ctx, pal, tier, type, tierLabel);
+  }
+  // 5/6・6/6：白銀円環の素材（silver_crest）。目盛りの輪と刻印は 3/6 から続く。6/6 は微光（輪の照りと淡い光の輪）
+  function freeCrestArt(ctx, icon, pal, tier, cfg, art) {
+    var cx = 1376, cy = 206, size = (cfg.art && cfg.art.ringSize) || 270, R = size * 0.345; // R＝素材の輪の内縁（素材の幅の 0.345）
+    ctx.save();
+    // 輪の内側をわずかに沈めて、アイコンを浮かせる
+    var dim = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    dim.addColorStop(0, 'rgba(6,10,14,.4)'); dim.addColorStop(1, 'rgba(6,10,14,0)');
+    ctx.fillStyle = dim; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    if (tier >= 6) {
+      var halo = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.5);
+      halo.addColorStop(0, rgba(pal.base, 0.16)); halo.addColorStop(1, rgba(pal.base, 0));
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // 3/6：目盛りの輪（輪の内側）
+    if (tier >= 3) {
+      ctx.strokeStyle = silverBright(tier >= 6 ? 0.42 : 0.32); ctx.lineWidth = 1;
+      ctx.beginPath();
+      var tr = R - 16;
+      for (var d = 0; d < 72; d++) {
+        var tt = d * Math.PI / 36, l = d % 6 === 0 ? 6 : 2.5;
+        ctx.moveTo(cx + Math.cos(tt) * tr, cy + Math.sin(tt) * tr); ctx.lineTo(cx + Math.cos(tt) * (tr - l), cy + Math.sin(tt) * (tr - l));
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = tier >= 3 ? 1 : 0.9;
+    if (tier >= 6) { ctx.shadowColor = 'rgba(226,240,240,.55)'; ctx.shadowBlur = 10; }
+    ctx.drawImage(art.ring, cx - size / 2, cy - size / 2, size, size);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    if (imgReady(icon)) {
+      var dd = Math.round(R * 1.5);
+      ctx.globalAlpha = 0.94;
+      if (tier >= 3) { ctx.shadowColor = rgba(pal.base, tier >= 6 ? 0.55 : 0.38); ctx.shadowBlur = tier >= 6 ? 22 : 14; }
+      ctx.drawImage(icon, cx - dd / 2 + 5, cy - dd / 2 - 3, dd, dd);
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  // 3/6 以上：紋章の下に ETI の類型を刻む（類型名・コード・解放段階）
+  function freeCrestType(ctx, pal, tier, type, tierLabel) {
+    var cx = 1376;
+    ctx.save();
     if (type && tier >= 3) {
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = tier >= 6 ? '#f2f7f4' : mix(pal.base, '#f2f6f2', 0.7);
@@ -1045,8 +1185,11 @@
     var edgeKey = type ? type.element : el.key;
     var edge = assets && assets.edges && assets.edges[edgeKey];
     var v2layers = !!(v2set && v2set.layers);
-    if (v2layers) freeLayers(ctx, el.key, v2set, tier, false);
-    else if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
+    if (v2set) {
+      // 背景 → 遠景の覚醒光（6/6）→ 背景側の気流（人物より奥）
+      freeAwake(ctx, NIGHT_FREE_V2[el.key], tier);
+      if (v2layers) freeLayers(ctx, el.key, v2set, tier, false);
+    } else if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
     else if (tier >= 3) elementEffect(ctx, el.key, { x: 0, y: 0, w: 900, h: H }, pal.accent, tier >= 6 ? 0.2 : 0.12, 11);
 
     if (hasPhoto) drawPhoto(ctx, lay, state, assets, pal);
@@ -1066,6 +1209,7 @@
     }
 
     drawFrameLines(ctx, state.theme, pal, pal.accent, tier, v2);
+    if (v2) freeConstellation(ctx, NIGHT_FREE_V2[el.key], tier, pal);
 
     // EDGE：下の黒帯（ひとこと）
     var tx = lay.text.x, tw = lay.text.w;
@@ -1078,7 +1222,8 @@
       plan = state.theme === 'night'
         ? planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal)
         : planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal);
-      if (plan.bottom <= bottomLimit) break;
+      // v2：縦に入っても、情報の列が「…」で切れるなら一段縮める（3/6 は類型の列が増えて横が詰まる）
+      if (plan.bottom <= bottomLimit && !(v2 && plan.truncated.length)) break;
     }
     if (plan.bottom > bottomLimit) report.overflowY = true;
     plan.ops.forEach(function (op) { op(); });
@@ -1146,8 +1291,10 @@
 
     // v2：フレーム・右上の大型紋章（段階3以上は診断の紋章＝バッジに譲る）・MONDAY
     if (v2) {
-      freeFrame(ctx, pal, tier);
-      freeCrest(ctx, assets && assets.icons && assets.icons[el.key], pal, tier, NIGHT_FREE_V2[el.key], type, tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携');
+      var artSet = v2set && v2set.art || {}, artCfg = NIGHT_FREE_V2[el.key].art || {};
+      freeFrame(ctx, pal, tier, artSet[artCfg.frame]);
+      freeCrest(ctx, assets && assets.icons && assets.icons[el.key], pal, tier, NIGHT_FREE_V2[el.key], type, tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携',
+        { ring: artSet[artCfg.ring] });
       freeBrand(ctx, pal);
     }
     // 記章のバッジ（段階3以上・正式タイプ名・コード・記章。v2 は紋章の下に刻む）
@@ -1412,7 +1559,8 @@
       } else y = maxBottom + S(48);
     }
     // 段階3：性格傾向の短文。段階5以上：本人同意の個別紹介（Preview 比較では見本の文）。段階0 は承認モックどおり出さない
-    if (type && tier === 3 && state.eti.keywords) {
+    // v2（統合改修指示書の解放仕様）：3/6 は性格紹介を出さない（類型名とコードは紋章の下に刻む）
+    if (type && tier === 3 && state.eti.keywords && !v2) {
       (function (yy, xx) {
         var f = fit(ctx, type.keywords, info(S(27)), R - xx, S(18), 1);
         if (f.truncated) truncated.push('keywords');
@@ -1718,7 +1866,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, freeArtSources: freeArtSources, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

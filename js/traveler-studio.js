@@ -89,10 +89,12 @@
   var v2Ready = Promise.all(Object.keys(C.NIGHT_FREE_V2).map(function (k) {
     var cfg = C.NIGHT_FREE_V2[k];
     if (!cfg.dir) return Promise.resolve();
-    var set = nightV2[k] = { background: null, layers: {} };
+    var set = nightV2[k] = { background: null, layers: {}, art: {} };
     var base = '/assets/traveler/night/' + cfg.dir + '/';
     return Promise.all([loadImage(base + 'bg.webp', function (im) { set.background = im; })].concat(
-      cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); })));
+      cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); }),
+      // 白銀のフレーム・紋章の輪・風景・星座の絵
+      C.freeArtSources(cfg).map(function (src) { return loadImage(base + src + '.webp', function (im) { set.art[src] = im; }); })));
   }));
 
   // ---------- 見本の人物画像 ----------
