@@ -143,6 +143,7 @@
     if (fontKeys[key]) return fontKeys[key];
     fontKeys[key] = Promise.all([
       document.fonts.load('400 32px "Noto Serif JP"', all),
+      document.fonts.load('400 30px "Noto Sans JP"', all),
       document.fonts.load('500 46px "Noto Serif JP"', all),
       document.fonts.load('600 34px "Noto Serif JP"', all),
       document.fonts.load('700 108px "Noto Serif JP"', all),

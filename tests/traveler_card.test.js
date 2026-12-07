@@ -208,7 +208,9 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8'), /if \('lang' in ctx\) ctx\.lang = 'ja';/);
   // 夜：斜線入りの背景（assets.background）を敷き、段階3以上は元素の帯（assets.edges）を重ねる
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  assert.match(card, /drawBackground\(ctx, state\.theme, pal, pal\.accent, assets && assets\.background\)/);
+  assert.match(card, /drawBackground\(ctx, state\.theme, pal, pal\.accent, assets && assets\.background, el\.key\)/);
+  // 背景の色は元の青緑を土台に、元素の色へ少しだけ寄せる
+  assert.match(card, /var NIGHT_BG_TINT_MIX = 0\.\d+;/);
   assert.match(card, /assets\.edges\[edgeKey\]/);
   for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });
