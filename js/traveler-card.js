@@ -89,6 +89,8 @@
     s.devices = ['PC', 'iOS']; s.vc = 'ok'; s.bio = '気軽に一緒に旅を。';
     s.eti = { show: true, code: 'ANSW', keywords: true };
     s.favorites = ['anemo']; s.tags = ['探索好き', '推しを極める', '読書', 'カフェ巡り'];
+    // 見本の人物画像（仮素材）の焦点：顔と肩を大きく（docs/traveler/ASSETS.md の推奨トリミング）
+    s.image = { zoom: 1.12, cx: 0.47, cy: 0.42, flip: false };
     return s;
   }
 
@@ -214,11 +216,11 @@
     }
     // 夜：承認モックの実測値（背景 #1d232f・見出し/ひとこと ほぼ白・本文 明るい灰・名前と線は元素色を灰みに寄せた色）
     return {
-      bg0: '#1d232f', bg1: '#1a202b', fg: '#e9eef2', body: '#d3d9df', muted: '#b9c0c8', faint: '#7d8893',
-      rule: 'rgba(214,224,232,.26)', ruleStrong: 'rgba(222,230,236,.62)',
-      name: mix(base, '#cdd8e0', 0.8), line: mix(base, '#a6b6c2', 0.72),
+      bg0: '#1d232f', bg1: '#1a202b', fg: '#d6dce2', body: '#ccd3d9', muted: '#aeb6bf', faint: '#7d8893',
+      rule: 'rgba(214,224,232,.22)', ruleStrong: 'rgba(222,230,236,.48)',
+      name: mix(base, '#e6eef1', 0.86), line: mix(base, '#97a8b4', 0.72),
       accent: mix(base, '#ffffff', 0.42), accentSoft: rgba(mix(base, '#ffffff', 0.3), 0.55),
-      unlit: 0.78, dark: true,
+      unlit: 0.6, dark: true,
     };
   }
 
@@ -422,27 +424,7 @@
   // 夜の記章の並び（承認モックの順：炎・水・風・雷・草・氷・岩）
   var NIGHT_EMBLEM_ORDER = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
 
-  // 紙の粒子（決まった乱数で一度だけ作る。光の粒ではなく、面の質感）
-  var grainCache = null;
-  function grain(ctx) {
-    if (grainCache !== null) return grainCache;
-    grainCache = false;
-    if (typeof document === 'undefined') return grainCache;
-    var c = document.createElement('canvas'); c.width = c.height = 256;
-    var x = c.getContext('2d');
-    try {
-      var d = x.createImageData(256, 256), p = d.data, r = rng(97);
-      for (var k = 0; k < p.length; k += 4) {
-        var v = r();
-        var light = v > 0.5;
-        p[k] = p[k + 1] = p[k + 2] = light ? 255 : 0;
-        p[k + 3] = Math.round(Math.abs(v - 0.5) * 2 * (light ? 9 : 12));
-      }
-      x.putImageData(d, 0, 0);
-      grainCache = ctx.createPattern(c, 'repeat') || false;
-    } catch (e) { grainCache = false; }
-    return grainCache;
-  }
+  // 面の質感は光と陰の階調だけで出す（画素ごとの粒子は保存 PNG を 1MB 以上重くし、X の再圧縮で消えるため使わない）
   // photo：画像の矩形（覆う基準）、clip：画像の切り抜き、text：文字の領域
   function layoutFor(theme) {
     if (theme === 'silver') {
@@ -487,8 +469,6 @@
       var foot = ctx.createLinearGradient(0, 640, 0, H);
       foot.addColorStop(0, 'rgba(6,9,14,0)'); foot.addColorStop(1, 'rgba(6,9,14,.18)');
       ctx.fillStyle = foot; ctx.fillRect(0, 0, W, H);
-      var gr = grain(ctx);
-      if (gr) { ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
     } else if (theme === 'silver') {
       // 明るい曲線と余白
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2;
@@ -518,10 +498,12 @@
       var pg = ctx.createLinearGradient(0, 0, 0, H);
       pg.addColorStop(0, '#273140'); pg.addColorStop(1, '#1b222d');
       ctx.fillStyle = pg; ctx.fillRect(b.x, b.y, b.w, b.h);
-      var em0 = assets && assets.emblemsGray && assets.emblemsGray[accentKey];
-      if (em0 && (em0.naturalWidth || em0.width)) { ctx.globalAlpha = 0.09; ctx.drawImage(em0, -150, 90, 820, 820); ctx.globalAlpha = 1; }
-      var gr = grain(ctx);
-      if (gr) { ctx.fillStyle = gr; ctx.fillRect(b.x, b.y, b.w, b.h); }
+      // 画像が無い時は、人物の位置に紋章を置かず、既存の夜景（assets/backgrounds/quiet-starry-lake.jpg）を沈めて敷く
+      var bgImg = assets && assets.background;
+      if (bgImg && (bgImg.naturalWidth || bgImg.width)) {
+        drawImageIn(ctx, bgImg, b, { zoom: 1, cx: 0.42, cy: 0.5 });
+        ctx.fillStyle = 'rgba(22,28,40,.5)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      }
       ctx.restore();
       return;
     }
@@ -592,7 +574,7 @@
     ctx.save();
     if (theme === 'night') {
       bandAlongSplit(ctx, 0, 34, 'rgba(5,8,12,.34)', 'rgba(5,8,12,0)');
-      ctx.strokeStyle = pal.line; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.moveTo(NIGHT_TOP, -2); ctx.lineTo(NIGHT_BOTTOM, H + 2); ctx.stroke();
     } else if (theme === 'silver') {
       ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 3;
@@ -624,6 +606,9 @@
     var hasPhoto = !!(assets && assets.photo && (assets.photo.naturalWidth || assets.photo.width));
 
     ctx.save();
+    // 文字の組み方を日本語に固定する（画面上の canvas はページの lang=ja を受け継ぎ、保存用の canvas は受け継がないため、
+    // 指定しないとプレビューと保存 PNG で空白の幅などが変わる）
+    if ('lang' in ctx) ctx.lang = 'ja';
     ctx.clearRect(0, 0, W, H);
     drawBackground(ctx, state.theme, pal, pal.accent);
 
@@ -804,7 +789,7 @@
         // 記章の絵は枠いっぱいに菱形があるので、行の高さより少し大きく描いて図形の大きさを揃える
         var d = es * 1.18;
         ctx.globalAlpha = lit ? 1 : pal.unlit;
-        if (lit) { ctx.shadowColor = rgba(e.color, 0.55); ctx.shadowBlur = Math.round(es * 0.2); }
+        if (lit) { ctx.shadowColor = rgba(e.color, 0.4); ctx.shadowBlur = Math.round(es * 0.14); }
         ctx.drawImage(img, x + es / 2 - d / 2, ey + es / 2 - d / 2, d, d);
       } else {
         ctx.strokeStyle = lit ? e.color : pal.faint; ctx.lineWidth = 2;
@@ -859,8 +844,8 @@
     y += (nfit.lines.length - 1) * nlh + S(latin ? 66 : 60);
 
     // 3列の情報（列の間に細い縦線）
+    // 1列目：推し（名前のすぐ下に置く）→ 性別（本人が公開を選んだ時だけ）
     var colRows = [[], [], []];
-    if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
     var oshiText = state.oshi.length ? '推し：' + state.oshi.join('・') : '';
     var oshiWide = false;
     var info = function (size) { return { style: 'normal', weight: '500', family: JP, size: size }; };
@@ -868,6 +853,7 @@
       if (measure(ctx, oshiText, info(S(32))) > S(290) * 2) oshiWide = true;
       else colRows[0].push({ text: oshiText, lines: 2 });
     }
+    if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
     if (state.ar) colRows[1].push('AR ' + state.ar);
     if (state.timeShow) colRows[1].push(formatActiveTime(state.timeStart, state.timeEnd));
     if (state.devices.length) colRows[1].push({ text: state.devices.join(' / '), lines: 2 });
@@ -875,6 +861,15 @@
     if (type) {
       colRows[2].push(typeEl.ja + ' × ' + typeW.ja);
       colRows[2].push(tier >= 3 ? 'ETI ' + (tier >= 6 ? '完全解析' : tier >= 5 ? '解析' : '診断連携') : 'ETI 自己選択');
+    }
+    // 長い推しは、表の上（名前のすぐ下）に全幅で置く
+    if (oshiWide) {
+      var ox = X(y);
+      var of = fit(ctx, oshiText, info(S(31)), R - ox, S(22), 2);
+      if (of.truncated) truncated.push('oshi');
+      var olh = of.font.size * 1.42;
+      (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx, yy, olh, pal.body); }); })(y + of.font.size - S(6), of, ox);
+      y += of.font.size + (of.lines.length - 1) * olh + S(30);
     }
     var cols = colRows.map(function (r, k) { return { rows: r, k: k }; }).filter(function (c) { return c.rows.length; });
     if (cols.length) {
@@ -925,19 +920,11 @@
       (function (t, b) {
         ops.push(function () {
           ctx.fillStyle = pal.ruleStrong;
-          dividers.forEach(function (dx) { ctx.globalAlpha = 0.7; ctx.fillRect(Math.round(dx), t - S(6), 1.5, b - t + S(6)); });
+          dividers.forEach(function (dx) { ctx.globalAlpha = 0.6; ctx.fillRect(Math.round(dx), t - S(6), 1.5, b - t + S(6)); });
           ctx.globalAlpha = 1;
         });
       })(top, maxBottom);
       y = maxBottom + S(48);
-    }
-    if (oshiWide) {
-      var ox = X(y);
-      var of = fit(ctx, oshiText, info(S(31)), R - ox, S(22), 2);
-      if (of.truncated) truncated.push('oshi');
-      var olh = of.font.size * 1.42;
-      (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx, yy, olh, pal.body); }); })(y + of.font.size - S(6), of, ox);
-      y += of.font.size + (of.lines.length - 1) * olh + S(26);
     }
     // 段階3：性格傾向の短文。段階5以上：本人同意の個別紹介（Preview 比較では見本の文）。段階0 は承認モックどおり出さない
     if (type && tier === 3 && state.eti.keywords) {
@@ -999,7 +986,7 @@
         ctx.beginPath();
         ctx.moveTo(slashX + h * slope, top); ctx.lineTo(slashX + h * slope + S(7), top);
         ctx.lineTo(slashX + S(7), top + h); ctx.lineTo(slashX, top + h); ctx.closePath(); ctx.fill();
-        drawLines(ctx, bf, bx, by, blh, pal.fg);
+        drawLines(ctx, bf, bx, by, blh, pal.body);
       });
       return { ops: ops, truncated: truncated, bottom: textBottom + bh + S(58), emblemY: emblemY, emblemX: emblemX, es: es, egap: egap, scale: sc };
     }

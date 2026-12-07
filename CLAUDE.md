@@ -1,0 +1,10 @@
+# element-diagnosis 開発メモ
+
+- 配信は `scripts/build-public.js` の公開リストに載せたファイルだけ（`dist/`）。SEO の方針は `scripts/seo-policy.js`。
+- テスト：`npm test`。
+
+## 旅人の記録（仮称）
+
+- 制作手順（描画元・素材・見本の開き方・PNG 生成・検証）：[docs/traveler/PRODUCTION_GUIDE.md](docs/traveler/PRODUCTION_GUIDE.md)
+- 素材一覧（出典・利用条件・推奨トリミング・仮素材）：[docs/traveler/ASSETS.md](docs/traveler/ASSETS.md)
+- β1 の報告・未決事項：[docs/traveler/BETA1_REPORT.md](docs/traveler/BETA1_REPORT.md)

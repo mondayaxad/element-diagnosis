@@ -62,17 +62,34 @@
     img.src = '/assets/emblems/2026-autumn/record/' + e.key + '.png';
   });
 
+  // ---------- 夜テーマの背景（画像が無い時に人物の位置へ敷く。既存のトップページの夜景） ----------
+  var NIGHT_BACKGROUND = '/assets/backgrounds/quiet-starry-lake.jpg';
+  var nightBg = null;
+  var nightBgReady = new Promise(function (resolve) {
+    var im = new Image();
+    im.decoding = 'async';
+    im.onload = function () { nightBg = im; schedule(); resolve(); };
+    im.onerror = function () { resolve(); };
+    im.src = NIGHT_BACKGROUND;
+  });
+
   // ---------- 見本の人物画像 ----------
   // 見本表示は人物画像ありで見せる（承認モックと同じ条件）。承認モックの人物は製品に流用しない決まりのため、
   // 権利を確認した見本画像を受け取ったら、そのパスをここに入れる（assets 配下に置き、公開リストにも加える）。
   // 空のあいだは画像なしの面で描く。本人が画像を選ぶと、こちらは使わない。
-  var SAMPLE_PORTRAIT = '';
+  // 素材の一覧・差し替え手順：docs/traveler/ASSETS.md。provisional = 仮素材（正式な人物原画の入手後に差し替える）
+  var SAMPLE_PORTRAIT = { src: '/assets/traveler/sample/portrait-placeholder.webp', provisional: true };
   var samplePhoto = null;
-  if (SAMPLE_PORTRAIT) {
-    var sp = new Image();
-    sp.decoding = 'async';
-    sp.onload = function () { samplePhoto = sp; schedule(); };
-    sp.src = SAMPLE_PORTRAIT;
+  var samplePhotoReady = Promise.resolve();
+  if (SAMPLE_PORTRAIT && SAMPLE_PORTRAIT.src) {
+    samplePhotoReady = new Promise(function (resolve) {
+      var sp = new Image();
+      sp.decoding = 'async';
+      sp.onload = function () { samplePhoto = sp; schedule(); resolve(); };
+      // 読めなくても作成は続ける（画像なしの面で描く）
+      sp.onerror = function () { resolve(); };
+      sp.src = SAMPLE_PORTRAIT.src;
+    });
   }
 
   // ---------- 描画 ----------
@@ -81,7 +98,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night';
-    return { photo: photo || (state.sample ? samplePhoto : null), emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {
@@ -118,9 +135,8 @@
     D.WEAPONS.forEach(function (w) { texts.push(w.ja); });
     var all = texts.join('');
     var key = all;
-    if (fontKeys[key]) return;
-    fontKeys[key] = true;
-    Promise.all([
+    if (fontKeys[key]) return fontKeys[key];
+    fontKeys[key] = Promise.all([
       document.fonts.load('400 32px "Noto Serif JP"', all),
       document.fonts.load('500 46px "Noto Serif JP"', all),
       document.fonts.load('600 34px "Noto Serif JP"', all),
@@ -131,8 +147,17 @@
       var loadedAny = res.some(function (r) { return r && r.length; });
       if (loadedAny) schedule();
     }).catch(function () { /* 代わりの字体で描く */ });
+    return fontKeys[key];
+  }
+  // 保存の前に、字体と見本の人物画像の読み込みを待つ（プレビューと同じ見た目で保存するため）
+  function whenReady() {
+    var waits = [samplePhotoReady, nightBgReady, ensureFonts() || Promise.resolve()];
+    if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
+    return Promise.all(waits).catch(function () { /* 読めない物があっても保存は続ける */ });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  // 字体の一部（数字・かなの分割ファイル）が後から届いた時も描き直す（プレビューと保存 PNG を一致させる）
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', schedule);
 
   // ---------- 画面の部品 ----------
   function chipButtons(box, items, isOn, onClick, isDisabled) {
@@ -385,6 +410,7 @@
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === 4) syncChecklist();
     $('sampleNote').hidden = !state.sample;
+    $('sampleProvisional').hidden = !(state.sample && SAMPLE_PORTRAIT && SAMPLE_PORTRAIT.provisional && !photo);
     var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版 · ' + (state.eti.show ? 'ETI 自己選択' : 'ETI 非表示');
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
@@ -538,13 +564,14 @@
     } catch (e) { return false; }
   }
   function cardBlob() {
-    return new Promise(function (resolve, reject) {
+    return whenReady().then(function () { return new Promise(function (resolve, reject) {
       // 保存用は描き直してから（プレビューと同じ描画・比較見本は描かない）
       var out = document.createElement('canvas'); out.width = C.W; out.height = C.H;
+      out.setAttribute('lang', 'ja'); // ctx.lang の無いブラウザでも、プレビューと同じ言語で文字を組む
       C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
-    });
+    }); });
   }
   function fileName() { return 'traveler-record-' + state.theme + '.png'; }
   $('savePng').addEventListener('click', function () {
@@ -581,6 +608,13 @@
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
 
   // ---------- 開始 ----------
+  // マイページから来た時は、戻る先をマイページに（入口の種類だけを見る。値は送らない）
+  try {
+    if (new URLSearchParams(location.search).get('from') === 'mypage') {
+      $('backLink').href = '/mypage';
+      $('backText').textContent = 'マイページへ';
+    }
+  } catch (e) { /* 戻る先はトップのまま */ }
   var initial = STEP_NAMES.indexOf(location.hash.slice(1));
   try { history.replaceState({ travelerStep: initial < 0 ? 0 : initial }, '', location.hash || '#design'); } catch (e) { /* なし */ }
   step = -1;
@@ -594,7 +628,7 @@
     state: function () { return JSON.parse(JSON.stringify(state)); },
     report: function () { return lastReport; },
     setTier: function (t) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; sync(); render(); },
-    set: function (patch) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }); render(); return lastReport; },
+    set: function (patch, keepSample) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }, keepSample === true); render(); return lastReport; },
     goStep: goStep,
   };
 })();

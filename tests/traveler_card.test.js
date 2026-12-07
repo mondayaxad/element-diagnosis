@@ -179,3 +179,30 @@ test('作成画面の配色：文字色（本文・補足・控えめ）は、�
     assert.ok(r >= 4.5, `--${fg} on --${bg}: ${r.toFixed(2)}`);
   }
 });
+
+test('マイページの入口：本番ドメインでは出さず、診断データ・購入状態を渡さない。作成画面はマイページへ戻れる', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'mypage.html'), 'utf8');
+  const m = html.match(/function mpTravelerHtml\(\) \{[\s\S]*?\n\}/);
+  assert.ok(m, 'mpTravelerHtml');
+  assert.match(m[0], /if \(location\.hostname === 'element-diagnosis-five\.vercel\.app'\) return '';/);
+  assert.match(m[0], /href="\/traveler\?from=mypage"/);
+  assert.doesNotMatch(m[0], /\$\{[^}]*(record|session|type|code|purchase|uid)/i);
+  assert.match(html, /\$\{mpRecordsHtml\(records\)\}\n\s*\$\{mpTravelerHtml\(\)\}/);
+  const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
+  assert.match(st, /get\('from'\) === 'mypage'/);
+});
+
+test('素材：見本の人物画像（仮素材）と夜の背景を配信し、保存の前に読み込みを待つ。完成見本は配信しない', () => {
+  const B = require('../scripts/build-public.js');
+  const { files } = B.listPublicFiles();
+  assert.ok(files.includes('assets/traveler/sample/portrait-placeholder.webp'));
+  assert.ok(files.includes('assets/backgrounds/quiet-starry-lake.jpg'));
+  assert.ok(!files.some((f) => f.startsWith('docs/')), '開発用資料（docs/traveler/reference）は配信しない');
+  const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
+  assert.match(st, /provisional: true/);
+  assert.match(st, /return whenReady\(\)\.then/);
+  // 保存用 canvas とプレビューで文字の組み方（言語）を揃える
+  assert.match(st, /out\.setAttribute\('lang', 'ja'\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8'), /if \('lang' in ctx\) ctx\.lang = 'ja';/);
+  for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+});

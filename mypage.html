@@ -3060,6 +3060,20 @@ function mpRecordsHtml(records) {
     </section>`;
 }
 
+// 旅人の記録（仮称）β1：プロフィールカードの作成への入口。
+// 本番ドメインでは出さない（作成画面も本番では準備中表示。正式公開はレビュー後）。診断データ・購入状態は渡さない
+// （カードの ETI は「自己選択」。診断済みとの連携はサーバーでの確認を伴う β2 以降）。
+function mpTravelerHtml() {
+  if (location.hostname === 'element-diagnosis-five.vercel.app') return '';
+  return `
+    <section class="mp-sec mp-traveler" aria-labelledby="mp-traveler-h">
+      <div class="mp-sec-head" id="mp-traveler-h"><span class="mp-sec-en">TRAVELER'S RECORD</span><span class="mp-sec-ja">旅人の記録（β・Preview 限定）</span></div>
+      <p class="mp-rediag-copy">あなたの旅人プロフィールを、1枚のカードに。</p>
+      <a href="/traveler?from=mypage" class="mp-btn full" id="mp-traveler-link" onclick="trackEvent('traveler_mypage_click',{})">カードを編集する ›</a>
+      <p class="mp-rediag-note">画像と入力内容は端末の中だけで扱い、サーバーへは送りません。1600×900 の PNG で保存できます。</p>
+    </section>`;
+}
+
 function mpRediagHtml() {
   return `
     <section class="mp-sec mp-rediag" aria-labelledby="mp-rediag-h">
@@ -4281,6 +4295,7 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
     ${mpLatestHtml(records[0])}
     ${mpCollectionHtml(records)}
     ${mpRecordsHtml(records)}
+    ${mpTravelerHtml()}
     ${mpRediagHtml()}
     ${mpAccountHtml(userOrUid)}
     ${caSheetShellHtml(records)}
