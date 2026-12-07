@@ -449,9 +449,19 @@
   // 共通テンプレート（外周フレーム・斜線・大型紋章・区切り線・MONDAY）は全元素で同じ。元素ごとの違いはこの設定だけで持つ。
   // 承認前は風だけ（指示書 Phase 2）。Phase 4 で他の元素の設定（専用背景など）を足すと、その元素も v2 になる。
   //   tone：カードの元素色（名前・線・紋章の銀に混ぜる色。元素アイコンの色に合わせる）
-  //   flows：背景に重ねる元素の流れ（assets/traveler/night/edge-*.webp を再利用。alpha・上下反転・下へのずらし）
+  //   dir：素材のフォルダ（assets/traveler/night/<dir>/。bg.webp＝段階0の背景、layers の src＝重ねる透過素材）
+  //   layers：段階ごとに重ねる素材。from＝その段階から、alpha＝段階ごとの不透明度、front＝人物の手前（文字の下）
+  //   sparkles：段階6で足す微細な星の位置
   var NIGHT_FREE_V2 = {
-    anemo: { tone: '#5fcdb4', flows: [{ alpha: 0.9 }, { alpha: 0.42, mirror: true, dy: 150 }] },
+    anemo: {
+      tone: '#5fcdb4', dir: 'anemo',
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.9, 5: 0.55, 6: 0.4 } },          // 3/6 右下に半透明の薄布
+        { src: 't5', from: 5, alpha: { 5: 0.85, 6: 0.78 } },                // 5/6 幾層もの薄布と真珠光沢
+        { src: 't6', from: 6, alpha: { 6: 0.85 }, front: true, textSide: 0.5 }, // 6/6 人物の手前にも気流（文字側は textSide 倍に抑える）
+      ],
+      sparkles: [[176, 792], [402, 838], [1004, 846], [1372, 712], [1478, 520], [1512, 318], [1546, 128], [1268, 806]],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   function freeV2(theme, key) { return theme === 'night' && !!NIGHT_FREE_V2[key]; }
@@ -613,18 +623,42 @@
   // v2 の銀色（淡い銀に元素色を少し）
   function silverOf(base, a) { return rgba(mix(base, '#dfe8ea', 0.62), a); }
 
-  // v2：背景に元素の流れ（静止画の素材。段階0から）
-  function freeFlows(ctx, edge, key) {
+  // v2：段階ごとの元素の素材を重ねる（front＝人物の手前の層だけ／それ以外）。素材は依頼者の制作物（docs/traveler/ASSETS.md）
+  function freeLayers(ctx, key, set, tier, front, lay) {
     var cfg = NIGHT_FREE_V2[key];
-    if (!cfg || !imgReady(edge)) return;
-    cfg.flows.forEach(function (fl) {
+    if (!cfg || !set || !set.layers) return;
+    cfg.layers.forEach(function (ly) {
+      if (tier < ly.from || !!ly.front !== front) return;
+      var img = set.layers[ly.src];
+      if (!imgReady(img)) return;
+      var a = ly.alpha[tier];
+      if (a == null) { for (var t = tier; t >= ly.from; t--) if (ly.alpha[t] != null) { a = ly.alpha[t]; break; } }
+      a = a == null ? 1 : a;
+      if (ly.textSide != null && lay) {
+        // 人物の側はそのまま、文字の側は淡く（可読性と人物の美しさの両立）
+        ctx.save(); lay.clip(ctx); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(img, 0, 0, W, H); ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(nightSplit(0), 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(nightSplit(H), H); ctx.closePath(); ctx.clip();
+        ctx.globalAlpha = a * ly.textSide; ctx.drawImage(img, 0, 0, W, H); ctx.restore();
+        return;
+      }
       ctx.save();
-      ctx.globalAlpha = fl.alpha;
-      // mirror：上下を反転し、素材の下辺の流れを上から dy の位置に置く（右上の紋章の背後を流れる）
-      if (fl.mirror) { ctx.translate(0, fl.dy || 0); ctx.scale(1, -1); ctx.drawImage(edge, 0, -H, W, H); }
-      else ctx.drawImage(edge, 0, 0, W, H);
+      ctx.globalAlpha = a;
+      ctx.drawImage(img, 0, 0, W, H);
       ctx.restore();
     });
+    // 段階6：微細な星の輝き
+    if (front && tier >= 6 && cfg.sparkles) {
+      ctx.save();
+      cfg.sparkles.forEach(function (p, i) {
+        var r = i % 3 === 0 ? 7 : 4.5;
+        ctx.fillStyle = 'rgba(236,248,244,' + (i % 2 ? 0.55 : 0.8) + ')';
+        star4(ctx, p[0], p[1], r * 0.55, r);
+        ctx.fillStyle = 'rgba(236,248,244,.9)';
+        ctx.beginPath(); ctx.arc(p[0], p[1], 1.2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
   }
 
   // v2：外周フレーム（極細の二重線・四隅の小さな星・内側の角のくぼみ）。フレームの外は一段暗く
@@ -855,13 +889,17 @@
     // 指定しないとプレビューと保存 PNG で空白の幅などが変わる）
     if ('lang' in ctx) ctx.lang = 'ja';
     ctx.clearRect(0, 0, W, H);
-    drawBackground(ctx, state.theme, pal, pal.accent, assets && assets.background, el.key);
+    var v2set = v2 && assets && assets.v2 ? assets.v2[el.key] : null;
+    // v2：元素の背景（段階0の静止画）。届いていない元素は従来の背景＋色替え
+    if (v2set && imgReady(v2set.background)) ctx.drawImage(v2set.background, 0, 0, W, H);
+    else drawBackground(ctx, state.theme, pal, pal.accent, assets && assets.background, el.key);
 
     // 段階3以上：元素の効果（文字側に薄く）
     var edgeKey = type ? type.element : el.key;
     var edge = assets && assets.edges && assets.edges[edgeKey];
-    if (v2 && tier < 3) freeFlows(ctx, assets && assets.edges && assets.edges[el.key], el.key);
-    if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
+    var v2layers = !!(v2set && v2set.layers);
+    if (v2layers) freeLayers(ctx, el.key, v2set, tier, false);
+    else if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
     else if (tier >= 3) elementEffect(ctx, el.key, { x: 0, y: 0, w: 900, h: H }, pal.accent, tier >= 6 ? 0.2 : 0.12, 11);
 
     if (hasPhoto) drawPhoto(ctx, lay, state, assets, pal);
@@ -870,7 +908,8 @@
     // 段階5以上：残像（半透明の多層画像）
     if (tier >= 5 && hasPhoto) drawGhost(ctx, state, assets.photo, pal);
     // 段階6：人物と背景の融合（画像の上にも元素の効果）
-    if (tier >= 6 && state.theme === 'night') nightFrontBand(ctx, lay, edge, edgeKey);
+    if (v2layers) freeLayers(ctx, el.key, v2set, tier, true, lay);
+    else if (tier >= 6 && state.theme === 'night') nightFrontBand(ctx, lay, edge, edgeKey);
     else if (tier >= 6) {
       ctx.save();
       ctx.globalCompositeOperation = pal.dark ? 'screen' : 'multiply';

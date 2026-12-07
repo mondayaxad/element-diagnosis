@@ -229,7 +229,10 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  for (const f of ['freeFrame', 'freeCrest', 'freeBrand', 'freeDivider', 'freeFlourish', 'freeFlows']) assert.match(card, new RegExp('function ' + f + '\\('), f);
+  for (const f of ['freeFrame', 'freeCrest', 'freeBrand', 'freeDivider', 'freeFlourish', 'freeLayers']) assert.match(card, new RegExp('function ' + f + '\\('), f);
+  // 風の素材（背景と段階 3/5/6 の重ね素材）が公開リストに入る
+  const { files } = require('../scripts/build-public.js').listPublicFiles();
+  for (const n of ['bg', 't3', 't5', 't6']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   // 段階3以上（プレミア側の比較見本）は大型紋章を診断の紋章（バッジ）に譲る
   assert.match(card, /if \(!\(tier >= 3 && type\)\) freeCrest\(/);
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
