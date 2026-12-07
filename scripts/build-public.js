@@ -86,7 +86,8 @@ const PUBLIC_DIRS = [
   { dir: 'assets/result', ext: '.webp' },                      // 結果画面の図（index が名前で組み立てる）
   { dir: 'assets/complete', ext: '.webp' },                    // 完全解析の三つの人物像の図（js/lens-constellation.js）
   { dir: 'assets/emblems/2026-autumn/record', ext: '.png' },   // マイページの記録エンブレム
-  { dir: 'assets/traveler/night', ext: '.webp' },              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
+  { dir: 'assets/traveler/night', ext: '.webp' },
+  { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム
   { dir: 'assets/emblems/jagan/record', ext: '.png' },        // 邪眼診断のマイページの証（覚醒前。元素ごと7枚）
   { dir: 'assets/emblems/jagan/awakened', ext: '.png' },      // 同・覚醒後（購入済みの記録。元素ごと7枚）

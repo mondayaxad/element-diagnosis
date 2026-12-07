@@ -835,9 +835,14 @@
     var right = lay.badgeX;
     var cx = right - 210, cy = 128, s = 64;
     ctx.save();
-    var em = assets && assets.emblems && assets.emblems[type.element];
+    var icon = theme === 'night' && assets && assets.icons && assets.icons[type.element];
+    var em = imgReady(icon) ? icon : assets && assets.emblems && assets.emblems[type.element];
     weaponFrame(ctx, type.weapon, cx, cy, s * 1.25, pal.accent);
-    if (em && (em.naturalWidth || em.width)) {
+    if (imgReady(icon)) {
+      if (pal.dark) { ctx.shadowColor = rgba(typeEl.color, 0.7); ctx.shadowBlur = 16; }
+      ctx.drawImage(icon, cx - s * 0.56, cy - s * 0.56, s * 1.12, s * 1.12);
+      ctx.shadowBlur = 0;
+    } else if (em && (em.naturalWidth || em.width)) {
       if (pal.dark) { ctx.shadowColor = rgba(typeEl.color, 0.7); ctx.shadowBlur = 18; }
       ctx.drawImage(em, cx - s * 0.78, cy - s * 0.78, s * 1.56, s * 1.56);
       ctx.shadowBlur = 0;
@@ -865,9 +870,16 @@
       if (!e) return;
       var x = x0 + k * (es + egap);
       var lit = state.favorites.indexOf(key) >= 0;
+      var icon = lit ? assets && assets.icons && assets.icons[key] : assets && assets.iconsGray && assets.iconsGray[key];
       var img = lit ? assets && assets.emblems && assets.emblems[key] : assets && assets.emblemsGray && assets.emblemsGray[key];
       ctx.save();
-      if (img && (img.naturalWidth || img.width)) {
+      if (imgReady(icon)) {
+        // 元素アイコン（依頼者提供）：点灯は元の色に淡い光、未点灯は淡い灰色で控えめに
+        var di = es * 1.02;
+        ctx.globalAlpha = lit ? 1 : 0.5;
+        if (lit) { ctx.shadowColor = rgba(e.color, 0.55); ctx.shadowBlur = Math.round(es * 0.3); }
+        ctx.drawImage(icon, x + es / 2 - di / 2, ey + es / 2 - di / 2, di, di);
+      } else if (img && (img.naturalWidth || img.width)) {
         // 記章の絵は枠いっぱいに菱形があるので、行の高さより少し大きく描いて図形の大きさを揃える
         var d = es * 1.18;
         ctx.globalAlpha = lit ? 1 : pal.unlit;
@@ -1264,6 +1276,17 @@
   }
 
   // 記章の灰色版（Safari の Canvas は filter が使えないため、画素で作る）
+  // 単色のアイコンを、形はそのままで別の色に塗り替える（夜の未点灯の元素）
+  function tintIcon(img, color) {
+    if (typeof document === 'undefined' || !img) return null;
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+    var x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
   function grayEmblem(img, dark) {
     if (typeof document === 'undefined') return null;
     var c = document.createElement('canvas');
@@ -1287,7 +1310,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

@@ -198,6 +198,7 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
   assert.ok(!files.some((f) => /portrait-placeholder/.test(f)), '図形の仮人物は完成デモに使わない');
   assert.ok(files.includes('assets/traveler/night/bg-free.jpg'));
   for (const k of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.ok(files.includes(`assets/traveler/night/edge-${k}.webp`), k);
+  for (const k of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.ok(files.includes(`assets/traveler/icons/${k}.webp`), 'icon ' + k);
   assert.ok(!files.some((f) => f.startsWith('docs/')), '開発用資料（docs/traveler/reference）は配信しない');
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /var SAMPLE_PORTRAIT = null;/);
@@ -211,6 +212,8 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
   assert.match(card, /drawBackground\(ctx, state\.theme, pal, pal\.accent, assets && assets\.background, el\.key\)/);
   // 背景の色は元の青緑を土台に、元素の色へ少しだけ寄せる
   assert.match(card, /var NIGHT_BG_TINT_MIX = 0\.\d+;/);
+  assert.match(card, /assets\.icons\[key\]/);
+  assert.match(card, /assets\.iconsGray\[key\]/);
   assert.match(card, /assets\.edges\[edgeKey\]/);
   for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });

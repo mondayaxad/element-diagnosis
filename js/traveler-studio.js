@@ -76,6 +76,11 @@
     });
   }
   var nightBg = null, nightEdges = {};
+  // 夜テーマの7元素の行とバッジに使う元素アイコン（点灯＝元の色、未点灯＝淡い灰色に塗り替えた物）
+  var nightIcons = {}, nightIconsGray = {};
+  var iconsReady = Promise.all(NIGHT_EDGE_KEYS.map(function (k) {
+    return loadImage('/assets/traveler/icons/' + k + '.webp', function (im) { nightIcons[k] = im; nightIconsGray[k] = C.tintIcon(im, '#c3cbd2'); });
+  }));
   var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
     NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); })));
 
@@ -103,7 +108,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, edges: dark ? nightEdges : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, edges: dark ? nightEdges : null, icons: dark ? nightIcons : null, iconsGray: dark ? nightIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {
@@ -157,7 +162,7 @@
   }
   // 保存の前に、字体と見本の人物画像の読み込みを待つ（プレビューと同じ見た目で保存するため）
   function whenReady() {
-    var waits = [samplePhotoReady, nightBgReady, ensureFonts() || Promise.resolve()];
+    var waits = [samplePhotoReady, nightBgReady, iconsReady, ensureFonts() || Promise.resolve()];
     if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
     return Promise.all(waits).catch(function () { /* 読めない物があっても保存は続ける */ });
   }
