@@ -253,9 +253,12 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
 });
 
 test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレートは元素ごとの設定で切り替える', () => {
-  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo']);
+  // 風（2026-12-07 承認）と氷（同日の氷元素展開指示）。残りの元素は従来のまま
+  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo', 'cryo']);
   assert.equal(C.freeV2('night', 'anemo'), true);
-  for (const k of ['pyro', 'hydro', 'electro', 'dendro', 'cryo', 'geo']) assert.equal(C.freeV2('night', k), false, k);
+  assert.equal(C.freeV2('night', 'cryo'), true);
+  for (const k of ['pyro', 'hydro', 'electro', 'dendro', 'geo']) assert.equal(C.freeV2('night', k), false, k);
+  assert.equal(C.freeV2('silver', 'cryo'), false);
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
@@ -263,6 +266,13 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 風の素材（4/4 の遠景と 2/4・3/4 の気流）が公開リストに入る。旧パッケージの白銀枠・円環・前景は使わない
   const { files } = require('../scripts/build-public.js').listPublicFiles();
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
+  for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/cryo/${n}.webp`), 'cryo ' + n);
+  // 氷：2/4 と 3/4 は重ねず切り替え、3/4 だけごく薄い寒色の色調、4/4 は専用の遠景
+  const cl = C.NIGHT_FREE_V2.cryo.layers;
+  assert.equal(cl.find((l) => l.src === 't3').alpha[5], 0);
+  assert.equal(cl.find((l) => l.src === 't5').alpha[6], 0);
+  assert.equal(C.NIGHT_FREE_V2.cryo.tint.alpha[6], 0);
+  assert.ok(C.NIGHT_FREE_V2.cryo.tint.alpha[5] > 0 && C.NIGHT_FREE_V2.cryo.tint.alpha[5] <= 0.08);
   for (const n of ['frame', 'ring', 't6']) assert.ok(!files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。紋章の四芒星は上・右・下・左の順に 1〜4 個（上下は縦長・左右は横長）
   assert.deepEqual([0, 3, 5, 6].map(C.cardStage), [1, 2, 3, 4]);

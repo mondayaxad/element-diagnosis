@@ -87,7 +87,8 @@ const PUBLIC_DIRS = [
   { dir: 'assets/complete', ext: '.webp' },                    // 完全解析の三つの人物像の図（js/lens-constellation.js）
   { dir: 'assets/emblems/2026-autumn/record', ext: '.png' },   // マイページの記録エンブレム
   { dir: 'assets/traveler/night', ext: '.webp' },
-  { dir: 'assets/traveler/night/anemo', ext: '.webp' },        // 旅人の記録・フリー版 v2 の風（背景 bg と段階ごとの重ね素材 t3/t5/t6。依頼者提供）
+  { dir: 'assets/traveler/night/anemo', ext: '.webp' },
+  { dir: 'assets/traveler/night/cryo', ext: '.webp' },         // 同・氷（bg・t3・t5。依頼者提供・ChatGPT で生成）        // 旅人の記録・フリー版 v2 の風（背景 bg と段階ごとの重ね素材 t3/t5/t6。依頼者提供）
   { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム
   { dir: 'assets/emblems/jagan/record', ext: '.png' },        // 邪眼診断のマイページの証（覚醒前。元素ごと7枚）

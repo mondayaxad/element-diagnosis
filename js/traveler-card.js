@@ -504,6 +504,16 @@
         { src: 't5', from: 5, alpha: { 5: 0.26, 6: 0 }, mask: 'edge' },   // 3/4 外縁の繊細な気流（wind_analysis_overlay。右端と下辺だけ）
       ],
     },
+    // 氷（2026-12-07 氷元素展開指示 v2）：2/4 右下の淡い霜、3/4 右端と下辺の氷晶＋ごく薄い寒色の色調、4/4 専用の遠景（雪山・天文宮・透明な氷膜）
+    cryo: {
+      tone: '#a8d6e8', dir: 'cryo',
+      backdrop: { dim: 0.12, text: 0.25, flow: 0.28 },
+      tint: { color: '#43677f', alpha: { 5: 0.08, 6: 0 } },
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.34, 5: 0 }, mask: 'corner' },
+        { src: 't5', from: 5, alpha: { 5: 0.2, 6: 0 }, mask: 'edge' },
+      ],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
@@ -703,6 +713,9 @@
   function freeLayers(ctx, key, set, tier) {
     var cfg = NIGHT_FREE_V2[key];
     if (!cfg || !set || !set.layers) return;
+    // 段階ごとのごく薄い色調（人物より奥。氷の 3/4 など）
+    var ta = cfg.tint ? tierValue(cfg.tint.alpha, tier, 0) : 0;
+    if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.fillStyle = cfg.tint.color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     cfg.layers.forEach(function (ly) {
       if (tier < ly.from) return;
       var img = set.layers[ly.src];
