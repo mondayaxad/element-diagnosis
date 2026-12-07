@@ -154,6 +154,7 @@
       document.fonts.load('700 108px "Noto Serif JP"', all),
       document.fonts.load('italic 500 150px "Cormorant Garamond"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/' + (state.name || '')),
       document.fonts.load('italic 600 20px "Cormorant Garamond"', 'ETI0123456789/'),
+      document.fonts.load('500 16px "Cormorant Garamond"', 'MONDAY'),
     ]).then(function (res) {
       var loadedAny = res.some(function (r) { return r && r.length; });
       if (loadedAny) schedule();

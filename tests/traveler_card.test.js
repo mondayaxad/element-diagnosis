@@ -221,3 +221,18 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
   assert.match(card, /assets\.edges\[edgeKey\]/);
   for (const f of ['docs/traveler/ASSETS.md', 'docs/traveler/PRODUCTION_GUIDE.md']) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
 });
+
+test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレートは元素ごとの設定で切り替える', () => {
+  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo']);
+  assert.equal(C.freeV2('night', 'anemo'), true);
+  for (const k of ['pyro', 'hydro', 'electro', 'dendro', 'cryo', 'geo']) assert.equal(C.freeV2('night', k), false, k);
+  assert.equal(C.freeV2('silver', 'anemo'), false);
+  assert.equal(C.freeV2('edge', 'anemo'), false);
+  const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
+  for (const f of ['freeFrame', 'freeCrest', 'freeBrand', 'freeDivider', 'freeFlourish', 'freeFlows']) assert.match(card, new RegExp('function ' + f + '\\('), f);
+  // 段階3以上（プレミア側の比較見本）は大型紋章を診断の紋章（バッジ）に譲る
+  assert.match(card, /if \(!\(tier >= 3 && type\)\) freeCrest\(/);
+  // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
+  assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /Cormorant\+Garamond:ital,wght@0,500;1,500;1,600/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /500 16px "Cormorant Garamond"', 'MONDAY'/);
+});
