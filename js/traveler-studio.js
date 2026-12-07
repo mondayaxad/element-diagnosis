@@ -375,7 +375,7 @@
     if (!box.children.length) {
       D.ELEMENTS.forEach(function (e) {
         var b = document.createElement('button'); b.type = 'button'; b.dataset.el = e.key;
-        var img = document.createElement('img'); img.src = '/assets/emblems/2026-autumn/record/' + e.key + '.png'; img.alt = ''; img.width = 48; img.height = 48;
+        var img = document.createElement('img'); img.src = '/assets/traveler/icons/' + e.key + '.webp'; img.alt = ''; img.width = 40; img.height = 40; // カードと同じ新しい元素アイコン
         var s = document.createElement('span'); s.textContent = e.ja;
         b.append(img, s);
         b.setAttribute('aria-label', '好きな元素：' + e.ja);

@@ -287,6 +287,8 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   assert.match(card, /if \(tier >= 3 && type && !v2\) drawBadge\(/);
   // 性格紹介は 3/4 以降
   assert.match(card, /if \(v2 && tier >= 5\) \{/);
+  // 編集画面の「好きな元素」はカードと同じ新しい元素アイコン
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /img\.src = '\/assets\/traveler\/icons\/' \+ e\.key \+ '\.webp'/);
   // 編集画面の比較見本は 1/4〜4/4 で表示する
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /label: '無料 1\/4'.*label: '完全解析 4\/4'/);
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
