@@ -229,26 +229,29 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  for (const f of ['freeFrame', 'freeCrest', 'freeBrand', 'freeDivider', 'freeFlourish', 'freeLayers']) assert.match(card, new RegExp('function ' + f + '\\('), f);
-  // 風の素材（背景と段階 3/5/6 の重ね素材）が公開リストに入る
+  for (const f of ['freeFrame', 'freeEmblem', 'emblemGem', 'freeTitle', 'freeBrand', 'freeDivider', 'freeLayers', 'freeBackdrop']) assert.match(card, new RegExp('function ' + f + '\\('), f);
+  // 風の素材（4/4 の遠景と 2/4・3/4 の気流）が公開リストに入る。旧パッケージの白銀枠・円環・前景は使わない
   const { files } = require('../scripts/build-public.js').listPublicFiles();
-  for (const n of ['bg', 't3', 't5', 't6', 'frame', 'ring']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
-  // 段階で装飾の構成が進化する：紋章は全段階で描き（星座が灯り、3/6 以上で ETI の類型を刻む）、v2 では従来の菱形バッジと星の列を使わない
-  assert.match(card, /freeFrame\(ctx, pal, tier, artSet\[artCfg\.frame\]\)/);
-  // 白銀の素材：6/6 だけ専用の白銀枠、5/6 以上で白銀円環（統合改修指示書の解放仕様）
-  assert.match(card, /if \(tier >= 6 && imgReady\(frameImg\)\) \{ freeFrameArt\(/);
-  assert.match(card, /if \(tier >= 5 && imgReady\(art\.ring\)\) \{ freeCrestArt\(/);
-  assert.deepEqual(C.freeArtSources(C.NIGHT_FREE_V2.anemo), ['frame', 'ring']);
-  assert.match(card, /freeCrest\(ctx, assets && assets\.icons && assets\.icons\[el\.key\], pal, tier, NIGHT_FREE_V2\[el\.key\], type,/);
+  for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
+  for (const n of ['frame', 'ring', 't6']) assert.ok(!files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
+  // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。菱形は上・右・下・左の順に 1〜4 個
+  assert.deepEqual([0, 3, 5, 6].map(C.cardStage), [1, 2, 3, 4]);
+  assert.match(card, /emblemGem\(ctx, gx, gy, E\.gem, k < n, gemColor\)/);
+  // 4/4 だけ専用の遠景（1〜3/4 は従来の夜紺の質感）。気流は 2/4 と 3/4 で切り替える（同時に重ねない）
+  assert.match(card, /if \(v2set && tier >= 6 && imgReady\(v2set\.background\)\) freeBackdrop\(/);
+  const ly = C.NIGHT_FREE_V2.anemo.layers;
+  assert.equal(ly.find((l) => l.src === 't3').alpha[5], 0);
+  assert.equal(ly.find((l) => l.src === 't5').alpha[6], 0);
+  // 称号は 2/4 以降・実際の類型名から。紋章の元素は無料版＝テーマ元素、診断連携後＝診断の元素
+  assert.match(card, /if \(tier >= 3 && type\) freeTitle\(ctx, type, pal\)/);
+  assert.match(card, /var crestKey = tier >= 3 && type \? type\.element : el\.key;/);
+  // 武器・国家・属性の羅列と ETI の段階ラベルは v2 のカードに出さない。旧の菱形バッジも使わない
+  assert.match(card, /if \(type && !v2\) \{\n      colRows\[2\]\.push\(typeEl\.ja \+ ' × ' \+ typeW\.ja\);/);
   assert.match(card, /if \(tier >= 3 && type && !v2\) drawBadge\(/);
-  // 星座：六つの固定の点。0/6 は出さず、段階の数だけ灯る
-  assert.equal(C.NIGHT_FREE_V2.anemo.art.stars.nodes.length, 6);
-  assert.match(card, /if \(!st \|\| tier < 3\) return;/);
-  // 追加の気流は積み上げない（3/6 の気流は 5/6 で消える）
-  assert.equal(C.NIGHT_FREE_V2.anemo.layers.find((l) => l.src === 't3').alpha[5], 0);
-  // 6/6：人物の手前の層は文字側を淡く、星屑は文字の範囲を避ける
-  assert.ok(C.NIGHT_FREE_V2.anemo.layers.some((l) => l.front && l.textSide < 1));
-  assert.match(card, /var inText = x > 560 && x < 1295/);
+  // 性格紹介は 3/4 以降
+  assert.match(card, /if \(v2 && tier >= 5\) \{/);
+  // 編集画面の比較見本は 1/4〜4/4 で表示する
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /label: '無料 1\/4'.*label: '完全解析 4\/4'/);
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
   assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /Cormorant\+Garamond:ital,wght@0,500;1,500;1,600/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /500 16px "Cormorant Garamond"', 'MONDAY'/);

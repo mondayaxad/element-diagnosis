@@ -89,12 +89,10 @@
   var v2Ready = Promise.all(Object.keys(C.NIGHT_FREE_V2).map(function (k) {
     var cfg = C.NIGHT_FREE_V2[k];
     if (!cfg.dir) return Promise.resolve();
-    var set = nightV2[k] = { background: null, layers: {}, art: {} };
+    var set = nightV2[k] = { background: null, layers: {} };
     var base = '/assets/traveler/night/' + cfg.dir + '/';
     return Promise.all([loadImage(base + 'bg.webp', function (im) { set.background = im; })].concat(
-      cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); }),
-      // 白銀のフレーム・紋章の輪・風景・星座の絵
-      C.freeArtSources(cfg).map(function (src) { return loadImage(base + src + '.webp', function (im) { set.art[src] = im; }); })));
+      cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); })));
   }));
 
   // ---------- 見本の人物画像 ----------
@@ -224,7 +222,7 @@
     chipButtons($('accents'), items, function (it) { return state.accent === it.key; }, function (it) { update(function (st) { st.accent = it.key; }, true); });
   }
   function syncTiers() {
-    var items = [{ t: 0, label: '無料 0/6' }, { t: 3, label: '診断連携 3/6' }, { t: 5, label: '解析 5/6' }, { t: 6, label: '完全解析 6/6' }];
+    var items = [{ t: 0, label: '無料 1/4' }, { t: 3, label: '診断連携 2/4' }, { t: 5, label: '解析 3/4' }, { t: 6, label: '完全解析 4/4' }];
     chipButtons($('tiers'), items, function (it) { return tier === it.t; }, function (it) {
       tier = it.t;
       if (tier > 0) track('traveler_tier_preview', { tier: tier, theme: state.theme });
@@ -404,7 +402,7 @@
     $('savePng').disabled = blocked || noName;
     $('shareBtn').disabled = blocked || noName;
     $('copyText').disabled = blocked;
-    $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 0/6」に戻してください）。'
+    $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 1/4」に戻してください）。'
       : noName ? 'ニックネームを入力すると保存できます（基本情報）。'
       : state.sample ? '見本の内容のままです。保存すると「見本」の印が入ります。'
       : '保存した画像はこの端末に残ります。サーバーには何も送信されません。';
@@ -435,7 +433,7 @@
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === 4) syncChecklist();
     $('sampleNote').hidden = !state.sample;
-    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 3/6', '', '解析 5/6', '完全解析 6/6'][tier] : '無料版';
+    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
 
