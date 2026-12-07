@@ -233,8 +233,14 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 風の素材（背景と段階 3/5/6 の重ね素材）が公開リストに入る
   const { files } = require('../scripts/build-public.js').listPublicFiles();
   for (const n of ['bg', 't3', 't5', 't6']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
-  // 段階3以上（プレミア側の比較見本）は大型紋章を診断の紋章（バッジ）に譲る
-  assert.match(card, /if \(!\(tier >= 3 && type\)\) freeCrest\(/);
+  // 段階で装飾の構成が進化する：紋章は全段階で描き（星座が灯り、3/6 以上で ETI の類型を刻む）、v2 では従来の菱形バッジと星の列を使わない
+  assert.match(card, /freeFrame\(ctx, pal, tier\)/);
+  assert.match(card, /freeCrest\(ctx, assets && assets\.icons && assets\.icons\[el\.key\], pal, tier, NIGHT_FREE_V2\[el\.key\], type,/);
+  assert.match(card, /if \(tier >= 3 && type && !v2\) drawBadge\(/);
+  assert.equal(C.NIGHT_FREE_V2.anemo.constellation.length, 6);
+  // 6/6：人物の手前の層は文字側を淡く、星屑は文字の範囲を避ける
+  assert.ok(C.NIGHT_FREE_V2.anemo.layers.some((l) => l.front && l.textSide < 1));
+  assert.match(card, /var inText = x > 560 && x < 1295/);
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
   assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /Cormorant\+Garamond:ital,wght@0,500;1,500;1,600/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /500 16px "Cormorant Garamond"', 'MONDAY'/);
