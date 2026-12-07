@@ -30,6 +30,7 @@ const PAGES = {
   'jagan/complete-sample.html': { path: '/jagan/complete-sample',  policy: 'noindex' },
   'jagan/dipper.html':          { path: '/jagan/dipper',           policy: 'noindex' },
   'jagan/report.html':          { path: '/jagan/report',           policy: 'noindex' },
+  'traveler.html':              { path: '/traveler',               policy: 'noindex' }, // 旅人の記録 β1（Preview 限定のカードメーカー）
 };
 const ELEMENTS = ['py', 'hy', 'cr', 'el', 'an', 'ge', 'de'];
 const WEAPONS = ['sw', 'cm', 'pl', 'ct', 'bw'];
