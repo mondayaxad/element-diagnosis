@@ -267,6 +267,9 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   const { files } = require('../scripts/build-public.js').listPublicFiles();
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/cryo/${n}.webp`), 'cryo ' + n);
+  // 1〜3/4 は元素ごとの夜の背景（base.jpg）。4/4 は専用の遠景
+  for (const k of ['anemo', 'cryo']) assert.ok(files.includes(`assets/traveler/night/${k}/base.jpg`), k + ' base');
+  assert.match(card, /else if \(v2set && imgReady\(v2set\.base\)\) drawBackground\(ctx, state\.theme, pal, pal\.accent, v2set\.base, null\);/);
   // 氷：2/4 と 3/4 は重ねず切り替え、3/4 だけごく薄い寒色の色調、4/4 は専用の遠景
   const cl = C.NIGHT_FREE_V2.cryo.layers;
   assert.equal(cl.find((l) => l.src === 't3').alpha[5], 0);

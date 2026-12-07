@@ -141,6 +141,10 @@
 
 依頼者の氷元素展開指示に基づき、夜テーマの氷を v2 に追加した（`NIGHT_FREE_V2.cryo`・素材 `assets/traveler/night/cryo/`）。設定・比較画像は `docs/traveler/reference/cryo-20261207/README.md`。共通の処理に 3/4 用のごく薄い色調（`tint`）を足した。
 
+## 7c. 追記：1〜3/4 の元素ごとの背景（2026-12-07）
+
+依頼者の 7 元素ぶんの夜の背景のうち、風と氷を 1〜3/4 に適用した（`assets/traveler/night/<元素>/base.jpg`）。他の 5 元素ぶんは `docs/traveler/reference/night-bg-elements-20261207/` に保管し、各元素の展開時に使う。
+
 ## 8. 未決事項
 
 1. **素材の利用条件**：上の表の「要確認」（制作に使ったサービス、商用利用・再配布の可否）。本番反映の前に確認が必要。
