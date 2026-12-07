@@ -314,6 +314,16 @@
   function syncRadios() {
     radioChips($('gender'), [{ key: 'hidden', label: '表示しない' }, { key: 'female', label: '女性' }, { key: 'male', label: '男性' }, { key: 'other', label: 'その他' }], state.gender,
       function (k) { update(function (st) { st.gender = k; }); });
+    var age = state.age;
+    radioChips($('ageMode'), [{ key: 'hidden', label: '表示しない' }, { key: 'decade', label: '年代' }, { key: 'half', label: '前半・後半' }, { key: 'exact', label: '年齢を入力' }], age.mode,
+      function (k) { update(function (st) { st.age.mode = k; }); });
+    radioChips($('ageDecade'), C.AGE_DECADES.map(function (d) { return { key: d, label: d + '代' }; }), age.decade,
+      function (k) { update(function (st) { st.age.decade = k; }); });
+    radioChips($('ageHalf'), [{ key: 'early', label: '前半' }, { key: 'late', label: '後半' }], age.half,
+      function (k) { update(function (st) { st.age.half = k; }); });
+    $('ageDecade').hidden = age.mode !== 'decade' && age.mode !== 'half';
+    $('ageHalf').hidden = age.mode !== 'half';
+    $('ageValue').hidden = age.mode !== 'exact';
     radioChips($('vc'), [{ key: 'hidden', label: '表示しない' }, { key: 'ok', label: '可' }, { key: 'sometimes', label: '時々' }, { key: 'listen', label: '聞き専' }, { key: 'ng', label: '不可' }], state.vc,
       function (k) { update(function (st) { st.vc = k; }); });
   }
@@ -415,6 +425,7 @@
     var setVal = function (id, v) { var el = $(id); if (document.activeElement !== el && el.value !== v) el.value = v; };
     setVal('name', state.name);
     setVal('ar', state.ar);
+    setVal('ageValue', state.age.value);
     $('timeShow').checked = state.timeShow;
     setVal('timeStart', state.timeStart);
     setVal('timeEnd', state.timeEnd);
@@ -439,6 +450,8 @@
 
   $('name').addEventListener('input', function (e) { setCount('nameCount', C.textLength(e.target.value), L.name); update(function (st) { st.name = e.target.value; }); });
   $('ar').addEventListener('input', function (e) { update(function (st) { st.ar = e.target.value; }); });
+  $('ageValue').addEventListener('input', function (e) { update(function (st) { st.age.value = e.target.value; }); });
+  $('ageValue').addEventListener('blur', function () { $('ageValue').value = state.age.value; });
   $('ar').addEventListener('blur', function () { $('ar').value = state.ar; });
   $('timeShow').addEventListener('change', function (e) { update(function (st) { st.timeShow = e.target.checked; }); });
   $('timeStart').addEventListener('change', function (e) { update(function (st) { st.timeStart = e.target.value; st.timeShow = true; }); });

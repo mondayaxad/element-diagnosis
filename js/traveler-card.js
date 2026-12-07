@@ -22,6 +22,18 @@
   var GENDER_LABEL = { hidden: '', female: '女性', male: '男性', other: 'その他' };
   // テスター版：ETI の自己選択は使わない（無料版のカード・確認一覧・投稿文に出さない。段階3以上の比較見本だけ類型を使う）
   var ETI_SELF_SELECT = false;
+  // 年齢：表示しない（初期）／年代／年代の前半・後半／年齢の直接入力。本人が掲載を選んだ時だけカードに出す
+  var AGE_MODES = ['hidden', 'decade', 'half', 'exact'];
+  var AGE_DECADES = ['10', '20', '30', '40', '50', '60'];
+  var AGE_MIN = 12, AGE_MAX = 99;
+  function ageText(s) {
+    if (!s || !s.age) return '';
+    var a = s.age;
+    if (a.mode === 'decade') return a.decade + '代';
+    if (a.mode === 'half') return a.decade + '代' + (a.half === 'late' ? '後半' : '前半');
+    if (a.mode === 'exact' && a.value) return a.value + '歳';
+    return '';
+  }
   var VC_LABEL = { hidden: '', ok: '可', sometimes: '時々', listen: '聞き専', ng: '不可' };
   var DEVICES = ['PC', 'PS5', 'PS4', 'iOS', 'Android', 'Xbox'];
   var TIERS = [0, 3, 5, 6];
@@ -77,7 +89,7 @@
   function defaultState() {
     return {
       v: 1, theme: 'night', accent: 'auto', sample: false,
-      name: '', gender: 'hidden', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
+      name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
       favorites: [], tags: [],
@@ -108,6 +120,12 @@
     s.sample = i.sample === true;
     s.name = cleanText(i.name, L.name);
     if (Object.prototype.hasOwnProperty.call(GENDER_LABEL, i.gender)) s.gender = i.gender;
+    var ag = i.age && typeof i.age === 'object' ? i.age : {};
+    if (AGE_MODES.indexOf(ag.mode) >= 0) s.age.mode = ag.mode;
+    if (AGE_DECADES.indexOf(String(ag.decade)) >= 0) s.age.decade = String(ag.decade);
+    if (ag.half === 'early' || ag.half === 'late') s.age.half = ag.half;
+    var av = String(ag.value == null ? '' : ag.value).replace(/[^\d]/g, '').slice(0, 3);
+    if (av) s.age.value = String(Math.min(AGE_MAX, Math.max(AGE_MIN, parseInt(av, 10))));
     if (Array.isArray(i.oshi)) {
       s.oshi = i.oshi.map(function (o) { return cleanText(o, L.oshiItem); }).filter(Boolean).slice(0, L.oshi);
     }
@@ -153,6 +171,7 @@
   function visibleItems(state, data) {
     var out = [];
     out.push(['ニックネーム', state.name || '（未入力：「旅人」と表示）']);
+    out.push(['年齢', ageText(state) || '表示しない']);
     out.push(['性別', state.gender === 'hidden' ? '表示しない' : GENDER_LABEL[state.gender]]);
     if (state.oshi.length) out.push(['推し', state.oshi.join('・')]);
     if (state.ar) out.push(['冒険ランク', 'AR ' + state.ar]);
@@ -475,7 +494,7 @@
   var NIGHT_FREE_V2 = {
     anemo: {
       tone: '#5fcdb4', dir: 'anemo',
-      backdrop: { dim: 0.24, text: 0.42 },
+      backdrop: { dim: 0.3, text: 0.42, flow: 0.42 },
       layers: [
         { src: 't3', from: 3, alpha: { 3: 0.24, 5: 0 }, mask: 'corner' }, // 2/4 微かな右下の気流（wind_linked_overlay）
         { src: 't5', from: 5, alpha: { 5: 0.26, 6: 0 }, mask: 'edge' },   // 3/4 外縁の繊細な気流（wind_analysis_overlay。右端と下辺だけ）
@@ -701,6 +720,15 @@
     var g = ctx.createRadialGradient(1000, 420, 120, 1000, 420, 720);
     g.addColorStop(0, 'rgba(5,9,13,' + (bd.text || 0) + ')'); g.addColorStop(0.7, 'rgba(5,9,13,' + ((bd.text || 0) * 0.5) + ')'); g.addColorStop(1, 'rgba(5,9,13,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 気流を控えめに：下辺と右上の気流の帯を沈める（右の遠景都市は残す）
+    if (bd.flow) {
+      var gb = ctx.createLinearGradient(0, 560, 0, H);
+      gb.addColorStop(0, 'rgba(5,9,13,0)'); gb.addColorStop(1, 'rgba(5,9,13,' + bd.flow + ')');
+      ctx.fillStyle = gb; ctx.fillRect(0, 560, W, H - 560);
+      var gt = ctx.createLinearGradient(0, 0, 0, 330);
+      gt.addColorStop(0, 'rgba(5,9,13,' + bd.flow * 0.8 + ')'); gt.addColorStop(1, 'rgba(5,9,13,0)');
+      ctx.fillStyle = gt; ctx.fillRect(0, 0, W, 330);
+    }
     ctx.restore();
   }
 
@@ -724,85 +752,118 @@
     ctx.restore();
   }
 
-  // v2：右上の紋章（既存の元素アイコン＋細い二重円環＋四方の菱形。中心・半径・菱形の位置は全段階で同じ）
-  //   菱形は上 → 右 → 下 → 左の順に 1〜4 個解放。未解放＝細い銀灰色の輪郭と暗い内部、解放＝白銀の縁・元素色の宝石面・対角の細い反射
-  //   銀細工：1/4 簡素な円環／2/4 上から右への精密な円弧／3/4 右から下への細工／4/4 左も揃い、連続した円環の刻印
-  var EMBLEM = { x: 1400, y: 142, r: 50, d: 66, gem: 15 };
-  function freeEmblem(ctx, icon, pal, tier, gemColor) {
-    var E = EMBLEM, cx = E.x, cy = E.y, n = cardStage(tier);
+  // v2：右上の紋章（既存の元素アイコン＋天球儀・精密な腕時計を思わせる円環＋四方の白銀の四芒星。中心・半径・星の位置は全段階で同じ）
+  //   四芒星は上 → 右 → 下 → 左の順に 1〜4 個解放（上下は縦長、左右は横長）。未解放＝細い銀灰色の輪郭と暗い内部、解放＝白銀の面と稜線・ごく局所の光
+  //   銀細工は段階ごとに象限（上→右、右→下、下→左、左→上）の目盛り・外周の円弧・斜めの小さな星が加わり、4/4 で円環の造形が完成する
+  var EMBLEM = { x: 1400, y: 146, r: 46, R: 54, d: 63, star: [29, 21, 7], side: [25, 17, 6.4] };
+  function freeEmblem(ctx, icon, pal, tier, glowColor) {
+    var E = EMBLEM, cx = E.x, cy = E.y, n = cardStage(tier), PI = Math.PI;
+    var ang = [-PI / 2, 0, PI / 2, PI]; // 上・右・下・左
     ctx.save();
     // 円環の内側をわずかに沈める
-    var dim = ctx.createRadialGradient(cx, cy, 0, cx, cy, E.r);
-    dim.addColorStop(0, 'rgba(5,9,13,.45)'); dim.addColorStop(1, 'rgba(5,9,13,0)');
-    ctx.fillStyle = dim; ctx.beginPath(); ctx.arc(cx, cy, E.r, 0, Math.PI * 2); ctx.fill();
-    // 細い二重円環
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = silverBright(0.62); ctx.beginPath(); ctx.arc(cx, cy, E.r, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = silverBright(0.28); ctx.beginPath(); ctx.arc(cx, cy, E.r - 6, 0, Math.PI * 2); ctx.stroke();
-    // 銀細工：菱形の間の外側の円弧（解放した菱形どうしをつなぐ）と、4/4 の連続した刻印
-    var ang = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]; // 上・右・下・左
-    var ra = E.d, gapA = (E.gem + 5) / ra;
+    var dim = ctx.createRadialGradient(cx, cy, 0, cx, cy, E.R + 12);
+    dim.addColorStop(0, 'rgba(5,9,13,.5)'); dim.addColorStop(0.75, 'rgba(5,9,13,.28)'); dim.addColorStop(1, 'rgba(5,9,13,0)');
+    ctx.fillStyle = dim; ctx.beginPath(); ctx.arc(cx, cy, E.R + 12, 0, PI * 2); ctx.fill();
+    var ring = function (r, a, lw) { ctx.strokeStyle = silverBright(a); ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2); ctx.stroke(); };
+    var arc = function (r, a0, a1, a) { ctx.strokeStyle = silverBright(a); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); };
+    var ticks = function (r0, a0, a1, step, major, a) {
+      ctx.strokeStyle = silverBright(a); ctx.lineWidth = 1; ctx.beginPath();
+      for (var t = a0; t <= a1 + 1e-6; t += step) {
+        var deg = Math.round(t * 180 / PI), l = deg % major === 0 ? 4.5 : 2.2;
+        ctx.moveTo(cx + Math.cos(t) * r0, cy + Math.sin(t) * r0); ctx.lineTo(cx + Math.cos(t) * (r0 + l), cy + Math.sin(t) * (r0 + l));
+      }
+      ctx.stroke();
+    };
+    // 基本の円環（全段階）：外側の縁と内側の円環、方位の短い刻み、斜めの小さな粒
+    ring(E.R, 0.66, 1.1);
+    ring(E.r, 0.3);
+    ctx.strokeStyle = silverBright(0.55); ctx.lineWidth = 1; ctx.beginPath();
+    ang.forEach(function (t) { ctx.moveTo(cx + Math.cos(t) * E.r, cy + Math.sin(t) * E.r); ctx.lineTo(cx + Math.cos(t) * (E.r - 5), cy + Math.sin(t) * (E.r - 5)); });
+    ctx.stroke();
+    // 解放した象限の銀細工：目盛り・外周の円弧・斜めの小さな星（4/4 で一周がつながる）
+    var outer = E.R + 9, gapT = (E.star[2] + 4) / (E.R + 4), gapO = (E.star[2] + 5) / outer;
     for (var q = 0; q < 4; q++) {
-      if (q + 1 >= n + (n >= 4 ? 1 : 0)) continue; // 2/4：上→右、3/4：＋右→下、4/4：四つすべて
-      var a0 = ang[q] + gapA, a1 = ang[q] + Math.PI / 2 - gapA;
-      ctx.strokeStyle = silverBright(0.6); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(cx, cy, ra, a0, a1); ctx.stroke();
-      ctx.strokeStyle = silverBright(0.3);
-      ctx.beginPath(); ctx.arc(cx, cy, ra - 4, a0 + 0.06, a1 - 0.06); ctx.stroke();
-      // 円弧の中ほどに小さな粒
-      var am = (a0 + a1) / 2;
-      ctx.fillStyle = silverBright(0.75);
-      ctx.beginPath(); ctx.arc(cx + Math.cos(am) * ra, cy + Math.sin(am) * ra, 1.4, 0, Math.PI * 2); ctx.fill();
+      var done = n >= 4 || q < n - 1;
+      var a0 = ang[q], a1 = ang[q] + PI / 2, am = a0 + PI / 4;
+      var mx = cx + Math.cos(am) * E.R, my = cy + Math.sin(am) * E.R;
+      if (!done) {
+        // 未完成の象限：斜めの位置に小さな粒だけ（造形の骨格は保つ）
+        ctx.fillStyle = silverBright(0.42); ctx.beginPath(); ctx.arc(mx, my, 1.2, 0, PI * 2); ctx.fill();
+        continue;
+      }
+      ticks(E.R + 2, a0 + gapT, a1 - gapT, PI / 60, 15, 0.46);
+      arc(outer, a0 + gapO, a1 - gapO, 0.42);
+      var sx = cx + Math.cos(am) * outer, sy = cy + Math.sin(am) * outer;
+      ctx.fillStyle = 'rgba(5,9,13,.9)'; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, PI * 2); ctx.fill();
+      ctx.fillStyle = silverBright(0.9); star4(ctx, sx, sy, 4, 4);
     }
+    if (n >= 3) ring(E.r - 4, 0.2); // 3/4：内側の円環が二重に
     if (n >= 4) {
-      // 内側の円環に沿う細かな刻印
-      ctx.strokeStyle = silverBright(0.34); ctx.lineWidth = 1;
-      ctx.beginPath();
+      // 4/4：内側の円環に連続した細かな刻印
+      ctx.strokeStyle = silverBright(0.34); ctx.lineWidth = 1; ctx.beginPath();
       for (var d = 0; d < 72; d++) {
-        var t = d * Math.PI / 36, l = d % 6 === 0 ? 3.5 : 1.8;
-        ctx.moveTo(cx + Math.cos(t) * (E.r - 6), cy + Math.sin(t) * (E.r - 6)); ctx.lineTo(cx + Math.cos(t) * (E.r - 6 - l), cy + Math.sin(t) * (E.r - 6 - l));
+        if (d % 18 === 0) continue;
+        var t = d * PI / 36, l = d % 6 === 0 ? 3.2 : 1.6, r0 = E.r - 4;
+        ctx.moveTo(cx + Math.cos(t) * r0, cy + Math.sin(t) * r0); ctx.lineTo(cx + Math.cos(t) * (r0 - l), cy + Math.sin(t) * (r0 - l));
       }
       ctx.stroke();
     }
     // 元素アイコン
     if (imgReady(icon)) {
-      var dd = 64;
+      var dd = 60;
       ctx.globalAlpha = 0.95;
       ctx.drawImage(icon, cx - dd / 2 + 3, cy - dd / 2 - 1, dd, dd);
       ctx.globalAlpha = 1;
     }
-    // 四方の菱形
+    // 四方の四芒星（上下は縦長、左右は横長）
     for (var k = 0; k < 4; k++) {
-      var gx = cx + Math.cos(ang[k]) * E.d, gy = cy + Math.sin(ang[k]) * E.d;
-      emblemGem(ctx, gx, gy, E.gem, k < n, gemColor);
+      var sp = k % 2 === 0 ? E.star : E.side;
+      emblemStar(ctx, cx + Math.cos(ang[k]) * E.d, cy + Math.sin(ang[k]) * E.d, ang[k], sp[0], sp[1], sp[2], k < n, glowColor);
     }
     ctx.restore();
   }
-  function emblemGem(ctx, x, y, s, lit, color) {
-    var w = s * 0.78;
+  // 先端の鋭い四芒星。ang の方向（外向き）に L、内向きに Li、横に w だけ伸びる
+  function emblemStar(ctx, x, y, ang, L, Li, w, lit, color) {
+    var k = 0.1;
+    var path = function () {
+      ctx.beginPath();
+      ctx.moveTo(L, 0);
+      ctx.quadraticCurveTo(w * k * 2, w * k, 0, w);
+      ctx.quadraticCurveTo(-Li * k, w * k, -Li, 0);
+      ctx.quadraticCurveTo(-Li * k, -w * k, 0, -w);
+      ctx.quadraticCurveTo(w * k * 2, -w * k, L, 0);
+      ctx.closePath();
+    };
     ctx.save();
-    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + w, y); ctx.lineTo(x, y + s); ctx.lineTo(x - w, y); ctx.closePath();
+    ctx.translate(x, y); ctx.rotate(ang);
     if (!lit) {
-      ctx.fillStyle = 'rgba(8,12,16,.88)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(150,162,172,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      path();
+      ctx.fillStyle = 'rgba(8,12,16,.86)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(150,162,172,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
       ctx.restore();
       return;
     }
-    // 宝石面：左上は明るく、右下は深い元素色
-    var g = ctx.createLinearGradient(x - w, y - s, x + w, y + s);
-    g.addColorStop(0, mix(color, '#ffffff', 0.62)); g.addColorStop(0.45, mix(color, '#ffffff', 0.12)); g.addColorStop(1, mix(color, '#0a1418', 0.45));
-    ctx.shadowColor = rgba(color, 0.55); ctx.shadowBlur = 7;
+    // 先端からさらに細く伸びる針（精密な計器の指標）
+    var ng = ctx.createLinearGradient(L, 0, L + 6, 0);
+    ng.addColorStop(0, 'rgba(236,242,246,.7)'); ng.addColorStop(1, 'rgba(236,242,246,0)');
+    ctx.fillStyle = ng; ctx.fillRect(L - 1, -0.5, 7, 1);
+    // ごく局所の光（中心に元素色をわずかに）
+    var gl = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 2.6);
+    gl.addColorStop(0, rgba(mix(color, '#ffffff', 0.5), 0.38)); gl.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, w * 2.6, 0, Math.PI * 2); ctx.fill();
+    // 白銀の面：先端ほど明るく
+    path();
+    var g = ctx.createLinearGradient(-Li, 0, L, 0);
+    g.addColorStop(0, '#c9d3db'); g.addColorStop(0.42, '#f7f9fa'); g.addColorStop(0.58, '#ffffff'); g.addColorStop(1, '#dfe6eb');
+    ctx.shadowColor = 'rgba(225,238,244,.6)'; ctx.shadowBlur = 5;
     ctx.fillStyle = g; ctx.fill();
     ctx.shadowBlur = 0;
-    // 対角の細い反射面
+    // 稜線：片側の面を一段沈めて立体に
     ctx.save(); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,.34)';
-    ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y - s); ctx.lineTo(x + w * 0.18, y - s * 0.78); ctx.lineTo(x - w * 0.8, y + s * 0.2); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(96,112,126,.42)'; ctx.fillRect(-Li, 0, L + Li, w);
     ctx.restore();
-    // 白銀の縁
-    ctx.strokeStyle = silverBright(0.95); ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(-Li, 0); ctx.lineTo(L, 0); ctx.stroke();
     ctx.restore();
   }
   // v2：紋章の下の正式な診断称号（2/4 以降。名前の約 4 割の文字の高さ・明朝・広めの字間）
@@ -816,10 +877,10 @@
     var maxW = 230, sp = size * 0.24;
     var w = graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
     if (w > maxW) { size = Math.max(24, Math.floor(size * maxW / w)); sp = size * 0.24; ctx.font = '600 ' + size + 'px ' + JP; }
-    var g = ctx.createLinearGradient(0, 262 - size, 0, 262);
+    var g = ctx.createLinearGradient(0, 276 - size, 0, 276);
     g.addColorStop(0, '#f4f7f8'); g.addColorStop(1, '#c9d3da');
     ctx.fillStyle = g;
-    fillTrackedCenter(ctx, type.name, EMBLEM.x, 268, sp);
+    fillTrackedCenter(ctx, type.name, EMBLEM.x, 282, sp);
     ctx.restore();
   }
   function fillTrackedCenter(ctx, text, cx, y, sp) {
@@ -1185,15 +1246,18 @@
       var e = byKey[key];
       if (!e) return;
       var x = x0 + k * (es + egap);
-      var lit = state.favorites.indexOf(key) >= 0;
+      var fav = state.favorites.indexOf(key) >= 0;
+      // v2：本人の診断元素は好みとして選んでいなくても固有色で最も明るく（保存値は変えない）。好きな元素はその一段下、未選択は銀灰色
+      var diag = plan.v2 && key === etiKey;
+      var lit = fav || diag;
       var icon = lit ? assets && assets.icons && assets.icons[key] : assets && assets.iconsGray && assets.iconsGray[key];
       var img = lit ? assets && assets.emblems && assets.emblems[key] : assets && assets.emblemsGray && assets.emblemsGray[key];
       ctx.save();
       if (imgReady(icon)) {
         // 元素アイコン（依頼者提供）：点灯は元の色に淡い光、未点灯は淡い灰色で控えめに
         var di = es * 1.02;
-        ctx.globalAlpha = lit ? 1 : plan.v2 ? 0.72 : 0.5; // v2：未選択は読める銀灰色
-        if (lit) { ctx.shadowColor = rgba(e.color, plan.v2 ? 0.4 : 0.55); ctx.shadowBlur = Math.round(es * (plan.v2 ? 0.22 : 0.3)); }
+        ctx.globalAlpha = !plan.v2 ? (lit ? 1 : 0.5) : diag ? 1 : fav ? (etiKey ? 0.66 : 0.95) : 0.56; // v2：未選択は読める銀灰色
+        if (lit && !(plan.v2 && etiKey && !diag)) { ctx.shadowColor = rgba(e.color, plan.v2 ? (diag ? 0.7 : 0.4) : 0.55); ctx.shadowBlur = Math.round(es * (plan.v2 ? (diag ? 0.34 : 0.22) : 0.3)); }
         ctx.drawImage(icon, x + es / 2 - di / 2, ey + es / 2 - di / 2, di, di);
       } else if (img && (img.naturalWidth || img.width)) {
         // 記章の絵は枠いっぱいに菱形があるので、行の高さより少し大きく描いて図形の大きさを揃える
@@ -1211,11 +1275,11 @@
         var ccx = x + es / 2, ccy = ey + es / 2, rr = es * 0.74;
         ctx.save();
         var hg = ctx.createRadialGradient(ccx, ccy, es * 0.2, ccx, ccy, rr * 1.25);
-        hg.addColorStop(0, rgba(e.color, 0.18)); hg.addColorStop(1, rgba(e.color, 0));
+        hg.addColorStop(0, rgba(e.color, 0.26)); hg.addColorStop(1, rgba(e.color, 0));
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ccx, ccy, rr * 1.25, 0, Math.PI * 2); ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = rgba(mix(e.color, '#e8eef2', 0.55), 0.7); ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(mix(e.color, '#e8eef2', 0.55), 0.85); ctx.lineWidth = 1.1;
         ctx.beginPath(); ctx.arc(ccx, ccy, rr, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       } else if (key === etiKey) {
@@ -1263,7 +1327,14 @@
     var nfit = fit(ctx, name, nf, NR - nx, S(latin ? 60 : 48), 3);
     if (nfit.truncated) truncated.push('name');
     var nlh = nfit.font.size * (latin ? 0.98 : 1.12);
+    var headY = y;
     y = nameTop + nfit.font.size * (latin ? 0.74 : 0.88);
+    if (v2) {
+      // 長い名前（縮んで複数行）でも「旅人の記録」との間を空ける：一行目の実際の字の高さから位置を決める
+      setFont(ctx, nfit.font);
+      var asc = ctx.measureText(nfit.lines[0] || name).actualBoundingBoxAscent || nfit.font.size * 0.7;
+      y = Math.max(y, headY + S(26) + asc);
+    }
     (function (yy, f, xx) {
       ops.push(function () {
         // 名前：上はほぼ白、下へ向かって元素の色に染まる縦のグラデーション＋淡い元素色の光
@@ -1293,15 +1364,108 @@
     y += (nfit.lines.length - 1) * nlh + S(v2 ? (latin ? 40 : 48) : (latin ? 66 : 60));
     if (v2) {
       // 情報は右上の紋章（2/4 以降は称号も）より下から始める（短い名前・縮んだ長い名前でも重ならない）
-      y = Math.max(y, tier >= 3 && type ? 288 : 246);
+      // 紋章・称号の高さより上の行は、名前と同じ右端までにする（長い名前で縮んだ時も上の余白を詰める）
+      var clampY = tier >= 3 && type ? 302 : 250;
+      var rightAt = function (yy) { return yy < clampY ? NAME_RIGHT : R; };
       // 名前の下の極細の区切り線
-      (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), R, dy, pal, false); }); })(y);
+      (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), rightAt(dy), dy, pal, false); }); })(y);
       y += S(30);
     }
 
+    // v2：キャラクタープロフィール風の文字組み（小さな欧文ラベル＋読みやすい値。セルの間に極細の縦線、行の間に極細の横線）
+    if (v2) {
+      var cells = [];
+      if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・' });
+      if (ageText(state)) cells.push({ label: 'AGE', value: ageText(state) });
+      if (state.gender !== 'hidden') cells.push({ label: 'GENDER', value: GENDER_LABEL[state.gender] });
+      if (state.ar) cells.push({ label: 'AR', value: state.ar });
+      if (state.vc !== 'hidden') cells.push({ label: 'VC', value: VC_LABEL[state.vc] });
+      if (state.timeShow) cells.push({ label: 'ACTIVE HOURS', value: formatActiveTime(state.timeStart, state.timeEnd) });
+      if (state.devices.length) cells.push({ label: 'PLATFORM', value: state.devices.join(' / '), wide: true, parts: state.devices, sep: ' / ' });
+      if (cells.length) {
+        var lf = { style: 'normal', weight: '600', family: SANS, size: S(14), track: 0.24 };
+        var vf0 = { style: 'normal', weight: '500', family: SANS, size: S(28), track: 0.04 };
+        var pad = S(26), maxPer = 4;
+        var rowsG = [], cur = [], curW = 0;
+        // 行ごとの使える幅（紋章・称号の横の行は名前と同じ右端まで、その下は右端まで）。行の高さは目安 76px
+        var availAt = function (ri) { var ty = y + ri * S(76); return rightAt(ty) - X(ty + S(60)); };
+        var availG = availAt(0);
+        cells.forEach(function (c) {
+          availG = availAt(rowsG.length);
+          // 長い推し・プラットフォームは幅を半分弱までにして二行で折り返す（他の項目と同じ行に並べる）
+          var longest = c.parts ? Math.max.apply(null, c.parts.map(function (t) { return measure(ctx, t, vf0); })) : 0;
+          c.need = Math.max(measure(ctx, c.label, lf), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
+          var w = c.need + (cur.length ? pad * 2 : 0);
+          if (cur.length && (cur.length >= maxPer || curW + w > availG)) {
+            rowsG.push(cur); cur = []; curW = 0;
+            availG = availAt(rowsG.length);
+            c.need = Math.max(measure(ctx, c.label, lf), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
+            w = c.need;
+          }
+          cur.push(c); curW += w;
+        });
+        if (cur.length) rowsG.push(cur);
+        rowsG.forEach(function (row, ri) {
+          var top = y, RR = rightAt(top - S(14)), rx0 = X(top + S(40)), avail = RR - rx0;
+          var sum = row.reduce(function (a, c) { return a + c.need; }, 0) + pad * 2 * (row.length - 1);
+          var k = sum > avail ? avail / sum : 1;
+          var spread = Math.min(Math.max(0, avail - sum), S(48) * row.length);
+          var cxp = rx0, maxLines = 1, items = [];
+          // 行の中の値は同じ大きさにそろえる（入らない時は行ごと縮める）
+          var vfr = { style: vf0.style, weight: vf0.weight, family: vf0.family, size: Math.max(S(21), Math.floor(vf0.size * Math.min(1, k))), track: vf0.track };
+          row.forEach(function (c, ci) {
+            var cw = c.need * k + spread / row.length;
+            var vf = fit(ctx, c.value, vfr, cw, vfr.size, 1);
+            // 二行にする時は区切り（・や /）の位置で折り返す（名前の途中で切らない）。入らなければ字を縮める
+            var sepWrap = function (f) {
+              // 二行の長さが釣り合う区切りを選ぶ
+              var best = null, bw = Infinity;
+              for (var kk = 1; kk < c.parts.length; kk++) {
+                var l1 = c.parts.slice(0, kk).join(c.sep), l2 = c.parts.slice(kk).join(c.sep);
+                var mw = Math.max(measure(ctx, l1, f), measure(ctx, l2, f));
+                if (mw <= cw && mw < bw) { bw = mw; best = { lines: [l1, l2], font: f, truncated: false }; }
+              }
+              return best;
+            };
+            if (vf.truncated && c.wide) {
+              var wr = null;
+              for (var fsz = vfr.size; !wr && fsz >= S(19); fsz -= 1) {
+                var ff = { style: vfr.style, weight: vfr.weight, family: vfr.family, size: fsz, track: vfr.track };
+                wr = c.parts.length > 1 ? sepWrap(ff) : null;
+                if (!wr && fsz <= vfr.size - S(3)) { var f2 = fit(ctx, c.value, ff, cw, fsz, 2); if (!f2.truncated) wr = f2; }
+              }
+              vf = wr || fit(ctx, c.value, vfr, cw, S(19), 2);
+            } else if (vf.truncated) vf = fit(ctx, c.value, vfr, cw, S(20), 1);
+            if (vf.truncated) truncated.push('info');
+            maxLines = Math.max(maxLines, vf.lines.length);
+            items.push({ x: cxp, c: c, vf: vf, div: ci ? cxp - pad : 0 });
+            cxp += cw + pad * 2;
+          });
+          var ly = top + S(14), vy = ly + S(14) + vfr.size * 0.92, vlh = vfr.size * 1.3;
+          var bottom = vy + (maxLines - 1) * vlh + S(10);
+          (function (its, t, b, lyy, vyy, first, RR2) {
+            ops.push(function () {
+              its.forEach(function (it) {
+                drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, silverOf(pal.base, 0.58));
+                drawLines(ctx, it.vf, it.x, vyy, vlh, '#e4eaee');
+                if (it.div) { ctx.fillStyle = silverBright(0.24); ctx.fillRect(Math.round(it.div), t - S(2), 1, b - t + S(2)); }
+              });
+              if (!first) { var x0r = its[0].x; ctx.fillStyle = silverBright(0.14); ctx.fillRect(Math.round(x0r), Math.round(t - S(14)), Math.round(RR2 - x0r), 1); }
+            });
+          })(items, top, bottom, ly, vy, ri === 0, RR);
+          y = bottom + S(28);
+        });
+        y = Math.max(y, clampY);
+        (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), R, dy, pal, false); }); })(y - S(4));
+        y += S(26);
+      }
+      y = Math.max(y, clampY);
+    }
     // 3列の情報（列の間に細い縦線）
     // 1列目：推し（名前のすぐ下に置く）→ 性別（本人が公開を選んだ時だけ）
     var colRows = [[], [], []];
+    if (v2) colRows = null;
+    if (!v2) {
     var oshiText = state.oshi.length ? '推し：' + state.oshi.join('・') : '';
     var oshiWide = false;
     var info = function (size) { return { style: 'normal', weight: '400', family: SANS, size: size, track: 0.04 }; };
@@ -1309,6 +1473,7 @@
       if (measure(ctx, oshiText, info(S(32))) > S(290) * 2) oshiWide = true;
       else colRows[0].push({ text: oshiText, lines: 2 });
     }
+    if (ageText(state)) colRows[0].push('年齢：' + ageText(state));
     if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
     if (state.ar) colRows[1].push('AR ' + state.ar);
     if (state.timeShow) colRows[1].push(formatActiveTime(state.timeStart, state.timeEnd));
@@ -1386,6 +1551,7 @@
         (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), R, dy, pal, false); }); })(maxBottom + S(22));
         y = maxBottom + S(52);
       } else y = maxBottom + S(48);
+    }
     }
     // 段階3：性格傾向の短文。段階5以上：本人同意の個別紹介（Preview 比較では見本の文）。段階0 は承認モックどおり出さない
     // v2（統合改修指示書の解放仕様）：3/6 は性格紹介を出さない（類型名とコードは紋章の下に刻む）
@@ -1519,6 +1685,7 @@
     y += (nfit.lines.length - 1) * nlh + S(latin ? 44 : 40);
     // 3列の情報
     var colRows = [[], [], []];
+    if (ageText(state)) colRows[0].push('年齢：' + ageText(state));
     if (state.gender !== 'hidden') colRows[0].push('性別：' + GENDER_LABEL[state.gender]);
     var oshiText = state.oshi.length ? '推し：' + state.oshi.join('・') : '';
     var oshiWide = false;
@@ -1710,7 +1877,7 @@
   }
 
   var API = {
-    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
+    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,

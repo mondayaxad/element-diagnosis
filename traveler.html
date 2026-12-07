@@ -326,10 +326,17 @@
     <div class="step" data-panel="2">
       <div class="eyebrow">3 / 5 · Profile</div>
       <h2>基本情報</h2>
-      <p class="lead">ニックネーム以外は任意です。空欄の項目はカードに出ません。年齢・居住地・UID などは入力欄がありません。</p>
+      <p class="lead">ニックネーム以外は任意です。空欄の項目はカードに出ません。年齢と性別は初期設定では表示しません（掲載を選んだ時だけカードに出ます）。居住地・UID などは入力欄がありません。</p>
       <div class="field">
         <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
         <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
+      </div>
+      <div class="field">
+        <div class="label" id="ageLabel"><span>年齢<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
+        <div class="chips seg" id="ageDecade" role="radiogroup" aria-label="年代" style="margin-top:8px" hidden></div>
+        <div class="chips seg" id="ageHalf" role="radiogroup" aria-label="前半・後半" style="margin-top:8px" hidden></div>
+        <input type="number" id="ageValue" inputmode="numeric" min="12" max="99" placeholder="例：24" aria-label="年齢（12〜99）" style="margin-top:8px" hidden>
       </div>
       <div class="field">
         <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>

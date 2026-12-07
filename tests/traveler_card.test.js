@@ -86,6 +86,21 @@ test('入力の整形：上限で切る・未知の値を捨てる・初期の�
   assert.equal(C.defaultState().gender, 'hidden');
 });
 
+test('年齢：初期は表示しない。年代・前半後半・直接入力から選び、掲載を選んだ時だけ出す', () => {
+  assert.equal(C.defaultState().age.mode, 'hidden');
+  assert.equal(C.ageText(C.normalizeState({}, D)), '');
+  assert.equal(C.ageText(C.normalizeState({ age: { mode: 'decade', decade: '30' } }, D)), '30代');
+  assert.equal(C.ageText(C.normalizeState({ age: { mode: 'half', decade: '20', half: 'late' } }, D)), '20代後半');
+  assert.equal(C.ageText(C.normalizeState({ age: { mode: 'half', decade: '20' } }, D)), '20代前半');
+  assert.equal(C.ageText(C.normalizeState({ age: { mode: 'exact', value: '27' } }, D)), '27歳');
+  assert.equal(C.ageText(C.normalizeState({ age: { mode: 'exact', value: '' } }, D)), '');
+  assert.equal(C.normalizeState({ age: { mode: 'exact', value: '150' } }, D).age.value, '99');
+  assert.equal(C.normalizeState({ age: { mode: 'x', decade: '70', half: 'mid' } }, D).age.mode, 'hidden');
+  assert.equal(C.normalizeState({ age: { decade: '70' } }, D).age.decade, '20');
+  // 非公開の値は確認一覧でも「表示しない」
+  assert.equal(Object.fromEntries(C.visibleItems(C.normalizeState({ age: { mode: 'hidden', value: '27' } }, D), D))['年齢'], '表示しない');
+});
+
 test('入力の整形：絵文字は書記素で数え、制御文字・双方向制御文字を除く', () => {
   assert.equal(C.textLength('👨‍👩‍👧‍👦🌸'), 2);
   assert.equal(C.cleanText('a‮b\u0007c\n d', 10), 'abc d');
@@ -229,14 +244,21 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
   const card = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  for (const f of ['freeFrame', 'freeEmblem', 'emblemGem', 'freeTitle', 'freeBrand', 'freeDivider', 'freeLayers', 'freeBackdrop']) assert.match(card, new RegExp('function ' + f + '\\('), f);
+  for (const f of ['freeFrame', 'freeEmblem', 'emblemStar', 'freeTitle', 'freeBrand', 'freeDivider', 'freeLayers', 'freeBackdrop']) assert.match(card, new RegExp('function ' + f + '\\('), f);
   // 風の素材（4/4 の遠景と 2/4・3/4 の気流）が公開リストに入る。旧パッケージの白銀枠・円環・前景は使わない
   const { files } = require('../scripts/build-public.js').listPublicFiles();
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   for (const n of ['frame', 'ring', 't6']) assert.ok(!files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
-  // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。菱形は上・右・下・左の順に 1〜4 個
+  // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。紋章の四芒星は上・右・下・左の順に 1〜4 個（上下は縦長・左右は横長）
   assert.deepEqual([0, 3, 5, 6].map(C.cardStage), [1, 2, 3, 4]);
-  assert.match(card, /emblemGem\(ctx, gx, gy, E\.gem, k < n, gemColor\)/);
+  assert.match(card, /var sp = k % 2 === 0 \? E\.star : E\.side;/);
+  assert.match(card, /emblemStar\(ctx, [^;]*, k < n, glowColor\)/);
+  // 銀細工は解放した象限ごとに加わり、4/4 で一周する
+  assert.match(card, /var done = n >= 4 \|\| q < n - 1;/);
+  // プロフィールは小さなラベル＋値（年齢・性別は本人が掲載を選んだ時だけ）
+  for (const l of ["'OSHI'", "'AGE'", "'GENDER'", "'AR'", "'VC'", "'ACTIVE HOURS'", "'PLATFORM'"]) assert.ok(card.includes("label: " + l), l);
+  assert.match(card, /if \(ageText\(state\)\) cells\.push/);
+  assert.match(card, /if \(state\.gender !== 'hidden'\) cells\.push/);
   // 4/4 だけ専用の遠景（1〜3/4 は従来の夜紺の質感）。気流は 2/4 と 3/4 で切り替える（同時に重ねない）
   assert.match(card, /if \(v2set && tier >= 6 && imgReady\(v2set\.background\)\) freeBackdrop\(/);
   const ly = C.NIGHT_FREE_V2.anemo.layers;
