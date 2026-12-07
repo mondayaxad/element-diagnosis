@@ -75,24 +75,26 @@
       im.src = src;
     });
   }
-  var nightBg = null, nightEdges = {};
+  // 元素ごとの夜の背景（依頼者提供。紙の質感と斜線は共通、色だけ元素ごと）。風は共通の背景をそのまま使うので無い
+  var NIGHT_BASE_KEYS = ['pyro', 'hydro', 'electro', 'dendro', 'cryo', 'geo'];
+  var nightBg = null, nightEdges = {}, nightBases = {};
   // 夜テーマの7元素の行とバッジに使う元素アイコン（点灯＝元の色、未点灯＝淡い灰色に塗り替えた物）
   var nightIcons = {}, nightIconsGray = {};
   var iconsReady = Promise.all(NIGHT_EDGE_KEYS.map(function (k) {
     return loadImage('/assets/traveler/icons/' + k + '.webp', function (im) { nightIcons[k] = im; nightIconsGray[k] = C.tintIcon(im, '#c3cbd2'); });
   }));
   var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
-    NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); })));
+    NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); }),
+    NIGHT_BASE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/bg-' + k + '.jpg', function (im) { nightBases[k] = im; }); })));
 
   // フリー版 v2：元素ごとの背景と段階ごとの重ね素材（C.NIGHT_FREE_V2 の設定から読む）
   var nightV2 = {};
   var v2Ready = Promise.all(Object.keys(C.NIGHT_FREE_V2).map(function (k) {
     var cfg = C.NIGHT_FREE_V2[k];
     if (!cfg.dir) return Promise.resolve();
-    var set = nightV2[k] = { background: null, base: null, layers: {} };
+    var set = nightV2[k] = { background: null, layers: {} };
     var base = '/assets/traveler/night/' + cfg.dir + '/';
-    // base.jpg：1〜3/4 の元素ごとの夜の背景（紙の質感と斜線。無ければ共通の bg-free.jpg）
-    return Promise.all([loadImage(base + 'bg.webp', function (im) { set.background = im; }), loadImage(base + 'base.jpg', function (im) { set.base = im; })].concat(
+    return Promise.all([loadImage(base + 'bg.webp', function (im) { set.background = im; })].concat(
       cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); })));
   }));
 
@@ -120,7 +122,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, edges: dark ? nightEdges : null, icons: dark ? nightIcons : null, v2: dark ? nightV2 : null, iconsGray: dark ? nightIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark ? nightIcons : null, v2: dark ? nightV2 : null, iconsGray: dark ? nightIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {

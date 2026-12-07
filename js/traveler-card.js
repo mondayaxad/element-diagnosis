@@ -1071,8 +1071,9 @@
     var v2set = v2 && assets && assets.v2 ? assets.v2[el.key] : null;
     // v2：1〜3/4 は従来の落ち着いた夜紺の紙の質感、4/4 だけ専用の遠景（都市・遺跡は 4/4 だけ）
     if (v2set && tier >= 6 && imgReady(v2set.background)) freeBackdrop(ctx, NIGHT_FREE_V2[el.key], v2set.background);
-    // v2：1〜3/4 は元素ごとの夜の背景（base.jpg。元素の色の紙の質感なので色を寄せる処理はしない）。無ければ共通の背景
-    else if (v2set && imgReady(v2set.base)) drawBackground(ctx, state.theme, pal, pal.accent, v2set.base, null);
+    // それ以外は元素ごとの夜の背景（bg-<元素>.jpg。元素の色の紙の質感なので色を寄せる処理はしない）。
+    // 風は共通の背景をそのまま使う。元素の背景が読めない時は共通の背景を元素の色へ少し寄せる
+    else if (assets && assets.bases && imgReady(assets.bases[el.key])) drawBackground(ctx, state.theme, pal, pal.accent, assets.bases[el.key], null);
     else drawBackground(ctx, state.theme, pal, pal.accent, assets && assets.background, el.key);
 
     // 段階3以上：元素の効果（文字側に薄く）
