@@ -172,3 +172,4 @@
 | 2026-12-07 | 3c6590a | https://element-diagnosis-gu2ij95cp-nmkw0322-4497s-projects.vercel.app（Draft PR #51） | 961 件（成功 871・失敗 0・スキップ 90） |
 | 2026-12-07 | （改訂）公開プロフィール＋出会いの道具 | 下の PR #51 の最新 | 965 件（成功 875・失敗 0・スキップ 90） |
 | 2026-12-08 | b58ca4c（自己表現のプロフィールサービスへ再構成） | https://element-diagnosis-l993wv6s7-nmkw0322-4497s-projects.vercel.app | 966 件（成功 876・失敗 0・スキップ 90） |
+| 2026-12-08 | da31815（統合マイページ・画像容量の上限） | https://element-diagnosis-b5ie2z7hc-nmkw0322-4497s-projects.vercel.app/seien.html | 967 件（成功 877・失敗 0・スキップ 90） |
