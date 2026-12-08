@@ -23,6 +23,7 @@
 - 入口：`https://element-diagnosis-4joqopg4j-nmkw0322-4497s-projects.vercel.app/seien`
 - 公開ページの例：`/t/aster`、`/t/mio`、`/t/shion`
 - 右上の丸から、操作する人（Aster／澪／紫苑）の切り替えと、初期化（この端末だけ）ができる。
+- **サーバーなしで見る場合**：単体版の HTML（`seien-demo-standalone.html`。`node scripts/build-seien-standalone.mjs <出力先>` で作る）をブラウザで開く。CSS・JS・データ・画像をすべて埋め込んであり、ネットにつながなくても動く（フォントだけ代わりの書体になる）。状態はそのブラウザの中だけに残る。実ログインは使えず、デモのログインだけが使える。公開 URL はファイル内の公開ページ（`#/p/aster` など）を指す。
 - 注意：Preview には Vercel の保護が掛かっている可能性があり、外部（AI のブラウズ機能など）からは開けないことがある。その場合は、添付の画面（`screens/`）で確認する。
 
 ## 4. 画面と機能
