@@ -3,7 +3,7 @@
 // 使い方：node scripts/build-seien-standalone.mjs <出力先.html>
 // - CSS・JS・demo.json・profiles.json・画像（data URI）を埋め込む。
 // - 実ログイン（Supabase）は読み込まない。デモのログインだけが使える。
-// - 公開 URL は、このファイル内の公開ページ（#/p/<slug>）を指す。
+// - 公開 URL は、このファイル内の公開ページ（#/p/<slug>）を指す。カードの作成画面（/traveler）は含めない。
 // - ImageMagick（convert）があればカード画像を縮めて軽くする。
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -37,22 +37,13 @@ function dataUri(webPath, maxWidth) {
 const demo = JSON.parse(read('assets/seien/demo.json'));
 const profiles = JSON.parse(read('assets/seien/profiles.json'));
 
-// profiles.json の中の画像パス（ギャラリーなど）を data URI に置き換える
-const profText = JSON.stringify(profiles).replace(/\/assets\/[A-Za-z0-9_\-\/.]+\.(?:jpg|jpeg|webp|png)/g, (p) => dataUri(p, 720));
-
+// 画像はパスをキーにした data URI の表で渡す（画面側は asset(path) で引く）
 const assets = {};
-for (const k of ['anemo', 'geo', 'electro', 'dendro', 'hydro', 'pyro', 'cryo']) assets['icon-' + k] = dataUri('/assets/traveler/icons/' + k + '.webp');
+const add = (p, w) => { if (!assets[p]) assets[p] = dataUri(p, w); };
+JSON.stringify(profiles).replace(/\/assets\/[A-Za-z0-9_\-\/.]+\.(?:jpg|jpeg|webp|png)/g, (p) => { add(p, 720); return p; });
 const slugs = ['aster', 'mio', 'shion', ...(profiles.samples || []).map((c) => c.slug)];
-for (const s of new Set(slugs)) assets['card-' + s] = dataUri('/assets/seien/card-' + s + '.jpg', 900);
-
-let app = read('js/seien-app.js');
-const rep = (from, to) => { if (!app.includes(from)) throw new Error('置き換え先が見つかりません: ' + from.slice(0, 60)); app = app.split(from).join(to); };
-rep(`/assets/traveler/icons/' + esc(keyOf(p)) + '.webp`, `' + window.__SEIEN_ASSETS__['icon-' + keyOf(p)] + '`);
-rep(`function cardSrc(p) { return '/assets/seien/card-' + p.slug + '.jpg?v=' + p.publicVersion; }`, `function cardSrc(p) { return window.__SEIEN_ASSETS__['card-' + p.slug] || ''; }`);
-rep(`function publicUrl(p) { return location.origin + '/t/' + p.slug; }`, `function publicUrl(p) { return location.href.split('#')[0] + '#/p/' + p.slug; }`);
-rep(`esc(location.host) + '/t/' + esc(m.slug)`, `'#/p/' + esc(m.slug)`);
-rep(`Promise.all([fetch('/assets/seien/demo.json').then(function (r) { return r.json(); }), fetch('/assets/seien/profiles.json').then(function (r) { return r.json(); })])`, `Promise.resolve([window.__SEIEN_DEMO__, window.__SEIEN_PROFILES__])`);
-
+for (const s of new Set(slugs)) add('/assets/seien/card-' + s + '.jpg', 1000);
+const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 const html = `<!DOCTYPE html>
 <html lang="ja">
@@ -62,7 +53,7 @@ const html = `<!DOCTYPE html>
 <meta name="robots" content="noindex, nofollow">
 <title>星縁（デモ・単体版）</title>
 <meta name="theme-color" content="#0b141c">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@500;600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 ${read('assets/seien/seien.css')}
 </style>
@@ -70,7 +61,10 @@ ${read('assets/seien/seien.css')}
 <body>
 <!-- 単体版：サーバーなしで開ける確認用。状態はこのブラウザの中だけに残る。実ログイン・実決済なし -->
 <main id="app" data-start=""><div class="closed">読み込み中…</div></main>
-<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(profText)};window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
+<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(JSON.stringify(profiles))};window.__SEIEN_STANDALONE__=true;window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
+<script>
+${safe(read('js/traveler-data.js'))}
+</script>
 <script>
 ${safe(read('js/seien-core.js'))}
 </script>

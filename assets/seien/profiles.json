@@ -1,98 +1,674 @@
 {
-  "note": "星縁（仮）のプロフィール項目（仮設定）。02_demo.json（demo.json）の3人に重ねる詳細と、一覧を見せるための見本の旅人（sample:true）。すべて架空。リンクはデモ用で外部へ移動しない。",
-  "fieldVisibility": {
-    "public": "全体に公開",
-    "connected": "つながった人だけ",
-    "private": "自分だけ"
+ "note": "星縁（仮）のプロフィール項目（仮設定）。02_demo.json（demo.json）の3人に重ねる詳細と、一覧を見せるための見本の旅人（sample:true）。すべて架空。リンクはデモ用で外部へ移動しない。",
+ "fieldVisibility": {
+  "public": "全体に公開",
+  "connected": "つながった人だけ",
+  "private": "自分だけ"
+ },
+ "options": {
+  "server": [
+   "アジア",
+   "日本",
+   "北米",
+   "ヨーロッパ",
+   "TW/HK/MO"
+  ],
+  "playstyle": [
+   "探索",
+   "ストーリー",
+   "写真",
+   "収集",
+   "高難度",
+   "育成",
+   "建築・ハウジング",
+   "デイリーだけ"
+  ],
+  "lookingFor": [
+   "マルチ仲間",
+   "雑談できる友達",
+   "写真仲間",
+   "高難度の固定",
+   "攻略の相談相手",
+   "イベントを一緒に"
+  ],
+  "firstContact": [
+   "まずはスタンプやチャットから",
+   "最初からマルチでOK",
+   "VCで軽く話したい"
+  ],
+  "personality": [
+   "聞き上手",
+   "話し好き",
+   "マイペース",
+   "計画派",
+   "ゆるめ",
+   "負けず嫌い",
+   "褒め上手",
+   "人見知り",
+   "朝型",
+   "夜型"
+  ],
+  "valueQuestions": [
+   "休日の過ごし方",
+   "マルチで大事にしたいこと",
+   "最近うれしかったこと",
+   "こういう人と仲良くなりたい",
+   "苦手なこと"
+  ],
+  "linkKinds": {
+   "x": "X",
+   "youtube": "YouTube",
+   "twitch": "Twitch",
+   "hoyolab": "HoYoLAB",
+   "instagram": "Instagram",
+   "blog": "ブログ",
+   "other": "リンク"
   },
-  "options": {
-    "server": ["アジア", "日本", "北米", "ヨーロッパ", "TW/HK/MO"],
-    "playstyle": ["探索", "ストーリー", "写真", "収集", "高難度", "育成", "建築・ハウジング", "デイリーだけ"],
-    "lookingFor": ["マルチ仲間", "雑談できる友達", "写真仲間", "高難度の固定", "攻略の相談相手", "イベントを一緒に"],
-    "firstContact": ["まずはスタンプやチャットから", "最初からマルチでOK", "VCで軽く話したい"],
-    "personality": ["聞き上手", "話し好き", "マイペース", "計画派", "ゆるめ", "負けず嫌い", "褒め上手", "人見知り", "朝型", "夜型"],
-    "valueQuestions": ["休日の過ごし方", "マルチで大事にしたいこと", "最近うれしかったこと", "こういう人と仲良くなりたい", "苦手なこと"],
-    "linkKinds": { "x": "X", "youtube": "YouTube", "twitch": "Twitch", "hoyolab": "HoYoLAB", "instagram": "Instagram", "blog": "ブログ", "other": "リンク" },
-    "blocks": { "about": "自己紹介", "journey": "私の旅", "likes": "好みカード", "values": "価値観", "gallery": "ギャラリー", "links": "リンク" }
+  "blocks": {
+   "about": "自己紹介",
+   "diagnosis": "診断から分かる私",
+   "journey": "私の旅",
+   "playstyle": "プレイスタイル",
+   "likes": "好きなこと",
+   "values": "大切にしている価値観",
+   "gallery": "スクリーンショット・イラスト",
+   "works": "活動・作品",
+   "links": "SNS・リンク"
   },
-  "details": {
-    "A": {
-      "handle": "aster_tabi", "headline": "景色のいい場所で立ち止まる旅を。", "accent": "#7fc4b0", "elementKey": "anemo",
-      "about": "風の通る高い場所が好きで、探索の途中でよく寄り道をします。写真を撮るのが趣味なので、景色のいいところで待ってもらうことがあるかもしれません。夜の遅い時間にのんびり遊んでいます。",
-      "server": "アジア", "ar": "58", "worldLevel": "8", "since": "2021年の秋から", "weekday": "21:00–24:00", "holiday": "20:00–25:00",
-      "playstyle": ["探索", "写真", "ストーリー"], "lookingFor": ["マルチ仲間", "写真仲間"], "firstContact": "まずはスタンプやチャットから",
-      "personality": ["聞き上手", "マイペース", "夜型"],
-      "values": [
-        { "q": "休日の過ごし方", "a": "昼は散歩、夜は景色のいい場所を探して写真を撮っています。" },
-        { "q": "マルチで大事にしたいこと", "a": "急がないこと。寄り道も楽しめる人だとうれしいです。" },
-        { "q": "こういう人と仲良くなりたい", "a": "いい景色を見つけたら教えてくれる人。" }
-      ],
-      "diagnosis": { "label": "風の元素", "summary": "自由に動ける余白を大切にするタイプ。相手のペースも尊重しながら、新しい景色を一緒に見つけるのが得意です。", "consented": true },
-      "oshi": ["旅の仲間", "風の吹く丘"],
-      "links": [
-        { "kind": "x", "label": "日々の旅の記録", "handle": "@aster_tabi" },
-        { "kind": "youtube", "label": "景色だけの動画", "handle": "Aster の景色" },
-        { "kind": "hoyolab", "label": "HoYoLAB の投稿", "handle": "Aster" },
-        { "kind": "blog", "label": "撮った写真のまとめ", "handle": "景色メモ" }
-      ],
-      "gallery": [
-        { "src": "/assets/traveler/night/bg-free.jpg", "caption": "夜の高台" },
-        { "src": "/assets/backgrounds/quiet-starry-lake.jpg", "caption": "静かな湖" },
-        { "src": "/assets/traveler/night/bg-hydro.jpg", "caption": "雨上がり" }
-      ],
-      "blocks": [
-        { "id": "about", "show": true }, { "id": "journey", "show": true }, { "id": "likes", "show": true },
-        { "id": "values", "show": true }, { "id": "gallery", "show": true }, { "id": "links", "show": true }
-      ],
-      "visibility": { "server": "public", "ar": "public", "worldLevel": "public", "since": "public", "weekday": "public", "holiday": "public", "diagnosis": "public", "links": "public", "gallery": "public" },
-      "gender": "男性", "uid": "8xx xxx 123"
+  "workKinds": {
+   "screenshot": "撮影",
+   "illust": "イラスト",
+   "video": "動画",
+   "guide": "攻略・記事",
+   "event": "イベント",
+   "other": "その他"
+  }
+ },
+ "details": {
+  "A": {
+   "handle": "aster_tabi",
+   "headline": "景色のいい場所で立ち止まる旅を。",
+   "accent": "#7fc4b0",
+   "elementKey": "anemo",
+   "about": "風の通る高い場所が好きで、探索の途中でよく寄り道をします。写真を撮るのが趣味なので、景色のいいところで待ってもらうことがあるかもしれません。夜の遅い時間にのんびり遊んでいます。",
+   "server": "アジア",
+   "ar": "58",
+   "worldLevel": "8",
+   "since": "2021年の秋から",
+   "weekday": "21:00–24:00",
+   "holiday": "20:00–25:00",
+   "playstyle": [
+    "探索",
+    "写真",
+    "ストーリー"
+   ],
+   "lookingFor": [
+    "マルチ仲間",
+    "写真仲間"
+   ],
+   "firstContact": "まずはスタンプやチャットから",
+   "personality": [
+    "聞き上手",
+    "マイペース",
+    "夜型"
+   ],
+   "values": [
+    {
+     "q": "休日の過ごし方",
+     "a": "昼は散歩、夜は景色のいい場所を探して写真を撮っています。"
     },
-    "B": {
-      "handle": "mio_snow", "headline": "寄り道しながら、のんびり。", "accent": "#a8d6e8", "elementKey": "cryo",
-      "about": "雪の積もる場所と、静かなカフェが好きです。人見知りなので、最初はチャットからだと安心します。気に入った場所を教え合える人と遊びたいです。",
-      "server": "アジア", "ar": "55", "worldLevel": "8", "since": "2022年の春から", "weekday": "20:00–22:00", "holiday": "14:00–22:00",
-      "playstyle": ["探索", "収集", "写真"], "lookingFor": ["マルチ仲間", "雑談できる友達"], "firstContact": "まずはスタンプやチャットから",
-      "personality": ["人見知り", "褒め上手", "計画派"],
-      "values": [
-        { "q": "休日の過ごし方", "a": "カフェで本を読んでから、夜に少しだけ探索します。" },
-        { "q": "マルチで大事にしたいこと", "a": "無理に話さなくても気まずくならないこと。" },
-        { "q": "苦手なこと", "a": "いきなりの VC。慣れたら大丈夫です。" }
-      ],
-      "diagnosis": { "label": "氷の元素", "summary": "静かに周りを観察して、安心できる関係を少しずつ育てるタイプ。細やかな気配りが得意です。", "consented": true },
-      "oshi": ["雪の街", "静かな図書館"],
-      "links": [ { "kind": "x", "label": "雪景色のアカウント", "handle": "@mio_snow" }, { "kind": "instagram", "label": "カフェの記録", "handle": "mio.cafe" } ],
-      "gallery": [ { "src": "/assets/traveler/night/bg-cryo.jpg", "caption": "雪の夜" }, { "src": "/assets/traveler/night/cryo/bg.webp", "caption": "氷の街" } ],
-      "blocks": [
-        { "id": "about", "show": true }, { "id": "journey", "show": true }, { "id": "likes", "show": true },
-        { "id": "values", "show": true }, { "id": "gallery", "show": true }, { "id": "links", "show": true }
-      ],
-      "visibility": { "server": "public", "ar": "public", "worldLevel": "connected", "since": "public", "weekday": "public", "holiday": "connected", "diagnosis": "public", "links": "public", "gallery": "public" },
-      "gender": "女性", "uid": "8xx xxx 456"
+    {
+     "q": "マルチで大事にしたいこと",
+     "a": "急がないこと。寄り道も楽しめる人だとうれしいです。"
     },
-    "C": {
-      "handle": "shion_raid", "headline": "休日の朝に高難度へ。", "accent": "#b48ae0", "elementKey": "electro",
-      "about": "休日の朝に、編成を相談しながら高難度に挑戦しています。勝てた時の達成感を一緒に味わえる人を探しています。",
-      "server": "アジア", "ar": "60", "worldLevel": "9", "since": "2020年のサービス開始から", "weekday": "—", "holiday": "08:00–10:00",
-      "playstyle": ["高難度", "育成"], "lookingFor": ["高難度の固定", "攻略の相談相手"], "firstContact": "最初からマルチでOK",
-      "personality": ["負けず嫌い", "朝型", "計画派"],
-      "values": [ { "q": "マルチで大事にしたいこと", "a": "役割を決めて、終わったら振り返ること。" } ],
-      "diagnosis": { "label": "雷の元素", "summary": "", "consented": false },
-      "oshi": ["高難度の固定パーティー"],
-      "links": [ { "kind": "twitch", "label": "朝の挑戦の配信", "handle": "shion_raid" } ],
-      "gallery": [],
-      "blocks": [
-        { "id": "about", "show": true }, { "id": "journey", "show": true }, { "id": "likes", "show": true },
-        { "id": "values", "show": true }, { "id": "gallery", "show": false }, { "id": "links", "show": true }
-      ],
-      "visibility": { "server": "public", "ar": "public", "worldLevel": "public", "since": "public", "weekday": "public", "holiday": "public", "diagnosis": "private", "links": "public", "gallery": "public" },
-      "gender": "", "uid": ""
+    {
+     "q": "こういう人と仲良くなりたい",
+     "a": "いい景色を見つけたら教えてくれる人。"
     }
+   ],
+   "diagnosis": {
+    "typeCode": "ANSW",
+    "label": "随風者",
+    "summary": "自由に動ける余白を大切にするタイプ。相手のペースも尊重しながら、新しい景色を一緒に見つけるのが得意です。",
+    "consented": true
+   },
+   "oshi": [
+    "旅の仲間",
+    "風の吹く丘"
+   ],
+   "links": [
+    {
+     "kind": "x",
+     "label": "日々の旅の記録",
+     "handle": "@aster_tabi"
+    },
+    {
+     "kind": "youtube",
+     "label": "景色だけの動画",
+     "handle": "Aster の景色"
+    },
+    {
+     "kind": "hoyolab",
+     "label": "HoYoLAB の投稿",
+     "handle": "Aster"
+    },
+    {
+     "kind": "blog",
+     "label": "撮った写真のまとめ",
+     "handle": "景色メモ"
+    }
+   ],
+   "gallery": [
+    {
+     "src": "/assets/traveler/night/bg-free.jpg",
+     "caption": "夜の高台"
+    },
+    {
+     "src": "/assets/backgrounds/quiet-starry-lake.jpg",
+     "caption": "静かな湖"
+    },
+    {
+     "src": "/assets/traveler/night/bg-hydro.jpg",
+     "caption": "雨上がり"
+    }
+   ],
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": true
+    },
+    {
+     "id": "journey",
+     "show": true
+    },
+    {
+     "id": "playstyle",
+     "show": true
+    },
+    {
+     "id": "likes",
+     "show": true
+    },
+    {
+     "id": "values",
+     "show": true
+    },
+    {
+     "id": "gallery",
+     "show": true
+    },
+    {
+     "id": "works",
+     "show": true
+    },
+    {
+     "id": "links",
+     "show": true
+    }
+   ],
+   "visibility": {
+    "server": "public",
+    "ar": "public",
+    "worldLevel": "public",
+    "since": "public",
+    "weekday": "public",
+    "holiday": "public",
+    "diagnosis": "public",
+    "links": "public",
+    "gallery": "public",
+    "works": "public"
+   },
+   "gender": "男性",
+   "uid": "8xx xxx 123",
+   "works": [
+    {
+     "kind": "screenshot",
+     "title": "風の高台・夜景の連作",
+     "note": "各地の高台から撮った夜景を12枚まとめました。"
+    },
+    {
+     "kind": "video",
+     "title": "景色だけの散歩動画",
+     "note": "BGMと風の音だけの、10分の散歩。"
+    }
+   ]
   },
-  "samples": [
-    { "id": "S1", "slug": "luka", "name": "ルカ", "element": "炎", "elementKey": "pyro", "accent": "#e8846a", "hours": "22:00–25:00", "platform": "PS5", "vc": "可", "likes": ["高難度挑戦", "夜型", "一緒に達成したい"], "featured": "一緒に達成したい", "reason": "高難度をクリアした瞬間に、一緒に叫べる仲間がほしいです。", "headline": "夜更かしの挑戦者。", "playstyle": ["高難度", "育成"], "lookingFor": ["高難度の固定", "マルチ仲間"], "personality": ["話し好き", "負けず嫌い", "夜型"], "compatibilityConsent": true },
-    { "id": "S2", "slug": "minato", "name": "湊", "element": "水", "elementKey": "hydro", "accent": "#6aa8e8", "hours": "21:00–23:00", "platform": "PC / iOS", "vc": "初回はVCなし", "likes": ["世界探索", "写真撮影", "カフェ巡り"], "featured": "写真撮影", "reason": "水辺の写真を撮るのが好き。撮影スポットを教え合いたいです。", "headline": "水辺の写真ばかり撮っています。", "playstyle": ["写真", "探索"], "lookingFor": ["写真仲間", "雑談できる友達"], "personality": ["マイペース", "聞き上手"], "compatibilityConsent": true },
-    { "id": "S3", "slug": "mei", "name": "芽依", "element": "草", "elementKey": "dendro", "accent": "#8fc46a", "hours": "07:00–09:00", "platform": "Android", "vc": "任意", "likes": ["朝型", "自分のペース", "世界探索"], "featured": "自分のペース", "reason": "朝の短い時間に、のんびり探索するのが日課です。", "headline": "朝のお散歩探索。", "playstyle": ["探索", "デイリーだけ"], "lookingFor": ["雑談できる友達"], "personality": ["朝型", "ゆるめ"], "compatibilityConsent": true },
-    { "id": "S4", "slug": "gaku", "name": "岳", "element": "岩", "elementKey": "geo", "accent": "#d8b06a", "hours": "20:00–23:00", "platform": "PC", "vc": "可", "likes": ["一緒に達成したい", "まずは聞き役", "高難度挑戦"], "featured": "まずは聞き役", "reason": "困っている人の育成相談に乗るのが好きです。", "headline": "育成の相談、乗ります。", "playstyle": ["育成", "高難度"], "lookingFor": ["攻略の相談相手", "マルチ仲間"], "personality": ["聞き上手", "計画派"], "compatibilityConsent": false },
-    { "id": "S5", "slug": "hayate", "name": "颯", "element": "風", "elementKey": "anemo", "accent": "#7fc4b0", "hours": "21:30–24:00", "platform": "iOS", "vc": "初回はVCなし", "likes": ["世界探索", "夜型", "少人数だと話しやすい"], "featured": "世界探索", "reason": "地図の端まで行ってみたい派です。迷子も楽しめる人と。", "headline": "地図の端まで。", "playstyle": ["探索", "ストーリー"], "lookingFor": ["マルチ仲間", "イベントを一緒に"], "personality": ["ゆるめ", "夜型", "人見知り"], "compatibilityConsent": true }
-  ]
+  "B": {
+   "handle": "mio_snow",
+   "headline": "寄り道しながら、のんびり。",
+   "accent": "#a8d6e8",
+   "elementKey": "cryo",
+   "about": "雪の積もる場所と、静かなカフェが好きです。人見知りなので、最初はチャットからだと安心します。気に入った場所を教え合える人と遊びたいです。",
+   "server": "アジア",
+   "ar": "55",
+   "worldLevel": "8",
+   "since": "2022年の春から",
+   "weekday": "20:00–22:00",
+   "holiday": "14:00–22:00",
+   "playstyle": [
+    "探索",
+    "収集",
+    "写真"
+   ],
+   "lookingFor": [
+    "マルチ仲間",
+    "雑談できる友達"
+   ],
+   "firstContact": "まずはスタンプやチャットから",
+   "personality": [
+    "人見知り",
+    "褒め上手",
+    "計画派"
+   ],
+   "values": [
+    {
+     "q": "休日の過ごし方",
+     "a": "カフェで本を読んでから、夜に少しだけ探索します。"
+    },
+    {
+     "q": "マルチで大事にしたいこと",
+     "a": "無理に話さなくても気まずくならないこと。"
+    },
+    {
+     "q": "苦手なこと",
+     "a": "いきなりの VC。慣れたら大丈夫です。"
+    }
+   ],
+   "diagnosis": {
+    "typeCode": "CRCT",
+    "label": "透徹者",
+    "summary": "静かに周りを観察して、安心できる関係を少しずつ育てるタイプ。細やかな気配りが得意です。",
+    "consented": true
+   },
+   "oshi": [
+    "雪の街",
+    "静かな図書館"
+   ],
+   "links": [
+    {
+     "kind": "x",
+     "label": "雪景色のアカウント",
+     "handle": "@mio_snow"
+    },
+    {
+     "kind": "instagram",
+     "label": "カフェの記録",
+     "handle": "mio.cafe"
+    }
+   ],
+   "gallery": [
+    {
+     "src": "/assets/traveler/night/bg-cryo.jpg",
+     "caption": "雪の夜"
+    },
+    {
+     "src": "/assets/traveler/night/cryo/bg.webp",
+     "caption": "氷の街"
+    }
+   ],
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": true
+    },
+    {
+     "id": "journey",
+     "show": true
+    },
+    {
+     "id": "playstyle",
+     "show": true
+    },
+    {
+     "id": "likes",
+     "show": true
+    },
+    {
+     "id": "values",
+     "show": true
+    },
+    {
+     "id": "gallery",
+     "show": true
+    },
+    {
+     "id": "works",
+     "show": true
+    },
+    {
+     "id": "links",
+     "show": true
+    }
+   ],
+   "visibility": {
+    "server": "public",
+    "ar": "public",
+    "worldLevel": "connected",
+    "since": "public",
+    "weekday": "public",
+    "holiday": "connected",
+    "diagnosis": "public",
+    "links": "public",
+    "gallery": "public"
+   },
+   "gender": "女性",
+   "uid": "8xx xxx 456",
+   "works": [
+    {
+     "kind": "guide",
+     "title": "雪の街の撮影スポット5選",
+     "note": "夜に映える場所を、行き方と一緒に。"
+    }
+   ]
+  },
+  "C": {
+   "handle": "shion_raid",
+   "headline": "休日の朝に高難度へ。",
+   "accent": "#b48ae0",
+   "elementKey": "electro",
+   "about": "休日の朝に、編成を相談しながら高難度に挑戦しています。勝てた時の達成感を一緒に味わえる人を探しています。",
+   "server": "アジア",
+   "ar": "60",
+   "worldLevel": "9",
+   "since": "2020年のサービス開始から",
+   "weekday": "—",
+   "holiday": "08:00–10:00",
+   "playstyle": [
+    "高難度",
+    "育成"
+   ],
+   "lookingFor": [
+    "高難度の固定",
+    "攻略の相談相手"
+   ],
+   "firstContact": "最初からマルチでOK",
+   "personality": [
+    "負けず嫌い",
+    "朝型",
+    "計画派"
+   ],
+   "values": [
+    {
+     "q": "マルチで大事にしたいこと",
+     "a": "役割を決めて、終わったら振り返ること。"
+    }
+   ],
+   "diagnosis": {
+    "typeCode": "ELCM",
+    "label": "破天者",
+    "summary": "",
+    "consented": false
+   },
+   "oshi": [
+    "高難度の固定パーティー"
+   ],
+   "links": [
+    {
+     "kind": "twitch",
+     "label": "朝の挑戦の配信",
+     "handle": "shion_raid"
+    }
+   ],
+   "gallery": [],
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": false
+    },
+    {
+     "id": "journey",
+     "show": true
+    },
+    {
+     "id": "playstyle",
+     "show": true
+    },
+    {
+     "id": "likes",
+     "show": true
+    },
+    {
+     "id": "values",
+     "show": true
+    },
+    {
+     "id": "gallery",
+     "show": false
+    },
+    {
+     "id": "works",
+     "show": true
+    },
+    {
+     "id": "links",
+     "show": true
+    }
+   ],
+   "visibility": {
+    "server": "public",
+    "ar": "public",
+    "worldLevel": "public",
+    "since": "public",
+    "weekday": "public",
+    "holiday": "public",
+    "diagnosis": "private",
+    "links": "public",
+    "gallery": "public"
+   },
+   "gender": "",
+   "uid": "",
+   "works": [
+    {
+     "kind": "guide",
+     "title": "高難度・朝の挑戦ログ",
+     "note": "毎週の挑戦と編成の振り返り。"
+    }
+   ]
+  }
+ },
+ "samples": [
+  {
+   "id": "S1",
+   "slug": "luka",
+   "name": "ルカ",
+   "element": "炎",
+   "elementKey": "pyro",
+   "accent": "#e8846a",
+   "hours": "22:00–25:00",
+   "platform": "PS5",
+   "vc": "可",
+   "likes": [
+    "高難度挑戦",
+    "夜型",
+    "一緒に達成したい"
+   ],
+   "featured": "一緒に達成したい",
+   "reason": "高難度をクリアした瞬間に、一緒に叫べる仲間がほしいです。",
+   "headline": "夜更かしの挑戦者。",
+   "playstyle": [
+    "高難度",
+    "育成"
+   ],
+   "lookingFor": [
+    "高難度の固定",
+    "マルチ仲間"
+   ],
+   "personality": [
+    "話し好き",
+    "負けず嫌い",
+    "夜型"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "PYCM",
+    "label": "猛進者",
+    "summary": "決めたら一直線。仲間を引っ張りながら、達成の瞬間を分け合うのが好きなタイプ。",
+    "consented": true
+   }
+  },
+  {
+   "id": "S2",
+   "slug": "minato",
+   "name": "湊",
+   "element": "水",
+   "elementKey": "hydro",
+   "accent": "#6aa8e8",
+   "hours": "21:00–23:00",
+   "platform": "PC / iOS",
+   "vc": "初回はVCなし",
+   "likes": [
+    "世界探索",
+    "写真撮影",
+    "カフェ巡り"
+   ],
+   "featured": "写真撮影",
+   "reason": "水辺の写真を撮るのが好き。撮影スポットを教え合いたいです。",
+   "headline": "水辺の写真ばかり撮っています。",
+   "playstyle": [
+    "写真",
+    "探索"
+   ],
+   "lookingFor": [
+    "写真仲間",
+    "雑談できる友達"
+   ],
+   "personality": [
+    "マイペース",
+    "聞き上手"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "CRBW",
+    "label": "凍眼者",
+    "summary": "少し離れた場所から全体を見渡し、静かに良い瞬間をとらえるタイプ。",
+    "consented": true
+   }
+  },
+  {
+   "id": "S3",
+   "slug": "mei",
+   "name": "芽依",
+   "element": "草",
+   "elementKey": "dendro",
+   "accent": "#8fc46a",
+   "hours": "07:00–09:00",
+   "platform": "Android",
+   "vc": "任意",
+   "likes": [
+    "朝型",
+    "自分のペース",
+    "世界探索"
+   ],
+   "featured": "自分のペース",
+   "reason": "朝の短い時間に、のんびり探索するのが日課です。",
+   "headline": "朝のお散歩探索。",
+   "playstyle": [
+    "探索",
+    "デイリーだけ"
+   ],
+   "lookingFor": [
+    "雑談できる友達"
+   ],
+   "personality": [
+    "朝型",
+    "ゆるめ"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "DESW",
+    "label": "縁結者",
+    "summary": "人と人をゆるやかにつなぎ、居心地のいい場をつくるタイプ。",
+    "consented": true
+   }
+  },
+  {
+   "id": "S4",
+   "slug": "gaku",
+   "name": "岳",
+   "element": "岩",
+   "elementKey": "geo",
+   "accent": "#d8b06a",
+   "hours": "20:00–23:00",
+   "platform": "PC",
+   "vc": "可",
+   "likes": [
+    "一緒に達成したい",
+    "まずは聞き役",
+    "高難度挑戦"
+   ],
+   "featured": "まずは聞き役",
+   "reason": "困っている人の育成相談に乗るのが好きです。",
+   "headline": "育成の相談、乗ります。",
+   "playstyle": [
+    "育成",
+    "高難度"
+   ],
+   "lookingFor": [
+    "攻略の相談相手",
+    "マルチ仲間"
+   ],
+   "personality": [
+    "聞き上手",
+    "計画派"
+   ],
+   "compatibilityConsent": false,
+   "diagnosis": {
+    "typeCode": "GEPL",
+    "label": "護衛者",
+    "summary": "",
+    "consented": false
+   }
+  },
+  {
+   "id": "S5",
+   "slug": "hayate",
+   "name": "颯",
+   "element": "風",
+   "elementKey": "anemo",
+   "accent": "#7fc4b0",
+   "hours": "21:30–24:00",
+   "platform": "iOS",
+   "vc": "初回はVCなし",
+   "likes": [
+    "世界探索",
+    "夜型",
+    "少人数だと話しやすい"
+   ],
+   "featured": "世界探索",
+   "reason": "地図の端まで行ってみたい派です。迷子も楽しめる人と。",
+   "headline": "地図の端まで。",
+   "playstyle": [
+    "探索",
+    "ストーリー"
+   ],
+   "lookingFor": [
+    "マルチ仲間",
+    "イベントを一緒に"
+   ],
+   "personality": [
+    "ゆるめ",
+    "夜型",
+    "人見知り"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "ANBW",
+    "label": "追風者",
+    "summary": "気になった方へ身軽に向かい、新しい道を見つけるタイプ。",
+    "consented": true
+   }
+  }
+ ]
 }

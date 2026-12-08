@@ -209,11 +209,27 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
   const A = s.people.A;
   assert.equal(A.headline, '新しいひとこと');
   assert.deepEqual(A.playstyle, ['探索']);
-  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'journey', 'likes', 'values', 'gallery']);
+  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works']);
   assert.deepEqual(C.publicProfile(s, 'A').blocks, ['links']);
   assert.equal(A.visibility.gallery, 'connected'); assert.equal(A.visibility.ar, 'public');
   assert.equal(A.links[0].kind, 'other');
   assert.deepEqual(C.publicProfile(s, 'A').gallery, []);
   const c = C.completeness(rich(), 'C');
   assert.ok(c.done < c.total && c.missing.includes('ギャラリー'));
+});
+
+test('旅人を探す：好きな元素と診断の元素は別。性格タイプは同意して公開している人だけ。未登録でも探せる', () => {
+  const s = rich();
+  const names = (r) => r.map((x) => x.profile.name).sort();
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { favElement: 'hydro' })), ['湊']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'hydro' })), []);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'cryo' })), ['湊']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { type: 'ANSW' })), ['Aster']);
+  assert.deepEqual(C.searchTravelers(s, 'A', { type: 'ELCM' }), [], '同意していない紫苑のタイプでは探せない');
+  assert.deepEqual(C.searchTravelers(s, 'A', { type: 'GEPL' }), [], '同意していない見本も同じ');
+  const guest = C.searchTravelers(s, null, { like: '世界探索' });
+  assert.ok(guest.length >= 3 && guest.every((x) => x.points.length === 0));
+  assert.ok(!JSON.stringify(guest).includes('20代'));
+  const w = C.setProfile(s, 'A', 'A', { works: [{ kind: 'bad', title: '  作品\u0000 ', note: 'n' }, { title: '' }] }, profiles.options).state.people.A.works;
+  assert.deepEqual(w, [{ kind: 'other', title: '作品', note: 'n' }]);
 });

@@ -19,10 +19,13 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'blocks', 'visibility'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'connected', 'private'];
-  var BLOCK_IDS = ['about', 'journey', 'likes', 'values', 'gallery', 'links'];
+  var BLOCK_IDS = ['about', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];
+  // 元素の和名と鍵。性格タイプ（ETI・35種）のコードは先頭2文字が元素（js/traveler-data.js と同じ）
+  var ELEMENT_KEYS = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
+  var TYPE_ELEMENT = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
   function defaultBlocks() { return BLOCK_IDS.map(function (id) { return { id: id, show: true }; }); }
   // 02_demo.json の人物に、プロフィール項目（profiles.json の details）を重ねる。見本の旅人（samples）は一覧を見せるための人物
   function initialState(demo, opts) {
@@ -50,10 +53,11 @@
       q.handle = q.handle || q.slug;
       q.headline = q.headline || '';
       q.about = q.about || '';
-      ['playstyle', 'lookingFor', 'personality', 'values', 'oshi', 'links', 'gallery'].forEach(function (k) { if (!Array.isArray(q[k])) q[k] = []; });
+      ['playstyle', 'lookingFor', 'personality', 'values', 'oshi', 'links', 'gallery', 'works'].forEach(function (k) { if (!Array.isArray(q[k])) q[k] = []; });
       if (!Array.isArray(q.blocks)) q.blocks = defaultBlocks();
+      else BLOCK_IDS.forEach(function (b) { if (!q.blocks.some(function (x) { return x.id === b; })) q.blocks.push({ id: b, show: false }); });
       q.visibility = Object.assign({}, VIS_KEYS.reduce(function (m, k) { m[k] = 'public'; return m; }, {}), q.visibility || {});
-      if (!q.diagnosis) q.diagnosis = { label: '', summary: '', consented: false };
+      if (!q.diagnosis) q.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
       if (!q.weekday) q.weekday = q.hours;
     });
     var stars = {};
@@ -128,8 +132,11 @@
     ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { if (p[k] && can(k)) out[k] = p[k]; else if (p[k]) out.hidden.push(k); });
     out.links = can('links') ? clone(p.links) : [];
     out.gallery = can('gallery') ? clone(p.gallery) : [];
+    out.works = clone(p.works || []);
     // 診断由来の性格紹介：本人が同意し、公開範囲が許す時だけ
-    out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.summary && can('diagnosis') ? clone(p.diagnosis) : null;
+    out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.label && can('diagnosis') ? clone(p.diagnosis) : null;
+    out.favElementKey = ELEMENT_KEYS[p.element] || '';
+    out.diagElementKey = out.diagnosis && out.diagnosis.typeCode ? TYPE_ELEMENT[out.diagnosis.typeCode.slice(0, 2)] || '' : '';
     if (p.agePublic && p.age) out.age = p.age;
     if (p.genderPublic && p.gender) out.gender = p.gender;
     return out;
@@ -408,6 +415,27 @@
       .sort(function (x, y) { return y.rank - x.rank; })
       .map(function (x) { return { profile: x.p, points: x.points }; });
   }
+  // 旅人を探す（無料の検索）。好み・好きな元素・診断の元素・性格タイプ・時間帯や端末。
+  // 診断（元素・タイプ）は、本人が同意し公開範囲が許す人だけを対象にする（公開射影 publicProfile の結果で絞る）。viewer を省くと未登録の訪問者
+  function searchTravelers(state, viewer, q) {
+    var x = q || {}, A = viewer ? state.people[viewer] : null;
+    var fs = (x.filters || []).filter(function (f) { return FILTERS[f]; });
+    return Object.keys(state.people).map(function (k) { return state.people[k]; })
+      .filter(function (B) { return B.id !== viewer && B.published && B.listed; })
+      .map(function (B) { return { B: B, p: publicProfile(state, B.id, viewer) }; })
+      .filter(function (r) {
+        var p = r.p;
+        if (x.like && p.likes.indexOf(x.like) < 0) return false;
+        if (x.favElement && p.favElementKey !== x.favElement) return false;
+        if (x.diagElement && p.diagElementKey !== x.diagElement) return false;
+        if (x.type && !(p.diagnosis && p.diagnosis.typeCode === x.type)) return false;
+        if (fs.length && !A) return false;
+        return fs.every(function (f) { return FILTERS[f].test(A, r.B); });
+      })
+      .map(function (r) { var pts = A ? commonPoints(state, viewer, r.B.id) : []; return { profile: r.p, points: pts, rank: pts.length * 10 + (A ? overlapMinutes(A.hours, r.B.hours) / 30 : 0) }; })
+      .sort(function (a, b) { return b.rank - a.rank; })
+      .map(function (r) { return { profile: r.profile, points: r.points }; });
+  }
   // 好みカードの参加人数（一覧に載せている公開旅人）
   function likeCount(state, like) {
     return Object.keys(state.people).filter(function (k) { var p = state.people[k]; return p.published && p.listed && p.likes.indexOf(like) >= 0; }).length;
@@ -465,6 +493,8 @@
     if ('lookingFor' in x) p.lookingFor = pickList(x.lookingFor, o.lookingFor, 6);
     if ('personality' in x) p.personality = pickList(x.personality, o.personality, 6);
     if ('values' in x && Array.isArray(x.values)) p.values = x.values.slice(0, 5).map(function (v) { return { q: cleanStr(v && v.q, 30), a: cleanStr(v && v.a, 140) }; }).filter(function (v) { return v.q; });
+    if ('works' in x && Array.isArray(x.works)) p.works = x.works.slice(0, 6).map(function (w) { return { kind: o.workKinds && o.workKinds[w && w.kind] ? w.kind : 'other', title: cleanStr(w && w.title, 40), note: cleanStr(w && w.note, 120) }; }).filter(function (w) { return w.title; });
+    if ('oshi' in x) p.oshi = pickList((Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean), null, 8);
     if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 40) }; }).filter(function (l) { return l.label; });
     if ('blocks' in x && Array.isArray(x.blocks)) {
       var seen = {};
@@ -478,7 +508,7 @@
   }
 
   return {
-    VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS,
+    VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
     completeness: completeness, setProfile: setProfile,
     CATEGORIES: CATEGORIES, DISCLOSE_FIELDS: DISCLOSE_FIELDS, INVITE_REPLIES: INVITE_REPLIES, REPORT_PRICE_JPY: REPORT_PRICE_JPY, SUBSCRIPTION: SUBSCRIPTION,
