@@ -21,8 +21,8 @@
   // ---------- 初期状態 ----------
   var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
-  var VIS_LEVELS = ['public', 'connected', 'private'];
-  var BLOCK_IDS = ['about', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];
+  var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
+  var BLOCK_IDS = ['about', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];   // eti：ETI情報（初期位置は自己紹介の次）
   // 元素の和名と鍵。性格タイプ（ETI・35種）のコードは先頭2文字が元素（js/traveler-data.js と同じ）
   var ELEMENT_KEYS = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
   var TYPE_ELEMENT = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
@@ -55,7 +55,11 @@
       q.about = q.about || '';
       ['playstyle', 'lookingFor', 'personality', 'values', 'oshi', 'links', 'gallery', 'works'].forEach(function (k) { if (!Array.isArray(q[k])) q[k] = []; });
       if (!Array.isArray(q.blocks)) q.blocks = defaultBlocks();
-      else BLOCK_IDS.forEach(function (b) { if (!q.blocks.some(function (x) { return x.id === b; })) q.blocks.push({ id: b, show: false }); });
+      else {
+        // ETI情報は自己紹介の次に置く（後から並べ替えられる）。それ以外の足りないセクションは隠した状態で末尾に
+        if (!q.blocks.some(function (x) { return x.id === 'eti'; })) { var ai = q.blocks.map(function (x) { return x.id; }).indexOf('about'); q.blocks.splice(ai + 1, 0, { id: 'eti', show: true }); }
+        BLOCK_IDS.forEach(function (b) { if (!q.blocks.some(function (x) { return x.id === b; })) q.blocks.push({ id: b, show: false }); });
+      }
       q.visibility = Object.assign({}, VIS_KEYS.reduce(function (m, k) { m[k] = 'public'; return m; }, {}), q.visibility || {});
       if (!q.diagnosis) q.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
       if (!q.weekday) q.weekday = q.hours;
@@ -82,6 +86,29 @@
       sampleReport: demo.sampleReport ? clone(demo.sampleReport) : null,
       visits: [],
       seq: 0,
+      // ---- v5 で追加（ETI情報・月額・安全・証・装飾）----
+      eti: initialEti(prof.eti, people),
+      consentEvents: [],
+      etiPurchases: [],
+      subscriptions: {},
+      memberUnlocks: [],
+      savedSearches: [],
+      unlinks: [],
+      blocks: [],
+      mutes: [],
+      abuseReports: [],
+      inviteOff: {},
+      badges: [],
+      badgeDisplay: {},
+      cosmetics: [],
+      cosmeticOrders: [],
+      equipped: {},
+      draws: [],
+      shards: {},
+      // ---- 第1段階（証・ETI特性レポート・公開範囲の分離）----
+      proofPublic: initialProofs(prof.proofs),
+      typeReports: [],
+      phase2Preview: false,
     };
   }
 
@@ -117,10 +144,11 @@
   // 本人は自分の物をすべて見る（編集画面のプレビュー用に previewAs で「他人からの見え方」も作れる）
   function publicProfile(state, id, viewer, previewAs) {
     var p = state.people[id];
-    if (!p || !p.published) return null;
+    if (!p || !p.published || p.suspended) return null;
+    if (viewer && viewer !== id && blockedEither(state, viewer, id)) return null;   // ブロックした・された相手には出さない
     var self = viewer === id && !previewAs;
-    var rel = self ? 'self' : (viewer && isMutual(state, viewer, id)) || previewAs === 'connected' ? 'connected' : 'public';
-    var can = function (k) { var v = p.visibility[k] || 'public'; return self || v === 'public' || (v === 'connected' && rel === 'connected'); };
+    var rel = self ? 'self' : (viewer && isMutual(state, viewer, id)) || previewAs === 'connected' ? 'connected' : (viewer && isLinked(state, viewer, id)) || previewAs === 'linked' ? 'linked' : 'public';
+    var can = function (k) { var v = p.visibility[k] || 'public'; return self || v === 'public' || (v === 'linked' && (rel === 'linked' || rel === 'connected')) || (v === 'connected' && rel === 'connected'); };
     var out = {
       id: p.id, slug: p.slug, name: p.name, element: p.element, elementKey: p.elementKey || '', accent: p.accent || '', hours: p.hours, platform: p.platform, vc: p.vc,
       likes: p.likes.slice(), featured: p.featured, reason: p.reason, bio: p.bio, sample: p.sample,
@@ -134,7 +162,8 @@
     out.gallery = can('gallery') ? clone(p.gallery) : [];
     out.works = clone(p.works || []);
     // 診断由来の性格紹介：本人が同意し、公開範囲が許す時だけ
-    out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.label && can('diagnosis') ? clone(p.diagnosis) : null;
+    var etiShow = !state.eti || !state.eti.people[id] || state.eti.people[id].consent.show;   // 診断タイプの表示の許可（ETI の同意）
+    out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.label && etiShow && can('diagnosis') ? clone(p.diagnosis) : null;
     out.favElementKey = ELEMENT_KEYS[p.element] || '';
     out.diagElementKey = out.diagnosis && out.diagnosis.typeCode ? TYPE_ELEMENT[out.diagnosis.typeCode.slice(0, 2)] || '' : '';
     if (p.agePublic && p.age) out.age = p.age;
@@ -209,6 +238,7 @@
   function quote(state, buyer, subject) {
     var A = state.people[buyer], B = state.people[subject];
     if (!A || !B || buyer === subject) return { ok: false, error: 'not_found' };
+    if (blockedEither(state, buyer, subject)) return { ok: false, error: 'blocked' };
     var c = freeCompat(state, buyer, subject);
     if (!c.ok) return c;
     if (!c.consent) return { ok: false, error: 'consent' };
@@ -255,8 +285,17 @@
     var p = state.purchases.filter(function (x) { return x.id === purchaseId; })[0];
     if (!p || p.buyer !== viewer) return { ok: false, error: 'forbidden' };
     if (p.status !== 'paid') return { ok: false, error: p.status === 'pending' ? 'pending' : 'not_paid' };
-    var A = state.people[p.buyer], B = state.people[p.subject];
-    if (!B.published || !B.compatibilityConsent || !A.compatibilityConsent) return { ok: false, error: 'withdrawn' };
+    return resonanceReport(state, p.buyer, p.subject, p);
+  }
+  // 相性解析の本文（単品購入、または会員の1日1件で解放した組）。撤回・公開停止・ブロック中は配信しない
+  function readResonance(state, viewer, subject) {
+    if (!canReadResonance(state, viewer, subject)) return { ok: false, error: 'forbidden' };
+    return resonanceReport(state, viewer, subject, purchaseOf(state, viewer, subject, 'paid'));
+  }
+  function resonanceReport(state, buyer, subject, p) {
+    var A = state.people[buyer], B = state.people[subject];
+    if (!B.published || B.suspended || !B.compatibilityConsent || !A.compatibilityConsent || blockedEither(state, buyer, subject)) return { ok: false, error: 'withdrawn' };
+    p = p || { buyer: buyer, subject: subject, via: 'member' };
     var c = freeCompat(state, p.buyer, p.subject);
     var sr = state.sampleReport && state.sampleReport.buyer === p.buyer && state.sampleReport.subject === p.subject ? state.sampleReport : null;
     return { ok: true, purchase: p, report: {
@@ -275,6 +314,7 @@
   function sendHeart(state, from, to, day) {
     if (!state.people[from] || !state.people[to] || from === to) return { state: state, ok: false, error: 'not_found' };
     if (!state.people[to].published) return { state: state, ok: false, error: 'unpublished' };
+    if (blockedEither(state, from, to)) return { state: state, ok: false, error: 'blocked' };
     var d = day || today();
     // 同じ相手へは1日1回（連打しても数えない）
     if (state.hearts.some(function (h) { return h.from === from && h.to === to && h.day === d; })) return { state: state, ok: true, duplicate: true };
@@ -284,11 +324,12 @@
     return { state: s, ok: true, left: s.heartDailyLimit - heartsSentToday(s, from, d) };
   }
   function starSent(state, from, to) { return state.starTransfers.some(function (t) { return t.from === from && t.to === to; }); }
-  function isMutual(state, a, b) { return starSent(state, a, b) && starSent(state, b, a); }
+  function isMutual(state, a, b) { return starSent(state, a, b) && starSent(state, b, a) && !blockedEither(state, a, b); }
   // 新規スターは残高から1つ引く。相手から先に届いているスターへの返信は無料。同じ相手へ二度送っても消費しない
   function sendStar(state, from, to, opId) {
     if (!state.people[from] || !state.people[to] || from === to) return { state: state, ok: false, error: 'not_found' };
     if (!state.people[to].published) return { state: state, ok: false, error: 'unpublished' };
+    if (blockedEither(state, from, to)) return { state: state, ok: false, error: 'blocked' };
     if (starSent(state, from, to)) return { state: state, ok: true, duplicate: true, mutual: isMutual(state, from, to) };
     var s = clone(state);
     if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
@@ -341,6 +382,7 @@
   // ---------- 初マルチの誘い ----------
   function sendInvite(state, from, to, form, opId) {
     if (!isMutual(state, from, to)) return { state: state, ok: false, error: 'not_mutual' };
+    if (state.inviteOff && state.inviteOff[to]) return { state: state, ok: false, error: 'invites_off' };
     var f = form || {};
     var purpose = String(f.purpose || '').slice(0, 20), slot = String(f.slot || '').slice(0, 30), vc = String(f.vc || '').slice(0, 20);
     if (!purpose || !slot) return { state: state, ok: false, error: 'input' };
@@ -421,8 +463,9 @@
     var x = q || {}, A = viewer ? state.people[viewer] : null;
     var fs = (x.filters || []).filter(function (f) { return FILTERS[f]; });
     return Object.keys(state.people).map(function (k) { return state.people[k]; })
-      .filter(function (B) { return B.id !== viewer && B.published && B.listed; })
+      .filter(function (B) { return B.id !== viewer && B.published && B.listed && !B.suspended && !(viewer && blockedEither(state, viewer, B.id)); })
       .map(function (B) { return { B: B, p: publicProfile(state, B.id, viewer) }; })
+      .filter(function (r) { return r.p; })
       .filter(function (r) {
         var p = r.p;
         if (x.like && p.likes.indexOf(x.like) < 0) return false;
@@ -528,11 +571,575 @@
     return { state: s, ok: true, person: p };
   }
 
+  // =====================================================================
+  // v5：ETI情報・相性解析・月額（ETI DISCOVERY）・相互リンク・安全・証・装飾・記念抽選
+  //   すべて模擬（実決済・実DBなし）。購入・閲覧のたびに、ここで許可を確かめる（画面の非表示は認可として扱わない）。
+  // =====================================================================
+
+  // 商品（価格は仮。設定で変えられるように1か所に置く）
+  var PRODUCTS = {
+    self_insight: { ja: '自己解析', priceJPY: 1000, existing: true, note: '既存商品。価格・権限は変更しない' },
+    self_complete: { ja: '完全解析', priceJPY: 3000, existing: true, note: '既存商品。価格・権限は変更しない' },
+    eti_insight: { ja: '詳細なETI情報', en: 'ETI INSIGHT', priceJPY: 980, unit: '人物ごと', chapters: 'detail' },
+    eti_deep: { ja: '完全なETI情報', en: 'ETI DEEP INSIGHT', priceJPY: 1980, unit: '人物ごと', chapters: 'deep', upgradeFrom: 'eti_insight', upgradeJPY: 1000 },
+    resonance: { ja: '相性解析', en: 'ETI RESONANCE', priceJPY: 500, unit: '二人ごと' },
+    discovery: { ja: '高度な相性検索', en: 'ETI DISCOVERY', priceJPY: 980, unit: '月額', perDay: 1 },
+    jagan_insight: { ja: '邪眼解析', priceJPY: 1000, existing: true, note: '既存商品。価格・権限は変更しない' },
+    jagan_complete: { ja: '邪眼完全解析', priceJPY: 3000, existing: true, note: '既存商品。価格・権限は変更しない' },
+    eti_type_report: { ja: 'ETI特性レポート', priceJPY: 500, unit: 'タイプごと', note: '35タイプ共通の解説。本人の診断データは含まない' },
+  };
+  var CONSENT_KINDS = { show: '診断タイプの表示', intro: '無料の個別紹介', paid: '有料のETI情報（他の利用者が購入して閲覧）', match: '相性・高度な検索への利用' };
+
+  function blockedEither(state, a, b) {
+    return (state.blocks || []).some(function (x) { return (x.by === a && x.target === b) || (x.by === b && x.target === a); });
+  }
+  function heartEver(state, a, b) { return state.hearts.some(function (h) { return h.from === a && h.to === b; }); }
+  // 相互ハート＝相互リンク。解除（unlink）した組、ブロック中の組は成立しない
+  function isLinked(state, a, b) {
+    if (!a || !b || a === b) return false;
+    if (blockedEither(state, a, b)) return false;
+    if ((state.unlinks || []).some(function (u) { return (u.a === a && u.b === b) || (u.a === b && u.b === a); })) return false;
+    return heartEver(state, a, b) && heartEver(state, b, a);
+  }
+  function unlink(state, me, other) {
+    if (!isLinked(state, me, other)) return { state: state, ok: false, error: 'not_linked' };
+    var s = clone(state);
+    s.unlinks.push({ a: me, b: other });
+    return { state: s, ok: true };
+  }
+
+  // ---------- ETI：初期状態と同意 ----------
+  function initialEti(meta, people) {
+    var m = meta || {}, out = { consentVersion: m.consentVersion || 'SEIEN-CONSENT-0.1', people: {} };
+    Object.keys(people).forEach(function (id) {
+      var e = (m.people || {})[id] || {};
+      var c = e.consent || {};
+      out.people[id] = {
+        source: e.source || '', adult: e.adult === true ? true : e.adult === false ? false : null,
+        consent: { show: c.show === true, intro: c.intro === true, paid: c.paid === true, match: c.match === true, version: c.version || '' },
+      };
+    });
+    return out;
+  }
+  function etiOf(state, id) { return state.eti && state.eti.people[id] ? state.eti.people[id] : { source: '', adult: null, consent: {} }; }
+
+  // 本人が許可を変える（初回の連携画面・設定から）。paid は文言の版に結びつけて記録する。撤回はいつでも
+  function setEtiConsent(state, actor, id, kind, value, version) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    if (!has(CONSENT_KINDS, kind)) return { state: state, ok: false, error: 'kind' };
+    var s = clone(state), e = s.eti.people[id];
+    if (!e) return { state: state, ok: false, error: 'not_found' };
+    if (value && kind === 'paid') {
+      if (version !== s.eti.consentVersion) return { state: state, ok: false, error: 'version' };
+      if (e.adult !== true) return { state: state, ok: false, error: 'age' };
+      if (!e.consent.show) return { state: state, ok: false, error: 'needs_show' };
+    }
+    if (value && kind === 'intro' && !e.consent.show) return { state: state, ok: false, error: 'needs_show' };
+    e.consent[kind] = !!value;
+    if (kind === 'paid') e.consent.version = value ? version : e.consent.version;
+    if (kind === 'match') s.people[id].compatibilityConsent = !!value;
+    // 表示をやめたら、その上に乗る許可も止める（隠れた範囲の拡大をしない）
+    if (kind === 'show' && !value) { e.consent.intro = false; e.consent.paid = false; }
+    s.consentEvents.push({ who: id, kind: kind, value: !!value, version: kind === 'paid' ? version || e.consent.version : '', seq: (s.seq = (s.seq | 0) + 1) });
+    return { state: s, ok: true, consent: e.consent };
+  }
+
+  // 他の人が、この人の ETI情報をどこまで見られるか・買えるか。store は文章の置き場（本番はサーバー側だけにある）
+  function etiStatus(state, store, subject, viewer) {
+    var p = state.people[subject];
+    if (!p) return { ok: false, reason: 'not_found' };
+    var e = etiOf(state, subject), rec = store && store.people ? store.people[subject] : null;
+    var self = viewer === subject;
+    var r = { ok: true, self: self, typeVisible: false, intro: null, sellable: false, reason: '' };
+    if (!self && (!p.published || p.suspended)) return { ok: false, reason: 'unpublished' };
+    if (viewer && !self && blockedEither(state, viewer, subject)) return { ok: false, reason: 'blocked' };
+    if (!e.source) r.reason = 'no_diagnosis';
+    else if (e.source === 'self') r.reason = 'self_selected';
+    else if (e.source !== 'diagnosis') r.reason = 'old_version';
+    else if (!rec || !rec.detail) r.reason = 'missing';
+    var recOk = !r.reason;
+    r.typeVisible = !!(p.diagnosis && p.diagnosis.typeCode && (self || e.consent.show));
+    if (recOk && (self || (e.consent.show && e.consent.intro))) r.intro = rec.free;
+    if (recOk && !self) {
+      if (!e.consent.paid) r.reason = 'consent';
+      else if (e.consent.version !== state.eti.consentVersion) r.reason = 'consent_version';
+      else if (e.adult !== true) r.reason = 'age';
+      else r.sellable = true;
+    }
+    return r;
+  }
+  function etiOwned(state, buyer, subject) {
+    var tiers = state.etiPurchases.filter(function (x) { return x.buyer === buyer && x.subject === subject && x.status === 'paid'; }).map(function (x) { return x.product; });
+    return tiers.indexOf('eti_deep') >= 0 ? 'eti_deep' : tiers.indexOf('eti_insight') >= 0 ? 'eti_insight' : '';
+  }
+  // 購入前の確認：価格（B→C の差額）・内容・含まないもの
+  function etiQuote(state, store, buyer, subject, product) {
+    var pr = PRODUCTS[product];
+    if (!pr || (product !== 'eti_insight' && product !== 'eti_deep')) return { ok: false, error: 'product' };
+    if (!state.people[buyer] || buyer === subject) return { ok: false, error: 'not_found' };
+    var st = etiStatus(state, store, subject, buyer);
+    if (!st.ok) return { ok: false, error: st.reason };
+    if (!st.sellable) return { ok: false, error: st.reason || 'not_sellable' };
+    var owned = etiOwned(state, buyer, subject);
+    if (owned === 'eti_deep' || owned === product) return { ok: false, error: 'owned', owned: owned };
+    var upgrade = product === 'eti_deep' && owned === 'eti_insight';
+    var rec = store.people[subject];
+    return { ok: true, product: product, name: pr.ja, en: pr.en, subject: state.people[subject].name, totalJPY: upgrade ? pr.upgradeJPY : pr.priceJPY, upgrade: upgrade, taxIncluded: true,
+      chapters: (product === 'eti_deep' ? store.chapters.detail.concat(store.chapters.deep) : store.chapters.detail).map(function (c) { return c.title; }),
+      ruleVersion: rec.ruleVersion, consentVersion: state.eti.consentVersion,
+      excludes: '生回答・数値・自己解析／完全解析の本文・邪眼診断（DTI）は含みません。' };
+  }
+  function etiStartPurchase(state, store, buyer, subject, product, opId) {
+    var q = etiQuote(state, store, buyer, subject, product);
+    if (!q.ok) return { state: state, ok: false, error: q.error, owned: q.owned };
+    var pend = state.etiPurchases.filter(function (x) { return x.buyer === buyer && x.subject === subject && x.product === product && x.status === 'pending'; })[0];
+    if (pend) return { state: state, ok: true, pending: true, purchase: pend };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var p = { id: nextId(s, 'eti_'), buyer: buyer, subject: subject, product: product, status: 'pending', amountJPY: q.totalJPY, upgrade: q.upgrade, ruleVersion: q.ruleVersion, consentVersion: q.consentVersion };
+    s.etiPurchases.push(p);
+    return { state: s, ok: true, purchase: p, quote: q };
+  }
+  // 支払通知（検証済みとして渡される想定）。通知の重複・金額の食い違い・決済途中の撤回をここで止める
+  function etiConfirm(state, store, purchaseId, eventId, amountJPY) {
+    var s = clone(state);
+    if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
+    var p = s.etiPurchases.filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (amountJPY !== p.amountJPY) return { state: state, ok: false, error: 'amount_mismatch' };
+    if (eventId) s.processedEvents.push(eventId);
+    if (p.status === 'paid') return { state: s, ok: true, duplicate: true, purchase: p };
+    if (p.status !== 'pending') return { state: s, ok: false, error: p.status };
+    var st = etiStatus(s, store, p.subject, p.buyer);
+    if (!st.ok || !st.sellable) { p.status = 'refund_due'; p.refundReason = st.reason || 'withdrawn'; return { state: s, ok: false, error: 'withdrawn', purchase: p }; }
+    p.status = 'paid';
+    return { state: s, ok: true, purchase: p };
+  }
+  function etiCancel(state, purchaseId, actor) {
+    var s = clone(state), p = s.etiPurchases.filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p || p.buyer !== actor) return { state: state, ok: false, error: 'forbidden' };
+    if (p.status !== 'pending') return { state: state, ok: false, error: 'not_pending' };
+    p.status = 'canceled';
+    return { state: s, ok: true };
+  }
+  // 閲覧：本人は無料で全文を確認できる。他の人は購入した段階まで。撤回・公開停止・削除・ブロック中は本文を配信しない
+  function readEti(state, store, viewer, subject) {
+    var rec = store && store.people ? store.people[subject] : null;
+    var st = etiStatus(state, store, subject, viewer);
+    var locked = { detail: store.chapters.detail, deep: store.chapters.deep };
+    if (viewer === subject) {
+      if (!rec) return { ok: false, error: st.reason || 'missing', locked: locked };
+      return { ok: true, self: true, tier: 'eti_deep', intro: rec.free, chapters: rec.detail.concat(rec.deep), locked: { detail: [], deep: [] }, ruleVersion: rec.ruleVersion };
+    }
+    var owned = etiOwned(state, viewer, subject);
+    var out = { ok: true, self: false, tier: owned, intro: st.ok ? st.intro : null, typeVisible: st.ok && st.typeVisible, sellable: st.ok && st.sellable, reason: st.ok ? st.reason : st.reason, chapters: [], locked: locked };
+    if (!st.ok) { out.ok = false; out.error = st.reason; }
+    if (owned) {
+      var e = etiOf(state, subject), p = state.people[subject];
+      var stopped = !st.ok || !e.consent.paid || !p.published || p.suspended;
+      if (stopped) { out.withdrawn = true; out.withdrawnReason = !st.ok ? st.reason : 'consent'; out.refundNote = '相手が提供を停止したため、本文の表示を停止しました。返金・閲覧期間の扱いは本番前に確定します（デモでは返金処理は行いません）。'; return out; }
+      out.chapters = owned === 'eti_deep' ? rec.detail.concat(rec.deep) : rec.detail.slice();
+      out.locked = owned === 'eti_deep' ? { detail: [], deep: [] } : { detail: [], deep: store.chapters.deep };
+    }
+    return out;
+  }
+
+  // ---------- 月額（ETI DISCOVERY・模擬）と高度な検索 ----------
+  // 日付は日本時間（Asia/Tokyo）で数える
+  function tokyoDay(d) { var t = new Date((d ? d.getTime() : Date.now()) + 9 * 3600 * 1000); return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2); }
+  function addDays(day, n) { var t = new Date(day + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function subscribe(state, who, day, opId) {
+    if (!state.people[who]) return { state: state, ok: false, error: 'not_found' };
+    var cur = state.subscriptions[who];
+    var d = day || tokyoDay();
+    if (cur && cur.status === 'active') return { state: state, ok: true, duplicate: true, sub: cur };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    s.subscriptions[who] = { status: 'active', since: d, periodEnd: addDays(d, 30), priceJPY: PRODUCTS.discovery.priceJPY };
+    return { state: s, ok: true, sub: s.subscriptions[who] };
+  }
+  // 解約：次の更新を止める。期間の終わりまでは使える（仮仕様）
+  function cancelSubscription(state, who) {
+    var cur = state.subscriptions[who];
+    if (!cur || cur.status !== 'active') return { state: state, ok: false, error: 'not_active' };
+    var s = clone(state);
+    s.subscriptions[who].status = 'canceled';
+    return { state: s, ok: true, sub: s.subscriptions[who] };
+  }
+  function isMember(state, who, day) {
+    var cur = state.subscriptions && state.subscriptions[who];
+    if (!cur) return false;
+    var d = day || tokyoDay();
+    return (cur.status === 'active' || cur.status === 'canceled') && d < cur.periodEnd;
+  }
+  // 候補の絞り込み：公開・一覧掲載・ブロックなし・双方が相性と検索への利用を許可・双方とも成年確認済み（年齢不明には推薦しない）
+  function discoveryPool(state, store, viewer) {
+    var A = state.people[viewer], ea = etiOf(state, viewer);
+    if (!A || !ea.consent.match || ea.adult !== true) return [];
+    var fa = store.people[viewer] && store.people[viewer].features;
+    if (!fa) return [];
+    return Object.keys(state.people).map(function (k) { return state.people[k]; }).filter(function (B) {
+      if (B.id === viewer || !B.published || !B.listed || B.suspended || blockedEither(state, viewer, B.id)) return false;
+      var eb = etiOf(state, B.id);
+      return eb.consent.match && eb.adult === true && eb.source === 'diagnosis' && store.people[B.id] && store.people[B.id].features;
+    });
+  }
+  var V_NAME = { SD: '自分で決める自由', ST: '新しい刺激', HE: '楽しむこと', AC: '目標の達成', PO: '任されること', SE: '安心と安定', CO: '約束とルール', TR: '受け継がれてきたもの', BE: '身近な人への思いやり', UN: '公平さと広い視野' };
+  var S_NAME = { AGY: '方針を示す', REL: '歩調を合わせる', ROL: '役割を支え続ける', REF: '考えてから動く', AUT: '自分で決める' };
+  // 補い合う可能性がある組（良いと決めつけない。「違いを活かせる場面」として示す）
+  var COMPLEMENT = [
+    ['AGY', 'H', 'ROL', 'H', '方針を示す人と、持ち場を支え続ける人'],
+    ['REF', 'H', 'AGY', 'H', '考えて整理する人と、先に動いて道を開く人'],
+    ['REL', 'H', 'AUT', 'H', '歩調を合わせる人と、自分の判断で動く人'],
+  ];
+  function advancedSearch(state, store, viewer, mode, opt) {
+    var o = opt || {};
+    if (!isMember(state, viewer, o.day)) return { ok: false, error: 'member' };
+    if (['similar', 'behavior', 'complement'].indexOf(mode) < 0) return { ok: false, error: 'mode' };
+    var A = state.people[viewer], fa = store.people[viewer] && store.people[viewer].features;
+    var pool = discoveryPool(state, store, viewer);
+    var rows = pool.map(function (B) {
+      var fb = store.people[B.id].features, diag = [], obs = [];
+      if (mode === 'similar') fa.valuesTop.forEach(function (v) { if (fb.valuesTop.indexOf(v) >= 0) diag.push('大切にしているもの「' + V_NAME[v] + '」が共通'); });
+      if (mode === 'behavior') Object.keys(S_NAME).forEach(function (a) { if (fa.bands[a] === 'H' && fb.bands[a] === 'H') diag.push('どちらも「' + S_NAME[a] + '」傾向'); });
+      if (mode === 'complement') COMPLEMENT.forEach(function (c) {
+        if ((fa.bands[c[0]] === c[1] && fb.bands[c[2]] === c[3]) || (fa.bands[c[2]] === c[3] && fb.bands[c[0]] === c[1])) diag.push(c[4] + 'の組み合わせ（違いを活かせる場面がありそう）');
+      });
+      var ov = hoursOverlap(A.hours, B.hours);
+      if (ov) obs.push(ov + 'に遊べる（公開された活動時間）');
+      commonLikes(state, viewer, B.id).slice(0, 2).forEach(function (l) { obs.push('共通の好み「' + l + '」'); });
+      return { B: B, diag: diag, obs: obs };
+    }).filter(function (r) { return r.diag.length && (!o.time || r.obs.some(function (x) { return /遊べる/.test(x); })); });
+    rows.sort(function (a, b) { return (b.diag.length * 2 + b.obs.length) - (a.diag.length * 2 + a.obs.length) || (a.B.id < b.B.id ? -1 : 1); });
+    var per = Math.min(20, o.perPage || 20), page = Math.max(0, o.page | 0);
+    return { ok: true, total: rows.length, page: page, perPage: per,
+      results: rows.slice(page * per, page * per + per).map(function (r) { return { profile: publicProfile(state, r.B.id, viewer), diagnosisReasons: r.diag, observedReasons: r.obs }; }),
+      note: '理由は、公開された情報（活動時間・好み）と、双方が許可した診断の傾向を分けて表示しています。相性の良さを保証するものではありません。' };
+  }
+  function saveSearch(state, who, q) {
+    if (!isMember(state, who)) return { state: state, ok: false, error: 'member' };
+    var s = clone(state), mine = s.savedSearches.filter(function (x) { return x.who === who; });
+    if (mine.length >= 5) return { state: state, ok: false, error: 'limit' };
+    var item = { id: nextId(s, 'ss_'), who: who, mode: String(q.mode || ''), time: !!q.time };
+    if (mine.some(function (x) { return x.mode === item.mode && x.time === item.time; })) return { state: state, ok: true, duplicate: true };
+    s.savedSearches.push(item);
+    return { state: s, ok: true, saved: item };
+  }
+  // 会員の「詳細相性 1日1件」。単品購入済み・同じ組で同じ版の解放済みは消費しない。日付は日本時間
+  function memberUnlock(state, who, subject, day, version) {
+    var d = day || tokyoDay(), v = version || 'v1';
+    if (!isMember(state, who, d)) return { state: state, ok: false, error: 'member' };
+    var c = freeCompat(state, who, subject);
+    if (!c.ok) return { state: state, ok: false, error: c.error };
+    if (!c.consent) return { state: state, ok: false, error: 'consent' };
+    if (purchaseOf(state, who, subject, 'paid')) return { state: state, ok: true, owned: true, consumed: false };
+    if (state.memberUnlocks.some(function (u) { return u.who === who && u.subject === subject && u.version === v; })) return { state: state, ok: true, already: true, consumed: false };
+    if (state.memberUnlocks.some(function (u) { return u.who === who && u.day === d; })) return { state: state, ok: false, error: 'daily_limit' };
+    var s = clone(state);
+    s.memberUnlocks.push({ who: who, subject: subject, day: d, version: v });
+    return { state: s, ok: true, consumed: true };
+  }
+  function canReadResonance(state, who, subject) {
+    return !!purchaseOf(state, who, subject, 'paid') || (isMember(state, who) && state.memberUnlocks.some(function (u) { return u.who === who && u.subject === subject; }));
+  }
+
+  // ---------- 安全：ブロック・ミュート・通報・招待の受け付け ----------
+  var REPORT_REASONS = { harass: '嫌がらせ・攻撃的な言動', spam: '宣伝・勧誘・スパム', impersonate: 'なりすまし', minor: '未成年の可能性', repost: '情報の転載・晒し', other: 'その他' };
+  function block(state, by, target) {
+    if (!state.people[by] || !state.people[target] || by === target) return { state: state, ok: false, error: 'not_found' };
+    if (state.blocks.some(function (b) { return b.by === by && b.target === target; })) return { state: state, ok: true, duplicate: true };
+    var s = clone(state);
+    s.blocks.push({ by: by, target: target });
+    // 限定情報の許可は止める（ブロックを外しても自動では戻さない）
+    s.grants = s.grants.filter(function (g) { return !((g.owner === by && g.viewer === target) || (g.owner === target && g.viewer === by)); });
+    return { state: s, ok: true };
+  }
+  function unblock(state, by, target) {
+    var s = clone(state);
+    s.blocks = s.blocks.filter(function (b) { return !(b.by === by && b.target === target); });
+    return { state: s, ok: true };
+  }
+  function mute(state, by, target, on) {
+    var s = clone(state);
+    s.mutes = s.mutes.filter(function (m) { return !(m.by === by && m.target === target); });
+    if (on !== false) s.mutes.push({ by: by, target: target });
+    return { state: s, ok: true };
+  }
+  function isMuted(state, by, target) { return (state.mutes || []).some(function (m) { return m.by === by && m.target === target; }); }
+  function reportAbuse(state, by, target, reason, note, opId) {
+    if (!state.people[by] || !state.people[target] || by === target) return { state: state, ok: false, error: 'not_found' };
+    if (!has(REPORT_REASONS, reason)) return { state: state, ok: false, error: 'reason' };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var r = { id: nextId(s, 'rep_'), by: by, target: target, reason: reason, note: cleanStr(note, 200), status: 'open' };
+    s.abuseReports.push(r);
+    return { state: s, ok: true, report: { id: r.id, status: r.status } };
+  }
+  // 通報された本人に見せる情報（通報者は出さない）
+  function reportsAbout(state, target) {
+    return state.abuseReports.filter(function (r) { return r.target === target && r.status === 'hidden'; }).map(function (r) { return { status: r.status }; });
+  }
+  // 運営の簡易画面（デモ）：注意・非表示（公開を止める）・対応不要
+  function adminAction(state, reportId, action) {
+    if (['warn', 'hide', 'dismiss'].indexOf(action) < 0) return { state: state, ok: false, error: 'action' };
+    var s = clone(state), r = s.abuseReports.filter(function (x) { return x.id === reportId; })[0];
+    if (!r) return { state: state, ok: false, error: 'not_found' };
+    r.status = action === 'hide' ? 'hidden' : action === 'warn' ? 'warned' : 'dismissed';
+    if (action === 'hide') s.people[r.target].suspended = true;
+    return { state: s, ok: true, report: r };
+  }
+  function setInviteOff(state, who, off) { var s = clone(state); s.inviteOff[who] = !!off; return { state: s, ok: true }; }
+
+  // ---------- 証（あかし）と称号 ----------
+  var BADGES = [
+    { id: 'element', name: '元素の証', how: '元素診断を完了する' },
+    { id: 'abyss', name: '深淵の証', how: '邪眼診断を完了する（公開は本人が選んだ時だけ）', privateByDefault: true },
+    { id: 'inquiry', name: '探究の証', how: '自己解析を読む' },
+    { id: 'awaken', name: '覚醒の証', how: '完全解析を読む' },
+    { id: 'dawn', name: '黎明の証', how: '初期の期間に参加する（実際の参加者のみ）' },
+    { id: 'creation', name: '創造の証', how: '公開ページを作る' },
+    { id: 'resonance', name: '共鳴の証', how: '相性の機能を使う（相手の情報は出さない）' },
+    { id: 'eternal', name: '悠久の証', how: '続けて利用する（条件は仮）' },
+  ];
+  var TITLES = [
+    { n: 3, name: '星の旅人' }, { n: 5, name: '星々の蒐集者' }, { n: 10, name: '星辰の探究者', unreachable: true }, { n: 15, name: '天穹の継承者', unreachable: true },
+  ];
+  function badgeIds() { return BADGES.map(function (b) { return b.id; }); }
+  // 同じ証は1回だけ（反復・重複購入で増えない）
+  function awardBadge(state, who, id) {
+    if (!state.people[who] || badgeIds().indexOf(id) < 0) return { state: state, ok: false, error: 'not_found' };
+    if (state.badges.some(function (b) { return b.who === who && b.id === id; })) return { state: state, ok: true, duplicate: true };
+    var s = clone(state);
+    s.badges.push({ who: who, id: id, seq: (s.seq = (s.seq | 0) + 1) });
+    return { state: s, ok: true, awarded: id };
+  }
+  function badgesOf(state, who) { return state.badges.filter(function (b) { return b.who === who; }).map(function (b) { return b.id; }); }
+  function titleOf(state, who) {
+    var n = badgesOf(state, who).length, t = null;
+    TITLES.forEach(function (x) { if (!x.unreachable && n >= x.n) t = x.name; });
+    return t;
+  }
+  // 公開する証は本人が選んだ最大3つ（深淵の証も、選んだ時だけ公開）
+  function setBadgeDisplay(state, who, ids) {
+    var own = badgesOf(state, who);
+    var pick = (Array.isArray(ids) ? ids : []).filter(function (x, i, a) { return own.indexOf(x) >= 0 && a.indexOf(x) === i; }).slice(0, 3);
+    var s = clone(state);
+    s.badgeDisplay[who] = pick;
+    return { state: s, ok: true, display: pick };
+  }
+
+  // ---------- 装飾（直接購入の見本・会員限定・記念抽選） ----------
+  var COSMETICS = [
+    { id: 'frame-silver', kind: 'frame', name: '白銀の細枠', priceJPY: 300 },
+    { id: 'frame-constellation', kind: 'frame', name: '星座の枠', priceJPY: 600 },
+    { id: 'emblem-moon', kind: 'emblem', name: '月影の紋', priceJPY: 300 },
+    { id: 'bg-nightlake', kind: 'bg', name: '夜の湖の背景', priceJPY: 800 },
+    { id: 'theme-dawn', kind: 'theme', name: '薄明のテーマ', priceJPY: 1500 },
+    { id: 'theme-member', kind: 'theme', name: '星図のテーマ（会員）', member: true },
+    { id: 'frame-stardust', kind: 'frame', name: '星屑の枠（記念）', draw: true },
+    { id: 'emblem-comet', kind: 'emblem', name: '彗星の紋（記念）', draw: true },
+    { id: 'bg-aurora', kind: 'bg', name: '極光の背景（記念）', draw: true },
+    { id: 'theme-meteor', kind: 'theme', name: '流星のテーマ（記念）', draw: true },
+  ];
+  function cosmetic(id) { return COSMETICS.filter(function (c) { return c.id === id; })[0] || null; }
+  function ownsCosmetic(state, who, id) { return state.cosmetics.some(function (c) { return c.who === who && c.id === id; }); }
+  function buyCosmetic(state, who, id, opId) {
+    var c = cosmetic(id);
+    if (!c || !c.priceJPY) return { state: state, ok: false, error: 'not_for_sale' };
+    if (ownsCosmetic(state, who, id)) return { state: state, ok: false, error: 'owned' };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    s.cosmeticOrders.push({ id: nextId(s, 'cos_'), who: who, item: id, amountJPY: c.priceJPY, status: 'paid', mock: true });
+    s.cosmetics.push({ who: who, id: id, via: 'purchase' });
+    return { state: s, ok: true };
+  }
+  // 会員限定は購読中だけ使える（解約後は使えなくなる。所有の記録は残し、再加入で戻る）
+  function canUseCosmetic(state, who, id) {
+    var c = cosmetic(id);
+    if (!c) return false;
+    if (c.member) return isMember(state, who);
+    return ownsCosmetic(state, who, id);
+  }
+  function equip(state, who, id) {
+    var c = cosmetic(id);
+    if (!c || !canUseCosmetic(state, who, id)) return { state: state, ok: false, error: 'not_owned' };
+    var s = clone(state);
+    s.equipped[who] = Object.assign({}, s.equipped[who] || {});
+    s.equipped[who][c.kind] = id;
+    return { state: s, ok: true };
+  }
+  function unequip(state, who, kind) { var s = clone(state); if (s.equipped[who]) delete s.equipped[who][kind]; return { state: s, ok: true }; }
+
+  // 記念抽選「星の祈り」：無料・1つの催しにつき1回。売買・換金・有料の回数追加なし。確率は表示どおり。
+  // 重複したら「星の欠片」1つ（非金銭）。欠片3つで記念装飾を1つ選んで交換できる
+  var DRAW = {
+    event: 'dawn-2026', name: '星の祈り（黎明の記念）', perAccount: 1,
+    pool: [{ id: 'frame-stardust', rate: 40 }, { id: 'emblem-comet', rate: 30 }, { id: 'bg-aurora', rate: 20 }, { id: 'theme-meteor', rate: 10 }],
+    exchangeShards: 3,
+  };
+  function drawsLeft(state, who) { return Math.max(0, DRAW.perAccount - state.draws.filter(function (d) { return d.who === who && d.event === DRAW.event; }).length); }
+  function pray(state, who, roll) {
+    if (!state.people[who]) return { state: state, ok: false, error: 'not_found' };
+    if (drawsLeft(state, who) < 1) return { state: state, ok: false, error: 'used' };
+    var r = typeof roll === 'number' ? roll : Math.random() * 100, acc = 0, got = DRAW.pool[DRAW.pool.length - 1].id;
+    for (var i = 0; i < DRAW.pool.length; i++) { acc += DRAW.pool[i].rate; if (r < acc) { got = DRAW.pool[i].id; break; } }
+    var s = clone(state), dup = ownsCosmetic(s, who, got);
+    s.draws.push({ who: who, event: DRAW.event, item: got, duplicate: dup });
+    if (dup) s.shards[who] = (s.shards[who] | 0) + 1;
+    else s.cosmetics.push({ who: who, id: got, via: 'draw' });
+    return { state: s, ok: true, item: got, duplicate: dup, shards: s.shards[who] | 0 };
+  }
+  function exchangeShards(state, who, id) {
+    var c = cosmetic(id);
+    if (!c || !c.draw) return { state: state, ok: false, error: 'not_found' };
+    if ((state.shards[who] | 0) < DRAW.exchangeShards) return { state: state, ok: false, error: 'shards' };
+    if (ownsCosmetic(state, who, id)) return { state: state, ok: false, error: 'owned' };
+    var s = clone(state);
+    s.shards[who] -= DRAW.exchangeShards;
+    s.cosmetics.push({ who: who, id: id, via: 'exchange' });
+    return { state: s, ok: true };
+  }
+
+
+  // =====================================================================
+  // 第1段階：公開範囲の分離・証（既存エンブレム）・ETI特性レポート（35タイプ共通）
+  //   ・第2段階の機能（個別ETI情報・月額・高度な検索・相性解析・装飾・記念抽選）は消さずに残し、既定では出さない。
+  //   ・証の段階は既存の購入状態（記録の insight／complete）から決める。追加の課金・権限の変更はしない。
+  // =====================================================================
+  var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'hearts', 'safety'];
+  var PHASE2 = ['eti_individual', 'discovery', 'advanced_search', 'resonance', 'cosmetics', 'draw', 'badges', 'interaction'];
+  function featureOn(state, key) {
+    if (PHASE1.indexOf(key) >= 0) return true;
+    if (PHASE2.indexOf(key) >= 0) return !!(state && state.phase2Preview);
+    return false;
+  }
+  function setPhase2Preview(state, on) { var s = clone(state); s.phase2Preview = !!on; return { state: s, ok: true }; }
+
+  // ---------- 証（診断エンブレム） ----------
+  var PROOF_TIERS = ['diagnosed', 'analyzed', 'complete'];
+  var PROOF_TIER_JA = { diagnosed: '診断済み', analyzed: '解析', complete: '完全解析' };
+  function initialProofs(m) { var out = {}; Object.keys(m || {}).forEach(function (k) { if (Array.isArray(m[k])) out[k] = m[k].filter(function (x) { return typeof x === 'string'; }); }); return out; }
+  // 記録の購入状態から段階を決める（complete は解析の上位。解析なしの complete は認めない）
+  function proofTier(rec) { if (!rec) return ''; return rec.insight && rec.complete ? 'complete' : rec.insight ? 'analyzed' : 'diagnosed'; }
+  function proofOf(rec) {
+    return { record: rec.id, kind: rec.kind === 'jagan' ? 'jagan' : 'element', element: rec.element, label: rec.label, code: rec.code, date: rec.date, tier: proofTier(rec) };
+  }
+  // 本人だけが公開する証を選べる。自分の記録にあるものだけ
+  function setProofPublic(state, actor, owner, records, recordId, on) {
+    if (actor !== owner) return { state: state, ok: false, error: 'forbidden' };
+    if (!(records || []).some(function (r) { return r.id === recordId; })) return { state: state, ok: false, error: 'not_found' };
+    var s = clone(state), cur = (s.proofPublic[owner] || []).filter(function (x) { return x !== recordId; });
+    if (on) cur.push(recordId);
+    s.proofPublic[owner] = cur;
+    return { state: s, ok: true };
+  }
+  function isProofPublic(state, owner, recordId) { return (state.proofPublic[owner] || []).indexOf(recordId) >= 0; }
+  // 見る人に出す証。本人は全件（公開の印つき）。他の人には公開を選んだものだけ。非公開・停止・ブロック中は出さない
+  function proofsFor(state, viewer, owner, records) {
+    var p = state.people[owner];
+    if (!p) return [];
+    var self = viewer === owner;
+    if (!self && (!p.published || p.suspended)) return [];
+    if (!self && viewer && blockedEither(state, viewer, owner)) return [];
+    return (records || []).filter(function (r) { return self || isProofPublic(state, owner, r.id); }).map(function (r) {
+      var x = proofOf(r); x.public = isProofPublic(state, owner, r.id); return x;
+    });
+  }
+  // 証を見た人が自分で進める先（既存商品・既存価格のまま。自分の記録の状態で変わる）
+  function proofNextStep(proof, viewerRecords) {
+    var kind = proof.kind, mine = (viewerRecords || []).filter(function (r) { return (r.kind === 'jagan' ? 'jagan' : 'element') === kind; });
+    if (!mine.length) return { step: 'diagnose', kind: kind, href: kind === 'jagan' ? '/jagan/' : '/' };
+    var best = mine.map(proofTier).sort(function (a, b) { return PROOF_TIERS.indexOf(b) - PROOF_TIERS.indexOf(a); })[0];
+    if (best === 'diagnosed') return { step: 'analyze', kind: kind, product: kind === 'jagan' ? 'jagan_insight' : 'self_insight', priceJPY: PRODUCTS[kind === 'jagan' ? 'jagan_insight' : 'self_insight'].priceJPY };
+    if (best === 'analyzed') { var cp = kind === 'jagan' ? 'jagan_complete' : 'self_complete'; return { step: 'complete', kind: kind, product: cp, priceJPY: PRODUCTS[cp].priceJPY }; }
+    return { step: 'done', kind: kind };
+  }
+
+  // ---------- ETI特性レポート（タイプ共通・500円） ----------
+  var TYPE_CODE_RE = /^(PY|HY|CR|EL|AN|GE|DE)(SW|CM|PL|CT|BW)$/;
+  function typeReportOwned(state, buyer, code) {
+    return (state.typeReports || []).some(function (x) { return x.buyer === buyer && x.typeCode === code && x.status === 'paid'; });
+  }
+  // その人の公開プロフィールから買えるか。公開しているタイプ（表示の許可あり・診断で確かめたもの）だけ
+  function typeReportOffer(state, viewer, subject) {
+    var p = state.people[subject];
+    if (!p) return { ok: false, reason: 'not_found' };
+    var self = viewer === subject;
+    if (!self && (!p.published || p.suspended)) return { ok: false, reason: 'unpublished' };
+    if (viewer && !self && blockedEither(state, viewer, subject)) return { ok: false, reason: 'blocked' };
+    var e = etiOf(state, subject), code = p.diagnosis && p.diagnosis.typeCode;
+    if (!self && !(e.consent && e.consent.show)) return { ok: false, reason: 'hidden' };
+    if (!code || !TYPE_CODE_RE.test(code)) return { ok: false, reason: 'no_type' };
+    if (e.source === 'self') return { ok: true, code: code, sellable: false, reason: 'self_selected' };
+    if (!e.source) return { ok: true, code: code, sellable: false, reason: 'no_diagnosis' };
+    var owned = !!viewer && typeReportOwned(state, viewer, code);
+    return { ok: true, code: code, sellable: true, owned: owned, priceJPY: PRODUCTS.eti_type_report.priceJPY, needsLogin: !viewer };
+  }
+  function typeReportStart(state, buyer, subject, opId) {
+    if (!buyer || !state.people[buyer]) return { state: state, ok: false, error: 'auth' };
+    var o = typeReportOffer(state, buyer, subject);
+    if (!o.ok) return { state: state, ok: false, error: o.reason };
+    if (!o.sellable) return { state: state, ok: false, error: o.reason };
+    if (o.owned) return { state: state, ok: false, error: 'owned', code: o.code };
+    var pend = state.typeReports.filter(function (x) { return x.buyer === buyer && x.typeCode === o.code && x.status === 'pending'; })[0];
+    if (pend) return { state: state, ok: true, pending: true, purchase: pend };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var p = { id: nextId(s, 'tr_'), buyer: buyer, typeCode: o.code, via: subject, status: 'pending', amountJPY: PRODUCTS.eti_type_report.priceJPY };
+    s.typeReports.push(p);
+    return { state: s, ok: true, purchase: p };
+  }
+  // 支払通知（検証済みとして渡される想定）。同じタイプを別の手続きで買い終えていたら、二重の請求として返金扱い
+  function typeReportConfirm(state, purchaseId, eventId, amountJPY) {
+    var s = clone(state);
+    if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
+    var p = s.typeReports.filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (amountJPY !== p.amountJPY) return { state: state, ok: false, error: 'amount_mismatch' };
+    if (eventId) s.processedEvents.push(eventId);
+    if (p.status === 'paid') return { state: s, ok: true, duplicate: true, purchase: p };
+    if (p.status !== 'pending') return { state: s, ok: false, error: p.status };
+    if (typeReportOwned(s, p.buyer, p.typeCode)) { p.status = 'refund_due'; p.refundReason = 'duplicate'; return { state: s, ok: false, error: 'owned', purchase: p }; }
+    p.status = 'paid';
+    return { state: s, ok: true, purchase: p };
+  }
+  function typeReportCancel(state, purchaseId, actor) {
+    var s = clone(state), p = s.typeReports.filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p || p.buyer !== actor) return { state: state, ok: false, error: 'forbidden' };
+    if (p.status !== 'pending') return { state: state, ok: false, error: 'not_pending' };
+    p.status = 'canceled';
+    return { state: s, ok: true };
+  }
+  // 閲覧の可否：買ったタイプだけ。タイプ共通の内容なので、相手が後で非公開にしても購入者は読める
+  function canReadTypeReport(state, viewer, code) { return !!viewer && typeReportOwned(state, viewer, code); }
+  function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
+
+  // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase'];
+  var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
+  function eventPayload(name, params) {
+    if (EVENTS.indexOf(name) < 0) return null;
+    var out = {};
+    Object.keys(params || {}).forEach(function (k) { if (EVENT_PARAMS.indexOf(k) >= 0 && (typeof params[k] === 'string' || typeof params[k] === 'number')) out[k] = params[k]; });
+    return { name: name, params: out };
+  }
+
   return {
     VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, LIMITS: LIMITS, dataUriBytes: dataUriBytes, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
     completeness: completeness, setProfile: setProfile,
     CATEGORIES: CATEGORIES, DISCLOSE_FIELDS: DISCLOSE_FIELDS, INVITE_REPLIES: INVITE_REPLIES, REPORT_PRICE_JPY: REPORT_PRICE_JPY, SUBSCRIPTION: SUBSCRIPTION,
+    PRODUCTS: PRODUCTS, CONSENT_KINDS: CONSENT_KINDS, REPORT_REASONS: REPORT_REASONS, BADGES: BADGES, TITLES: TITLES, COSMETICS: COSMETICS, DRAW: DRAW, EVENTS: EVENTS,
+    blockedEither: blockedEither, isLinked: isLinked, unlink: unlink, setEtiConsent: setEtiConsent, etiStatus: etiStatus, etiOwned: etiOwned, etiQuote: etiQuote,
+    etiStartPurchase: etiStartPurchase, etiConfirm: etiConfirm, etiCancel: etiCancel, readEti: readEti, tokyoDay: tokyoDay, subscribe: subscribe, cancelSubscription: cancelSubscription,
+    isMember: isMember, advancedSearch: advancedSearch, saveSearch: saveSearch, memberUnlock: memberUnlock, canReadResonance: canReadResonance, readResonance: readResonance,
+    block: block, unblock: unblock, mute: mute, isMuted: isMuted, reportAbuse: reportAbuse, reportsAbout: reportsAbout, adminAction: adminAction, setInviteOff: setInviteOff,
+    awardBadge: awardBadge, badgesOf: badgesOf, titleOf: titleOf, setBadgeDisplay: setBadgeDisplay, cosmetic: cosmetic, ownsCosmetic: ownsCosmetic, buyCosmetic: buyCosmetic,
+    canUseCosmetic: canUseCosmetic, equip: equip, unequip: unequip, drawsLeft: drawsLeft, pray: pray, exchangeShards: exchangeShards, eventPayload: eventPayload, etiOf: etiOf,
+    PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
+    PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
+    typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,
+    canReadTypeReport: canReadTypeReport, typeReportsOf: typeReportsOf,
     initialState: initialState, slugOf: slugOf, personBySlug: personBySlug, categoryOf: categoryOf,
     publicProfile: publicProfile, searchByLike: searchByLike, commonLikes: commonLikes, hoursOverlap: hoursOverlap,
     freeCompat: freeCompat, quote: quote, startPurchase: startPurchase, confirmPayment: confirmPayment, cancelPurchase: cancelPurchase, readReport: readReport,

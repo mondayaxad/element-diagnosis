@@ -76,10 +76,12 @@ const PUBLIC_FILES = [
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-app.js',                                          // 同・画面
+  'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
   'assets/seien/seien.css', 'assets/seien/demo.json', 'assets/seien/profiles.json', // 同・見た目、デモの固定データ（02_demo.json）とプロフィール項目（仮）
+  'assets/seien/eti-demo.json',                               // 同・ETI情報（架空の旅人の文章だけ。生回答・数値なし。scripts/build-seien-eti.cjs）
   'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
-  'assets/seien/card-luka.jpg', 'assets/seien/card-minato.jpg', 'assets/seien/card-mei.jpg', 'assets/seien/card-gaku.jpg', 'assets/seien/card-hayate.jpg', // 同・見本の旅人
+  'assets/seien/card-luka.jpg', 'assets/seien/card-minato.jpg', 'assets/seien/card-mei.jpg', 'assets/seien/card-gaku.jpg', 'assets/seien/card-hayate.jpg', 'assets/seien/card-toru.jpg', 'assets/seien/card-akari.jpg', 'assets/seien/card-kaede.jpg', // 同・見本の旅人
   'traveler.html',                                            // 旅人の記録（仮称）β1 カードメーカー（Preview 限定。本番ドメインでは準備中だけを表示。noindex）
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形

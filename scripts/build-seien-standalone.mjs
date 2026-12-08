@@ -36,6 +36,7 @@ function dataUri(webPath, maxWidth) {
 
 const demo = JSON.parse(read('assets/seien/demo.json'));
 const profiles = JSON.parse(read('assets/seien/profiles.json'));
+const eti = JSON.parse(read('assets/seien/eti-demo.json'));   // ETI情報（架空の旅人の文章だけ。生回答・数値なし）
 
 // 画像はパスをキーにした data URI の表で渡す（画面側は asset(path) で引く）
 const assets = {};
@@ -45,7 +46,9 @@ const slugs = ['aster', 'mio', 'shion', ...(profiles.samples || []).map((c) => c
 for (const s of new Set(slugs)) add('/assets/seien/card-' + s + '.jpg', 1000);
 // 診断の記録（見本）が使う記録章だけを入れる
 const EK = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
-for (const list of Object.values(profiles.records || {})) for (const r of list) add('/assets/emblems/2026-autumn/' + (r.insight ? 'awakened' : 'record') + '/' + EK[r.element] + '.png');
+// 証（第1段階）：段階の見本で覚醒前・後の両方を出すため、記録にある元素は両方を入れる（既存の画像をそのまま）
+for (const list of Object.values(profiles.records || {})) for (const r of list) for (const st of ['record', 'awakened']) add((r.kind === 'jagan' ? '/assets/emblems/jagan/' : '/assets/emblems/2026-autumn/') + st + '/' + EK[r.element] + '.png');
+for (const st of ['record', 'awakened']) add('/assets/emblems/2026-autumn/' + st + '/cryo.png');   // 証の説明（#/proofinfo）の見本
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 const html = `<!DOCTYPE html>
@@ -64,9 +67,12 @@ ${read('assets/seien/seien.css')}
 <body>
 <!-- 単体版：サーバーなしで開ける確認用。状態はこのブラウザの中だけに残る。実ログイン・実決済なし -->
 <main id="app" data-start=""><div class="closed">読み込み中…</div></main>
-<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(JSON.stringify(profiles))};window.__SEIEN_STANDALONE__=true;window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
+<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(JSON.stringify(profiles))};window.__SEIEN_ETI__=${safe(JSON.stringify(eti))};window.__SEIEN_STANDALONE__=true;window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
 <script>
 ${safe(read('js/traveler-data.js'))}
+</script>
+<script>
+${safe(read('js/seien-type-report.js'))}
 </script>
 <script>
 ${safe(read('js/seien-core.js'))}

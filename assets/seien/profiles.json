@@ -2,7 +2,8 @@
  "note": "星縁（仮）のプロフィール項目（仮設定）。02_demo.json（demo.json）の3人に重ねる詳細と、一覧を見せるための見本の旅人（sample:true）。すべて架空。リンクはデモ用で外部へ移動しない。",
  "fieldVisibility": {
   "public": "全体に公開",
-  "connected": "つながった人だけ",
+  "linked": "相互リンクの人まで",
+  "connected": "旅の仲間まで",
   "private": "自分だけ"
  },
  "options": {
@@ -66,6 +67,7 @@
   },
   "blocks": {
    "about": "自己紹介",
+   "eti": "ETI情報",
    "diagnosis": "診断から分かる私",
    "journey": "私の旅",
    "playstyle": "プレイスタイル",
@@ -669,6 +671,119 @@
     "summary": "気になった方へ身軽に向かい、新しい道を見つけるタイプ。",
     "consented": true
    }
+  },
+  {
+   "id": "S6",
+   "slug": "toru",
+   "name": "透",
+   "element": "氷",
+   "elementKey": "cryo",
+   "accent": "#a8d6e8",
+   "hours": "22:00–24:00",
+   "platform": "PC",
+   "vc": "初回はVCなし",
+   "likes": [
+    "高難度挑戦",
+    "自分のペース",
+    "夜型"
+   ],
+   "featured": "高難度挑戦",
+   "reason": "作戦を立てて、一度で確実に突破するのが好きです。",
+   "headline": "静かに、確実に攻略する。",
+   "playstyle": [
+    "高難度",
+    "育成"
+   ],
+   "lookingFor": [
+    "高難度の固定",
+    "攻略の相談相手"
+   ],
+   "personality": [
+    "計画派",
+    "マイペース",
+    "夜型"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "CRCT",
+    "label": "透徹者",
+    "summary": "",
+    "consented": true
+   }
+  },
+  {
+   "id": "S7",
+   "slug": "akari",
+   "name": "灯",
+   "element": "水",
+   "elementKey": "hydro",
+   "accent": "#6aa8e8",
+   "hours": "20:00–23:00",
+   "platform": "iOS",
+   "vc": "初回はVCなし",
+   "likes": [
+    "カフェ巡り",
+    "まずは聞き役",
+    "世界探索"
+   ],
+   "featured": "まずは聞き役",
+   "reason": "季節の行事や、みんなで集まる日を大切にしています。",
+   "headline": "季節の行事は欠かさず。",
+   "playstyle": [
+    "ストーリー",
+    "探索"
+   ],
+   "lookingFor": [
+    "イベントを一緒に",
+    "雑談できる友達"
+   ],
+   "personality": [
+    "聞き上手",
+    "褒め上手"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "HYPL",
+    "label": "静衛者",
+    "summary": "",
+    "consented": true
+   }
+  },
+  {
+   "id": "S8",
+   "slug": "kaede",
+   "name": "楓",
+   "element": "雷",
+   "elementKey": "electro",
+   "accent": "#b48ae0",
+   "hours": "21:00–24:00",
+   "platform": "Android",
+   "vc": "可",
+   "likes": [
+    "世界探索",
+    "夜型",
+    "一緒に達成したい"
+   ],
+   "featured": "世界探索",
+   "reason": "雷の国の物語をもう一度歩きたいです。",
+   "headline": "雷の国の物語が好き。",
+   "playstyle": [
+    "ストーリー",
+    "探索"
+   ],
+   "lookingFor": [
+    "マルチ仲間"
+   ],
+   "personality": [
+    "話し好き"
+   ],
+   "compatibilityConsent": true,
+   "diagnosis": {
+    "typeCode": "ELCT",
+    "label": "電導者",
+    "summary": "",
+    "consented": true
+   }
   }
  ],
  "limits": {
@@ -743,7 +858,8 @@
      "法器",
      "透徹者"
     ],
-    "insight": true
+    "insight": true,
+    "complete": true
    },
    {
     "id": "r4",
@@ -775,6 +891,161 @@
     ],
     "insight": false
    }
+  ],
+  "S1": [
+   {
+    "id": "s1e",
+    "date": "2026-10-21",
+    "kind": "eti",
+    "code": "PYCM",
+    "label": "猛進者",
+    "element": "炎",
+    "parts": [
+     "炎",
+     "両手剣",
+     "猛進者"
+    ],
+    "insight": true,
+    "complete": true
+   }
+  ],
+  "S2": [
+   {
+    "id": "s2e",
+    "date": "2026-10-09",
+    "kind": "eti",
+    "code": "CRBW",
+    "label": "凍眼者",
+    "element": "氷",
+    "parts": [
+     "氷",
+     "弓",
+     "凍眼者"
+    ],
+    "insight": true
+   },
+   {
+    "id": "s2j",
+    "date": "2026-11-15",
+    "kind": "jagan",
+    "code": "",
+    "label": "",
+    "element": "水",
+    "parts": [
+     "水"
+    ],
+    "insight": false
+   }
+  ],
+  "S3": [
+   {
+    "id": "s3e",
+    "date": "2026-09-30",
+    "kind": "eti",
+    "code": "DESW",
+    "label": "縁結者",
+    "element": "草",
+    "parts": [
+     "草",
+     "片手剣",
+     "縁結者"
+    ],
+    "insight": false
+   }
+  ],
+  "S4": [
+   {
+    "id": "s4e",
+    "date": "2026-10-12",
+    "kind": "eti",
+    "code": "GEPL",
+    "label": "護衛者",
+    "element": "岩",
+    "parts": [
+     "岩",
+     "長柄",
+     "護衛者"
+    ],
+    "insight": true
+   }
+  ],
+  "S5": [
+   {
+    "id": "s5e",
+    "date": "2026-10-05",
+    "kind": "eti",
+    "code": "ANBW",
+    "label": "追風者",
+    "element": "風",
+    "parts": [
+     "風",
+     "弓",
+     "追風者"
+    ],
+    "insight": true
+   },
+   {
+    "id": "s5j",
+    "date": "2026-11-20",
+    "kind": "jagan",
+    "code": "",
+    "label": "",
+    "element": "風",
+    "parts": [
+     "風"
+    ],
+    "insight": true,
+    "complete": true
+   }
+  ],
+  "S6": [
+   {
+    "id": "s6e",
+    "date": "2026-11-01",
+    "kind": "eti",
+    "code": "CRCT",
+    "label": "透徹者",
+    "element": "氷",
+    "parts": [
+     "氷",
+     "法器",
+     "透徹者"
+    ],
+    "insight": true,
+    "complete": true
+   }
+  ],
+  "S7": [
+   {
+    "id": "s7e",
+    "date": "2026-10-18",
+    "kind": "eti",
+    "code": "HYPL",
+    "label": "静衛者",
+    "element": "水",
+    "parts": [
+     "水",
+     "長柄",
+     "静衛者"
+    ],
+    "insight": true
+   }
+  ],
+  "S8": [
+   {
+    "id": "s8e",
+    "date": "2026-09-12",
+    "kind": "eti",
+    "code": "ELCT",
+    "label": "電導者",
+    "element": "雷",
+    "parts": [
+     "雷",
+     "法器",
+     "電導者"
+    ],
+    "insight": false
+   }
   ]
  },
  "reportsOwned": {
@@ -795,5 +1066,166 @@
    }
   ],
   "C": []
+ },
+ "eti": {
+  "note": "ETI情報の元になる診断記録と、本人の許可（デモの架空設定）。paid（有料のETI情報）の初期値は未同意が原則。見本の旅人は同意済みの想定。",
+  "consentVersion": "SEIEN-CONSENT-0.1",
+  "people": {
+   "A": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "B": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": false,
+     "match": true,
+     "version": ""
+    }
+   },
+   "C": {
+    "source": "self",
+    "adult": true,
+    "consent": {
+     "show": false,
+     "intro": false,
+     "paid": false,
+     "match": false,
+     "version": ""
+    }
+   },
+   "S1": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S2": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S3": {
+    "source": "diagnosis",
+    "adult": null,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S4": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": false,
+     "intro": false,
+     "paid": false,
+     "match": false,
+     "version": ""
+    }
+   },
+   "S5": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S6": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S7": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   },
+   "S8": {
+    "source": "v1",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": true,
+     "match": true,
+     "version": "SEIEN-CONSENT-0.1"
+    }
+   }
+  }
+ },
+ "proofs": {
+  "note": "公開する証（本人が選ぶ）。段階は記録の購入状態（insight＝解析、complete＝完全解析）から自動で決まる。架空の人物のみ。",
+  "A": [
+   "r1"
+  ],
+  "B": [
+   "r3",
+   "r2"
+  ],
+  "S1": [
+   "s1e"
+  ],
+  "S2": [
+   "s2e",
+   "s2j"
+  ],
+  "S3": [
+   "s3e"
+  ],
+  "S4": [],
+  "S5": [
+   "s5e",
+   "s5j"
+  ],
+  "S6": [
+   "s6e"
+  ],
+  "S7": [
+   "s7e"
+  ],
+  "S8": [
+   "s8e"
+  ]
  }
 }

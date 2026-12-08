@@ -148,7 +148,8 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(r, /getItem\('seien_return'\)/);
   assert.match(r, /element-diagnosis-five\.vercel\.app/);
   const app = fs.readFileSync(require.resolve('../js/seien-app.js'), 'utf8');
-  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/(demo|profiles)\.json')/, 'デモの固定データ以外は送受信しない');
+  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\))/, 'デモの固定データ以外は送受信しない');
+  assert.match(app, /\['demo', 'profiles', 'eti-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の3ファイルだけ');
 });
 
 const profiles = require('../assets/seien/profiles.json');
@@ -209,7 +210,7 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
   const A = s.people.A;
   assert.equal(A.headline, '新しいひとこと');
   assert.deepEqual(A.playstyle, ['探索']);
-  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works']);
+  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works']);
   assert.deepEqual(C.publicProfile(s, 'A').blocks, ['links']);
   assert.equal(A.visibility.gallery, 'connected'); assert.equal(A.visibility.ar, 'public');
   assert.equal(A.links[0].kind, 'other');
@@ -221,9 +222,9 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
 test('旅人を探す：好きな元素と診断の元素は別。性格タイプは同意して公開している人だけ。未登録でも探せる', () => {
   const s = rich();
   const names = (r) => r.map((x) => x.profile.name).sort();
-  assert.deepEqual(names(C.searchTravelers(s, 'B', { favElement: 'hydro' })), ['湊']);
-  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'hydro' })), []);
-  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'cryo' })), ['湊']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { favElement: 'hydro' })), ['湊', '灯']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'hydro' })), ['灯']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'cryo' })), ['湊', '透']);
   assert.deepEqual(names(C.searchTravelers(s, 'B', { type: 'ANSW' })), ['Aster']);
   assert.deepEqual(C.searchTravelers(s, 'A', { type: 'ELCM' }), [], '同意していない紫苑のタイプでは探せない');
   assert.deepEqual(C.searchTravelers(s, 'A', { type: 'GEPL' }), [], '同意していない見本も同じ');
