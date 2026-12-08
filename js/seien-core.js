@@ -478,6 +478,21 @@
     return { done: checks.filter(function (c) { return c[2]; }).length, total: checks.length, missing: checks.filter(function (c) { return !c[2]; }).map(function (c) { return c[1]; }) };
   }
 
+  // ---------- 保存容量の上限（仮） ----------
+  // 画像は端末で縮めてから送る。サーバーは大きさと形式だけを確かめる（高画質のカード PNG は端末に保存し、サーバーには置かない）
+  var LIMITS = { galleryImageKB: 150, galleryMax: 3, profileImageKB: 100, coverImageKB: 200, publicCardKB: 200, perUserKB: 950 };
+  function dataUriBytes(src) {
+    var m = /^data:image\/(jpeg|webp|png);base64,([A-Za-z0-9+\/=]+)$/.exec(String(src || ''));
+    if (!m) return -1;
+    var b = m[2]; return Math.floor(b.length * 3 / 4) - (b.slice(-2) === '==' ? 2 : b.slice(-1) === '=' ? 1 : 0);
+  }
+  // 見本の画像（サイトの静的ファイル）か、上限内の JPEG/WebP だけを通す
+  function okImage(src, maxKB) {
+    if (/^\/assets\/[A-Za-z0-9_\-\/.]+\.(jpg|jpeg|webp|png)$/.test(String(src || ''))) return true;
+    var n = dataUriBytes(src);
+    return n > 0 && n <= maxKB * 1024 && !/^data:image\/png/.test(src);
+  }
+
   // ---------- プロフィールの編集（本人だけ。値は整形してから入れる） ----------
   function cleanStr(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n); }
   function pickList(v, allowed, n) { return (Array.isArray(v) ? v : []).filter(function (x, i, a) { return (!allowed || allowed.indexOf(x) >= 0) && a.indexOf(x) === i; }).slice(0, n); }
@@ -495,6 +510,12 @@
     if ('values' in x && Array.isArray(x.values)) p.values = x.values.slice(0, 5).map(function (v) { return { q: cleanStr(v && v.q, 30), a: cleanStr(v && v.a, 140) }; }).filter(function (v) { return v.q; });
     if ('works' in x && Array.isArray(x.works)) p.works = x.works.slice(0, 6).map(function (w) { return { kind: o.workKinds && o.workKinds[w && w.kind] ? w.kind : 'other', title: cleanStr(w && w.title, 40), note: cleanStr(w && w.note, 120) }; }).filter(function (w) { return w.title; });
     if ('oshi' in x) p.oshi = pickList((Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean), null, 8);
+    if ('gallery' in x && Array.isArray(x.gallery)) {
+      var g = x.gallery.filter(function (it) { return it && okImage(it.src, LIMITS.galleryImageKB); });
+      if (g.length !== x.gallery.length) return { state: state, ok: false, error: 'image' };
+      if (g.length > LIMITS.galleryMax) return { state: state, ok: false, error: 'image_count' };
+      p.gallery = g.map(function (it) { return { src: it.src, caption: cleanStr(it.caption, 30) }; });
+    }
     if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 40) }; }).filter(function (l) { return l.label; });
     if ('blocks' in x && Array.isArray(x.blocks)) {
       var seen = {};
@@ -508,7 +529,7 @@
   }
 
   return {
-    VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
+    VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, LIMITS: LIMITS, dataUriBytes: dataUriBytes, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
     completeness: completeness, setProfile: setProfile,
     CATEGORIES: CATEGORIES, DISCLOSE_FIELDS: DISCLOSE_FIELDS, INVITE_REPLIES: INVITE_REPLIES, REPORT_PRICE_JPY: REPORT_PRICE_JPY, SUBSCRIPTION: SUBSCRIPTION,

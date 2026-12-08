@@ -670,5 +670,130 @@
     "consented": true
    }
   }
- ]
+ ],
+ "limits": {
+  "note": "保存容量の上限（仮）。画像は端末で縮めてから保存する。高画質のカード PNG は端末に保存し、サーバーには置かない。",
+  "profileImageKB": 100,
+  "coverImageKB": 200,
+  "publicCardKB": 200,
+  "galleryImageKB": 150,
+  "galleryMax": 3,
+  "perUserKB": 950
+ },
+ "records": {
+  "A": [
+   {
+    "id": "r1",
+    "date": "2026-10-02",
+    "kind": "eti",
+    "code": "ANSW",
+    "label": "随風者",
+    "element": "風",
+    "parts": [
+     "風",
+     "片手剣",
+     "随風者"
+    ],
+    "insight": true
+   }
+  ],
+  "B": [
+   {
+    "id": "r2",
+    "date": "2026-11-12",
+    "kind": "jagan",
+    "code": "CRWD",
+    "label": "閉水者",
+    "element": "氷",
+    "parts": [
+     "氷",
+     "撤退",
+     "タルタリヤ"
+    ],
+    "insight": true,
+    "aspects": [
+     {
+      "name": "操作",
+      "color": "#c88ee0"
+     },
+     {
+      "name": "危険志向",
+      "color": "#e08a62"
+     },
+     {
+      "name": "撤退",
+      "color": "#8ec8d8"
+     }
+    ],
+    "faction": {
+     "en": "FATUI",
+     "name": "タルタリヤ",
+     "pct": 68
+    }
+   },
+   {
+    "id": "r3",
+    "date": "2026-10-27",
+    "kind": "eti",
+    "code": "CRCT",
+    "label": "透徹者",
+    "element": "氷",
+    "parts": [
+     "氷",
+     "法器",
+     "透徹者"
+    ],
+    "insight": true
+   },
+   {
+    "id": "r4",
+    "date": "2026-09-18",
+    "kind": "eti",
+    "code": "ANBW",
+    "label": "追風者",
+    "element": "風",
+    "parts": [
+     "風",
+     "弓",
+     "追風者"
+    ],
+    "insight": false
+   }
+  ],
+  "C": [
+   {
+    "id": "r5",
+    "date": "2026-11-03",
+    "kind": "eti",
+    "code": "ELCM",
+    "label": "破天者",
+    "element": "雷",
+    "parts": [
+     "雷",
+     "両手剣",
+     "破天者"
+    ],
+    "insight": false
+   }
+  ]
+ },
+ "reportsOwned": {
+  "A": [
+   {
+    "record": "r1",
+    "title": "元素診断・解析レポート"
+   }
+  ],
+  "B": [
+   {
+    "record": "r2",
+    "title": "邪眼診断・解析レポート"
+   },
+   {
+    "record": "r3",
+    "title": "元素診断・解析レポート"
+   }
+  ],
+  "C": []
+ }
 }

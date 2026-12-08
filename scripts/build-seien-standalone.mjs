@@ -43,6 +43,9 @@ const add = (p, w) => { if (!assets[p]) assets[p] = dataUri(p, w); };
 JSON.stringify(profiles).replace(/\/assets\/[A-Za-z0-9_\-\/.]+\.(?:jpg|jpeg|webp|png)/g, (p) => { add(p, 720); return p; });
 const slugs = ['aster', 'mio', 'shion', ...(profiles.samples || []).map((c) => c.slug)];
 for (const s of new Set(slugs)) add('/assets/seien/card-' + s + '.jpg', 1000);
+// 診断の記録（見本）が使う記録章だけを入れる
+const EK = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
+for (const list of Object.values(profiles.records || {})) for (const r of list) add('/assets/emblems/2026-autumn/' + (r.insight ? 'awakened' : 'record') + '/' + EK[r.element] + '.png');
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 const html = `<!DOCTYPE html>
