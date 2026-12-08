@@ -24,6 +24,8 @@ const PEOPLE = {
   S2: { type: 'CRBW', p: { O: 10 }, s: {}, v: { SD: 90, UN: 80, HE: 70, ST: 60, BE: 50, AC: 35, PO: 20, SE: 40, CO: 30, TR: 30 } },
   S3: { type: 'DESW', p: {}, s: {}, v: { BE: 90, UN: 85, HE: 70, SD: 60, TR: 45, SE: 50, CO: 40, ST: 40, AC: 30, PO: 15 } },
   S5: { type: 'ANBW', p: {}, s: {}, v: { ST: 90, SD: 85, HE: 75, UN: 60, BE: 50, AC: 40, PO: 25, SE: 25, CO: 20, TR: 30 } },
+  S9: { type: 'HYSW', p: { E: 10, A: 10 }, s: { REL: 10 }, v: { HE: 90, BE: 85, ST: 70, SD: 55, UN: 50, SE: 45, TR: 35, CO: 30, AC: 30, PO: 15 } },
+  S10: { type: 'DECT', p: { O: 15, E: -10 }, s: { AUT: 15, REF: 10 }, v: { SD: 90, UN: 75, ST: 70, AC: 65, HE: 50, BE: 45, PO: 25, SE: 30, CO: 25, TR: 35 } },
   S7: { type: 'HYPL', p: {}, s: {}, v: { BE: 90, TR: 80, CO: 75, SE: 70, UN: 55, HE: 45, SD: 35, ST: 30, AC: 40, PO: 20 } },
 };
 

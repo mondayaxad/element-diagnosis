@@ -30,7 +30,7 @@ function typeOf(R) {
 }
 
 const out = {
-  note: '星縁デモの ETI情報（架空の旅人）。文章と粗い特徴だけ。生回答・数値は含まない。本番ではサーバー側で生成し、未購入の本文は配信しない（デモは端末内で動かすため、まとめて配る）。',
+  note: '星縁デモの ETI情報（架空の旅人）。文章と粗い特徴（帯・価値の順位・傾向の指標 1〜5）だけ。生回答・数値は含まない。本番ではサーバー側で生成し、未購入の本文は配信しない（デモは端末内で動かすため、まとめて配る）。',
   ruleVersion: Eti.RULE_VERSION,
   chapters: Eti.CHAPTERS,
   people: {},
@@ -41,7 +41,7 @@ Object.keys(fx.people).forEach(id => {
   const rec = { name: names[id] || id, typeCode: code, typeName: (T.TYPES[code] || {}).name || '', diagnosisVersion: R.meta.diagnosisVersion, source: 'diagnosis', scores: { personality: R.personality, style: R.style, valuesCentered: R.valuesCentered } };
   const b = Eti.build(rec);
   if (!b.ok) throw new Error(id + ' ' + b.error);
-  out.people[id] = { typeCode: code, typeName: rec.typeName, diagnosisVersion: b.diagnosisVersion, ruleVersion: b.ruleVersion, free: b.free, detail: b.detail, deep: b.deep, features: Eti.features(rec) };
+  out.people[id] = { typeCode: code, typeName: rec.typeName, diagnosisVersion: b.diagnosisVersion, ruleVersion: b.ruleVersion, free: b.free, detail: b.detail, deep: b.deep, features: Eti.features(rec), params: Eti.params(rec) };
 });
 fs.writeFileSync(path.join(ROOT, 'assets/seien/eti-demo.json'), JSON.stringify(out, null, 1) + '\n');
 console.log('ok', Object.keys(out.people).map(k => k + ':' + out.people[k].typeCode).join(' '));

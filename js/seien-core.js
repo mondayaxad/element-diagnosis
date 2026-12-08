@@ -19,7 +19,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   var BLOCK_IDS = ['about', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];   // eti：ETI情報（初期位置は自己紹介の次）
@@ -63,6 +63,12 @@
       q.visibility = Object.assign({}, VIS_KEYS.reduce(function (m, k) { m[k] = 'public'; return m; }, {}), q.visibility || {});
       if (!q.diagnosis) q.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
       if (!q.weekday) q.weekday = q.hours;
+      // 個人ページ（第1段階）：見た目・自由なブロック・画像の置き場
+      q.design = cleanDesign(q.design);
+      q.media = q.media && typeof q.media === 'object' ? q.media : {};
+      q.custom = q.custom && typeof q.custom === 'object' ? q.custom : {};
+      Object.keys(q.custom).forEach(function (cid) { if (!q.blocks.some(function (x) { return x.id === cid; })) q.blocks.push({ id: cid, show: true }); });
+      q.avatar = q.avatar || ''; q.banner = q.banner || '';
     });
     var stars = {};
     all.forEach(function (p) { stars[p.id] = Math.max(0, p.stars | 0); });
@@ -168,6 +174,12 @@
     out.diagElementKey = out.diagnosis && out.diagnosis.typeCode ? TYPE_ELEMENT[out.diagnosis.typeCode.slice(0, 2)] || '' : '';
     if (p.agePublic && p.age) out.age = p.age;
     if (p.genderPublic && p.gender) out.gender = p.gender;
+    out.design = clone(p.design);
+    out.avatar = mediaSrc(p, p.avatar); out.banner = mediaSrc(p, p.banner);
+    out.custom = {};
+    // 空の自由ブロックは本人（編集用）にだけ渡す。他の人・見え方の確認には並びごと出さない
+    Object.keys(p.custom || {}).forEach(function (cid) { if (self || !blockIsEmpty(p.custom[cid])) out.custom[cid] = resolveBlock(p, p.custom[cid]); });
+    out.blocks = out.blocks.filter(function (bid) { return !p.custom || !p.custom[bid] || out.custom[bid]; });
     return out;
   }
 
@@ -562,8 +574,9 @@
     if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 40) }; }).filter(function (l) { return l.label; });
     if ('blocks' in x && Array.isArray(x.blocks)) {
       var seen = {};
-      var nb = x.blocks.filter(function (b) { return b && BLOCK_IDS.indexOf(b.id) >= 0 && !seen[b.id] && (seen[b.id] = 1); }).map(function (b) { return { id: b.id, show: b.show !== false }; });
+      var nb = x.blocks.filter(function (b) { return b && (BLOCK_IDS.indexOf(b.id) >= 0 || (p.custom && p.custom[b.id])) && !seen[b.id] && (seen[b.id] = 1); }).map(function (b) { return { id: b.id, show: b.show !== false }; });
       BLOCK_IDS.forEach(function (id2) { if (!seen[id2]) nb.push({ id: id2, show: false }); });
+      Object.keys(p.custom || {}).forEach(function (id3) { if (!seen[id3]) nb.push({ id: id3, show: false }); });
       p.blocks = nb;
     }
     if (x.visibility && typeof x.visibility === 'object') VIS_KEYS.forEach(function (k) { if (VIS_LEVELS.indexOf(x.visibility[k]) >= 0) p.visibility[k] = x.visibility[k]; });
@@ -617,6 +630,7 @@
       out.people[id] = {
         source: e.source || '', adult: e.adult === true ? true : e.adult === false ? false : null,
         consent: { show: c.show === true, intro: c.intro === true, paid: c.paid === true, match: c.match === true, version: c.version || '' },
+        paramsPublic: Array.isArray(e.paramsPublic) ? e.paramsPublic.filter(function (k) { return ['E', 'O', 'C', 'A', 'LEAD', 'THINK', 'OWN'].indexOf(k) >= 0; }) : [],
       };
     });
     return out;
@@ -1001,13 +1015,246 @@
   }
 
 
+
+  // =====================================================================
+  // 第1段階：個人ページ（自由なブロック・見た目のプリセット・画像の置き場）
+  //   ・複雑なページビルダーは作らない。限られたブロックとテーマの組み合わせだけ。
+  //   ・ブロックは文字と「素材 ID（media）」だけを持つ。画像は素材として1回だけ保存し、容量の上限は既存の 950KB の枠の中。
+  //   ・動画は外部リンクだけ（埋め込み・外部読み込みはしない）。リンクは https だけ。
+  // =====================================================================
+  var DESIGN_OPTIONS = {
+    theme: { night: '夜紺', silver: '白銀', pastel: '淡色', element: '元素の色' },
+    font: { mincho: '明朝', gothic: 'ゴシック', display: '欧文セリフ' },
+    align: { center: '中央', left: '左' },
+    frame: { line: '細線', ornament: '飾り枠', none: 'なし' },
+    heading: { line: '線', en: '英字の副題', plain: 'シンプル' },
+    cover: { card: '旅人カード', portrait: 'プロフィール画像', banner: '好きな画像' },
+  };
+  var DEFAULT_DESIGN = { theme: 'night', font: 'mincho', align: 'center', frame: 'line', heading: 'line', cover: 'card' };
+  function cleanDesign(d) {
+    var out = {}, x = d && typeof d === 'object' ? d : {};
+    Object.keys(DEFAULT_DESIGN).forEach(function (k) { out[k] = DESIGN_OPTIONS[k][x[k]] ? x[k] : DEFAULT_DESIGN[k]; });
+    return out;
+  }
+  function setDesign(state, actor, id, patch) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var x = patch || {};
+    Object.keys(x).forEach(function (k) { if (DESIGN_OPTIONS[k] && !DESIGN_OPTIONS[k][x[k]]) x = null; });
+    if (!x) return { state: state, ok: false, error: 'design' };
+    p.design = cleanDesign(Object.assign({}, p.design, x));
+    if ((p.design.cover === 'portrait' && !p.avatar) || (p.design.cover === 'banner' && !p.banner)) { /* 画像が無い間は旅人カードを表紙に出す（表示側で判断） */ }
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true, design: p.design };
+  }
+
+  // ---------- 素材（画像） ----------
+  var MEDIA_LIMITS = { imageKB: 150, avatarKB: 100, bannerKB: 200, totalKB: 750, count: 10 };   // 合計＝950KB − 公開用カード 200KB
+  function mediaBytes(p) {
+    var n = 0;
+    Object.keys(p.media || {}).forEach(function (k) { var b = dataUriBytes(p.media[k].src); if (b > 0) n += b; });
+    (p.gallery || []).forEach(function (g) { var b = dataUriBytes(g.src); if (b > 0) n += b; });
+    return n;
+  }
+  function mediaSrc(p, mid) { return mid && p.media && p.media[mid] ? p.media[mid].src : ''; }
+  function addMedia(state, actor, id, src, kind) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var max = kind === 'avatar' ? MEDIA_LIMITS.avatarKB : kind === 'banner' ? MEDIA_LIMITS.bannerKB : MEDIA_LIMITS.imageKB;
+    if (!okImage(src, max)) return { state: state, ok: false, error: 'image' };
+    if (Object.keys(p.media).length >= MEDIA_LIMITS.count) return { state: state, ok: false, error: 'image_count' };
+    var b = dataUriBytes(src);
+    if (b > 0 && mediaBytes(p) + b > MEDIA_LIMITS.totalKB * 1024) return { state: state, ok: false, error: 'storage' };
+    var mid; do { mid = nextId(s, 'm'); } while (p.media[mid]);
+    p.media[mid] = { src: src };
+    if (kind === 'avatar') p.avatar = mid;
+    if (kind === 'banner') p.banner = mid;
+    return { state: s, ok: true, media: mid };
+  }
+  // どのブロックからも使われていない素材を消す（表紙・プロフィール画像は残す）
+  function pruneMedia(p) {
+    var used = {}; used[p.avatar] = 1; used[p.banner] = 1;
+    JSON.stringify(p.custom || {}).replace(/"media":"(m\d+)"/g, function (_, m) { used[m] = 1; return _; });
+    Object.keys(p.media || {}).forEach(function (k) { if (!used[k]) delete p.media[k]; });
+  }
+
+  // ---------- ブロック ----------
+  var BLOCK_TYPES = {
+    text: '文章', heading: '見出し', image: '画像', gallery: '複数の画像', links: 'リンク', video: '動画リンク',
+    divider: '区切り線', tags: 'タグ', list: '項目と説明', oshi: '推し紹介', commission: '依頼の受付',
+  };
+  var TEMPLATES = {
+    oshi: { type: 'oshi', ja: '推し紹介', data: { title: '推し紹介', items: [{ name: '', from: '', note: '' }] } },
+    policy: { type: 'list', ja: '交流について', data: { title: '交流について', items: [{ k: 'フォロー', v: '' }, { k: 'DM', v: '' }, { k: 'マルチ', v: '' }] } },
+    fandoms: { type: 'tags', ja: 'ほかに好きなジャンル', data: { title: 'ほかに好きなジャンル', tags: [] } },
+    dislikes: { type: 'text', ja: '苦手なこと', data: { title: '苦手なこと', body: '' } },
+    party: { type: 'list', ja: 'よく使う編成', data: { title: 'よく使う編成', items: [{ k: '', v: '' }] } },
+    clips: { type: 'video', ja: 'プレイ動画', data: { title: 'プレイ動画', items: [{ label: '', url: '' }] } },
+    works: { type: 'gallery', ja: '作品', data: { title: '作品', layout: 'mosaic', items: [] } },
+    commission: { type: 'commission', ja: '依頼の受付', data: { title: 'ご依頼について', status: 'closed', menu: [], note: '', links: [] } },
+    pricing: { type: 'list', ja: '料金の目安', data: { title: '料金の目安', items: [{ k: '', v: '' }] } },
+    favorite: { type: 'text', ja: 'いちばん好きな瞬間', data: { title: 'いちばん好きな瞬間', body: '' } },
+  };
+  // はじめ方（初期テンプレート）：見た目と、並べるブロック。必須の項目は増やさない（空のブロックは公開ページに出さない）
+  var STARTERS = {
+    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'journey', 'eti'], templates: ['party', 'clips', 'policy'] },
+    oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'likes'], templates: ['oshi', 'fandoms', 'policy', 'dislikes'] },
+    creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
+  };
+  var BLOCK_LIMITS = { blocks: 24, text: 800, title: 30, items: 10 };
+  var VIDEO_HOSTS = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'x.com': 'X', 'twitter.com': 'X', 'tiktok.com': 'TikTok', 'nicovideo.jp': 'ニコニコ', 'nico.ms': 'ニコニコ', 'twitch.tv': 'Twitch', 'bilibili.com': 'bilibili', 'instagram.com': 'Instagram', 'vimeo.com': 'Vimeo' };
+  function cleanUrl(u) {
+    var v = String(u == null ? '' : u).trim().slice(0, 200);
+    return /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::\d+)?(\/[^\s"'<>\\]*)?$/.test(v) ? v : '';
+  }
+  function urlHost(u) { var m = /^https:\/\/([^\/:]+)/.exec(u || ''); return m ? m[1].replace(/^www\./, '').replace(/^m\./, '') : ''; }
+  function videoPlatform(u) { var h = urlHost(u); var k = Object.keys(VIDEO_HOSTS).filter(function (d) { return h === d || h.slice(-d.length - 1) === '.' + d; })[0]; return k ? VIDEO_HOSTS[k] : ''; }
+  function multiline(v, n) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n); }
+  function arr(v, n) { return (Array.isArray(v) ? v : []).slice(0, n); }
+  function mediaRef(p, m) { return typeof m === 'string' && p.media && p.media[m] ? m : ''; }
+  function cleanBlock(p, type, d) {
+    var x = d || {}, t = cleanStr(x.title, BLOCK_LIMITS.title);
+    switch (type) {
+      case 'text': return { type: type, title: t, body: multiline(x.body, BLOCK_LIMITS.text) };
+      case 'heading': return { type: type, text: cleanStr(x.text, 30), sub: cleanStr(x.sub, 40) };
+      case 'image': return { type: type, media: mediaRef(p, x.media), caption: cleanStr(x.caption, 40), size: { wide: 1, half: 1, round: 1 }[x.size] ? x.size : 'wide' };
+      case 'gallery': return { type: type, title: t, layout: { grid: 1, row: 1, mosaic: 1 }[x.layout] ? x.layout : 'grid', items: arr(x.items, 6).map(function (it) { return { media: mediaRef(p, it && it.media), caption: cleanStr(it && it.caption, 30) }; }).filter(function (it) { return it.media; }) };
+      case 'links': return { type: type, title: t, style: x.style === 'buttons' ? 'buttons' : 'list', items: arr(x.items, 8).map(function (it) { return { label: cleanStr(it && it.label, 30), url: cleanUrl(it && it.url) }; }).filter(function (it) { return it.label && it.url; }) };
+      case 'video': return { type: type, title: t, items: arr(x.items, 4).map(function (it) { var u = cleanUrl(it && it.url); return { label: cleanStr(it && it.label, 40), url: u, platform: videoPlatform(u) || 'リンク' }; }).filter(function (it) { return it.url; }) };
+      case 'divider': return { type: type, style: { line: 1, star: 1, space: 1 }[x.style] ? x.style : 'star' };
+      case 'tags': return { type: type, title: t, tags: arr(x.tags, 16).map(function (v) { return cleanStr(v, 20); }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }) };
+      case 'list': return { type: type, title: t, items: arr(x.items, BLOCK_LIMITS.items).map(function (it) { return { k: cleanStr(it && it.k, 20), v: cleanStr(it && it.v, 80) }; }).filter(function (it) { return it.k || it.v; }) };
+      case 'oshi': return { type: type, title: t, items: arr(x.items, 6).map(function (it) { return { name: cleanStr(it && it.name, 20), from: cleanStr(it && it.from, 30), note: cleanStr(it && it.note, 80), media: mediaRef(p, it && it.media) }; }).filter(function (it) { return it.name; }) };
+      case 'commission': return { type: type, title: t, status: { open: 1, closed: 1, soon: 1 }[x.status] ? x.status : 'closed', menu: arr(x.menu, 6).map(function (it) { return { name: cleanStr(it && it.name, 20), price: cleanStr(it && it.price, 20), note: cleanStr(it && it.note, 60) }; }).filter(function (it) { return it.name; }), note: multiline(x.note, 300), links: arr(x.links, 3).map(function (it) { return { label: cleanStr(it && it.label, 30), url: cleanUrl(it && it.url) }; }).filter(function (it) { return it.label && it.url; }) };
+    }
+    return null;
+  }
+  // 公開側：素材 ID を画像に置き換える（素材そのものの一覧は出さない）
+  function resolveBlock(p, b) {
+    var x = clone(b);
+    if (x.media !== undefined) x.src = mediaSrc(p, x.media);
+    ['items'].forEach(function (k) { (x[k] || []).forEach(function (it) { if (it && it.media !== undefined) it.src = mediaSrc(p, it.media); }); });
+    return x;
+  }
+  // 空のブロックは公開ページに出さない（書きたい人だけが書けばよい）
+  function blockIsEmpty(b) {
+    if (!b) return true;
+    switch (b.type) {
+      case 'text': return !b.body; case 'heading': return !b.text; case 'image': return !b.media;
+      case 'divider': return false; case 'tags': return !b.tags.length; case 'commission': return false;
+      default: return !(b.items && b.items.length);
+    }
+  }
+  function addBlock(state, actor, id, kind, after) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var tpl = TEMPLATES[kind], type = tpl ? tpl.type : kind;
+    if (!BLOCK_TYPES[type]) return { state: state, ok: false, error: 'kind' };
+    if (Object.keys(p.custom).length >= BLOCK_LIMITS.blocks) return { state: state, ok: false, error: 'block_count' };
+    var cid; do { cid = nextId(s, 'c'); } while (p.custom[cid] || BLOCK_IDS.indexOf(cid) >= 0);
+    var b = cleanBlock(p, type, tpl ? tpl.data : {});
+    if (tpl) { b.template = kind; if (tpl.data.items) b.items = clone(tpl.data.items); }   // 下書きの行（空欄）も残す。空のままなら公開側には出ない
+    p.custom[cid] = b;
+    var at = typeof after === 'number' && after >= -1 && after < p.blocks.length ? after + 1 : p.blocks.length;
+    p.blocks.splice(at, 0, { id: cid, show: true });
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true, block: cid };
+  }
+  function updateBlock(state, actor, id, cid, data) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p || !p.custom[cid]) return { state: state, ok: false, error: 'not_found' };
+    var cur = p.custom[cid], b = cleanBlock(p, cur.type, Object.assign({}, cur, data || {}));
+    if (cur.template) b.template = cur.template;
+    p.custom[cid] = b;
+    pruneMedia(p);
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true, block: b };
+  }
+  function removeBlock(state, actor, id, cid) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p || !p.custom[cid]) return { state: state, ok: false, error: 'not_found' };
+    delete p.custom[cid];
+    p.blocks = p.blocks.filter(function (b) { return b.id !== cid; });
+    pruneMedia(p);
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true };
+  }
+  // はじめ方を当てはめる：見た目と並び。既にあるブロックは消さず、足りないものだけ足す
+  function applyStarter(state, actor, id, key) {
+    var st = STARTERS[key];
+    if (!st) return { state: state, ok: false, error: 'kind' };
+    var r = setDesign(state, actor, id, st.design);
+    if (!r.ok) return r;
+    var s = r.state, p = s.people[id];
+    st.templates.forEach(function (t) {
+      if (!Object.keys(p.custom).some(function (c) { return p.custom[c].template === t; })) { var x = addBlock(s, actor, id, t); if (x.ok) { s = x.state; p = s.people[id]; } }
+    });
+    s = clone(s); p = s.people[id];
+    var order = st.sections.concat(Object.keys(p.custom).filter(function (c) { return st.templates.indexOf(p.custom[c].template) >= 0; }));
+    var rest = p.blocks.filter(function (b) { return order.indexOf(b.id) < 0; }).map(function (b) { return { id: b.id, show: b.show && !!p.custom[b.id] }; });
+    p.blocks = order.map(function (bid) { return { id: bid, show: true }; }).concat(rest);
+    return { state: s, ok: true };
+  }
+
+  // ---------- 傾向の指標（ETI・両極5段階）：本人が許可した項目だけ ----------
+  var PARAM_KEYS = ['E', 'O', 'C', 'A', 'LEAD', 'THINK', 'OWN'];
+  // 左右どちらも長所として書く（js/seien-eti.js の PARAMS と同じ言葉。tests で一致を確かめる）
+  var PARAM_DEF = {
+    E: { left: 'ひとりの時間', right: 'にぎやかな場' }, O: { left: '慣れたやり方', right: '新しい発想' }, C: { left: 'その場で決める', right: '計画して進む' },
+    A: { left: '率直に伝える', right: '相手に合わせる' }, LEAD: { left: '歩調を合わせる', right: '先頭に立つ' }, THINK: { left: 'まず動く', right: 'じっくり考える' }, OWN: { left: '役割に沿う', right: '自分のやり方' },
+  };
+  function setParamPublic(state, actor, id, key, on) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    if (PARAM_KEYS.indexOf(key) < 0) return { state: state, ok: false, error: 'kind' };
+    var s = clone(state), e = s.eti.people[id];
+    if (!e) return { state: state, ok: false, error: 'not_found' };
+    var cur = (e.paramsPublic || []).filter(function (k) { return k !== key; });
+    if (on) cur.push(key);
+    e.paramsPublic = PARAM_KEYS.filter(function (k) { return cur.indexOf(k) >= 0; });
+    return { state: s, ok: true };
+  }
+  function paramsFor(state, store, viewer, subject) {
+    var p = state.people[subject], e = etiOf(state, subject), rec = store && store.people ? store.people[subject] : null;
+    if (!p || !rec || !rec.params || e.source !== 'diagnosis') return [];
+    var self = viewer === subject;
+    if (!self && (!p.published || p.suspended)) return [];
+    if (!self && viewer && blockedEither(state, viewer, subject)) return [];
+    if (!self && !(e.consent && e.consent.show)) return [];
+    var pub = e.paramsPublic || [];
+    return PARAM_KEYS.filter(function (k) { return rec.params[k] && (self || pub.indexOf(k) >= 0); }).map(function (k) { return { key: k, level: rec.params[k], public: pub.indexOf(k) >= 0 }; });
+  }
+  function side(l) { return l <= 2 ? 'L' : l >= 4 ? 'R' : 'M'; }
+  // 二人の傾向の共通点と違い：双方が「相性への利用」を許可している時だけ。段階・数値は返さず、向きだけ
+  function paramCompare(state, store, a, b) {
+    var A = state.people[a], B = state.people[b];
+    if (!A || !B || a === b) return { ok: false, error: 'not_found' };
+    var ra = store && store.people ? store.people[a] : null, rb = store && store.people ? store.people[b] : null;
+    var ea = etiOf(state, a), eb = etiOf(state, b);
+    if (!ra || !ra.params || ea.source !== 'diagnosis') return { ok: true, available: false, missing: 'self' };
+    if (!rb || !rb.params || eb.source !== 'diagnosis') return { ok: true, available: false, missing: 'subject' };
+    if (!(ea.consent.match && A.compatibilityConsent)) return { ok: true, available: false, missing: 'self_consent' };
+    if (!(eb.consent.match && B.compatibilityConsent)) return { ok: true, available: false, missing: 'subject_consent' };
+    if (blockedEither(state, a, b)) return { ok: false, error: 'blocked' };
+    var common = [], diff = [];
+    PARAM_KEYS.forEach(function (k) {
+      var x = side(ra.params[k]), y = side(rb.params[k]);
+      if (x === y && x !== 'M') common.push({ key: k, side: x });
+      else if (x !== 'M' && y !== 'M' && x !== y) diff.push({ key: k, self: x, other: y });
+    });
+    return { ok: true, available: true, common: common.slice(0, 3), diff: diff.slice(0, 3) };
+  }
   // =====================================================================
   // 第1段階：公開範囲の分離・証（既存エンブレム）・ETI特性レポート（35タイプ共通）
   //   ・第2段階の機能（個別ETI情報・月額・高度な検索・相性解析・装飾・記念抽選）は消さずに残し、既定では出さない。
   //   ・証の段階は既存の購入状態（記録の insight／complete）から決める。追加の課金・権限の変更はしない。
   // =====================================================================
-  var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'hearts', 'safety'];
-  var PHASE2 = ['eti_individual', 'discovery', 'advanced_search', 'resonance', 'cosmetics', 'draw', 'badges', 'interaction'];
+  var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'compat', 'safety'];
+  var PHASE2 = ['eti_individual', 'discovery', 'advanced_search', 'search', 'resonance', 'cosmetics', 'draw', 'badges', 'interaction'];
   function featureOn(state, key) {
     if (PHASE1.indexOf(key) >= 0) return true;
     if (PHASE2.indexOf(key) >= 0) return !!(state && state.phase2Preview);
@@ -1115,7 +1362,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -1136,6 +1383,10 @@
     block: block, unblock: unblock, mute: mute, isMuted: isMuted, reportAbuse: reportAbuse, reportsAbout: reportsAbout, adminAction: adminAction, setInviteOff: setInviteOff,
     awardBadge: awardBadge, badgesOf: badgesOf, titleOf: titleOf, setBadgeDisplay: setBadgeDisplay, cosmetic: cosmetic, ownsCosmetic: ownsCosmetic, buyCosmetic: buyCosmetic,
     canUseCosmetic: canUseCosmetic, equip: equip, unequip: unequip, drawsLeft: drawsLeft, pray: pray, exchangeShards: exchangeShards, eventPayload: eventPayload, etiOf: etiOf,
+    DESIGN_OPTIONS: DESIGN_OPTIONS, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, mediaBytes: mediaBytes, addMedia: addMedia,
+    BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
+    blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
+    PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

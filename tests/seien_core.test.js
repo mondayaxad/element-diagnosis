@@ -222,8 +222,8 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
 test('旅人を探す：好きな元素と診断の元素は別。性格タイプは同意して公開している人だけ。未登録でも探せる', () => {
   const s = rich();
   const names = (r) => r.map((x) => x.profile.name).sort();
-  assert.deepEqual(names(C.searchTravelers(s, 'B', { favElement: 'hydro' })), ['湊', '灯']);
-  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'hydro' })), ['灯']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { favElement: 'hydro' })), ['ひより', '湊', '灯']);
+  assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'hydro' })), ['ひより', '灯']);
   assert.deepEqual(names(C.searchTravelers(s, 'B', { diagElement: 'cryo' })), ['湊', '透']);
   assert.deepEqual(names(C.searchTravelers(s, 'B', { type: 'ANSW' })), ['Aster']);
   assert.deepEqual(C.searchTravelers(s, 'A', { type: 'ELCM' }), [], '同意していない紫苑のタイプでは探せない');

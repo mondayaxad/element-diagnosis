@@ -82,6 +82,8 @@ const PUBLIC_FILES = [
   'assets/seien/eti-demo.json',                               // 同・ETI情報（架空の旅人の文章だけ。生回答・数値なし。scripts/build-seien-eti.cjs）
   'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
   'assets/seien/card-luka.jpg', 'assets/seien/card-minato.jpg', 'assets/seien/card-mei.jpg', 'assets/seien/card-gaku.jpg', 'assets/seien/card-hayate.jpg', 'assets/seien/card-toru.jpg', 'assets/seien/card-akari.jpg', 'assets/seien/card-kaede.jpg', // 同・見本の旅人
+  'assets/seien/card-hiyori.jpg', 'assets/seien/card-nagi.jpg', // 同・個人ページの見本（淡色の推し活・作品をつくる人）
+  'assets/seien/media/hy-1.jpg', 'assets/seien/media/hy-2.jpg', 'assets/seien/media/hy-3.jpg', 'assets/seien/media/hy-avatar.jpg', 'assets/seien/media/ng-banner.jpg', 'assets/seien/media/ng-photo.jpg', 'assets/seien/media/ng-w1.jpg', 'assets/seien/media/ng-w2.jpg', 'assets/seien/media/ng-w3.jpg', 'assets/seien/media/ng-w4.jpg', 'assets/seien/media/tr-shot1.jpg', 'assets/seien/media/tr-shot2.jpg', // 同・見本ページの画像（自作の生成画像。外部素材なし）
   'traveler.html',                                            // 旅人の記録（仮称）β1 カードメーカー（Preview 限定。本番ドメインでは準備中だけを表示。noindex）
   'js/traveler-data.js',                                      // 同・正式データ（scripts/build-traveler-data.mjs で生成）
   'js/traveler-card.js',                                      // 同・カードの描画（1600×900）と入力の整形

@@ -236,5 +236,30 @@
     return out;
   }
 
-  return { RULE_VERSION: RULE_VERSION, SUPPORTED_DIAGNOSIS: SUPPORTED_DIAGNOSIS, CHAPTERS: CHAPTERS, AXIS_LABEL: AXIS_LABEL, VALUE_LABEL: VALUE_LABEL, P_AXES: P_AXES, S_AXES: S_AXES, V_AXES: V_AXES, checkInput: checkInput, build: build, features: features };
+  // ---------- 公開プロフィールの「傾向の指標」（両極・5段階） ----------
+  //   既存の採点（js/eti_v2_engine.js）が出す値だけを使う：性格（O・C・E・A の display 0〜100）、行動（STYLE の display 0〜100）。
+  //   N（情緒の揺れ）は優劣に見えやすいので使わない。VALUES は順位の言葉だけ（棒にしない）。
+  //   出すのは 1〜5 の段階だけ。数値・生回答は出さない。左右どちらも長所として書く（高い＝良い、にしない）。
+  var PARAMS = [
+    { key: 'E', left: 'ひとりの時間', right: 'にぎやかな場', from: 'Big Five：外向性（E）' },
+    { key: 'O', left: '慣れたやり方', right: '新しい発想', from: 'Big Five：開放性（O）' },
+    { key: 'C', left: 'その場で決める', right: '計画して進む', from: 'Big Five：誠実性（C）' },
+    { key: 'A', left: '率直に伝える', right: '相手に合わせる', from: 'Big Five：協調性（A）' },
+    { key: 'LEAD', left: '歩調を合わせる', right: '先頭に立つ', from: 'STYLE：主導性（AGY）−歩調合わせ（REL）' },
+    { key: 'THINK', left: 'まず動く', right: 'じっくり考える', from: 'STYLE：熟考（REF）' },
+    { key: 'OWN', left: '役割に沿う', right: '自分のやり方', from: 'STYLE：自律（AUT）−役割への責任感（ROL）' },
+  ];
+  function lv(v) { return v < 30 ? 1 : v < 45 ? 2 : v <= 55 ? 3 : v <= 70 ? 4 : 5; }
+  function lvDiff(d) { return d < -20 ? 1 : d < -7 ? 2 : d <= 7 ? 3 : d <= 20 ? 4 : 5; }
+  function params(rec) {
+    if (checkInput(rec)) return null;
+    var P = rec.scores.personality, S = rec.scores.style, out = {};
+    ['E', 'O', 'C', 'A'].forEach(function (k) { if (typeof P[k] === 'number') out[k] = lv(P[k]); });
+    if (typeof S.AGY === 'number' && typeof S.REL === 'number') out.LEAD = lvDiff(S.AGY - S.REL);
+    if (typeof S.REF === 'number') out.THINK = lv(S.REF);
+    if (typeof S.AUT === 'number' && typeof S.ROL === 'number') out.OWN = lvDiff(S.AUT - S.ROL);
+    return out;
+  }
+
+  return { RULE_VERSION: RULE_VERSION, SUPPORTED_DIAGNOSIS: SUPPORTED_DIAGNOSIS, CHAPTERS: CHAPTERS, AXIS_LABEL: AXIS_LABEL, VALUE_LABEL: VALUE_LABEL, P_AXES: P_AXES, S_AXES: S_AXES, V_AXES: V_AXES, checkInput: checkInput, build: build, features: features, PARAMS: PARAMS, params: params };
 });

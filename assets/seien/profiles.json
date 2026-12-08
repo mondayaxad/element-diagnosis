@@ -67,7 +67,7 @@
   },
   "blocks": {
    "about": "自己紹介",
-   "eti": "ETI情報",
+   "eti": "ETI・診断",
    "diagnosis": "診断から分かる私",
    "journey": "私の旅",
    "playstyle": "プレイスタイル",
@@ -478,6 +478,551 @@
      "note": "毎週の挑戦と編成の振り返り。"
     }
    ]
+  },
+  "S6": {
+   "handle": "toru_ice",
+   "headline": "静かに、確実に攻略する。",
+   "about": "高難度を、準備して一度で抜けるのが好きです。\n夜の静かな時間に、ひとりで黙々と遊んでいます。",
+   "server": "アジア",
+   "ar": "60",
+   "since": "2020年から",
+   "design": {
+    "theme": "night",
+    "font": "gothic",
+    "align": "left",
+    "frame": "line",
+    "heading": "en",
+    "cover": "card"
+   },
+   "media": {
+    "m1": {
+     "src": "/assets/seien/media/tr-shot1.jpg"
+    },
+    "m2": {
+     "src": "/assets/seien/media/tr-shot2.jpg"
+    }
+   },
+   "custom": {
+    "c1": {
+     "type": "gallery",
+     "title": "スクリーンショット",
+     "layout": "row",
+     "items": [
+      {
+       "media": "m1",
+       "caption": "氷原の夜"
+      },
+      {
+       "media": "m2",
+       "caption": "結晶の間"
+      }
+     ]
+    },
+    "c2": {
+     "type": "list",
+     "template": "party",
+     "title": "よく使う編成",
+     "items": [
+      {
+       "k": "凍結",
+       "v": "足止めしてから一気に。安定重視。"
+      },
+      {
+       "k": "単騎",
+       "v": "高難度の練習用。立ち回りを詰める。"
+      }
+     ]
+    },
+    "c3": {
+     "type": "video",
+     "template": "clips",
+     "title": "プレイ動画",
+     "items": [
+      {
+       "label": "深層の最上層・被弾なし",
+       "url": "https://www.youtube.com/@toru_ice_demo"
+      },
+      {
+       "label": "30秒の立ち回りメモ",
+       "url": "https://x.com/toru_ice_demo"
+      }
+     ]
+    },
+    "c4": {
+     "type": "list",
+     "template": "policy",
+     "title": "交流について",
+     "items": [
+      {
+       "k": "マルチ",
+       "v": "高難度の相談なら歓迎です。"
+      },
+      {
+       "k": "DM",
+       "v": "用件があればどうぞ。返信は夜になります。"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "c1",
+     "show": true
+    },
+    {
+     "id": "journey",
+     "show": true
+    },
+    {
+     "id": "eti",
+     "show": true
+    },
+    {
+     "id": "c2",
+     "show": true
+    },
+    {
+     "id": "c3",
+     "show": true
+    },
+    {
+     "id": "c4",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": false
+    },
+    {
+     "id": "playstyle",
+     "show": false
+    },
+    {
+     "id": "likes",
+     "show": false
+    },
+    {
+     "id": "values",
+     "show": false
+    },
+    {
+     "id": "gallery",
+     "show": false
+    },
+    {
+     "id": "works",
+     "show": false
+    },
+    {
+     "id": "links",
+     "show": false
+    }
+   ]
+  },
+  "S9": {
+   "handle": "hiyori_oshi",
+   "about": "好きなものに夢中になると、時間を忘れてしまうタイプです。\n推しの好きなところを見つけては、ひとりで静かに喜んでいます。\nやさしい話題なら、どんなことでも大歓迎です。",
+   "design": {
+    "theme": "pastel",
+    "font": "gothic",
+    "align": "center",
+    "frame": "ornament",
+    "heading": "plain",
+    "cover": "portrait"
+   },
+   "media": {
+    "m1": {
+     "src": "/assets/seien/media/hy-avatar.jpg"
+    },
+    "m2": {
+     "src": "/assets/seien/media/hy-1.jpg"
+    },
+    "m3": {
+     "src": "/assets/seien/media/hy-2.jpg"
+    },
+    "m4": {
+     "src": "/assets/seien/media/hy-3.jpg"
+    }
+   },
+   "avatar": "m1",
+   "custom": {
+    "c1": {
+     "type": "oshi",
+     "template": "oshi",
+     "title": "推し紹介",
+     "items": [
+      {
+       "name": "月影の歌い手",
+       "from": "ストーリーの推し",
+       "note": "まっすぐな歌声と、仲間を想う言葉が好き。"
+      },
+      {
+       "name": "水辺の案内人",
+       "from": "イベントで出会った推し",
+       "note": "ちょっと不器用なやさしさに弱いです。"
+      }
+     ]
+    },
+    "c2": {
+     "type": "tags",
+     "title": "すきなもの",
+     "tags": [
+      "水辺の景色",
+      "花",
+      "透明なもの",
+      "カフェ",
+      "季節のイベント",
+      "写真"
+     ]
+    },
+    "c3": {
+     "type": "gallery",
+     "title": "すきな世界のかけら",
+     "layout": "mosaic",
+     "items": [
+      {
+       "media": "m2",
+       "caption": "空"
+      },
+      {
+       "media": "m3",
+       "caption": "水辺の花"
+      },
+      {
+       "media": "m4",
+       "caption": "カフェ"
+      }
+     ]
+    },
+    "c4": {
+     "type": "divider",
+     "style": "star"
+    },
+    "c5": {
+     "type": "list",
+     "template": "policy",
+     "title": "交流について",
+     "items": [
+      {
+       "k": "フォロー",
+       "v": "無言フォローも大歓迎です。"
+      },
+      {
+       "k": "同担",
+       "v": "もちろん歓迎！語りましょう。"
+      },
+      {
+       "k": "布教",
+       "v": "おすすめされると喜びます。"
+      }
+     ]
+    },
+    "c6": {
+     "type": "tags",
+     "template": "fandoms",
+     "title": "ほかに好きなジャンル",
+     "tags": [
+      "アイドル",
+      "水族館",
+      "手帳デコ"
+     ]
+    },
+    "c7": {
+     "type": "text",
+     "template": "dislikes",
+     "title": "苦手なこと",
+     "body": "ネタバレは、ストーリーを読み終えるまで控えてもらえるとうれしいです。"
+    },
+    "c8": {
+     "type": "links",
+     "title": "つながり",
+     "style": "buttons",
+     "items": [
+      {
+       "label": "X（日々の推し活）",
+       "url": "https://x.com/hiyori_demo"
+      },
+      {
+       "label": "Instagram（写真）",
+       "url": "https://www.instagram.com/hiyori_demo"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "c1",
+     "show": true
+    },
+    {
+     "id": "c2",
+     "show": true
+    },
+    {
+     "id": "c3",
+     "show": true
+    },
+    {
+     "id": "c4",
+     "show": true
+    },
+    {
+     "id": "c5",
+     "show": true
+    },
+    {
+     "id": "c6",
+     "show": true
+    },
+    {
+     "id": "c7",
+     "show": true
+    },
+    {
+     "id": "eti",
+     "show": true
+    },
+    {
+     "id": "c8",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": false
+    },
+    {
+     "id": "journey",
+     "show": false
+    },
+    {
+     "id": "playstyle",
+     "show": false
+    },
+    {
+     "id": "likes",
+     "show": false
+    },
+    {
+     "id": "values",
+     "show": false
+    },
+    {
+     "id": "gallery",
+     "show": false
+    },
+    {
+     "id": "works",
+     "show": false
+    },
+    {
+     "id": "links",
+     "show": false
+    }
+   ]
+  },
+  "S10": {
+   "handle": "nagi_draws",
+   "about": "イラストレーター・絵描き。\nファンタジーの風景と、物語の一場面のような絵を描いています。\n光や空気の気配まで伝わるような絵を目指しています。",
+   "design": {
+    "theme": "silver",
+    "font": "display",
+    "align": "left",
+    "frame": "none",
+    "heading": "en",
+    "cover": "banner"
+   },
+   "media": {
+    "m1": {
+     "src": "/assets/seien/media/ng-banner.jpg"
+    },
+    "m2": {
+     "src": "/assets/seien/media/ng-w1.jpg"
+    },
+    "m3": {
+     "src": "/assets/seien/media/ng-w2.jpg"
+    },
+    "m4": {
+     "src": "/assets/seien/media/ng-w3.jpg"
+    },
+    "m5": {
+     "src": "/assets/seien/media/ng-w4.jpg"
+    },
+    "m6": {
+     "src": "/assets/seien/media/ng-photo.jpg"
+    }
+   },
+   "banner": "m1",
+   "custom": {
+    "c1": {
+     "type": "gallery",
+     "template": "works",
+     "title": "これまでの作品",
+     "layout": "mosaic",
+     "items": [
+      {
+       "media": "m2",
+       "caption": "森の朝"
+      },
+      {
+       "media": "m3",
+       "caption": "灯りの祭り"
+      },
+      {
+       "media": "m4",
+       "caption": "海辺の遺跡"
+      },
+      {
+       "media": "m5",
+       "caption": "草花のスケッチ"
+      }
+     ]
+    },
+    "c2": {
+     "type": "commission",
+     "template": "commission",
+     "title": "ご依頼について",
+     "status": "open",
+     "menu": [
+      {
+       "name": "アイコン",
+       "price": "8,000円〜",
+       "note": "バストアップ・背景なし"
+      },
+      {
+       "name": "一枚絵",
+       "price": "25,000円〜",
+       "note": "背景つき。商用は別途相談"
+      },
+      {
+       "name": "背景のみ",
+       "price": "15,000円〜",
+       "note": ""
+      }
+     ],
+     "note": "納期は内容により2〜4週間ほど。\nまずは依頼サービスから、お気軽にご相談ください。",
+     "links": [
+      {
+       "label": "依頼サービスで相談する",
+       "url": "https://skeb.jp/@nagi_demo"
+      }
+     ]
+    },
+    "c3": {
+     "type": "video",
+     "template": "clips",
+     "title": "制作の様子",
+     "items": [
+      {
+       "label": "一枚絵ができるまで（タイムラプス）",
+       "url": "https://www.youtube.com/@nagi_demo"
+      }
+     ]
+    },
+    "c4": {
+     "type": "image",
+     "media": "m6",
+     "caption": "作業机のある部屋",
+     "size": "wide"
+    },
+    "c5": {
+     "type": "heading",
+     "text": "わたしの性質",
+     "sub": "CHARACTER"
+    },
+    "c6": {
+     "type": "links",
+     "title": "外部リンク",
+     "style": "list",
+     "items": [
+      {
+       "label": "pixiv",
+       "url": "https://www.pixiv.net/users/0"
+      },
+      {
+       "label": "BOOTH",
+       "url": "https://nagi-demo.booth.pm"
+      },
+      {
+       "label": "X（作品の告知）",
+       "url": "https://x.com/nagi_demo"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "id": "about",
+     "show": true
+    },
+    {
+     "id": "c1",
+     "show": true
+    },
+    {
+     "id": "c2",
+     "show": true
+    },
+    {
+     "id": "c3",
+     "show": true
+    },
+    {
+     "id": "c4",
+     "show": true
+    },
+    {
+     "id": "c5",
+     "show": true
+    },
+    {
+     "id": "eti",
+     "show": true
+    },
+    {
+     "id": "c6",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
+     "show": false
+    },
+    {
+     "id": "journey",
+     "show": false
+    },
+    {
+     "id": "playstyle",
+     "show": false
+    },
+    {
+     "id": "likes",
+     "show": false
+    },
+    {
+     "id": "values",
+     "show": false
+    },
+    {
+     "id": "gallery",
+     "show": false
+    },
+    {
+     "id": "works",
+     "show": false
+    },
+    {
+     "id": "links",
+     "show": false
+    }
+   ]
   }
  },
  "samples": [
@@ -784,6 +1329,78 @@
     "summary": "",
     "consented": true
    }
+  },
+  {
+   "compatibilityConsent": true,
+   "id": "S9",
+   "slug": "hiyori",
+   "name": "ひより",
+   "element": "水",
+   "elementKey": "hydro",
+   "accent": "#e8a9c4",
+   "hours": "19:00–22:00",
+   "platform": "iOS",
+   "vc": "初回はVCなし",
+   "likes": [
+    "推し活",
+    "カフェ巡り",
+    "写真"
+   ],
+   "featured": "推し活",
+   "reason": "推しの好きなところを語るのが、いちばん楽しい時間です。",
+   "headline": "すきなものに、まっすぐ。",
+   "playstyle": [
+    "ストーリー",
+    "写真"
+   ],
+   "lookingFor": [
+    "雑談できる友達"
+   ],
+   "personality": [
+    "褒め上手",
+    "話し好き"
+   ],
+   "diagnosis": {
+    "typeCode": "HYSW",
+    "label": "同調者",
+    "summary": "",
+    "consented": true
+   }
+  },
+  {
+   "compatibilityConsent": true,
+   "id": "S10",
+   "slug": "nagi",
+   "name": "凪",
+   "element": "草",
+   "elementKey": "dendro",
+   "accent": "#9cc08a",
+   "hours": "",
+   "platform": "PC",
+   "vc": "VCなし",
+   "likes": [
+    "イラスト",
+    "写真",
+    "動画編集"
+   ],
+   "featured": "イラスト",
+   "reason": "旅で見た景色を、自分の手でもう一度描くのが好きです。",
+   "headline": "絵で、すこし遠くの景色を描く。",
+   "playstyle": [
+    "探索",
+    "写真"
+   ],
+   "lookingFor": [],
+   "personality": [
+    "マイペース",
+    "聞き上手"
+   ],
+   "diagnosis": {
+    "typeCode": "DECT",
+    "label": "叡結者",
+    "summary": "",
+    "consented": true
+   }
   }
  ],
  "limits": {
@@ -1046,6 +1663,51 @@
     ],
     "insight": false
    }
+  ],
+  "S9": [
+   {
+    "id": "s9e",
+    "date": "2026-11-02",
+    "kind": "eti",
+    "code": "HYSW",
+    "label": "同調者",
+    "element": "水",
+    "parts": [
+     "水",
+     "片手剣",
+     "同調者"
+    ],
+    "insight": true
+   }
+  ],
+  "S10": [
+   {
+    "id": "s10e",
+    "date": "2026-10-28",
+    "kind": "eti",
+    "code": "DECT",
+    "label": "叡結者",
+    "element": "草",
+    "parts": [
+     "草",
+     "法器",
+     "叡結者"
+    ],
+    "insight": true,
+    "complete": true
+   },
+   {
+    "id": "s10j",
+    "date": "2026-11-21",
+    "kind": "jagan",
+    "code": "",
+    "label": "",
+    "element": "草",
+    "parts": [
+     "草"
+    ],
+    "insight": false
+   }
   ]
  },
  "reportsOwned": {
@@ -1080,7 +1742,12 @@
      "paid": true,
      "match": true,
      "version": "SEIEN-CONSENT-0.1"
-    }
+    },
+    "paramsPublic": [
+     "E",
+     "O",
+     "THINK"
+    ]
    },
    "B": {
     "source": "diagnosis",
@@ -1091,7 +1758,11 @@
      "paid": false,
      "match": true,
      "version": ""
-    }
+    },
+    "paramsPublic": [
+     "A",
+     "C"
+    ]
    },
    "C": {
     "source": "self",
@@ -1168,7 +1839,13 @@
      "paid": true,
      "match": true,
      "version": "SEIEN-CONSENT-0.1"
-    }
+    },
+    "paramsPublic": [
+     "E",
+     "C",
+     "THINK",
+     "OWN"
+    ]
    },
    "S7": {
     "source": "diagnosis",
@@ -1191,6 +1868,38 @@
      "match": true,
      "version": "SEIEN-CONSENT-0.1"
     }
+   },
+   "S9": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": false,
+     "match": true,
+     "version": ""
+    },
+    "paramsPublic": [
+     "E",
+     "A",
+     "LEAD"
+    ]
+   },
+   "S10": {
+    "source": "diagnosis",
+    "adult": true,
+    "consent": {
+     "show": true,
+     "intro": true,
+     "paid": false,
+     "match": true,
+     "version": ""
+    },
+    "paramsPublic": [
+     "O",
+     "THINK",
+     "OWN"
+    ]
    }
   }
  },
@@ -1226,6 +1935,13 @@
   ],
   "S8": [
    "s8e"
+  ],
+  "S9": [
+   "s9e"
+  ],
+  "S10": [
+   "s10e",
+   "s10j"
   ]
  }
 }
