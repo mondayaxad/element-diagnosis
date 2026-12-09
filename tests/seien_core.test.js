@@ -75,8 +75,8 @@ test('ハート：1日10回、同じ相手への連打は数えない', () => {
   assert.equal(C.sendHeart(s, 'B', 'C', 'd').error, 'limit');
 });
 
-test('スター：新規は残高から、返信は無料、連打・複数タブで負にならない。成立', () => {
-  let s = fresh();
+test('スター（第2段階の残高制）：新規は残高から、返信は無料、連打・複数タブで負にならない。成立', () => {
+  let s = C.setPhase2Preview(fresh(), true).state;
   assert.equal(C.sendStar(s, 'A', 'B').error, 'no_stars', 'Aster は残高0');
   let r = C.sendStar(s, 'B', 'A', 'tabA'); s = r.state; assert.equal(s.stars.B, 0);
   r = C.sendStar(s, 'B', 'A', 'tabB'); assert.ok(r.duplicate); assert.equal(r.state.stars.B, 0);
@@ -210,7 +210,7 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
   const A = s.people.A;
   assert.equal(A.headline, '新しいひとこと');
   assert.deepEqual(A.playstyle, ['探索']);
-  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works']);
+  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'welcome', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works']);
   assert.deepEqual(C.publicProfile(s, 'A').blocks, ['links']);
   assert.equal(A.visibility.gallery, 'connected'); assert.equal(A.visibility.ar, 'public');
   assert.equal(A.links[0].kind, 'other');

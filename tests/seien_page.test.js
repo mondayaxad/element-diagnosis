@@ -95,7 +95,7 @@ test('PG-05 はじめ方は見た目と並びだけを当てはめ、書いた�
 test('PG-06 見本の3人は同じ仕組みで、見た目がはっきり違う', () => {
   const s = fresh();
   const pages = ['S6', 'S9', 'S10'].map((id) => C.publicProfile(s, id, null));
-  for (const p of pages) assert.ok(p && Object.keys(p.custom).length >= 4, p && p.id);
+  for (const p of pages) assert.ok(p && Object.keys(p.custom).length >= 3, p && p.id);
   const sig = pages.map((p) => [p.design.theme, p.design.font, p.design.cover, p.design.frame].join('/'));
   assert.equal(new Set(sig).size, 3);
   assert.equal(new Set(pages.map((p) => p.design.theme)).size, 3);

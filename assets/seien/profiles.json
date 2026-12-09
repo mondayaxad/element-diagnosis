@@ -67,7 +67,7 @@
   },
   "blocks": {
    "about": "自己紹介",
-   "eti": "ETI・診断",
+   "eti": "私らしさ",
    "diagnosis": "診断から分かる私",
    "journey": "私の旅",
    "playstyle": "プレイスタイル",
@@ -75,7 +75,8 @@
    "values": "大切にしている価値観",
    "gallery": "スクリーンショット・イラスト",
    "works": "活動・作品",
-   "links": "SNS・リンク"
+   "links": "SNS・リンク",
+   "welcome": "交流について"
   },
   "workKinds": {
    "screenshot": "撮影",
@@ -180,6 +181,10 @@
      "show": true
     },
     {
+     "id": "welcome",
+     "show": true
+    },
+    {
      "id": "diagnosis",
      "show": true
     },
@@ -237,7 +242,14 @@
      "title": "景色だけの散歩動画",
      "note": "BGMと風の音だけの、10分の散歩。"
     }
-   ]
+   ],
+   "welcome": {
+    "follow": "yes",
+    "dm": "yes",
+    "multi": "yes",
+    "vc": "later"
+   },
+   "welcomeNote": "景色のきれいな場所を教え合えたらうれしいです。"
   },
   "B": {
    "handle": "mio_snow",
@@ -318,6 +330,10 @@
      "show": true
     },
     {
+     "id": "welcome",
+     "show": true
+    },
+    {
      "id": "diagnosis",
      "show": true
     },
@@ -369,7 +385,14 @@
      "title": "雪の街の撮影スポット5選",
      "note": "夜に映える場所を、行き方と一緒に。"
     }
-   ]
+   ],
+   "welcome": {
+    "follow": "yes",
+    "dm": "later",
+    "multi": "yes",
+    "vc": "later"
+   },
+   "welcomeNote": "人見知りなので、最初はゆっくりめだと安心します。"
   },
   "C": {
    "handle": "shion_raid",
@@ -547,26 +570,15 @@
        "url": "https://x.com/toru_ice_demo"
       }
      ]
-    },
-    "c4": {
-     "type": "list",
-     "template": "policy",
-     "title": "交流について",
-     "items": [
-      {
-       "k": "マルチ",
-       "v": "高難度の相談なら歓迎です。"
-      },
-      {
-       "k": "DM",
-       "v": "用件があればどうぞ。返信は夜になります。"
-      }
-     ]
     }
    },
    "blocks": [
     {
      "id": "about",
+     "show": true
+    },
+    {
+     "id": "welcome",
      "show": true
     },
     {
@@ -587,10 +599,6 @@
     },
     {
      "id": "c3",
-     "show": true
-    },
-    {
-     "id": "c4",
      "show": true
     },
     {
@@ -621,7 +629,14 @@
      "id": "links",
      "show": false
     }
-   ]
+   ],
+   "welcome": {
+    "follow": "yes",
+    "dm": "yes",
+    "multi": "yes",
+    "vc": "later"
+   },
+   "welcomeNote": "高難度の相談なら大歓迎です。返信は夜になります。"
   },
   "S9": {
    "handle": "hiyori_oshi",
@@ -702,25 +717,6 @@
      "type": "divider",
      "style": "star"
     },
-    "c5": {
-     "type": "list",
-     "template": "policy",
-     "title": "交流について",
-     "items": [
-      {
-       "k": "フォロー",
-       "v": "無言フォローも大歓迎です。"
-      },
-      {
-       "k": "同担",
-       "v": "もちろん歓迎！語りましょう。"
-      },
-      {
-       "k": "布教",
-       "v": "おすすめされると喜びます。"
-      }
-     ]
-    },
     "c6": {
      "type": "tags",
      "template": "fandoms",
@@ -759,6 +755,10 @@
      "show": true
     },
     {
+     "id": "welcome",
+     "show": true
+    },
+    {
      "id": "c1",
      "show": true
     },
@@ -772,10 +772,6 @@
     },
     {
      "id": "c4",
-     "show": true
-    },
-    {
-     "id": "c5",
      "show": true
     },
     {
@@ -826,7 +822,14 @@
      "id": "links",
      "show": false
     }
-   ]
+   ],
+   "welcome": {
+    "follow": "yes",
+    "dm": "later",
+    "multi": "yes",
+    "vc": "no"
+   },
+   "welcomeNote": "同担さんも大歓迎。おすすめされると喜びます。"
   },
   "S10": {
    "handle": "nagi_draws",
@@ -963,6 +966,10 @@
      "show": true
     },
     {
+     "id": "welcome",
+     "show": true
+    },
+    {
      "id": "c1",
      "show": true
     },
@@ -1022,7 +1029,14 @@
      "id": "links",
      "show": false
     }
-   ]
+   ],
+   "welcome": {
+    "follow": "yes",
+    "dm": "yes",
+    "multi": "",
+    "vc": "no"
+   },
+   "welcomeNote": "ご依頼のご相談は、依頼サービスからお願いします。"
   }
  },
  "samples": [
@@ -1943,5 +1957,79 @@
    "s10e",
    "s10j"
   ]
+ },
+ "reactions": {
+  "hearts": [
+   {
+    "from": "S9",
+    "to": "B"
+   },
+   {
+    "from": "S1",
+    "to": "B"
+   },
+   {
+    "from": "S7",
+    "to": "B"
+   },
+   {
+    "from": "B",
+    "to": "S6"
+   }
+  ],
+  "stars": [
+   {
+    "from": "S7",
+    "to": "B"
+   },
+   {
+    "from": "B",
+    "to": "S7"
+   },
+   {
+    "from": "S6",
+    "to": "B"
+   }
+  ],
+  "seen": []
+ },
+ "newcomers": [
+  {
+   "id": "N",
+   "name": "",
+   "element": "風",
+   "hours": "",
+   "platform": "",
+   "vc": "",
+   "likes": [],
+   "published": false,
+   "listed": false,
+   "compatibilityConsent": false
+  }
+ ],
+ "newcomerCard": {
+  "name": "朔",
+  "bio": "のんびり景色を集めています。",
+  "oshi": [
+   "風の詩人",
+   "月影の歌い手"
+  ],
+  "tags": [
+   "世界探索",
+   "写真",
+   "カフェ巡り"
+  ],
+  "timeShow": true,
+  "timeStart": "21:00",
+  "timeEnd": "23:30",
+  "devices": [
+   "PC",
+   "iOS"
+  ],
+  "vc": "sometimes",
+  "favorites": [
+   "anemo"
+  ],
+  "sample": false
  }
 }

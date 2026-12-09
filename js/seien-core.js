@@ -19,21 +19,30 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
-  var BLOCK_IDS = ['about', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];   // eti：ETI情報（初期位置は自己紹介の次）
+  var BLOCK_IDS = ['about', 'welcome', 'eti', 'diagnosis', 'journey', 'playstyle', 'likes', 'values', 'gallery', 'works', 'links'];   // eti：ETI情報（初期位置は自己紹介の次）
   // 元素の和名と鍵。性格タイプ（ETI・35種）のコードは先頭2文字が元素（js/traveler-data.js と同じ）
   var ELEMENT_KEYS = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
   var TYPE_ELEMENT = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
   function defaultBlocks() { return BLOCK_IDS.map(function (id) { return { id: id, show: true }; }); }
   // 02_demo.json の人物に、プロフィール項目（profiles.json の details）を重ねる。見本の旅人（samples）は一覧を見せるための人物
   function initialState(demo, opts) {
+    var st = initialStateBase(demo, opts), seed = ((opts || {}).profiles || {}).reactions || {};
+    // 見本のリアクション（デモで「届いた」一覧を見せるため。実データでは使わない）
+    (seed.hearts || []).forEach(function (h) { if (st.people[h.from] && st.people[h.to]) st.hearts.push({ from: h.from, to: h.to, day: 'seed', at: (st.seq = (st.seq | 0) + 1) }); });
+    (seed.stars || []).forEach(function (t) { if (st.people[t.from] && st.people[t.to]) st.starTransfers.push({ id: 'star_s' + (st.seq + 1), from: t.from, to: t.to, kind: st.starTransfers.some(function (x) { return x.from === t.to && x.to === t.from; }) ? 'reply' : 'new', day: 'seed', at: (st.seq = (st.seq | 0) + 1) }); });
+    (seed.seen || []).forEach(function (id) { st.reactSeen[id] = st.seq; });
+    return st;
+  }
+  function initialStateBase(demo, opts) {
     var o = opts || {};
     var prof = o.profiles || {};
     var people = {};
     var all = (demo.people || []).slice();
     (prof.samples || []).forEach(function (x) { all.push(Object.assign({ listed: true, published: true, sample: true, stars: 0 }, x)); });
+    (prof.newcomers || []).forEach(function (x) { all.push(Object.assign({ listed: false, published: false, stars: 0 }, x, { sample: false })); });   // デモ：カードを作ったばかりの人（初回作成を試す）
     all.forEach(function (p) {
       people[p.id] = {
         id: p.id, slug: slugOf(p), name: p.name, element: p.element, hours: p.hours, platform: p.platform, vc: p.vc,
@@ -69,6 +78,12 @@
       q.custom = q.custom && typeof q.custom === 'object' ? q.custom : {};
       Object.keys(q.custom).forEach(function (cid) { if (!q.blocks.some(function (x) { return x.id === cid; })) q.blocks.push({ id: cid, show: true }); });
       q.avatar = q.avatar || ''; q.banner = q.banner || '';
+      // 交流について（第1段階の標準セクション）：自己紹介の次。未設定は「歓迎」と見なさない
+      q.welcome = cleanWelcome(q.welcome); q.welcomeNote = cleanStr(q.welcomeNote, WELCOME_NOTE_MAX);
+      var wi = q.blocks.map(function (x) { return x.id; }).indexOf('welcome'), ab = q.blocks.map(function (x) { return x.id; }).indexOf('about');
+      if (wi > ab + 1 && !(d.blocks || []).some(function (x) { return x.id === 'welcome'; })) { var wb = q.blocks.splice(wi, 1)[0]; wb.show = true; q.blocks.splice(ab + 1, 0, wb); }
+      q.setupDone = q.setupDone === true || q.sample === true || !!(d.about || d.headline);
+      q.minor = q.minor === true;
     });
     var stars = {};
     all.forEach(function (p) { stars[p.id] = Math.max(0, p.stars | 0); });
@@ -80,6 +95,8 @@
       catalog: clone(demo.catalog || {}),
       people: people,
       heartDailyLimit: init.heartDailyLimit || 10,
+      starDailyLimit: init.starDailyLimit || 3,   // 第1段階：スターは無料・1日3人まで（連続送信の防止）
+      reactSeen: {},
       hearts: [],
       stars: stars,
       starTransfers: [],
@@ -175,6 +192,7 @@
     if (p.agePublic && p.age) out.age = p.age;
     if (p.genderPublic && p.gender) out.gender = p.gender;
     out.design = clone(p.design);
+    out.welcome = clone(p.welcome || {}); out.welcomeNote = p.welcomeNote || '';
     out.avatar = mediaSrc(p, p.avatar); out.banner = mediaSrc(p, p.banner);
     out.custom = {};
     // 空の自由ブロックは本人（編集用）にだけ渡す。他の人・見え方の確認には並びごと出さない
@@ -323,36 +341,62 @@
   // ---------- ハート・スター ----------
   function today(d) { var t = d || new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
   function heartsSentToday(state, from, day) { return state.hearts.filter(function (h) { return h.from === from && h.day === day; }).length; }
+  // 未成年の可能性がある利用者は、リアクションを送ることも受け取ることもしない（年齢の確認は登録時。デモは minor の印で代用）
+  function reactGuard(state, from, to) {
+    if (!state.people[from] || !state.people[to] || from === to) return 'not_found';
+    if (!state.people[to].published) return 'unpublished';
+    if (state.people[from].suspended || state.people[to].suspended) return 'suspended';
+    if (blockedEither(state, from, to)) return 'blocked';
+    if (state.people[from].minor || state.people[to].minor) return 'minor';
+    return '';
+  }
   function sendHeart(state, from, to, day) {
-    if (!state.people[from] || !state.people[to] || from === to) return { state: state, ok: false, error: 'not_found' };
-    if (!state.people[to].published) return { state: state, ok: false, error: 'unpublished' };
-    if (blockedEither(state, from, to)) return { state: state, ok: false, error: 'blocked' };
+    var g = reactGuard(state, from, to); if (g) return { state: state, ok: false, error: g };
     var d = day || today();
     // 同じ相手へは1日1回（連打しても数えない）
     if (state.hearts.some(function (h) { return h.from === from && h.to === to && h.day === d; })) return { state: state, ok: true, duplicate: true };
     if (heartsSentToday(state, from, d) >= state.heartDailyLimit) return { state: state, ok: false, error: 'limit' };
     var s = clone(state);
-    s.hearts.push({ from: from, to: to, day: d });
+    s.hearts.push({ from: from, to: to, day: d, at: (s.seq = (s.seq | 0) + 1) });
     return { state: s, ok: true, left: s.heartDailyLimit - heartsSentToday(s, from, d) };
   }
   function starSent(state, from, to) { return state.starTransfers.some(function (t) { return t.from === from && t.to === to; }); }
   function isMutual(state, a, b) { return starSent(state, a, b) && starSent(state, b, a) && !blockedEither(state, a, b); }
   // 新規スターは残高から1つ引く。相手から先に届いているスターへの返信は無料。同じ相手へ二度送っても消費しない
-  function sendStar(state, from, to, opId) {
-    if (!state.people[from] || !state.people[to] || from === to) return { state: state, ok: false, error: 'not_found' };
-    if (!state.people[to].published) return { state: state, ok: false, error: 'unpublished' };
-    if (blockedEither(state, from, to)) return { state: state, ok: false, error: 'blocked' };
+  // 第1段階：スターは無料（1日の上限つき。返信は上限に数えない）。第2段階の確認時だけ、従来の残高制（消さずに残す）
+  function starsSentToday(state, from, day) { return state.starTransfers.filter(function (t) { return t.from === from && t.day === day && t.kind === 'new'; }).length; }
+  function sendStar(state, from, to, opId, day) {
+    var g = reactGuard(state, from, to); if (g) return { state: state, ok: false, error: g };
     if (starSent(state, from, to)) return { state: state, ok: true, duplicate: true, mutual: isMutual(state, from, to) };
-    var s = clone(state);
+    var s = clone(state), d = day || today(), paid = !!s.phase2Preview;
     if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
     var reply = starSent(s, to, from);
     if (!reply) {
-      if ((s.stars[from] | 0) < 1) return { state: state, ok: false, error: 'no_stars' };
-      s.stars[from] = (s.stars[from] | 0) - 1;
+      if (paid) {
+        if ((s.stars[from] | 0) < 1) return { state: state, ok: false, error: 'no_stars' };
+        s.stars[from] = (s.stars[from] | 0) - 1;
+      } else if (starsSentToday(s, from, d) >= (s.starDailyLimit || 3)) return { state: state, ok: false, error: 'star_limit' };
     }
-    s.starTransfers.push({ id: nextId(s, 'star_'), from: from, to: to, kind: reply ? 'reply' : 'new' });
-    return { state: s, ok: true, reply: reply, mutual: isMutual(s, from, to), balance: s.stars[from] };
+    s.starTransfers.push({ id: nextId(s, 'star_'), from: from, to: to, kind: reply ? 'reply' : 'new', day: d, at: s.seq });
+    return { state: s, ok: true, reply: reply, mutual: isMutual(s, from, to), balance: s.stars[from], left: paid ? null : (s.starDailyLimit || 3) - starsSentToday(s, from, d) };
   }
+  // 届いたリアクションのまとめ。新着は「最後に一覧を開いた時」より後のもの（ブロック中の相手は数えない）
+  function reactionSummary(state, me) {
+    var ok = function (id) { return state.people[id] && !blockedEither(state, me, id); };
+    var seen = (state.reactSeen && state.reactSeen[me]) | 0;
+    var hearts = state.hearts.filter(function (h) { return h.to === me && ok(h.from); });
+    var stars = state.starTransfers.filter(function (t) { return t.to === me && ok(t.from); });
+    var fresh = hearts.concat(stars).filter(function (x) { return (x.at | 0) > seen; });
+    var heartFrom = {}; hearts.forEach(function (h) { heartFrom[h.from] = Math.max(heartFrom[h.from] | 0, h.at | 0); });
+    return {
+      newCount: fresh.length,
+      hearts: Object.keys(heartFrom).map(function (k) { return { from: k, at: heartFrom[k], fresh: heartFrom[k] > seen }; }).sort(function (a, b) { return b.at - a.at; }),
+      stars: stars.map(function (t) { return { from: t.from, at: t.at | 0, fresh: (t.at | 0) > seen, replied: starSent(state, me, t.from) }; }).sort(function (a, b) { return b.at - a.at; }),
+      companions: Object.keys(state.people).filter(function (k) { return k !== me && isMutual(state, me, k); }),
+      starsSent: state.starTransfers.filter(function (t) { return t.from === me && ok(t.to) && !starSent(state, t.to, me); }).map(function (t) { return t.to; }),
+    };
+  }
+  function markReactionsSeen(state, me) { var s = clone(state); s.reactSeen = Object.assign({}, s.reactSeen); s.reactSeen[me] = s.seq | 0; return { state: s, ok: true }; }
   function inbox(state, me) {
     return {
       hearts: state.hearts.filter(function (h) { return h.to === me; }),
@@ -1087,7 +1131,7 @@
   };
   var TEMPLATES = {
     oshi: { type: 'oshi', ja: '推し紹介', data: { title: '推し紹介', items: [{ name: '', from: '', note: '' }] } },
-    policy: { type: 'list', ja: '交流について', data: { title: '交流について', items: [{ k: 'フォロー', v: '' }, { k: 'DM', v: '' }, { k: 'マルチ', v: '' }] } },
+    policy: { type: 'list', ja: 'ほかのお願い', data: { title: 'ほかのお願い', items: [{ k: '同担', v: '' }, { k: '布教', v: '' }, { k: 'お願い', v: '' }] } },   // 交流の可否は標準セクション「交流について」で選ぶ
     fandoms: { type: 'tags', ja: 'ほかに好きなジャンル', data: { title: 'ほかに好きなジャンル', tags: [] } },
     dislikes: { type: 'text', ja: '苦手なこと', data: { title: '苦手なこと', body: '' } },
     party: { type: 'list', ja: 'よく使う編成', data: { title: 'よく使う編成', items: [{ k: '', v: '' }] } },
@@ -1099,9 +1143,9 @@
   };
   // はじめ方（初期テンプレート）：見た目と、並べるブロック。必須の項目は増やさない（空のブロックは公開ページに出さない）
   var STARTERS = {
-    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'journey', 'eti'], templates: ['party', 'clips', 'policy'] },
-    oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'likes'], templates: ['oshi', 'fandoms', 'policy', 'dislikes'] },
-    creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
+    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'welcome', 'journey', 'eti'], templates: ['party', 'clips'] },
+    oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'welcome', 'likes'], templates: ['oshi', 'fandoms', 'dislikes'] },
+    creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'welcome', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
   };
   var BLOCK_LIMITS = { blocks: 24, text: 800, title: 30, items: 10 };
   var VIDEO_HOSTS = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'x.com': 'X', 'twitter.com': 'X', 'tiktok.com': 'TikTok', 'nicovideo.jp': 'ニコニコ', 'nico.ms': 'ニコニコ', 'twitch.tv': 'Twitch', 'bilibili.com': 'bilibili', 'instagram.com': 'Instagram', 'vimeo.com': 'Vimeo' };
@@ -1253,7 +1297,93 @@
   //   ・第2段階の機能（個別ETI情報・月額・高度な検索・相性解析・装飾・記念抽選）は消さずに残し、既定では出さない。
   //   ・証の段階は既存の購入状態（記録の insight／complete）から決める。追加の課金・権限の変更はしない。
   // =====================================================================
-  var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'compat', 'safety'];
+
+  // =====================================================================
+  // 第1段階：交流について（安心して話しかけられるための標準セクション）・話しかけるきっかけ・初回作成・カードとの共通情報
+  // =====================================================================
+  var WELCOME_KEYS = ['follow', 'dm', 'multi', 'vc'];
+  var WELCOME_DEF = { follow: '無言フォロー', dm: 'X の DM', multi: 'マルチのお誘い', vc: 'ボイスチャット' };
+  var WELCOME_LEVELS = { yes: '歓迎', later: '仲良くなってから', no: '控えてほしい' };   // 未設定（''）は歓迎と見なさない
+  var WELCOME_NOTE_MAX = 80;
+  function cleanWelcome(w) { var x = w && typeof w === 'object' ? w : {}, out = {}; WELCOME_KEYS.forEach(function (k) { out[k] = WELCOME_LEVELS[x[k]] ? x[k] : ''; }); return out; }
+  function setWelcome(state, actor, id, patch, note) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var x = patch || {};
+    Object.keys(x).forEach(function (k) { if (WELCOME_KEYS.indexOf(k) < 0 || (x[k] !== '' && !WELCOME_LEVELS[x[k]])) x = null; });
+    if (!x) return { state: state, ok: false, error: 'welcome' };
+    p.welcome = cleanWelcome(Object.assign({}, p.welcome, x));
+    if (note !== undefined) p.welcomeNote = cleanStr(note, WELCOME_NOTE_MAX);
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true };
+  }
+  function welcomeIsSet(p) { return WELCOME_KEYS.some(function (k) { return !!(p.welcome && p.welcome[k]); }) || !!p.welcomeNote; }
+  // X の連絡先（本人が「SNS・リンク」に載せた X だけ。公開範囲が許す時だけ publicProfile の links に入る）
+  function xHandleOf(prof) { var l = (prof.links || []).filter(function (x) { return x.kind === 'x' && /^@?[A-Za-z0-9_]{1,15}$/.test(x.handle || ''); })[0]; return l ? '@' + l.handle.replace(/^@/, '') : ''; }
+
+  // 話しかけるきっかけ：共通の好きなもの・推しから定型文を作る（外部 AI なし・自動送信なし）。本人がコピーして自分で送る
+  function icebreaker(state, viewer, subject) {
+    var A = state.people[viewer], B = state.people[subject];
+    if (!A || !B || viewer === subject || blockedEither(state, viewer, subject) || A.minor || B.minor) return null;
+    var norm = function (v) { return String(v || '').trim(); };
+    var mine = {}; (A.likes || []).concat(A.oshi || []).forEach(function (v) { mine[norm(v)] = 1; });
+    var common = [], seen = {};
+    (B.likes || []).concat(B.oshi || []).forEach(function (v) { var k = norm(v); if (k && mine[k] && !seen[k]) { seen[k] = 1; common.push(k); } });
+    common = common.slice(0, 3);
+    var topic = common.length ? common.join('や') : norm((B.likes || [])[0]);
+    var text = common.length
+      ? 'はじめまして！プロフィールを見て、' + topic + 'が好きなところが同じだったので、気になって声をかけました。よければ仲良くしてください！'
+      : (topic ? 'はじめまして！プロフィールを見て、' + topic + 'の話をしてみたくなって声をかけました。よければ仲良くしてください！' : 'はじめまして！プロフィールを見て、気になって声をかけました。よければ仲良くしてください！');
+    var dm = B.welcome && B.welcome.dm;
+    return { common: common, text: text, dm: dm || '', note: dm === 'yes' ? '' : dm === 'later' ? 'DM は「仲良くなってから」を希望しています。まずはリアクションやリプライから。' : dm === 'no' ? 'DM は控えてほしいそうです。X ではリプライなどで。' : 'DM の希望はまだ設定されていません。' };
+  }
+
+  // 旅人カードと公開ページの共通情報（同じことを二度入力させない）。カード作成画面（js/traveler-card.js の状態）から取り込む
+  var SHARED_FIELDS = ['name', 'headline', 'oshi', 'likes', 'hours', 'platform', 'vc', 'element'];
+  var VC_JA = { ok: 'VC 可', sometimes: 'VC 時々', listen: 'VC 聞き専', ng: 'VC なし' };
+  var EL_JA = { pyro: '炎', hydro: '水', cryo: '氷', electro: '雷', anemo: '風', geo: '岩', dendro: '草' };
+  function cardToProfile(card) {
+    var c = card && typeof card === 'object' ? card : {}, out = {};
+    if (c.sample === true) return out;   // 見本のカードは取り込まない
+    if (c.name) out.name = cleanStr(c.name, 24);
+    if (c.bio) out.headline = cleanStr(String(c.bio).split('\n')[0], 40);
+    if (Array.isArray(c.oshi) && c.oshi.length) out.oshi = c.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    if (Array.isArray(c.tags) && c.tags.length) out.likes = c.tags.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    if (c.timeShow && /^\d{1,2}:\d{2}$/.test(c.timeStart || '') && /^\d{1,2}:\d{2}$/.test(c.timeEnd || '')) out.hours = c.timeStart + '–' + c.timeEnd;
+    if (Array.isArray(c.devices) && c.devices.length) out.platform = c.devices.slice(0, 3).join('・');
+    if (VC_JA[c.vc]) out.vc = VC_JA[c.vc];
+    if (Array.isArray(c.favorites) && EL_JA[c.favorites[0]]) out.element = EL_JA[c.favorites[0]];
+    return out;
+  }
+  function setShared(state, actor, id, patch) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var x = patch || {};
+    if ('name' in x) { var n = cleanStr(x.name, 24); if (!n) return { state: state, ok: false, error: 'name' }; p.name = n; }
+    if ('headline' in x) p.headline = cleanStr(x.headline, 40);
+    if ('oshi' in x) p.oshi = (Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    if ('likes' in x) p.likes = (Array.isArray(x.likes) ? x.likes : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    ['hours', 'platform', 'vc'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
+    if ('hours' in x) p.weekday = p.hours;
+    if ('element' in x && ELEMENT_KEYS[x.element]) { p.element = x.element; p.elementKey = ELEMENT_KEYS[x.element]; }
+    p.cardVersion = (p.cardVersion | 0) + 1;   // 本番ではカード画像をこの版で描き直す（デモは同梱の画像のまま）
+    if (p.published) p.publicVersion += 1;
+    return { state: s, ok: true };
+  }
+  // 初回作成：4段階のどこまで済んだか。最後に公開して完了（作り込みは後から）
+  var SETUP_STEPS = ['basic', 'likes', 'welcome', 'design'];
+  function completeSetup(state, actor, id) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (!p.name) return { state: state, ok: false, error: 'name' };
+    p.setupDone = true; var first = !p.published; p.published = true; p.publicVersion += 1;
+    return { state: s, ok: true, first: first };
+  }
+  // reactions：ハート・スター・届いたリアクション・旅の仲間（相互スター）・X への導線。検索とは切り離す
+  var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'compat', 'safety', 'reactions', 'setup'];
   var PHASE2 = ['eti_individual', 'discovery', 'advanced_search', 'search', 'resonance', 'cosmetics', 'draw', 'badges', 'interaction'];
   function featureOn(state, key) {
     if (PHASE1.indexOf(key) >= 0) return true;
@@ -1362,7 +1492,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -1387,6 +1517,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,
