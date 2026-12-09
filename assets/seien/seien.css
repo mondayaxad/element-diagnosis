@@ -1321,3 +1321,58 @@ details.ib summary svg { width: 15px; height: 15px; }
 .hero-ava.ava-edit img { border-radius: 50%; }
 .hero-ava.ava-edit .ava-cam { right: -2px; bottom: 2px; }
 .field.rng input[type=range] { accent-color: var(--silver); }
+
+/* ===== 第8回：横並びの人物欄・伝えたいこと3つ・今の気分・共通点 ===== */
+.pf-hero.v8 { text-align: left; padding-top: 4px; }
+.pf-top { margin: 0 0 14px; }
+.pf-top img { display: block; width: 100%; aspect-ratio: 16/8; object-fit: cover; border-radius: 16px; }
+button.pf-top.empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; aspect-ratio: 16/6; border: 1px dashed var(--line2); border-radius: 16px; background: var(--surface); color: var(--sub); font: inherit; font-size: 13px; cursor: pointer; }
+.hero-row { display: flex; align-items: center; gap: 16px; }
+.pf-hero.v8 .hero-ava { width: 84px; height: 84px; margin: 0; flex: none; }
+.pf-hero.v8 .hero-ava.glyph.quiet { color: color-mix(in srgb, var(--pac) 45%, var(--sub)); background: var(--surface); border-color: var(--line2); }
+.pf-hero.v8 .hero-ava.glyph svg { width: 28px; height: 28px; }
+.hero-id { flex: 1; min-width: 0; }
+.pf.v6 .pf-hero.v8 .pf-name { font-size: 28px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.pf.v6 .pf-hero.v8 .pf-handle { justify-content: flex-start; flex-wrap: wrap; margin-top: 4px; }
+.pf-type { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--sub); }
+.pf-type .ty-ic { display: inline-grid; color: color-mix(in srgb, var(--pac) 75%, white); }
+.pf-type .ty-ic svg { width: 18px; height: 18px; }
+.hero-share { align-self: flex-start; flex: none; }
+.pf.v6 .pf-hero.v8 .pf-hl { margin: 16px 0 0; font-size: 16px; }
+.pf-hero.v8 .pf-quote { margin: 12px 0 0; font-family: inherit; font-size: 15px; line-height: 1.85; color: var(--text); }
+.pf-hero.v8 .hero-about { text-align: left; }
+.pf-hero.v8 .hero-about p { margin: 10px 0 0; }
+.mood-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 16px 0 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+button.mood-line { cursor: pointer; }
+.mood-line i { width: 8px; height: 8px; border-radius: 50%; background: #7fbf9a; align-self: center; }
+.mood-line i.off { background: var(--faint); }
+.mood-line .k { font-size: 12px; color: var(--faint); }
+.mood-line b { font-size: 15px; font-weight: 600; }
+.mood-line .n { flex-basis: 100%; padding-left: 18px; font-size: 13px; color: var(--sub); }
+.mood-line.empty { color: var(--sub); font-size: 13px; }
+.mood-line.empty i { background: transparent; border: 1px dashed var(--faint); }
+.hl-box { display: grid; gap: 12px; width: 100%; margin: 16px 0 0; padding: 16px 18px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--pac) 12%, var(--surface)); color: var(--text); font: inherit; text-align: left; }
+button.hl-box { cursor: pointer; }
+.hl-box.empty { display: flex; align-items: center; gap: 8px; background: transparent; border: 1px dashed var(--line2); color: var(--sub); font-size: 13px; }
+.hl { display: flex; align-items: center; gap: 12px; }
+.hl b { font-size: 16px; font-weight: 600; }
+.hl-ic { display: inline-grid; place-items: center; width: 24px; flex: none; color: color-mix(in srgb, var(--pac) 70%, white); }
+.hl-ic svg { width: 22px; height: 22px; }
+.pf-hero.v8 .hero-wel { text-align: left; }
+.pf-hero.v8 .rx-mini { justify-content: center; }
+.pf-hero.v8 .hero-links { justify-content: flex-start; }
+.pf-hero.v8 .hero-edit { justify-content: flex-start; }
+.common-card { margin: 22px 0 0; padding: 18px; border: 1px solid var(--line2); border-radius: 16px; }
+.common-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; }
+.common-card h2 svg { width: 20px; height: 20px; color: var(--sub); }
+.cc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cc-chips span { padding: 4px 12px; border-radius: 99px; font-size: 13px; background: color-mix(in srgb, #7fbf9a 16%, transparent); color: color-mix(in srgb, #7fbf9a 85%, white); }
+.common-card p { margin: 12px 0 0; font-size: 14.5px; line-height: 1.8; }
+.cc-more { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; text-decoration: none; }
+.cc-more svg { width: 16px; height: 16px; }
+.hl-edit-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.hl-edit-row select { flex: none; width: 6.5em; }
+.hl-edit-row input { flex: 1; min-width: 0; }
+.mood-pick { margin-bottom: 14px; }
+.mood-pick .chip.on { background: var(--text); color: var(--bg); }
+.pf-hero.v8 .hero-chips { justify-content: flex-start; }

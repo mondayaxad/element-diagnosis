@@ -103,3 +103,53 @@ test('SP-07 はじめての人の入口：4つの大きなパネルはなく、�
   assert.match(g, /自分のカードを作る/);
   assert.match(g, /#\/login/);
 });
+
+test('SP-08 伝えたいこと3つ：3つまで・20字まで。候補は本人のページから作り、自動では公開しない', () => {
+  let s = fresh();
+  assert.deepEqual(pub(s, 'B', 'A').highlights.map((x) => x.text), ['景色を撮るのが好き', 'お気に入りは氷元素', '夜にのんびりマルチ']);
+  const sug = C.highlightSuggestions(s.people.B);
+  assert.ok(sug.some((x) => x.text === 'お気に入りは氷元素'));
+  assert.ok(sug.every((x) => x.text.length <= C.HL_TEXT_MAX));
+  assert.equal(C.setHighlights(s, 'B', 'B', [{}, {}, {}, {}]).ok, false);
+  assert.equal(C.setHighlights(s, 'A', 'B', []).error, 'forbidden');
+  s = C.setHighlights(s, 'B', 'B', [{ icon: 'bad', text: 'あ'.repeat(40) }]).state;
+  assert.deepEqual(s.people.B.highlights, [{ icon: 'star', text: 'あ'.repeat(C.HL_TEXT_MAX) }]);
+  s = fresh(); s.people.N && (s.people.N.highlights = []);
+  assert.equal((s.people.C.highlights || []).length, 0);   // 見本以外は空のまま（必須ではない）
+});
+
+test('SP-09 今の気分：決まった8つから一つ。ひとことは任意。外すこともできる', () => {
+  let s = fresh();
+  assert.equal(pub(s, 'B', 'A').mood.key, 'multi');
+  assert.equal(C.setMood(s, 'B', 'B', 'party').ok, false);
+  s = C.setMood(s, 'B', 'B', 'rest', '今週は忙しいです').state;
+  assert.equal(pub(s, 'B', 'A').mood.note, '今週は忙しいです');
+  s = C.setMood(s, 'B', 'B', '').state;
+  assert.equal(pub(s, 'B', 'A').mood, null);
+  assert.equal(Object.keys(C.MOODS).length, 8);
+});
+
+test('SP-10 訪問時の共通点：公開している情報だけ。点数は出さず、言い切らない', () => {
+  let s = fresh();
+  const c = C.commonFor(s, 'B', 'S6');
+  assert.ok(c.chips.includes('氷元素が好き'));
+  assert.match(c.sentence, /ようです。$/);
+  assert.equal(C.commonFor(s, 'B', 'B'), null);
+  assert.ok(!/\d+%|点/.test(JSON.stringify(c)));
+  // 好きなものを隠すと、好きなものの共通点は出さない
+  const before = C.commonFor(s, 'A', 'B').chips;
+  s.people.B.blocks.forEach((b) => { if (b.id === 'likes' || b.id === 'about') b.show = false; });
+  const after = C.commonFor(s, 'A', 'B').chips;
+  assert.ok(before.includes('世界探索') && !after.includes('世界探索'));
+  // おすすめ（第2段階）の共通点は別の関数のまま
+  assert.ok(Array.isArray(C.commonPoints(s, 'A', 'B')));
+});
+
+test('SP-11 人物欄：写真の横に名前。証のエンブレムは名前の下に出さず、元素の印とタイプ名だけ', () => {
+  const app = read('js/seien-app.js');
+  assert.ok(!/function heroProof/.test(app));
+  const hero = app.slice(app.indexOf('function heroHtml'), app.indexOf('function cardFigure'));
+  assert.match(hero, /class="hero-row"/);
+  assert.match(hero, /class="pf-type"/);
+  assert.ok(!/proofEmb\(/.test(hero));
+});
