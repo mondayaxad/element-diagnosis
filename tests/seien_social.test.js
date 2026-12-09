@@ -64,11 +64,11 @@ test('SO-04 届いたリアクション：新着は一覧を開くまで数え�
 
 test('SO-05 交流について：本人だけが選べる。未設定は歓迎と見なさない。不正な値は拒否', () => {
   let s = fresh();
-  s.people.B.welcome = { follow: '', dm: '', multi: '', vc: '' }; s.people.B.welcomeNote = '';
+  s.people.B.welcome = { follow: '', dm: '', multi: '', vc: '' }; s.people.B.welcomeNote = ''; s.people.B.care = []; s.people.B.careNote = '';
   assert.equal(C.welcomeIsSet(s.people.B), false);
   let r = C.setWelcome(s, 'B', 'B', { dm: 'later', vc: 'no' }, 'ゆっくり仲良くなりたいです<script>');
   assert.equal(r.ok, true); s = r.state;
-  assert.deepEqual(s.people.B.welcome, { follow: '', dm: 'later', multi: '', vc: 'no' });
+  assert.deepEqual(s.people.B.welcome, { dm: 'later', tame: '', follow: '', multi: '', vc: 'no', oshi: '' });
   assert.equal(C.publicProfile(s, 'B', 'A').welcome.dm, 'later');
   assert.equal(C.setWelcome(s, 'B', 'B', { dm: 'always' }).error, 'welcome');
   assert.equal(C.setWelcome(s, 'B', 'B', { phone: 'yes' }).error, 'welcome');

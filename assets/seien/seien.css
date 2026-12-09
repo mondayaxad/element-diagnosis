@@ -1028,3 +1028,95 @@ button.setting { width: 100%; background: none; border: 0; border-top: 1px solid
 .card-ph span { font-size: 11.5px; color: var(--faint); }
 .sm-ph { width: 64px; height: 38px; display: grid; place-items: center; border: 1px dashed var(--line3); border-radius: 6px; color: var(--faint); }
 .sm-ph svg { width: 18px; height: 18px; }
+
+/* ---------- 第4回：選ぶだけで完成（好みカード・関わり方・UID・戦闘スタイル・お気に入り編成） ---------- */
+.tab-dot { display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 50%; background: var(--gold); vertical-align: top; }
+.sheet-actions.sticky { position: sticky; bottom: -1px; margin: 14px -4px 0; padding: 12px 4px 4px; background: linear-gradient(180deg, transparent, var(--surface) 30%); }
+.lchip svg { width: 15px; height: 15px; color: var(--sub); }
+/* 好みカード */
+.lp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lp-count { flex: none; font-size: 12px; padding: 5px 11px; border-radius: 999px; background: var(--surface3); color: var(--sub); }
+.lp-group { margin: 12px 0 4px; }
+.lp-group > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 600; padding: 8px 0; }
+.lp-group > summary::-webkit-details-marker { display: none; }
+.lp-group > summary::after { content: "＋"; margin-left: auto; color: var(--faint); font-weight: 400; }
+.lp-group[open] > summary::after { content: "－"; }
+.lp-group > summary em { font-style: normal; font-size: 11px; color: var(--faint); font-weight: 400; }
+.lk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 84px; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--line); background: #06090c; color: var(--text); font-size: 12.5px; line-height: 1.35; text-align: center; transition: background .15s, border-color .15s, transform .1s; }
+.lk svg { width: 24px; height: 24px; color: var(--sub); }
+.lk:active { transform: scale(.97); }
+.lk.on { background: color-mix(in srgb, #6fae98 26%, var(--surface)); border-color: #8cc1ad; }
+.lk.on svg { color: #cfe6dc; }
+.lp-add { display: flex; gap: 8px; margin-top: 8px; }
+.lp-add input { flex: 1; min-width: 0; }
+.lp-open { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line2); background: var(--surface2); color: var(--text); text-align: left; }
+.lp-open > svg:first-child { width: 22px; height: 22px; color: var(--rose); flex: none; }
+.lp-open > span { flex: 1; min-width: 0; display: grid; }
+.lp-open b { font-size: 14.5px; font-weight: 500; }
+.lp-open span span { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-open > svg:last-child { width: 16px; height: 16px; color: var(--faint); }
+/* 関わり方 */
+.wf-row { margin: 12px 0; }
+.wf-k { margin: 0 0 7px; font-size: 15px; font-weight: 600; }
+.wf-k em { font-weight: 400; font-style: normal; font-size: 12px; }
+.pill { min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line3); background: transparent; color: var(--sub); font-size: 14px; }
+.pill.sm { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+.pill[aria-pressed="true"] { background: #f2f2f2; border-color: #f2f2f2; color: #111; font-weight: 600; }
+.pill:disabled { opacity: .35; }
+.seg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg-chips.care { margin: 10px 0 12px; }
+.wl { border-radius: 16px; background: color-mix(in srgb, var(--surface2) 85%, transparent); padding: 6px 16px 10px; }
+.wl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.wl-row:last-of-type { border-bottom: 0; }
+.wl-row .v { display: inline-flex; align-items: center; gap: 7px; color: var(--sub); text-align: right; }
+.wl-row .v i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.wl-row .v.t-good i { background: #5fb38a; } .wl-row .v.t-mid i { background: #d1b06a; } .wl-row .v.t-low i { background: #8a94a0; }
+.wl-care { border-top: 1px solid var(--line2); margin-top: 6px; padding-top: 10px; }
+.wl-care .mini { margin: 0 0 4px; }
+.wl-cv { margin: 0; font-size: 14.5px; }
+.pf.th-silver .wl, .pf.th-pastel .wl { background: var(--surface); }
+/* UID */
+.uid-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line2); border-radius: 12px; }
+.uid-row .k { font-size: 12px; letter-spacing: .12em; color: var(--faint); }
+.uid-row .v { flex: 1; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.uid-row .v em { display: block; font-style: normal; font-size: 11px; color: var(--faint); letter-spacing: 0; }
+.uid-row .btn svg { width: 14px; height: 14px; }
+.uid-grants { margin: 12px 0; }
+.uid-grants .frow.as-btn { display: flex; align-items: center; gap: 12px; }
+/* 戦闘スタイル */
+.bt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 8px; }
+.bt { position: relative; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; border-radius: 16px; border: 1px solid var(--line2); background: #06090c; color: var(--text); text-align: left; }
+.bt-art { display: grid; place-items: center; height: 92px; color: var(--bc); background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--bc) 16%, transparent), transparent 70%), color-mix(in srgb, var(--bc) 7%, #0b0f13); }
+.bt-art svg { width: 54px; height: 54px; }
+.bt-t { display: grid; gap: 3px; padding: 10px 12px 12px; }
+.bt-t b { font-size: 15px; }
+.bt-t span { font-size: 11.5px; color: var(--sub); line-height: 1.5; }
+.bt.on { border-color: #8cc1ad; box-shadow: 0 0 0 1px #8cc1ad inset; }
+.bt-ck { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.35); width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line3); display: grid; place-items: center; color: transparent; }
+.bt-ck svg { width: 14px; height: 14px; }
+.bt.on .bt-ck { border-color: #5fb38a; color: #5fb38a; }
+.bt-grid.view .bt-art { height: 72px; } .bt-grid.view .bt-art svg { width: 40px; height: 40px; }
+.pf.th-silver .bt, .pf.th-pastel .bt { background: var(--surface); }
+/* お気に入り編成 */
+.party { margin: 10px 0 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--surface2) 80%, transparent); }
+.party.main { border-color: color-mix(in srgb, var(--pac, var(--ac)) 45%, var(--line2)); }
+.pt-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pt-h b { font-size: 15.5px; }
+.pt-h .more-dots { margin-left: auto; }
+.pm-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.pm { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px 9px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ec) 55%, transparent); background: color-mix(in srgb, var(--ec) 6%, #0d1318); }
+.pm-ic { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 58px; border-radius: 9px; background: color-mix(in srgb, var(--ec) 12%, #141c23); color: var(--ec); }
+.pm-ic svg { width: 26px; height: 26px; }
+.pm b { font-size: 11.5px; font-weight: 500; text-align: center; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.pm.empty { border: 1px dashed var(--line2); background: transparent; min-height: 60px; }
+.party .chips { margin: 10px 0 0; }
+.tag.soft { background: var(--surface3); border-color: transparent; }
+.pt-note { margin: 10px 0 0; font-size: 14px; line-height: 1.75; }
+.pm-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.add-sec.small { min-height: 44px; margin: 6px 0; font-size: 13px; }
+.pf.th-silver .party, .pf.th-pastel .party { background: var(--surface); }
+@media (max-width: 360px) { .lk-grid { grid-template-columns: repeat(2, 1fr); } .bt-grid { grid-template-columns: 1fr; } .pm b { font-size: 10.5px; } }
+.switch.pt-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.switch.pt-sw input { width: 18px; height: 18px; accent-color: #5fb38a; }
+@media (max-width: 360px) { .pf .gallery { margin: 0 -12px; padding: 0 12px 6px; } }

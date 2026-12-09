@@ -76,7 +76,9 @@
    "gallery": "スクリーンショット・イラスト",
    "works": "活動・作品",
    "links": "SNS・リンク",
-   "welcome": "交流について"
+   "welcome": "交流について",
+   "battle": "戦闘スタイル",
+   "party": "お気に入りの編成"
   },
   "workKinds": {
    "screenshot": "撮影",
@@ -346,6 +348,14 @@
      "show": true
     },
     {
+     "id": "battle",
+     "show": true
+    },
+    {
+     "id": "party",
+     "show": true
+    },
+    {
      "id": "likes",
      "show": true
     },
@@ -378,7 +388,7 @@
     "gallery": "public"
    },
    "gender": "女性",
-   "uid": "8xx xxx 456",
+   "uid": "800123456",
    "works": [
     {
      "kind": "guide",
@@ -390,9 +400,38 @@
     "follow": "yes",
     "dm": "later",
     "multi": "yes",
-    "vc": "later"
+    "vc": "later",
+    "tame": "later",
+    "oshi": "same"
    },
-   "welcomeNote": "人見知りなので、最初はゆっくりめだと安心します。"
+   "welcomeNote": "人見知りなので、最初はゆっくりめだと安心します。",
+   "battle": [
+    "reaction",
+    "support"
+   ],
+   "parties": [
+    {
+     "name": "雪の日の編成",
+     "members": [
+      "神里綾華",
+      "申鶴",
+      "楓原万葉",
+      "珊瑚宮心海"
+     ],
+     "tags": [
+      "reaction"
+     ],
+     "note": "凍結がつながる瞬間が好き。のんびり回せる編成です。",
+     "show": true
+    }
+   ],
+   "partyMain": 0,
+   "care": [
+    "ネタバレ"
+   ],
+   "careNote": "",
+   "uidVis": "self",
+   "ageConfirmed": true
   },
   "C": {
    "handle": "shion_raid",
@@ -610,6 +649,14 @@
      "show": false
     },
     {
+     "id": "battle",
+     "show": true
+    },
+    {
+     "id": "party",
+     "show": true
+    },
+    {
      "id": "likes",
      "show": false
     },
@@ -634,9 +681,53 @@
     "follow": "yes",
     "dm": "yes",
     "multi": "yes",
-    "vc": "later"
+    "vc": "later",
+    "tame": "later",
+    "oshi": "other"
    },
-   "welcomeNote": "高難度の相談なら大歓迎です。返信は夜になります。"
+   "welcomeNote": "高難度の相談なら大歓迎です。返信は夜になります。",
+   "battle": [
+    "abyss",
+    "skill",
+    "steady"
+   ],
+   "parties": [
+    {
+     "name": "螺旋用・凍結",
+     "members": [
+      "甘雨",
+      "申鶴",
+      "神里綾華",
+      "ウェンティ"
+     ],
+     "tags": [
+      "abyss",
+      "reaction"
+     ],
+     "note": "安定して回せるまで練習するのが楽しいです。",
+     "show": true
+    },
+    {
+     "name": "のんびり探索",
+     "members": [
+      "放浪者",
+      "夜蘭",
+      "ベネット",
+      "鍾離"
+     ],
+     "tags": [
+      "steady"
+     ],
+     "note": "",
+     "show": true
+    }
+   ],
+   "partyMain": 0,
+   "care": [
+    "リーク情報",
+    "過度な指示"
+   ],
+   "careTitle": "配慮してほしいこと"
   },
   "S9": {
    "handle": "hiyori_oshi",
@@ -803,6 +894,14 @@
      "show": false
     },
     {
+     "id": "battle",
+     "show": true
+    },
+    {
+     "id": "party",
+     "show": true
+    },
+    {
      "id": "likes",
      "show": false
     },
@@ -827,9 +926,38 @@
     "follow": "yes",
     "dm": "later",
     "multi": "yes",
-    "vc": "no"
+    "vc": "no",
+    "tame": "yes",
+    "oshi": "same"
    },
-   "welcomeNote": "同担さんも大歓迎。おすすめされると喜びます。"
+   "welcomeNote": "同担さんも大歓迎。おすすめされると喜びます。",
+   "battle": [
+    "oshi",
+    "support"
+   ],
+   "parties": [
+    {
+     "name": "推しと一緒に",
+     "members": [
+      "ナヒーダ",
+      "フリーナ",
+      "夜蘭",
+      "ベネット"
+     ],
+     "tags": [
+      "oshi"
+     ],
+     "note": "強さより、好きな子たちで旅をしたい派です。",
+     "show": true
+    }
+   ],
+   "partyMain": 0,
+   "care": [
+    "キャラクターへの悪口",
+    "出会い目的",
+    "ネタバレ"
+   ],
+   "careNote": "推しの話は、どの子の話でも歓迎です。"
   },
   "S10": {
    "handle": "nagi_draws",
@@ -1034,9 +1162,14 @@
     "follow": "yes",
     "dm": "yes",
     "multi": "",
-    "vc": "no"
+    "vc": "no",
+    "tame": "later"
    },
-   "welcomeNote": "ご依頼のご相談は、依頼サービスからお願いします。"
+   "welcomeNote": "ご依頼のご相談は、依頼サービスからお願いします。",
+   "care": [
+    "無理な誘い",
+    "課金額での比較"
+   ]
   }
  },
  "samples": [

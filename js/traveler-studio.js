@@ -447,12 +447,12 @@
     $('zoom').value = state.image.zoom; $('zoomOut').textContent = (+state.image.zoom).toFixed(2);
     $('posX').value = state.image.cx; $('posXOut').textContent = Math.round(state.image.cx * 100);
     $('posY').value = state.image.cy; $('posYOut').textContent = Math.round(state.image.cy * 100);
-    $('imageControls').style.opacity = photo ? '1' : '.45';
+    $('imageControls').hidden = !photo; // 画像を選ぶまでは調整の道具を出さない（最初の画面を軽く）
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
-    if (step === 4) syncChecklist();
+    if (step === DONE) syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
@@ -568,7 +568,9 @@
   canvas.addEventListener('pointercancel', endPointer);
 
   // ---------- 手順（戻る操作で入力を保ったまま前の手順へ） ----------
-  var STEP_NAMES = ['design', 'image', 'basic', 'self', 'done'];
+  // 必須の3段階（画像と名前 → 好きなもの → 完成）と、完成のあとで開ける任意の2つ（デザイン・くわしく）
+  var STEP_NAMES = ['start', 'self', 'done', 'design', 'basic'];
+  var DONE = 2;
   function goStep(n, fromHistory) {
     n = Math.max(0, Math.min(4, n));
     var changed = n !== step;
@@ -577,13 +579,13 @@
     document.querySelectorAll('#steps button').forEach(function (b) {
       var k = +b.dataset.step;
       if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      b.classList.toggle('done', k < n);
+      b.classList.toggle('done', k < Math.min(n, DONE + 1) && k <= DONE);
     });
     $('prevBtn').disabled = n === 0;
-    $('nextBtn').hidden = n === 4;
-    $('nextLabel').textContent = n === 3 ? '完成へ' : '次へ';
-    $('progressBar').style.width = ((n + 1) * 20) + '%';
-    if (n === 4) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); track('traveler_card_complete', { theme: state.theme }); }
+    $('nextBtn').hidden = n === DONE;
+    $('nextLabel').textContent = n === 1 ? '完成へ' : n > DONE ? '完成に戻る' : '次へ';
+    $('progressBar').style.width = (n >= DONE ? 100 : Math.round((n + 1) * 100 / 3)) + '%';
+    if (n === DONE) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); track('traveler_card_complete', { theme: state.theme }); }
     if (changed && !fromHistory) {
       try { history.pushState({ travelerStep: n }, '', '#' + STEP_NAMES[n]); } catch (e) { /* なし */ }
     }
@@ -595,7 +597,8 @@
   }
   $('steps').addEventListener('click', function (e) { var b = e.target.closest('button[data-step]'); if (b) goStep(+b.dataset.step); });
   $('prevBtn').addEventListener('click', function () { if (step > 0) history.back(); });
-  $('nextBtn').addEventListener('click', function () { goStep(step + 1); });
+  $('nextBtn').addEventListener('click', function () { goStep(step > DONE ? DONE : step + 1); });
+  document.querySelectorAll('[data-goto]').forEach(function (b) { b.addEventListener('click', function () { goStep(+b.dataset.goto); }); });
   window.addEventListener('popstate', function (e) {
     var n = e.state && typeof e.state.travelerStep === 'number' ? e.state.travelerStep : STEP_NAMES.indexOf(location.hash.slice(1));
     goStep(n < 0 ? 0 : n, true);
@@ -661,7 +664,7 @@
     }
   } catch (e) { /* 戻る先はトップのまま */ }
   var initial = STEP_NAMES.indexOf(location.hash.slice(1));
-  try { history.replaceState({ travelerStep: initial < 0 ? 0 : initial }, '', location.hash || '#design'); } catch (e) { /* なし */ }
+  try { history.replaceState({ travelerStep: initial < 0 ? 0 : initial }, '', location.hash || '#start'); } catch (e) { /* なし */ }
   step = -1;
   goStep(initial < 0 ? 0 : initial, true);
   sync();

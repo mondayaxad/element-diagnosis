@@ -73,6 +73,13 @@
   .steps button.done { color: var(--muted); }
   .steps button.done .n { border-color: var(--accent); color: var(--accent); font-size: 0; }
   .steps button.done .n::after { content: ''; width: 8px; height: 4px; border: solid currentColor; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  /* 任意の手順（完成のあとで開ける）は控えめに。番号の代わりに点線の丸 */
+  .steps button.opt-step { color: var(--faint); font-size: 12px; }
+  .steps button.opt-step::before { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--line2); }
+  .steps button.opt-step[aria-current="step"]::before { border-style: solid; border-color: var(--accent); }
+  .more-opt { margin: 4px 0 18px; }
+  .more-opt .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .more-opt .btns { flex-wrap: wrap; }
   .step { display: none; padding: 24px clamp(16px, 2.2vw, 28px) 12px; }
   .step.active { display: block; animation: stepIn .22s var(--ease); }
   @keyframes stepIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -269,39 +276,22 @@
   <section class="panel" aria-label="カードの編集">
     <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
     <nav class="steps" id="steps" aria-label="作成の手順">
-      <button type="button" data-step="0"><span class="n">1</span>デザイン</button>
-      <button type="button" data-step="1"><span class="n">2</span>画像</button>
-      <button type="button" data-step="2"><span class="n">3</span>基本情報</button>
-      <button type="button" data-step="3"><span class="n">4</span>私らしさ</button>
-      <button type="button" data-step="4"><span class="n">5</span>完成</button>
+      <button type="button" data-step="0"><span class="n">1</span>画像と名前</button>
+      <button type="button" data-step="1"><span class="n">2</span>好きなもの</button>
+      <button type="button" data-step="2"><span class="n">3</span>完成</button>
+      <button type="button" data-step="3" class="opt-step">デザイン</button>
+      <button type="button" data-step="4" class="opt-step">くわしく</button>
     </nav>
 
-    <!-- 1 デザイン -->
+    <!-- 1 画像と名前 -->
     <div class="step" data-panel="0">
-      <div class="eyebrow">1 / 5 · Design</div>
-      <h2>デザイン</h2>
-      <p class="lead">三つの構図から選べます。あとからいつでも変えられます。</p>
+      <div class="eyebrow">1 / 3 · Start</div>
+      <h2>画像と名前</h2>
+      <p class="lead">名前だけで完成します。画像は任意で、なくても元素のデザインで美しく仕上がります。</p>
       <div class="field">
-        <div class="label">テーマ</div>
-        <div class="themes" id="themes"></div>
+        <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
+        <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
       </div>
-      <div class="field">
-        <div class="label">カードの色</div>
-        <div class="chips" id="accents"></div>
-        <small class="note">「自動」は、好きな元素（一つ目）の色を使います。</small>
-      </div>
-      <details class="compare" id="compareBox" hidden>
-        <summary>Preview 限定：段階の比較見本</summary>
-        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
-        <div class="chips" id="tiers"></div>
-      </details>
-    </div>
-
-    <!-- 2 画像 -->
-    <div class="step" data-panel="1">
-      <div class="eyebrow">2 / 5 · Portrait</div>
-      <h2>画像</h2>
-      <p class="lead">画像は任意です。なくても美しく仕上がります。</p>
       <div class="field">
         <label class="drop" id="drop" for="file">
           <svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>
@@ -324,15 +314,96 @@
       </div>
     </div>
 
-    <!-- 3 基本情報 -->
-    <div class="step" data-panel="2">
-      <div class="eyebrow">3 / 5 · Profile</div>
-      <h2>基本情報</h2>
-      <p class="lead">ニックネーム以外は任意です。空欄の項目はカードに出ません。年齢と性別は初期設定では表示しません（掲載を選んだ時だけカードに出ます）。居住地・UID などは入力欄がありません。</p>
-      <div class="field">
-        <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
-        <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
+    <!-- 2 好きなもの -->
+    <div class="step" data-panel="1">
+      <div class="eyebrow">2 / 3 · Likes</div>
+      <h2>好きなもの</h2>
+      <p class="lead">当てはまるものをタップするだけ。どれも任意です。</p>
+      <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
+      <div class="field" id="etiField" hidden>
+        <div class="label">ETI（元素診断のタイプ）</div>
+        <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="etiShow"> カードに表示する</label>
+        <div id="etiPick">
+          <div class="sub-label">元素</div>
+          <div class="chips" id="etiEl" style="margin-bottom:10px"></div>
+          <div class="sub-label">武器</div>
+          <div class="chips" id="etiWp"></div>
+          <div class="type-out" id="typeOut" hidden></div>
+          <label class="switch" style="margin-top:10px"><input type="checkbox" id="etiKw" checked> タイプの特徴（短文）も表示する</label>
+          <small class="note">ここでの選択は「自己選択」としてカードに明記されます。診断済みの結果との連携は今後の対応です。</small>
+        </div>
       </div>
+      <div class="field">
+        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
+        <div id="tagGroups"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
+        <div class="elements" id="favorites"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>推し<span class="opt">3件まで</span></span><span class="count" id="oshiCount">0/3</span></div>
+        <div class="oshi-list" id="oshiList"></div>
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
+      </div>
+      <div class="field">
+        <label for="bio">ひとこと<span class="count" id="bioCount">0/70</span></label>
+        <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
+      </div>
+    </div>
+
+    <!-- 3 完成 -->
+    <div class="step" data-panel="2">
+      <div class="eyebrow">3 / 3 · Finish</div>
+      <h2>完成</h2>
+      <p class="lead">これで完成です。気になるところだけ、あとから整えられます。SNS への投稿は、あなたの操作でだけ行われます。</p>
+      <ul class="checklist" id="checklist"></ul>
+      <div class="more-opt" id="moreOpt">
+        <div class="label">もっと整える<span class="opt">どれも任意</span></div>
+        <div class="btns">
+          <button type="button" class="btn" data-goto="3"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>デザインを変える</button>
+          <button type="button" class="btn" data-goto="4"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>冒険ランク・活動時間など</button>
+        </div>
+      </div>
+      <div class="btns" style="flex-direction:column">
+        <button type="button" class="btn primary block" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
+        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>共有する</button>
+        <button type="button" class="btn block" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>投稿文をコピー</button>
+      </div>
+      <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
+      <div class="cta-diag" id="ctaDiag">
+        自分のタイプを確かめたい方は、元素診断（100問・無料）へ。診断の結果をカードへ連携する機能は今後の対応です。
+        <br><a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>元素診断を受ける</a>
+      </div>
+      <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
+    </div>
+
+    <!-- 任意 デザイン -->
+    <div class="step" data-panel="3">
+      <div class="eyebrow">任意 · Design</div>
+      <h2>デザイン</h2>
+      <p class="lead">はじめから整ったデザインになっています。変えたい時だけ選んでください。</p>
+      <div class="field">
+        <div class="label">テーマ</div>
+        <div class="themes" id="themes"></div>
+      </div>
+      <div class="field">
+        <div class="label">カードの色</div>
+        <div class="chips" id="accents"></div>
+        <small class="note">「自動」は、好きな元素（一つ目）の色を使います。</small>
+      </div>
+      <details class="compare" id="compareBox" hidden>
+        <summary>Preview 限定：段階の比較見本</summary>
+        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
+        <div class="chips" id="tiers"></div>
+      </details>
+    </div>
+
+    <!-- 任意 くわしく -->
+    <div class="step" data-panel="4">
+      <div class="eyebrow">任意 · Details</div>
+      <h2>くわしく</h2>
+      <p class="lead">どれも任意です。空欄の項目はカードに出ません。年齢と性別は初期設定では表示しません（掲載を選んだ時だけカードに出ます）。居住地・UID などは入力欄がありません。</p>
       <div class="field">
         <div class="label" id="ageLabel"><span>年齢<span class="opt">任意・初期は表示しない</span></span></div>
         <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
@@ -348,11 +419,6 @@
         <div class="label" id="mbtiLabel"><span>MBTI<span class="opt">任意・初期は表示しない・16タイプから選ぶ</span></span></div>
         <div class="chips seg" id="mbtiShow" role="radiogroup" aria-labelledby="mbtiLabel"></div>
         <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
-      </div>
-      <div class="field">
-        <div class="label"><span>推し<span class="opt">3件まで</span></span><span class="count" id="oshiCount">0/3</span></div>
-        <div class="oshi-list" id="oshiList"></div>
-        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
       </div>
       <div class="field">
         <label for="ar"><span>冒険ランク<span class="opt">任意・1〜60</span></span></label>
@@ -376,58 +442,6 @@
         <div class="label" id="vcLabel"><span>ボイスチャット<span class="opt">任意</span></span></div>
         <div class="chips" id="vc" role="radiogroup" aria-labelledby="vcLabel"></div>
       </div>
-    </div>
-
-    <!-- 4 私らしさ -->
-    <div class="step" data-panel="3">
-      <div class="eyebrow">4 / 5 · Persona</div>
-      <h2>私らしさ</h2>
-      <p class="lead">好きな元素、タグ、ひとことで、あなたらしさを伝えます。</p>
-      <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
-      <div class="field" id="etiField" hidden>
-        <div class="label">ETI（元素診断のタイプ）</div>
-        <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="etiShow"> カードに表示する</label>
-        <div id="etiPick">
-          <div class="sub-label">元素</div>
-          <div class="chips" id="etiEl" style="margin-bottom:10px"></div>
-          <div class="sub-label">武器</div>
-          <div class="chips" id="etiWp"></div>
-          <div class="type-out" id="typeOut" hidden></div>
-          <label class="switch" style="margin-top:10px"><input type="checkbox" id="etiKw" checked> タイプの特徴（短文）も表示する</label>
-          <small class="note">ここでの選択は「自己選択」としてカードに明記されます。診断済みの結果との連携は今後の対応です。</small>
-        </div>
-      </div>
-      <div class="field">
-        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
-        <div class="elements" id="favorites"></div>
-      </div>
-      <div class="field">
-        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
-        <div id="tagGroups"></div>
-      </div>
-      <div class="field">
-        <label for="bio">ひとこと<span class="count" id="bioCount">0/70</span></label>
-        <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
-      </div>
-    </div>
-
-    <!-- 5 完成 -->
-    <div class="step" data-panel="4">
-      <div class="eyebrow">5 / 5 · Finish</div>
-      <h2>完成</h2>
-      <p class="lead">カードに載る内容を確認してから保存・共有してください。SNS への投稿は、あなたの操作でだけ行われます。</p>
-      <ul class="checklist" id="checklist"></ul>
-      <div class="btns" style="flex-direction:column">
-        <button type="button" class="btn primary block" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
-        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>共有する</button>
-        <button type="button" class="btn block" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>投稿文をコピー</button>
-      </div>
-      <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
-      <div class="cta-diag" id="ctaDiag">
-        自分のタイプを確かめたい方は、元素診断（100問・無料）へ。診断の結果をカードへ連携する機能は今後の対応です。
-        <br><a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>元素診断を受ける</a>
-      </div>
-      <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
     </div>
 
     <div class="nav">

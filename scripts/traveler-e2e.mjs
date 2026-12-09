@@ -116,7 +116,7 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
   }
 
   // PNG の保存（実ファイル）
-  await page.evaluate(() => window.__travelerStudio.goStep(4));
+  await page.evaluate(() => window.__travelerStudio.goStep(2));
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#savePng')]);
   const buf = fs.readFileSync(await dl.path());
   const info = pngInfo(buf);
@@ -126,11 +126,11 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
   console.log(`PNG: ${info.w}×${info.h} ${(buf.length / 1024).toFixed(0)}KB chunks=${[...new Set(info.chunks)].join(',')}`);
   // 比較見本の表示中・名前が空は保存不可
   await page.evaluate(() => window.__travelerStudio.setTier(3));
-  await page.evaluate(() => window.__travelerStudio.goStep(4));
+  await page.evaluate(() => window.__travelerStudio.goStep(2));
   check(await page.isDisabled('#savePng'), '比較見本の表示中に保存できてしまう');
   await page.evaluate(() => window.__travelerStudio.setTier(0));
   await page.evaluate(() => window.__travelerStudio.set({ name: '' }));
-  await page.evaluate(() => window.__travelerStudio.goStep(4));
+  await page.evaluate(() => window.__travelerStudio.goStep(2));
   check(await page.isDisabled('#savePng'), 'ニックネームが空で保存できてしまう');
   check(!errs.length, `ページのエラー: ${errs.join(' / ')}`);
   await ctx.close();
@@ -149,14 +149,14 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
       const small = await p.evaluate(() => [...document.querySelectorAll('.step.active button, .step.active a, .step.active input[type=range], .step.active label.switch, .nav button, .steps button, header a')]
         .filter((e) => e.offsetParent).map((e) => ({ t: (e.textContent || e.id).trim().slice(0, 10), h: Math.round(e.getBoundingClientRect().height) })).filter((r) => r.h < 44));
       check(!small.length, `${label}px 手順${s + 1}で 44px 未満の操作部品: ${JSON.stringify(small)}`);
-      check(await p.isHidden('#nextBtn') === (s === 4), `${label}px 手順${s + 1}の「次へ」の表示が誤り`);
+      check(await p.isHidden("#nextBtn") === (s === 2), `${label}px 手順${s + 1}の「次へ」の表示が誤り`);
     }
-    await p.evaluate(() => window.__travelerStudio.goStep(2));
+    await p.evaluate(() => window.__travelerStudio.goStep(0));
     await p.fill('#name', 'テスト');
     await p.click('#nextBtn');
     await p.goBack();
     const st = await p.evaluate(() => ({ step: document.querySelector('.step.active').dataset.panel, name: document.getElementById('name').value }));
-    check(st.step === '2' && st.name === 'テスト', `${label}px 戻る操作: ${JSON.stringify(st)}`);
+    check(st.step === '0' && st.name === 'テスト', `${label}px 戻る操作: ${JSON.stringify(st)}`);
     await c2.close();
   }
 

@@ -87,7 +87,7 @@ async function studio(page) {
   await studio(page);
   await page.screenshot({ path: path.join(OUT, 'screen-1360.png') });
   report.render = await page.evaluate(() => window.__travelerStudio.report());
-  await page.evaluate(() => window.__travelerStudio.goStep(4));
+  await page.evaluate(() => window.__travelerStudio.goStep(2));
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#savePng')]);
   const saved = path.join(OUT, 'saved.png');
   await dl.saveAs(saved);
