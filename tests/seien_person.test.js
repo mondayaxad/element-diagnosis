@@ -11,7 +11,7 @@ const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('PE-01 5つの領域：私について・私の旅・交流について・私の世界・私らしさ。領域の中は本人の並びのまま', () => {
-  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['私について', '私の旅', '交流について', '私の世界', '私らしさ']);
+  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['私について', '私の旅', '私との付き合い方', '私の世界', '私らしさ']);
   const g = C.groupByArea(['eti', 'gallery', 'welcome', 'battle', 'journey', 'party', 'likes', 'about'].map((id) => ({ id })), {});
   assert.deepEqual(g.map((x) => x.id), ['likes', 'about', 'battle', 'journey', 'party', 'welcome', 'gallery', 'eti']);
   assert.deepEqual(g.map((x) => x.area), ['about', 'about', 'journey', 'journey', 'journey', 'welcome', 'world', 'self']);

@@ -495,7 +495,7 @@
     var ws = has.welcome ? C.welcomeSummary(p).short : '';
     var paras = has.about && p.about ? String(p.about).split(/\n{2,}|\n/).filter(function (x) { return x.trim(); }) : [];
     var ag = [p.age, p.gender].filter(Boolean).join('・'), sp = p.spot || null;
-    var fc = has.welcome && p.firstContact ? p.firstContact : '';
+    var fc = has.welcome && p.closeness && p.closeness.length ? p.closeness[0] : '';
     var top = p.banner || (sp && sp.photo ? sp.photo.src : '');
     var dg = p.diagnosis && p.diagnosis.label ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
@@ -508,7 +508,7 @@
       (paras.length ? '<div class="hero-about">' + paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
       heroMood(p, o) + hl +
       (chips.length ? '<div class="chips hero-chips">' + chips.join('') + '</div>' : '') +
-      (ws || fc ? '<p class="hero-wel">' + esc(ws) + (fc ? '<span class="fc">最初の声かけ：' + esc(fc) + '</span>' : '') + '</p>' : '') +
+      (ws || fc ? '<p class="hero-wel">' + esc(ws) + (fc ? '<span class="fc">' + esc(fc) + '</span>' : '') + '</p>' : '') +
       (rx || '') + heroLinks(p, has.links);
     if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年代・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
     return h + '</header>';
@@ -540,7 +540,7 @@
     // どのブロックが見えているか（上部に出すものは、本人が隠していない時だけ）
     var vis = o.edit ? m.blocks.filter(function (b) { return b.show; }).map(function (b) { return b.id; }) : p.blocks.slice();
     var has = { about: vis.indexOf('about') >= 0, likes: vis.indexOf('likes') >= 0, welcome: vis.indexOf('welcome') >= 0, links: vis.indexOf('links') >= 0 };
-    h += heroHtml(p, o, has, !o.own || prev ? reactStrip(p, prev) : '') + commonCard(p, o);
+    h += heroHtml(p, o, has, !o.own || prev ? reactStrip(p, prev) : '') + togetherHtml(p, o) + commonCard(p, o) + talkHtml(p, o);
     if (!o.own && F('interaction')) h += relationPanel(p);
     // 5つの領域：ブロックの並びは本人のまま。領域が変わる所で、まだ出していない領域の見出しを出す
     var raw = o.edit ? m.blocks.map(function (b) { return { id: b.id, show: b.show }; }) : p.blocks.map(function (id) { return { id: id, show: true }; });
@@ -616,11 +616,10 @@
       return rows || u ? '<dl class="kv">' + rows + '</dl>' + u : '';
     },
     playstyle: function (p) {
-      if (!p.playstyle.length && !p.lookingFor.length && !p.firstContact) return '';
+      if (!p.playstyle.length && !p.lookingFor.length) return '';
       var mine = guest() || p.id === S.me ? [] : me().lookingFor;
-      return (p.playstyle.length ? '<p class="mini">遊び方</p>' + chipList(p.playstyle) : '') +
-        (p.lookingFor.length ? '<p class="mini">探している関係</p><div class="chips">' + p.lookingFor.map(function (t) { return '<span class="chip' + (mine.indexOf(t) >= 0 ? ' common' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
-        (p.firstContact ? '<dl class="kv"><div><dt>最初の連絡</dt><dd>' + esc(p.firstContact) + '</dd></div></dl>' : '');
+      return (p.playstyle.length ? '<p class="mini">旅の楽しみ方</p>' + chipList(p.playstyle) : '') +
+        (p.lookingFor.length ? '<p class="mini">どんな仲間と出会いたい？</p><div class="chips">' + p.lookingFor.map(function (t) { return '<span class="chip' + (mine.indexOf(t) >= 0 ? ' common' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '') ;
     },
     likes: function (p) {
       var mine = guest() || p.id === S.me ? [] : me().likes;
@@ -629,7 +628,7 @@
         (p.oshi.length ? '<p class="mini">推し・好きなもの</p>' + chipList(p.oshi) : '');
     },
     values: function (p) {
-      var vs = p.values.filter(function (v) { return v.a; });
+      var vs = p.values.filter(function (v) { return v.a && v.show !== false; });
       if (!vs.length) return '';
       return vs.map(function (v) { return '<div class="qa"><span class="q">' + esc(v.q) + '</span><p>' + esc(v.a) + '</p></div>'; }).join('');
     },
@@ -660,10 +659,14 @@
     else if (sec === 'journey') f = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].map(function (k) {
       return '<label class="field"><span>' + esc(FIELD_LABEL[k]) + ' ' + visSel(k) + '</span>' + (k === 'server' ? sel('server', o.server, m.server) : '<input name="' + k + '" maxlength="30" value="' + esc(m[k] || '') + '">') + '</label>';
     }).join('');
-    else if (sec === 'playstyle') f = '<p class="mini">遊び方</p>' + multi('playstyle', o.playstyle, m.playstyle) + '<p class="mini">探している関係</p>' + multi('lookingFor', o.lookingFor, m.lookingFor) + '<label class="field"><span>最初の連絡</span>' + sel('firstContact', o.firstContact, m.firstContact) + '</label>';
+    else if (sec === 'playstyle') f = '<p class="mini">旅の楽しみ方</p>' + multi('playstyle', o.playstyle, m.playstyle) + '<p class="mini">どんな仲間と出会いたい？</p>' + multi('lookingFor', o.lookingFor, m.lookingFor) + '<p class="faint">どんなふうに仲良くなりたいかは「私との付き合い方」で選べます。</p>';
     else if (sec === 'likes') f = '<label class="field"><span>いちばん好きなこと</span>' + sel('featured', m.likes, m.featured) + '</label><label class="field"><span>その理由 <em>80字まで</em></span><textarea name="reason" rows="2" maxlength="80">' + esc(m.reason) + '</textarea></label>' +
       '<label class="field"><span>推し・好きなもの <em>読点で区切る</em></span><input name="oshi" maxlength="120" value="' + esc(m.oshi.join('、')) + '"></label><a class="btn line small" href="#/search">好みカードを追加・外す</a>';
-    else if (sec === 'values') f = o.valueQuestions.map(function (q, i) { var cur = m.values.filter(function (v) { return v.q === q; })[0]; return '<label class="field"><span>' + esc(q) + ' <em>空欄なら出さない</em></span><textarea name="val_' + i + '" rows="2" maxlength="140">' + esc(cur ? cur.a : '') + '</textarea></label>'; }).join('');
+    else if (sec === 'values') f = '<p class="faint">答えたい質問だけで大丈夫です。候補を押すと入ります。ページに飾るのは ' + C.VALUES_SHOW_MAX + ' つまでです。</p>' + valueQs(m).map(function (q, i) {
+      var cur = m.values.filter(function (v) { return v.q === q.q; })[0];
+      return '<div class="field vq"><span>' + esc(q.q) + '</span>' + (q.opts.length ? '<div class="chips">' + q.opts.map(function (a) { return '<button type="button" class="chip" data-act="val-sug" data-i="' + i + '" data-t="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div>' : '') +
+        '<textarea name="val_' + i + '" rows="2" maxlength="140">' + esc(cur ? cur.a : '') + '</textarea><label class="chk"><input type="checkbox" name="vshow_' + i + '"' + (cur && cur.show !== false ? ' checked' : '') + '> ページに飾る</label></div>';
+    }).join('');
     else if (sec === 'gallery') {
       if (!UI.draft) UI.draft = m.gallery.map(function (g) { return Object.assign({}, g); });
       var L = C.LIMITS, left = L.galleryMax - UI.draft.length;
@@ -687,9 +690,10 @@
     if (sec === 'basic') x.headline = fd.headline;
     if (sec === 'about') { x.about = fd.about; x.personality = picked('personality'); }
     if (sec === 'journey') ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { x[k] = fd[k]; });
-    if (sec === 'playstyle') { x.playstyle = picked('playstyle'); x.lookingFor = picked('lookingFor'); x.firstContact = fd.firstContact; }
+    if (sec === 'playstyle') { x.playstyle = picked('playstyle'); x.lookingFor = picked('lookingFor'); }
     if (sec === 'likes') { x.oshi = String(fd.oshi || '').split(/[、,]/); x._featured = fd.featured; x._reason = fd.reason; }
-    if (sec === 'values') x.values = o.valueQuestions.map(function (q, i) { return { q: q, a: fd['val_' + i] || '' }; }).filter(function (v) { return v.a.trim(); });
+    if (sec === 'values' && f.querySelectorAll('input[name^="vshow_"]:checked').length > C.VALUES_SHOW_MAX) return { _err: 'ページに飾るのは ' + C.VALUES_SHOW_MAX + ' つまでです' };
+    if (sec === 'values') x.values = valueQs(me()).map(function (q, i) { return { q: q.q, a: fd['val_' + i] || '', show: !!(f.elements['vshow_' + i] && f.elements['vshow_' + i].checked) }; }).filter(function (v) { return v.a.trim(); });
     if (sec === 'gallery') x.gallery = Array.prototype.map.call(f.querySelectorAll('[data-row]'), function (r) { var i = +r.getAttribute('data-row'); return { src: UI.draft[i].src, caption: fd['gc_' + i] || '' }; });
     if (sec === 'works' || sec === 'links') {
       var rows = [];
@@ -1303,6 +1307,42 @@
 
   // ---------- 第7回：その場で直す小さなシート（写真と背景・上に出す一文と一枚・年代と性別） ----------
   // 訪問した人と、この人の共通点（ログイン中だけ。点数は出さない）
+  // 第9回：身近な質問（新しい6問）＋すでに答えてある質問（消さない）
+  function valueQs(m) {
+    var list = C.RV_QUESTIONS.map(function (q) { return { q: q.q, opts: q.opts }; });
+    (m.values || []).forEach(function (v) { if (!list.some(function (q) { return q.q === v.q; })) list.push({ q: v.q, opts: [] }); });
+    return list;
+  }
+  // 一緒に旅をするなら：本人の文と、雰囲気が伝わる3つ
+  function togetherHtml(p, o) {
+    var t = p.together || { text: '', points: [] }, edit = o.own && o.edit && o.home && !UI.previewAs;
+    if (!t.text && !t.points.length) return edit ? '<button class="cb-empty together-empty" data-act="together-edit">' + I.spark + '「一緒に旅をするなら」を書く（候補から作れます）</button>' : '';
+    return '<section class="together"><h2>一緒に旅をするなら' + (edit ? '<button class="pen" data-act="together-edit" aria-label="一緒に旅をするならを編集">' + I.edit + '</button>' : '') + '</h2>' +
+      (t.text ? '<p>' + esc(t.text) + '</p>' : '') + (t.points.length ? '<ul>' + t.points.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+  }
+  function togetherSheet(draft) {
+    var m = me(), cur = draft || m.together || { text: '', points: [] }, sug = C.composeTogether(m);
+    var pts = cur.points.slice(); sug.points.forEach(function (x) { if (pts.indexOf(x) < 0) pts.push(x); });
+    openSheet('<form id="togForm"><h2 class="sheet-t">一緒に旅をするなら</h2><p class="faint">あなたと遊ぶとどんな時間になりそうか、ページを見た人が想像できるようにします。どちらも任意です。</p>' +
+      '<label class="field"><span>文章 <em>' + C.TOGETHER_MAX + '字まで</em></span><textarea name="text" rows="3" maxlength="' + C.TOGETHER_MAX + '">' + esc(cur.text) + '</textarea></label>' +
+      '<button type="button" class="btn line small" data-act="together-compose">' + I.spark + '遊び方から文章を作る</button>' +
+      '<p class="mini">雰囲気が伝わること（3つまで）</p><div class="chips">' + pts.map(function (x) { return '<button type="button" class="chip" data-multi="tpt" data-v="' + esc(x) + '" aria-pressed="' + (cur.points.indexOf(x) >= 0) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+      '<label class="field"><span>自分の言葉で足す <em>24字まで</em></span><input name="extra" maxlength="24" placeholder="例：綺麗な景色を一緒に撮りたい"></label>' +
+      '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
+  }
+  // 声をかけるきっかけ：普段は小さなリンク。開いた人にだけ、公開内容から作った話題を出す
+  function talkHtml(p, o) {
+    if (o.own || guest() || !(F('reactions') || F('interaction'))) return '';
+    var tt = C.talkTopics(S, S.me, p.id);
+    if (!tt || (!tt.topics.length && !tt.closeness.length)) return '';
+    var ib = C.icebreaker(S, S.me, p.id);
+    return '<details class="talk"><summary>' + I.spark + esc(p.name) + 'さんに声をかけるなら</summary>' +
+      (tt.rest ? '<p class="faint">いまは交流をお休み中です。落ち着いた頃に声をかけてみてください。</p>' : '') +
+      (tt.topics.length ? '<p class="mini">公開しているページから見つかった話題</p><ul class="talk-list">' + tt.topics.map(function (x) { return '<li><span>' + esc(x) + '</span><button class="icon-btn" data-act="talk-copy" data-t="' + esc(x) + '" aria-label="コピー">' + ICOPY + '</button></li>'; }).join('') + '</ul>' : '') +
+      (tt.closeness.length ? '<p class="mini">' + esc(p.name) + 'さんの距離の縮め方</p><p class="talk-close">' + tt.closeness.map(esc).join('・') + '</p>' : '') +
+      (ib && ib.text ? '<p class="mini">はじめのひとことの例</p><p class="ib-text">' + esc(ib.text) + '</p><button class="btn line small" data-act="ib-copy" data-to="' + esc(p.id) + '">' + ICOPY + '例文をコピー</button>' : '') +
+      '<p class="faint">送るかどうかは、あなたが決めます。星縁から自動で送ることはありません。</p></details>';
+  }
   function commonCard(p, o) {
     if (o.own || guest()) return '';
     var cp = C.commonFor(S, S.me, p.id);
@@ -1467,7 +1507,7 @@
   var CB = {
     text: function (b) { return '<div class="cb-text">' + nl(b.body) + '</div>'; },
     image: function (b) { return b.src ? '<figure class="cb-img sz-' + b.size + '"><img src="' + esc(asset(b.src)) + '" alt="' + esc(b.caption || '') + '" loading="lazy">' + (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure>' : ''; },
-    gallery: function (b) { return '<div class="cb-gal ly-' + b.layout + ' n' + b.items.length + '">' + b.items.map(function (it) { return '<figure><img src="' + esc(asset(it.src)) + '" alt="' + esc(it.caption || '') + '" loading="lazy">' + (it.caption ? '<figcaption>' + esc(it.caption) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>'; },
+    gallery: function (b) { return (b.body ? '<p class="cb-gal-body">' + esc(b.body).replace(/\n/g, '<br>') + '</p>' : '') + '<div class="cb-gal ly-' + b.layout + ' n' + b.items.length + '">' + b.items.map(function (it) { return '<figure><img src="' + esc(asset(it.src)) + '" alt="' + esc(it.caption || '') + '" loading="lazy">' + (it.caption ? '<figcaption>' + esc(it.caption) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>'; },
     links: function (b) { return '<div class="cb-links st-' + b.style + '">' + b.items.map(function (it) { return extBtn(it.url, '<span class="t"><b>' + esc(it.label) + '</b><span>' + esc(C.urlHost(it.url)) + '</span></span>' + I.chev, 'cb-link'); }).join('') + '</div>'; },
     video: function (b) { return '<div class="cb-video">' + b.items.map(function (it) { return extBtn(it.url, '<span class="play">' + svg('<path d="m9.5 7.5 7 4.5-7 4.5z"/>', 1.4) + '</span><span class="t"><b>' + esc(it.label || it.platform) + '</b><span>' + esc(it.platform) + '・' + esc(C.urlHost(it.url)) + '</span></span>', 'cb-vid'); }).join('') + '<p class="faint">動画は外部サイトで開きます（このページには読み込みません）。</p></div>'; },
     divider: function (b) { return '<div class="cb-div st-' + b.style + '" role="separator"><i></i>' + (b.style === 'star' ? '<span>' + svg('<path d="m12 5 1.4 5.6L19 12l-5.6 1.4L12 19l-1.4-5.6L5 12l5.6-1.4z"/>', 1.1) + '</span><i></i>' : '') + '</div>'; },
@@ -1568,7 +1608,8 @@
     else if (t === 'heading') f = '<label class="field"><span>見出し</span><input name="text" maxlength="30" value="' + esc(d.text || '') + '"></label><label class="field"><span>副題 <em>英字など・空欄でも可</em></span><input name="sub" maxlength="40" value="' + esc(d.sub || '') + '"></label>';
     else if (t === 'image') f = '<input type="hidden" name="media" value="' + esc(d.media || '') + '"><div class="bimg">' + (d.media ? mediaThumb(d.media) : '<span class="faint">まだ画像がありません</span>') + '</div><label class="btn line small upl">' + I.image + (d.media ? '画像を替える' : '画像を選ぶ') + '<input type="file" accept="image/*" data-bupload="image" hidden></label>' +
       '<label class="field"><span>説明</span><input name="caption" maxlength="40" value="' + esc(d.caption || '') + '"></label><label class="field"><span>大きさ</span>' + optSel('size', { wide: '横いっぱい', half: '半分', round: '丸く' }, d.size) + '</label>';
-    else if (t === 'gallery') f = titleF + '<label class="field"><span>並べ方</span>' + optSel('layout', { grid: 'そろえて並べる', row: '横に流す', mosaic: '大小をつける' }, d.layout) + '</label>' +
+    else if (t === 'gallery') f = titleF + '<label class="field"><span>並べ方</span>' + optSel('layout', { wide: '横長1枚', pair: '横並び2枚', trio: '3枚組', grid: 'そろえて並べる', row: '横に流す', mosaic: '大小をつける' }, d.layout) + '</label>' +
+      '<label class="field"><span>文章 <em>200字まで・写真の上に出ます</em></span><textarea name="body" rows="3" maxlength="200">' + esc(d.body || '') + '</textarea></label>' +
       '<div class="rows">' + d.items.map(function (it, i) { return '<div class="brow img"><input type="hidden" name="items.' + i + '.media" value="' + esc(it.media) + '">' + mediaThumb(it.media) + '<input name="items.' + i + '.caption" maxlength="30" placeholder="説明" value="' + esc(it.caption || '') + '"><button type="button" class="pen" data-act="blk-rowdel" data-arr="items" data-i="' + i + '" aria-label="消す">' + I.x + '</button></div>'; }).join('') + '</div>' +
       (d.items.length < 6 ? '<label class="btn line small upl">' + I.plus + '画像を加える<input type="file" accept="image/*" data-bupload="gallery" hidden></label>' : '');
     else if (t === 'links') f = titleF + '<label class="field"><span>見せ方</span>' + optSel('style', { list: '一覧', buttons: 'ボタン' }, d.style) + '</label>' + rowsField(d.items, 'items', [{ k: 'label', max: 30, ph: '表示名' }, url], 'リンクを加える', 8);
@@ -1672,7 +1713,10 @@
       (xh || who.sample ? '<button class="btn line block" data-act="x-contact" data-to="' + esc(who.id) + '">' + ICHAT + 'X を開く</button>' : '') + '</div>';
     var paid = S.purchases.filter(function (x) { return x.buyer === S.me && x.subject === who.id && x.status === 'paid'; })[0];
     var q = C.quote(S, S.me, who.id);
-    h += '<div class="premium"><p class="eyebrow-s gold">ETI RESONANCE　詳細相性レポート</p><h3>二人の関係を深く読み解く</h3><ul><li>心地よく過ごせる場面</li><li>すれ違いやすい場面と、その理由</li><li>伝え方・受け取り方のちがい</li><li>関係を育てるためのヒント</li></ul>';
+    // 第9回：35タイプ共通のタイプ解説（相手のタイプを知る）と、二人の診断から作る相性レポートを分けて並べる
+    var trl = reportLine(who, { own: false });
+    if (trl) h += '<div class="sec-label"><span class="ja">' + esc(who.name) + 'さんのタイプを知る</span></div><p class="faint">タイプに共通の解説です。無料の一節から読めます。</p>' + trl;
+    h += '<div class="premium"><p class="eyebrow-s gold">二人の相性レポート</p><h3>二人の関係を深く読み解く</h3><p class="faint">タイプ共通の解説とは別に、お二人の診断結果から個別に作ります。</p><ul><li>心地よく過ごせる場面</li><li>すれ違いやすい場面と、その理由</li><li>伝え方・受け取り方のちがい</li><li>関係を育てるためのヒント</li></ul>';
     if (paid) h += '<a class="btn block" href="#/report/' + esc(paid.id) + '">購入済み・開く</a>';
     else h += '<div class="price">' + yen(C.REPORT_PRICE_JPY) + '<small>税込・1回</small></div><p class="faint">' + esc(q.excludes || '') + '</p><button class="btn block" data-act="buy" data-to="' + esc(who.id) + '">購入する（テスト決済）</button>';
     h += '</div><p class="faint">相手を選んだり、評価したりするための機能ではありません。結果を相手に送ったり、転載したりしないでください。</p></div>';
@@ -1731,6 +1775,7 @@
     // 一覧表ではなく、短い文章とタグ。未設定の項目は何も言わない
     var sm = C.welcomeSummary(p), h = '';
     if (p.welcomeNote) h += '<p class="wel-lead">' + esc(p.welcomeNote) + '</p>';
+    if (p.closeness && p.closeness.length) h += '<div class="wel-close"><span class="k">どんなふうに仲良くなりたい？</span><p>' + p.closeness.map(esc).join('<br>') + '</p>' + (p.closenessNote ? '<p class="faint">' + esc(p.closenessNote) + '</p>' : '') + '</div>';
     if (sm.short) h += '<p class="wel-yes">' + esc(sm.short) + '</p>';
     if (sm.lines.length) h += '<p class="wel-lines">' + sm.lines.map(esc).join('') + '</p>';
     if (sm.care.length || sm.careNote) h += '<div class="wel-care"><span class="k">' + esc(sm.careTitle) + '</span>' + (sm.care.length ? '<p>' + sm.care.map(esc).join('・') + '</p>' : '') + (sm.careNote ? '<p class="faint">' + esc(sm.careNote) + '</p>' : '') + '</div>';
@@ -1739,16 +1784,18 @@
       return h;
     }
     if (!h && !F('interaction')) return '';
-    return h + (F('interaction') ? reactBar(p) : '') + icebreakerHtml(p);   // 第1段階のボタンは名前の下（reactStrip）
+    return h + (F('interaction') ? reactBar(p) : '') + (F('search') ? icebreakerHtml(p) : '');   // 第1段階のボタンは名前の下（reactStrip）
   };
   function welcomeEditor() {
     var m = me(), w = m.welcome || {};
-    openSheet('<form id="welForm"><h2 class="sheet-t">' + I.users + '交流について</h2><p class="faint">話しかける人の不安を減らすための表示です。いつでも変えられます。選ばない項目は「歓迎」と表示しません。</p>' +
+    openSheet('<form id="welForm"><h2 class="sheet-t">' + I.users + '私との付き合い方</h2><p class="faint">話しかける人の不安を減らすための表示です。いつでも変えられます。選ばない項目は「歓迎」と表示しません。</p>' +
       C.WELCOME_KEYS.map(function (k) {
         return '<div class="dz"><p class="mini">' + esc(C.WELCOME_DEF[k]) + '</p><div class="seg-chips">' + Object.keys(C.WELCOME_LEVELS).concat(['']).map(function (v) {
           return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.WELCOME_LEVELS[v]) : '選ばない') + '</button>';
         }).join('') + '</div></div>';
       }).join('') +
+      '<div class="dz"><p class="mini">どんなふうに仲良くなりたい？ <em>自分に近いものを ' + C.CLOSE_MAX + ' つまで</em></p><div class="chips">' + C.CLOSENESS.map(function (x) { return '<button type="button" class="chip" data-multi="closeness" data-v="' + esc(x) + '" aria-pressed="' + ((m.closeness || []).indexOf(x) >= 0) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+      '<label class="field"><span>自分の言葉で補足 <em>' + C.CLOSE_NOTE_MAX + '字まで</em></span><input name="cnote" maxlength="' + C.CLOSE_NOTE_MAX + '" value="' + esc(m.closenessNote || '') + '" placeholder="例：最初はリプで少しずつ話せるとうれしいです。"></label></div>' +
       '<label class="field"><span>ひとこと <em>' + C.WELCOME_NOTE_MAX + '字まで</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
       '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
   }
@@ -2141,7 +2188,9 @@
   function welTone(v) { return WEL_GOOD[v] ? 'good' : WEL_MID[v] ? 'mid' : 'low'; }
   function interactionEditor() {
     var m = me(), w = m.welcome || {}, care = m.care || [];
-    openSheet('<form id="welForm" class="wel-form"><h2 class="sheet-t">私との関わり方</h2><p class="faint">自分が心地よい交流スタイルを選びましょう。選ばない項目は表示しません（「歓迎」とはみなしません）。いつでも変えられます。</p>' +
+    openSheet('<form id="welForm" class="wel-form"><h2 class="sheet-t">私との付き合い方</h2><p class="faint">自分が心地よい交流スタイルを選びましょう。選ばない項目は表示しません（「歓迎」とはみなしません）。いつでも変えられます。</p>' +
+      '<div class="wf-row"><p class="wf-k">どんなふうに仲良くなりたい？ <em class="faint">自分に近いものを ' + C.CLOSE_MAX + ' つまで</em></p><div class="seg-chips">' + C.CLOSENESS.map(function (x) { return '<button type="button" class="pill" data-multi="closeness" data-v="' + esc(x) + '" aria-pressed="' + ((m.closeness || []).indexOf(x) >= 0) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+      '<label class="field"><span>自分の言葉で補足 <em>任意・' + C.CLOSE_NOTE_MAX + '字まで</em></span><input name="cnote" maxlength="' + C.CLOSE_NOTE_MAX + '" value="' + esc(m.closenessNote || '') + '" placeholder="例：最初はリプで少しずつ話せるとうれしいです。"></label></div><hr class="rule">' +
       C.WELCOME_KEYS.map(function (k) {
         var d = C.WELCOME_OPTS[k];
         return '<div class="wf-row"><p class="wf-k">' + esc(d.label) + '</p><div class="seg-chips">' + Object.keys(d.opts).map(function (v) {
@@ -2357,7 +2406,7 @@
       (F('interaction') ? '<a class="icon-btn" href="#/connect/' + (unread ? 'stars' : 'friends') + '" aria-label="お知らせ' + (unread ? '（' + unread + '件）' : '') + '">' + I.bell + (unread ? '<span class="pip"></span>' : '') + '</a>' : '') +
       '<a class="icon-btn" href="#/settings" aria-label="設定">' + I.gear + '</a></header>';
     var nav = '<nav class="tabbar" aria-label="メニュー"><div class="in">' +
-      (F('search') ? [['me', 'マイページ', I.user], ['card', '旅人カード', I.card], ['search', '旅人を探す', I.compass], ['connect', 'つながり', I.users]] : [['me', 'マイページ', I.user], ['archive', '私の記録', I.book], ['connect', 'つながり' + (newRx ? '<i class="tab-dot" aria-label="新着あり"></i>' : ''), I.users]]).filter(function (t) { return t[0] !== 'connect' || F('interaction') || F('reactions'); }).map(function (t) {
+      (F('search') ? [['me', 'マイページ', I.user], ['card', '旅人カード', I.card], ['search', '旅人を探す', I.compass], ['connect', 'つながり', I.users]] : [['me', '私のページ', I.user], ['archive', '私の記録', I.book], ['connect', 'つながり' + (newRx ? '<i class="tab-dot" aria-label="新着あり"></i>' : ''), I.users]]).filter(function (t) { return t[0] !== 'connect' || F('interaction') || F('reactions'); }).map(function (t) {
         return '<a href="#/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>';
       }).join('') + '</div></nav>';
     var noNav = (r.name === 'me' && !!UI.previewAs) || (guest() && r.name === 'p');   // 公開時の見え方では下のメニューを出さない
@@ -2610,6 +2659,10 @@
     else if (a === 'ag-edit') { agSheet(); return; }
     else if (a === 'hl-edit') { hlSheet(); return; }
     else if (a === 'mood-edit') { moodSheet(); return; }
+    else if (a === 'together-edit') { togetherSheet(); return; }
+    else if (a === 'together-compose') { var tf = document.getElementById('togForm'), cmp = C.composeTogether(me()); tf.elements.text.value = cmp.text; return; }
+    else if (a === 'talk-copy') { track('talk_copy', {}); copyText(el.getAttribute('data-t'), 'コピーしました。X で、自分の言葉に直して送ってください。'); return; }
+    else if (a === 'val-sug') { var vf = document.getElementById('secForm'); if (vf) { vf.elements['val_' + el.getAttribute('data-i')].value = el.getAttribute('data-t'); var cb = vf.elements['vshow_' + el.getAttribute('data-i')]; if (cb && vf.querySelectorAll('input[name^="vshow_"]:checked').length < C.VALUES_SHOW_MAX) cb.checked = true; } return; }
     else if (a === 'hl-sug') {
       var fm8 = document.getElementById('hlForm'); if (!fm8) return;
       for (var i8 = 0; i8 < C.HL_MAX; i8++) { var t8 = fm8.elements['hlt' + i8]; if (t8 && !t8.value.trim()) { t8.value = el.getAttribute('data-t'); fm8.elements['hli' + i8].value = el.getAttribute('data-i'); break; } }
@@ -2860,6 +2913,15 @@
   document.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
+    if (f.id === 'togForm') {
+      var tp = Array.prototype.map.call(f.querySelectorAll('[data-multi="tpt"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var ex = f.elements.extra.value.trim(); if (ex && tp.indexOf(ex) < 0) tp.push(ex);
+      if (tp.length > 3) { toast('雰囲気が伝わることは 3 つまでです'); return; }
+      var rtg = commit(function (s) { return C.setTogether(s, s.me, s.me, { text: f.elements.text.value, points: tp }); });
+      if (rtg.ok) track('together_set', { n: tp.length });
+      toast(rtg.ok ? '保存しました' : errText(rtg.error)); if (rtg.ok) { closeSheet(true); rerenderKeep(); }
+      return;
+    }
     if (f.id === 'hlForm') {
       var hl8 = []; for (var j8 = 0; j8 < C.HL_MAX; j8++) { var tx = (f.elements['hlt' + j8].value || '').trim(); if (tx) hl8.push({ icon: f.elements['hli' + j8].value, text: tx }); }
       var rh = commit(function (s) { return C.setHighlights(s, s.me, s.me, hl8); });
@@ -2896,7 +2958,9 @@
       var ru = commit(function (s) { return C.setUid(s, s.me, s.me, f.elements.uid.value, vis2, !!(f.elements.understood && f.elements.understood.checked)); });
       toast(ru.ok ? '保存しました' : errText(ru.error)); if (ru.ok) { UI.uidVis = null; closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'welForm') {
-      var rw = commit(function (s) { return C.setInteraction(s, s.me, s.me, readInteraction(f)); });
+      var cl = Array.prototype.map.call(f.querySelectorAll('[data-multi="closeness"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      if (cl.length > C.CLOSE_MAX) { toast('距離の縮め方は ' + C.CLOSE_MAX + ' つまで選べます'); return; }
+      var rw = commit(function (s) { var r0 = C.setInteraction(s, s.me, s.me, readInteraction(f)); if (!r0.ok) return r0; return C.setCloseness(r0.state, s.me, s.me, cl, f.elements.cnote.value); });
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
       var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value }); });
@@ -2918,6 +2982,7 @@
       if (rb.ok) { UI.bdraft = null; closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'secForm') {
       var p = readSec(f);
+      if (p._err) { toast(p._err); return; }
       var r2 = commit(function (s) {
         var x = C.setProfile(s, s.me, s.me, p, PROF.options);
         return x.ok && p._featured ? C.setOwnerFlags(x.state, s.me, s.me, { featured: p._featured, reason: p._reason }) : x;

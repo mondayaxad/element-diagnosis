@@ -1376,3 +1376,36 @@ button.hl-box { cursor: pointer; }
 .mood-pick { margin-bottom: 14px; }
 .mood-pick .chip.on { background: var(--text); color: var(--bg); }
 .pf-hero.v8 .hero-chips { justify-content: flex-start; }
+
+/* ---------- 第9回：一緒に旅をするなら・声をかけるきっかけ・距離の縮め方・写真と文章 ---------- */
+.together { margin: 28px 0 8px; padding: 0 2px; }
+.together h2 { font-size: 13px; letter-spacing: .08em; color: var(--faint); font-weight: 600; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+.together p { font-size: 16px; line-height: 1.9; margin: 0 0 12px; }
+.together ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.together li { position: relative; padding-left: 16px; font-size: 14px; color: var(--muted, #c9cfdc); line-height: 1.6; }
+.together li::before { content: ''; position: absolute; left: 2px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent, #9fc4ff); opacity: .8; }
+.together-empty { margin: 20px 0 0; }
+details.talk { margin: 10px 0 4px; font-size: 14px; }
+details.talk summary { cursor: pointer; color: var(--accent, #9fc4ff); list-style: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 0; }
+details.talk summary::-webkit-details-marker { display: none; }
+details.talk[open] { padding: 4px 0 8px; }
+.talk-list { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 6px; }
+.talk-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 12px; border-radius: 10px; background: rgba(255,255,255,.04); line-height: 1.6; }
+.talk-list li .icon-btn { flex: none; width: 32px; height: 32px; }
+.talk-close { margin: 2px 0 10px; line-height: 1.7; }
+.wel-close { margin: 10px 0; }
+.wel-close .k { display: block; font-size: 12px; color: var(--faint); margin-bottom: 4px; }
+.wel-close p { margin: 0; line-height: 1.8; }
+.field.vq { display: grid; gap: 6px; margin-bottom: 16px; }
+.field.vq > span { font-size: 14px; }
+.field.vq .chips { gap: 6px; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted, #c9cfdc); }
+.cb-gal-body { font-size: 15px; line-height: 1.9; margin: 0 0 12px; }
+.cb-gal.ly-wide { grid-template-columns: 1fr; }
+.cb-gal.ly-wide img { aspect-ratio: 16/9; }
+.cb-gal.ly-pair { grid-template-columns: 1fr 1fr; }
+.cb-gal.ly-pair img { aspect-ratio: 4/3; }
+.cb-gal.ly-trio { grid-template-columns: repeat(3, 1fr); }
+.cb-gal.ly-trio img { aspect-ratio: 3/4; }
+.field.vq .chk { justify-self: start; }
+.chk input[type=checkbox] { width: auto; height: auto; margin: 0; flex: none; }

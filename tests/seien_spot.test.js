@@ -29,10 +29,10 @@ test('SP-01 一文と一枚は、いま書いてある言葉と画像から選�
 
 test('SP-02 ギャラリーを隠す・旅の仲間だけにすると、他の人にはその一枚も出ない（本人には見える）', () => {
   let s = fresh();
-  s.people.B.blocks.forEach((b) => { if (b.id === 'gallery') b.show = false; });
+  s.people.B.blocks.forEach((b) => { if (b.id === 'c1') b.show = false; });   // 第9回：澪の一枚は「私の旅の記憶」から
   assert.equal((pub(s, 'B', 'A').spot || {}).photo || null, null);
   assert.ok(pub(s, 'B', 'B').spot.photo);
-  s = fresh(); s.people.B.visibility.gallery = 'connected';
+  s = fresh(); s.people.B.spot.photo = 'g:1'; s.people.B.blocks.forEach((b) => { if (b.id === 'gallery') b.show = true; }); s.people.B.visibility.gallery = 'connected';
   assert.equal((pub(s, 'B', null).spot || {}).photo || null, null);
 });
 
@@ -46,7 +46,7 @@ test('SP-03 プロフィール画像：位置の調整と「元素の印に戻�
   assert.deepEqual(s.people.B.avatarPos, { x: 100, y: 0 });
   s = C.setAvatar(s, 'B', 'B', { clear: true }).state;
   assert.equal(pub(s, 'B', 'A').avatar, '');
-  assert.equal(Object.keys(s.people.B.media).length, 0);   // 使わなくなった画像は端末からも消す
+  assert.deepEqual(Object.keys(s.people.B.media).sort(), ['m1', 'm2', 'm3']);   // 使わなくなった画像（アイコン）は端末からも消す。旅の記憶の画像は残す
   assert.equal(JSON.stringify([s.people.B.name, s.people.B.element, s.people.B.likes]), card);
   assert.equal(C.setAvatar(s, 'A', 'B', { clear: true }).error, 'forbidden');
 });
@@ -80,7 +80,7 @@ test('SP-05 最初の声かけ：星縁にないチャットを案内しない�
   assert.ok(!/X で話す</.test(app));
   assert.match(app, /X を開く/);
   assert.match(app, /X の相互フォローとは別です/);
-  assert.match(app, /最初の声かけ：/);
+  assert.doesNotMatch(app, /最初の声かけ：|>最初の連絡</);   // 第9回：距離の縮め方に置き換え
 });
 
 test('SP-06 販売は一行：無料の一節と「タイプ解説を読む ›」。価格・購入は押した先（タイプ共通と明記）', () => {

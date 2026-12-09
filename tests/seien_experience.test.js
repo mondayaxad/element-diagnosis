@@ -55,7 +55,7 @@ test('EX-05 相性の見出しは断定しない（「相性抜群」「運命�
 });
 
 test('EX-06 画面は「マイページ・私の記録・つながり」の3つ。旅人カードのタブと #/published への遷移は第1段階で使わない', () => {
-  assert.match(APP, /\['me', 'マイページ', I\.user\], \['archive', '私の記録', I\.book\], \['connect', 'つながり'/);
+  assert.match(APP, /\['me', '私のページ', I\.user\], \['archive', '私の記録', I\.book\], \['connect', 'つながり'/);
   assert.match(APP, /V\.archive = function/);
   // 共有はメニュー（シート）で開く
   assert.match(APP, /if \(!F\('interaction'\)\) shareMenu\(\); else go\('#\/published'\)/);
