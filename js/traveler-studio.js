@@ -131,6 +131,22 @@
     canvas.dataset.overflow = String(lastReport.overflowY);
     renderThumbs();
     ensureFonts();
+    schedulePreview();
+  }
+  // 星縁のマイページへ渡す縮小画像（カードの内容が変わったら描き直したものを置く）。
+  // 画像（写真）を選んでいる時は保存しない：画像はメモリ内だけという約束を守る（その時は星縁側に何も出さない）
+  var PREVIEW_KEY = 'ed_traveler_card_preview_v1', previewTimer = 0;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function () {
+      try {
+        if (tier > 0 || state.sample || !state.name) return;
+        if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
+        var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
+        sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
+        localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), src: sm.toDataURL('image/jpeg', 0.82) }));
+      } catch (e) { /* 置けなくても作成は続けられる */ }
+    }, 700);
   }
   var thumbs = {};
   var thumbTimer = null;
@@ -658,6 +674,10 @@
   // ---------- 開始 ----------
   // マイページから来た時は、戻る先をマイページに（入口の種類だけを見る。値は送らない）
   try {
+    if (new URLSearchParams(location.search).get('from') === 'seien') {   // 星縁のマイページから：戻る先を星縁に
+      $('backLink').href = '/seien#/me';
+      $('backText').textContent = '星縁へ';
+    }
     if (new URLSearchParams(location.search).get('from') === 'mypage') {
       $('backLink').href = '/mypage';
       $('backText').textContent = 'マイページへ';

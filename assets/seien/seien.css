@@ -1105,18 +1105,52 @@ button.setting { width: 100%; background: none; border: 0; border-top: 1px solid
 .pt-h b { font-size: 15.5px; }
 .pt-h .more-dots { margin-left: auto; }
 .pm-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-.pm { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px 9px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ec) 55%, transparent); background: color-mix(in srgb, var(--ec) 6%, #0d1318); }
-.pm-ic { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 58px; border-radius: 9px; background: color-mix(in srgb, var(--ec) 12%, #141c23); color: var(--ec); }
-.pm-ic svg { width: 26px; height: 26px; }
-.pm b { font-size: 11.5px; font-weight: 500; text-align: center; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
-.pm.empty { border: 1px dashed var(--line2); background: transparent; min-height: 60px; }
 .party .chips { margin: 10px 0 0; }
 .tag.soft { background: var(--surface3); border-color: transparent; }
 .pt-note { margin: 10px 0 0; font-size: 14px; line-height: 1.75; }
-.pm-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .add-sec.small { min-height: 44px; margin: 6px 0; font-size: 13px; }
 .pf.th-silver .party, .pf.th-pastel .party { background: var(--surface); }
 @media (max-width: 360px) { .lk-grid { grid-template-columns: repeat(2, 1fr); } .bt-grid { grid-template-columns: 1fr; } .pm b { font-size: 10.5px; } }
 .switch.pt-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
 .switch.pt-sw input { width: 18px; height: 18px; accent-color: #5fb38a; }
 @media (max-width: 360px) { .pf .gallery { margin: 0 -12px; padding: 0 12px 6px; } }
+
+/* ---------- 第5回：白銀の駒（武器種5素材 × 元素の色。色は薄く重ね、白銀の質感を残す） ---------- */
+.pc { position: relative; display: block; width: 100%; max-width: 76px; margin: 0 auto; aspect-ratio: 471 / 684; isolation: isolate; }
+.pc img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+.pc-tint { position: absolute; inset: 0; background: linear-gradient(180deg, var(--ec), color-mix(in srgb, var(--ec) 70%, #fff)); mix-blend-mode: color; opacity: .52; -webkit-mask: var(--pi) center / contain no-repeat; mask: var(--pi) center / contain no-repeat; pointer-events: none; }
+.pm { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 2px 9px; border-radius: 12px; border: 1px solid var(--line2); background: radial-gradient(80% 55% at 50% 38%, color-mix(in srgb, var(--ec) 13%, transparent), transparent 70%), #0b1116; color: var(--text); font: inherit; }
+.pm b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; margin-top: 4px; font-size: 11.5px; font-weight: 500; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.pm small { font-size: 10px; color: var(--faint); letter-spacing: .04em; }
+.pm.empty { border: 1px dashed var(--line2); background: transparent; min-height: 60px; }
+.party.tap { display: block; width: 100%; position: relative; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.party.tap .tap-hint { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--surface3); color: var(--sub); }
+.party.tap .tap-hint svg { width: 13px; height: 13px; }
+.pm-row.slots { margin: 6px 0 14px; }
+.pm.slot { cursor: pointer; min-height: 132px; }
+.pm.slot.empty { justify-content: center; gap: 6px; }
+.slot-plus { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line3); font-size: 20px; color: var(--sub); }
+.cpick .row { display: flex; align-items: center; gap: 8px; }
+#cpQ { width: 100%; margin: 12px 0 8px; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 11px 12px; font: inherit; font-size: 16px; }
+#cpQ:focus { outline: none; border-color: var(--silver); }
+.cp-els { margin-bottom: 10px; }
+.cp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.pm.cp { cursor: pointer; }
+.pm.cp[hidden] { display: none; }
+.pm.cp:disabled { opacity: .3; }
+.pm.cp.on { border-color: #8cc1ad; box-shadow: 0 0 0 1px #8cc1ad inset; }
+@media (max-width: 360px) { .cp-grid { grid-template-columns: repeat(3, 1fr); } .pm b { font-size: 10.5px; } }
+/* 押してその場で編集（自分のページ・眺める状態） */
+.sec-pen { flex: none; margin-left: auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--sub); }
+.sec-pen svg { width: 14px; height: 14px; }
+.name-pen { display: inline-grid; width: 26px; height: 26px; margin-left: 8px; vertical-align: middle; }
+[data-tap] { cursor: pointer; }
+.sec[data-tap]:active, .pf-head[data-tap]:active { opacity: .82; }
+.cover-tap { display: block; position: relative; color: inherit; }
+.cover-tap .tap-hint, .cover-tap + .tap-hint { position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(8,12,16,.6); color: #e8eef2; }
+.cover-tap .cover-card { position: relative; }
+.cover-tap .tap-hint svg { width: 14px; height: 14px; }
+.tap-note { margin: 8px 0 0; font-size: 12px; color: var(--faint); text-align: center; }
+.card-stale { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); font-size: 12.5px; color: var(--sub); }
+.card-stale > svg { width: 16px; height: 16px; flex: none; }
+.card-stale span { flex: 1; }

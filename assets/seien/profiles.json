@@ -332,11 +332,19 @@
      "show": true
     },
     {
-     "id": "welcome",
+     "id": "likes",
      "show": true
     },
     {
-     "id": "diagnosis",
+     "id": "party",
+     "show": true
+    },
+    {
+     "id": "battle",
+     "show": true
+    },
+    {
+     "id": "welcome",
      "show": true
     },
     {
@@ -345,22 +353,6 @@
     },
     {
      "id": "playstyle",
-     "show": true
-    },
-    {
-     "id": "battle",
-     "show": true
-    },
-    {
-     "id": "party",
-     "show": true
-    },
-    {
-     "id": "likes",
-     "show": true
-    },
-    {
-     "id": "values",
      "show": true
     },
     {
@@ -373,6 +365,18 @@
     },
     {
      "id": "links",
+     "show": true
+    },
+    {
+     "id": "values",
+     "show": true
+    },
+    {
+     "id": "eti",
+     "show": true
+    },
+    {
+     "id": "diagnosis",
      "show": true
     }
    ],
@@ -617,6 +621,18 @@
      "show": true
     },
     {
+     "id": "likes",
+     "show": true
+    },
+    {
+     "id": "party",
+     "show": true
+    },
+    {
+     "id": "battle",
+     "show": true
+    },
+    {
      "id": "welcome",
      "show": true
     },
@@ -629,16 +645,16 @@
      "show": true
     },
     {
+     "id": "c3",
+     "show": true
+    },
+    {
      "id": "eti",
      "show": true
     },
     {
      "id": "c2",
-     "show": true
-    },
-    {
-     "id": "c3",
-     "show": true
+     "show": false
     },
     {
      "id": "diagnosis",
@@ -646,18 +662,6 @@
     },
     {
      "id": "playstyle",
-     "show": false
-    },
-    {
-     "id": "battle",
-     "show": true
-    },
-    {
-     "id": "party",
-     "show": true
-    },
-    {
-     "id": "likes",
      "show": false
     },
     {

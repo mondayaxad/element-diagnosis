@@ -18,7 +18,7 @@
 
   var STORE_KEY = 'seien_demo_v4';
   var NEXT_KEY = 'seien_next';
-  var CARD_MAKER = '/traveler';
+  var CARD_MAKER = '/traveler?from=seien';   // 戻る先を星縁にする
   var DEMO = null, PROF = null, ETI = null, S = null;
   var REAL = { client: null, user: null, ready: false, error: '' };
   var UI = { sheet: null, edit: false, previewAs: '', conn: 'friends', hearts: 'received', draft: null, s: { mode: 'like', cat: 'ゲーム', elKind: 'fav', el: '', typeEl: 'anemo', type: '', filters: [], dmode: 'similar', dtime: false, dpage: 0 } };
@@ -459,6 +459,7 @@
     var m = o.own ? me() : null, cov = coverOf(p);
     var h = '<div class="pf' + (F('cosmetics') ? cosClass(p.id) : '') + themeAttr(p) + '">';
     var P1 = !F('interaction'), prev = o.own && !!UI.previewAs, owner = o.own && !UI.previewAs;
+    o.tap = owner && P1 && o.home && !o.edit;
     if (o.own && P1 && o.home) {
       // 第1段階：マイページ＝自分のページ。普段は眺める画面、編集中だけ道具を出す
       var VJ = { public: '他の人からの見え方', linked: '相互リンクからの見え方', connected: '旅の仲間からの見え方' };
@@ -474,17 +475,17 @@
     }
     // 表紙：旅人カード／プロフィール画像／好きな画像（画像がない時は旅人カード）
     var cardActs = owner && P1 && o.home && !o.edit ? '<div class="card-acts"><button class="chip-btn" data-act="png">' + I.download + '画像を保存</button>' + makerLink(I.card + 'カード編集', 'chip-btn') + '</div>' : '';
-    if (cov === 'card') h += (hasCard(p) ? '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' : cardPh(p)) + cardActs;
+    if (cov === 'card') h += (hasCard(p) ? (o.tap ? makerLink('<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード（押すとカードを編集）"></figure>', 'cover-tap') : '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>') : ownCardHtml(p)) + cardActs;
     else if (cov === 'banner') h += '<figure class="pf-banner"><img src="' + esc(asset(p.banner)) + '" alt=""></figure>' + (p.avatar ? '<span class="pf-ava over"><img src="' + esc(asset(p.avatar)) + '" alt=""></span>' : '');
     else h += '<figure class="pf-portrait"><span class="ring"><img src="' + esc(asset(p.avatar)) + '" alt="' + esc(p.name) + 'のプロフィール画像"></span></figure>';
     if (o.edit && !(P1 && o.home)) h += '<button class="card-change" data-act="design-open">' + I.image + '表紙と見た目を変える' + I.edit + '</button>';
-    h += '<header class="pf-head"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + '</div>' +
+    h += '<header class="pf-head"' + (o.tap ? ' data-tap="1"' : '') + '><h1 class="pf-name">' + esc(p.name) + (o.tap ? '<button class="sec-pen name-pen" data-act="shared-edit" aria-label="名前・ひとこと・推しを編集">' + I.edit + '</button>' : '') + '</h1><div class="pf-handle">@' + esc(p.handle) + '</div>' +
       (p.headline ? '<p class="pf-hl">' + esc(p.headline) + '</p>' : '') +
       '<div class="pf-meta">' + elBadge(p) + (p.diagnosis ? '<span class="type-badge">' + esc(p.diagnosis.label) + '</span>' : '') + (p.sample ? '<span class="tag">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag">旅の仲間</span>' : '') + '</div>' +
       proofsStrip(p, !!o.own, !(P1 && o.home) || o.edit) +
       (F('badges') && shownBadges(p.id).length ? '<div class="pf-badges">' + shownBadges(p.id).map(function (b) { return '<span title="' + esc(badgeName(b)) + '">' + badgeIcon(b, true) + '</span>'; }).join('') + (C.titleOf(S, p.id) ? '<em>' + esc(C.titleOf(S, p.id)) + '</em>' : '') + '</div>' : '') +
       (o.edit ? (P1 && o.home ? '<button class="pen head-pen" data-act="shared-edit" aria-label="名前・ひとこと・推し・好きなことを編集">' + I.edit + '</button>' : '<button class="pen head-pen" data-act="sec-edit" data-sec="basic" aria-label="ひとことを編集">' + I.edit + '</button>') : '') + '</header>' +
-      (owner && P1 && o.home && !o.edit ? '<div class="own-acts"><button class="btn" data-act="edit-mode">' + I.edit + '編集する</button><button class="btn line" data-act="share" data-slug="' + esc(p.slug) + '">' + I.share + '共有する</button></div>' : '') +
+      (owner && P1 && o.home && !o.edit ? '<div class="own-acts"><button class="btn" data-act="edit-mode">' + I.layers + '並べ替え</button><button class="btn line" data-act="share" data-slug="' + esc(p.slug) + '">' + I.share + '共有する</button></div><p class="tap-note">名前・カード・好きなもの・編成・交流については、それぞれを押すとその場で直せます。</p>' : '') +
       (!o.own || prev ? reactStrip(p, prev) : '');
     if (cov !== 'card' && hasCard(p)) h += '<figure class="card-inline"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード"><figcaption>旅人カード</figcaption></figure>' + cardActs;
     if (!o.own && F('interaction')) h += relationPanel(p);
@@ -1334,8 +1335,14 @@
     // 編集中の道具は「編集」と「⋯」の2つだけ（並べ替え・隠す・削除は ⋯ の中）
     return '<span class="sec-tools"><button class="pill-edit" data-act="' + (custom ? 'blk-edit' : editActFor(b.id)) + '" data-sec="' + esc(b.id) + '">' + I.edit + '編集</button><button class="pen more-dots" data-act="block-menu" data-i="' + i + '" aria-label="並べ替え・隠す">' + svg('<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>', 2) + '</button></span>';
   }
+  // 押すと開く編集（診断の欄は「表示の設定」から。編成は一つずつ押す）
+  var TAP_ACT = { about: 'sec-edit', likes: 'like-pick', battle: 'battle-pick', welcome: 'welcome-edit', party: 'party-edit', journey: 'sec-edit', playstyle: 'sec-edit', values: 'sec-edit', gallery: 'sec-edit', works: 'sec-edit', links: 'sec-edit' };
   function blockHtml(b, p, o, i, n) {
     var c = p.custom && p.custom[b.id], tools = o.edit ? blockTools(b, i, n, !!c) : '';
+    // 自分のページ（眺める状態）：その場所を押すと、その項目の編集が開く（編集画面を探させない）
+    var tapAct = o.tap ? (c ? 'blk-edit' : TAP_ACT[b.id]) : '';
+    if (tapAct && !(b.id === 'party' && (me().parties || []).length >= C.PARTY_MAX)) tools = '<button class="sec-pen" data-act="' + tapAct + '" data-sec="' + esc(b.id) + '" aria-label="' + esc((c ? blockTitle(c) : (PROF.options.blocks[b.id] || b.id)) + 'を編集') + '">' + (b.id === 'party' ? I.plus : I.edit) + '</button>';
+    var tapAttr = tapAct && b.id !== 'party' ? ' data-tap="1"' : '';
     var ins = o.edit ? '<button class="ins" data-act="add-sec" data-after="' + i + '" aria-label="ここにブロックを追加">' + I.plus + '</button>' : '';
     if (c) {
       var empty = C.blockIsEmpty(c);
@@ -1344,11 +1351,11 @@
       if (c.type === 'divider') return '<div class="cb-divwrap" data-sec-id="' + b.id + '">' + CB.divider(c) + tools + '</div>' + ins;
       var body = empty ? '<button class="cb-empty" data-act="blk-edit" data-sec="' + b.id + '">' + tIcon(c.type) + 'まだ空です。押して書く（空のままなら公開ページには出ません）</button>' : CB[c.type](c, p);
       var notitle = c.type === 'image';
-      return '<section class="sec cb cbt-' + c.type + '" data-sec-id="' + b.id + '">' + (notitle && !o.edit ? '' : headHtml(TYPE_EN[c.type], notitle ? '画像' : blockTitle(c), tools)) + body + '</section>' + ins;
+      return '<section class="sec cb cbt-' + c.type + '" data-sec-id="' + b.id + '"' + tapAttr + '>' + (notitle && !o.edit ? '' : headHtml(TYPE_EN[c.type], notitle ? '画像' : blockTitle(c), tools)) + body + '</section>' + ins;
     }
     var body2 = SEC[b.id] ? SEC[b.id](p, o) : '';
     if (!body2 && !o.edit) return '';
-    return '<section class="sec" data-sec-id="' + b.id + '">' + headHtml(SEC_EN[b.id], PROF.options.blocks[b.id] || b.id, tools) + (body2 || '<p class="faint">まだ書かれていません。右の鉛筆から追加できます。</p>') + '</section>' + ins;
+    return '<section class="sec" data-sec-id="' + b.id + '"' + tapAttr + '>' + headHtml(SEC_EN[b.id], PROF.options.blocks[b.id] || b.id, tools) + (body2 || '<p class="faint">まだ書かれていません。右の鉛筆から追加できます。</p>') + '</section>' + ins;
   }
   function coverOf(p) { var c = p.design.cover; if (c === 'portrait' && !p.avatar) c = 'card'; if (c === 'banner' && !p.banner) c = 'card'; return c; }
   function themeAttr(p) {
@@ -1757,6 +1764,26 @@
   // =====================================================================
   var ILINK = svg('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>', 1.5);
   // 作ったばかりの人（デモ）はカード画像を同梱していないため、枠だけを出す（承認済みのカードは描き替えない）
+  // 旅人カードとの同期（作ったばかりの人＝この端末で作ったカードを持つ人）。
+  //   ページで直す → カードの入力（ed_traveler_card_v1）へ返す → カード作成画面が描き直し、縮小画像（ed_traveler_card_preview_v1）を置く → ここに出す
+  var CARD_KEY = 'ed_traveler_card_v1', CARD_PREVIEW_KEY = 'ed_traveler_card_preview_v1';
+  function cardTagList() { var all = []; ((TD && TD.TAG_GROUPS) || []).forEach(function (g) { g.tags.forEach(function (t) { all.push(t); }); }); return all; }
+  function cardWriteBack() {
+    var m = me(); if (!m || hasCard(m)) return;
+    try {
+      var base = travelerCardData() || PROF.newcomerCard || {};
+      localStorage.setItem(CARD_KEY, JSON.stringify(C.profileToCard(m, base, cardTagList())));
+    } catch (e) { /* 書けなくてもページは続ける */ }
+  }
+  function ownCardPreview(p) {
+    if (!p || p.id !== S.me || hasCard(p)) return null;
+    try { var pv = JSON.parse(localStorage.getItem(CARD_PREVIEW_KEY) || 'null'); if (!pv || !/^data:image\/jpeg;base64,/.test(pv.src || '')) return null; return { src: pv.src, fresh: localStorage.getItem(CARD_KEY) === pv.sig }; } catch (e) { return null; }
+  }
+  function ownCardHtml(p) {
+    var pv = ownCardPreview(p); if (!pv) return cardPh(p);
+    return '<figure class="cover-card"><img src="' + esc(pv.src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' +
+      (pv.fresh ? '' : '<p class="card-stale">' + I.info + '<span>カードの内容が変わりました。カード作成画面を開くと、新しい内容で描き直します。</span>' + makerLink('描き直す', 'btn line small') + '</p>');
+  }
   function hasCard(p) { return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
   function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>' + esc(p.name || '旅人') + 'の旅人カード</b><span>作ったカードの画像がここに入ります（デモでは画像を同梱していません）</span></div>'; }
   var WEL_SHORT = { dm: 'DM歓迎', tame: 'タメ口OK', follow: '無言フォロー歓迎', multi: 'マルチ歓迎', vc: 'VC歓迎' };
@@ -2002,6 +2029,10 @@
       var m = me();
       return '<div class="uid-row own"><span class="k">UID</span>' + (m.uid ? '<span class="v">' + esc(m.uid) + '<em>' + esc(C.UID_VIS[m.uidVis || 'self']) + '</em></span>' : '<span class="v faint">未登録（任意）</span>') + '<button class="btn line small" data-act="uid-edit">' + (m.uid ? '公開範囲' : '登録する') + '</button></div>';
     }
+    if (o.own && UI.previewAs) {   // 見え方の確認：本人の値ではなく、その相手に見える内容だけ
+      var pv = C.uidPreview(S, p.id, UI.previewAs); u = pv.uid;
+      if (!u && pv.note) return '<div class="uid-row"><span class="k">UID</span><span class="v faint">' + esc(pv.note) + '</span></div>';
+    }
     if (!u) return '';
     return '<div class="uid-row"><span class="k">UID</span><span class="v">' + esc(u) + '</span><button class="btn line small" data-act="copy-text" data-text="' + esc(u) + '">' + ICOPY + 'コピー</button></div>';
   }
@@ -2046,38 +2077,71 @@
   }
 
   // ---------- お気に入り編成（4人＋任意のひとこと。最大3つ） ----------
+  // 白銀の駒：武器種5種の素材を共通に使い、元素の色は CSS で薄く重ねる（35枚の画像は持たない）
+  // 駒に重ねる元素の色（水と氷が近く見えないよう、駒用に少しだけ離した色）
+  var PIECE_TINT = { pyro: '#e07a5c', hydro: '#4a86dc', anemo: '#56c4a2', electro: '#a57ae0', dendro: '#8bc452', cryo: '#b4ecf6', geo: '#dca848' };
+  function piece(c) {
+    var src = asset('/assets/seien/pieces/' + c.weapon + '.webp'), col = PIECE_TINT[c.el] || '#c9d3da';
+    return '<span class="pc" style="--ec:' + col + ';--pi:url(' + src + ')"><img src="' + src + '" alt="" loading="lazy" decoding="async"><i class="pc-tint"></i></span>';
+  }
   function memberTile(name) {
     var c = C.charOf(name); if (!c) return '<span class="pm empty"></span>';
-    var col = (EL_BY[c.el] || {}).color || '#9fb4c2';
-    return '<span class="pm" style="--ec:' + col + '"><span class="pm-ic">' + (ELI[c.el] || '') + '</span><b>' + esc(name) + '</b></span>';
+    return '<span class="pm" style="--ec:' + ((EL_BY[c.el] || {}).color || '#c9d3da') + '">' + piece(c) + '<b>' + esc(name) + '</b><small>' + esc(C.WEAPONS[c.weapon] || '') + '</small></span>';
   }
   function partyHtml(x, i, own) {
-    return '<div class="party' + (x.main ? ' main' : '') + '">' + (x.name || x.main || own ? '<div class="pt-h"><b>' + esc(x.name || '編成') + '</b>' + (x.main ? '<span class="tag">メイン</span>' : '') + (own && !x.show ? '<span class="tag">非公開</span>' : '') + (own ? '<button class="pen more-dots" data-act="party-edit" data-i="' + i + '" aria-label="この編成を編集">' + svg('<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>', 2) + '</button>' : '') + '</div>' : '') +
-      '<div class="pm-row">' + x.members.map(memberTile).join('') + '</div>' +
+    var head = (x.name || x.main || own) ? '<div class="pt-h"><b>' + esc(x.name || '編成') + '</b>' + (x.main ? '<span class="tag">メイン</span>' : '') + (own && !x.show ? '<span class="tag">非公開</span>' : '') + '</div>' : '';
+    var inner = head + '<div class="pm-row">' + x.members.map(memberTile).join('') + '</div>' +
       (x.tags.length ? '<div class="chips">' + x.tags.map(function (t) { var b = C.battleById(t); return b ? '<span class="tag soft">' + esc(b.label) + '</span>' : ''; }).join('') + '</div>' : '') +
-      (x.note ? '<p class="pt-note">' + esc(x.note) + '</p>' : '') + '</div>';
-  }
-  function charSelect(name, cur) {
-    var by = {}; C.CHARACTERS.forEach(function (c) { (by[c.el] = by[c.el] || []).push(c.name); });
-    return '<select name="' + name + '"><option value="">（えらぶ）</option>' + Object.keys(by).map(function (el) {
-      return '<optgroup label="' + esc((EL_BY[el] || {}).ja || el) + '">' + by[el].map(function (n) { return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>';
-    }).join('') + '</select>';
+      (x.note ? '<p class="pt-note">' + esc(x.note) + '</p>' : '');
+    // 本人のページでは、編成そのものを押すと編集できる（別の編集画面を探させない）
+    return own ? '<button type="button" class="party tap' + (x.main ? ' main' : '') + '" data-act="party-edit" data-i="' + i + '" aria-label="' + esc(x.name || '編成') + 'を編集">' + inner + '<span class="tap-hint">' + I.edit + '</span></button>'
+      : '<div class="party' + (x.main ? ' main' : '') + '">' + inner + '</div>';
   }
   function partyEditor(i) {
     var m = me(), list = m.parties || [], isNew = i == null || i >= list.length;
     if (isNew && list.length >= C.PARTY_MAX) { toast('編成は' + C.PARTY_MAX + 'つまでです'); return; }
     var x = isNew ? { name: '', members: ['', '', '', ''], tags: [], note: '', show: true } : list[i];
     UI.partyIdx = isNew ? list.length : i;
-    openSheet('<form id="partyForm"><p class="kicker">MY PARTY</p><h2 class="sheet-t">' + (isNew ? '編成を追加' : '編成を編集') + '</h2>' +
-      '<div class="pm-pick">' + [0, 1, 2, 3].map(function (k) { return '<label class="field"><span>' + (k + 1) + '人目</span>' + charSelect('m' + k, x.members[k]) + '</label>'; }).join('') + '</div>' +
-      '<label class="field"><span>編成の名前 <em>任意</em></span><input name="name" maxlength="20" value="' + esc(x.name) + '" placeholder="例：雪の日の編成"></label>' +
-      '<p class="wf-k">この編成の楽しさ <em class="faint">2つまで・任意</em></p><div class="seg-chips">' + C.BATTLE_STYLES.map(function (b) { return '<button type="button" class="pill sm" data-ptag="' + b.id + '" aria-pressed="' + (x.tags.indexOf(b.id) >= 0) + '">' + esc(b.label) + '</button>'; }).join('') + '</div>' +
-      '<label class="field"><span>お気に入りの理由 <em>任意・80字まで</em></span><textarea name="note" rows="2" maxlength="80">' + esc(x.note) + '</textarea></label>' +
-      '<label class="switch pt-sw"><input type="checkbox" name="main"' + ((m.partyMain | 0) === UI.partyIdx && !isNew || (isNew && !list.length) ? ' checked' : '') + '> いまのメイン編成にする</label>' +
-      '<label class="switch pt-sw"><input type="checkbox" name="show"' + (x.show !== false ? ' checked' : '') + '> ページに出す</label>' +
-      '<p class="faint">キャラクターは名前と元素だけで表示します（公式の画像は使いません）。武器・聖遺物・数値は扱いません。</p>' +
-      '<div class="row sheet-actions">' + (isNew ? '' : '<button type="button" class="btn quiet" data-act="party-del">削除</button><span class="sp"></span>') + '<button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
+    UI.pd = { isNew: isNew, name: x.name, members: x.members.slice(), tags: x.tags.slice(), note: x.note, show: x.show !== false, main: isNew ? !list.length : (m.partyMain | 0) === i };
+    partyForm();
   }
+  function partyForm() {
+    var d = UI.pd;
+    openSheet('<form id="partyForm"><p class="kicker">MY PARTY</p><h2 class="sheet-t">' + (d.isNew ? '編成を追加' : '編成を編集') + '</h2>' +
+      '<p class="faint">枠を押してキャラクターを選びます。</p>' +
+      '<div class="pm-row slots">' + d.members.map(function (n, k) {
+        var c = C.charOf(n);
+        return c ? '<button type="button" class="pm slot" data-act="pslot" data-k="' + k + '" style="--ec:' + ((EL_BY[c.el] || {}).color) + '">' + piece(c) + '<b>' + esc(n) + '</b><small>' + esc(C.WEAPONS[c.weapon]) + '</small></button>'
+          : '<button type="button" class="pm slot empty" data-act="pslot" data-k="' + k + '" aria-label="' + (k + 1) + '人目を選ぶ"><span class="slot-plus">＋</span><small>' + (k + 1) + '人目</small></button>';
+      }).join('') + '</div>' +
+      '<label class="field"><span>編成の名前 <em>任意</em></span><input name="name" maxlength="20" value="' + esc(d.name) + '" placeholder="例：雪の日の編成"></label>' +
+      '<p class="wf-k">この編成の楽しさ <em class="faint">2つまで・任意</em></p><div class="seg-chips">' + C.BATTLE_STYLES.map(function (b) { return '<button type="button" class="pill sm" data-ptag="' + b.id + '" aria-pressed="' + (d.tags.indexOf(b.id) >= 0) + '">' + esc(b.label) + '</button>'; }).join('') + '</div>' +
+      '<label class="field"><span>コメント <em>任意・80字まで</em></span><textarea name="note" rows="2" maxlength="80" placeholder="例：元素反応が連鎖する瞬間が好き。">' + esc(d.note) + '</textarea></label>' +
+      '<label class="switch pt-sw"><input type="checkbox" name="main"' + (d.main ? ' checked' : '') + '> いまのメイン編成にする</label>' +
+      '<label class="switch pt-sw"><input type="checkbox" name="show"' + (d.show ? ' checked' : '') + '> ページに出す</label>' +
+      '<p class="faint">キャラクターは名前と白銀の駒（武器種・元素の色）だけで表示します。公式の画像・武器・聖遺物・数値は扱いません。</p>' +
+      '<div class="row sheet-actions">' + (d.isNew ? '' : '<button type="button" class="btn quiet" data-act="party-del">削除</button><span class="sp"></span>') + '<button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
+  }
+  function partyKeep() { var f = document.getElementById('partyForm'); if (!f || !UI.pd) return; UI.pd.name = f.elements.name.value; UI.pd.note = f.elements.note.value; UI.pd.show = f.elements.show.checked; UI.pd.main = f.elements.main.checked; UI.pd.tags = Array.prototype.map.call(f.querySelectorAll('[data-ptag][aria-pressed="true"]'), function (b) { return b.getAttribute('data-ptag'); }); }
+  // キャラクターを選ぶ：名前で絞り込み・元素で絞り込み。同じ編成に同じ人は入れない
+  function charPicker(k) {
+    UI.pk = k; UI.pkEl = UI.pkEl || '';
+    var d = UI.pd, cur = d.members[k];
+    openSheet('<div class="cpick"><div class="row"><button type="button" class="icon-btn" data-act="pk-back" aria-label="編成に戻る">' + I.back + '</button><h2 class="sheet-t" style="margin:0">' + (k + 1) + '人目を選ぶ</h2></div>' +
+      '<input id="cpQ" type="search" placeholder="名前で探す" autocomplete="off" enterkeyhint="search">' +
+      '<div class="seg-chips cp-els"><button type="button" class="pill sm" data-cpel="" aria-pressed="' + (!UI.pkEl) + '">すべて</button>' + EL.map(function (e) { return '<button type="button" class="pill sm" data-cpel="' + e.key + '" aria-pressed="' + (UI.pkEl === e.key) + '" style="--ec:' + e.color + '">' + e.ja + '</button>'; }).join('') + '</div>' +
+      '<div class="cp-grid">' + C.CHARACTERS.map(function (c) {
+        var used = c.name !== cur && d.members.indexOf(c.name) >= 0;
+        return '<button type="button" class="pm cp' + (c.name === cur ? ' on' : '') + '" data-act="pk-pick" data-n="' + esc(c.name) + '" data-cel="' + c.el + '"' + (used ? ' disabled' : '') + (UI.pkEl && UI.pkEl !== c.el ? ' hidden' : '') + ' style="--ec:' + ((EL_BY[c.el] || {}).color) + '">' + piece(c) + '<b>' + esc(c.name) + '</b><small>' + esc(C.WEAPONS[c.weapon]) + '</small></button>';
+      }).join('') + '</div><p class="faint cp-none" hidden>見つかりませんでした。</p>' +
+      '<div class="row sheet-actions">' + (cur ? '<button type="button" class="btn quiet" data-act="pk-pick" data-n="">この枠を空ける</button><span class="sp"></span>' : '') + '<button type="button" class="btn line" data-act="pk-back">編成に戻る</button></div></div>');
+  }
+  function cpFilter() {
+    var q = ((document.getElementById('cpQ') || {}).value || '').trim(), n = 0;
+    document.querySelectorAll('.cp-grid .cp').forEach(function (b) { var ok = (!UI.pkEl || b.getAttribute('data-cel') === UI.pkEl) && (!q || b.getAttribute('data-n').indexOf(q) >= 0); b.hidden = !ok; if (ok) n++; });
+    var none = document.querySelector('.cp-none'); if (none) none.hidden = n > 0;
+  }
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
   function editActFor(id) { return ({ welcome: 'welcome-edit', likes: 'like-pick', battle: 'battle-pick', party: 'party-edit' })[id] || 'sec-edit'; }
 
   SEC_EN.battle = 'BATTLE STYLE'; SEC_EN.party = 'MY PARTY';
@@ -2313,7 +2377,7 @@
       var lk = UI.likeDraft.slice();
       r = commit(function (s) { return C.setShared(s, s.me, s.me, { likes: lk }); });
       if (!r.ok) { toast(errText(r.error)); return; }
-      track('block_added', { kind: 'likes', source: 'picker' }); closeSheet(true); toast(lk.length ? '好きなものを' + lk.length + '個のせました' : '保存しました'); rerenderKeep(); return;
+      cardWriteBack(); track('block_added', { kind: 'likes', source: 'picker' }); closeSheet(true); toast(lk.length ? '好きなものを' + lk.length + '個のせました' : '保存しました'); rerenderKeep(); return;
     }
     else if (a === 'battle-pick') { if (needAuth('#/me')) return; battlePicker(); return; }
     else if (a === 'bt-tap') {
@@ -2327,6 +2391,9 @@
       if (!r.ok) { toast(errText(r.error)); return; }
       track('block_added', { kind: 'battle', source: 'picker' }); closeSheet(true); toast('保存しました'); rerenderKeep(); return;
     }
+    else if (a === 'pslot') { partyKeep(); charPicker(+el.getAttribute('data-k')); return; }
+    else if (a === 'pk-back') { partyForm(); return; }
+    else if (a === 'pk-pick') { UI.pd.members[UI.pk] = el.getAttribute('data-n'); partyForm(); return; }
     else if (a === 'party-edit') { if (needAuth('#/me')) return; partyEditor(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null); return; }
     else if (a === 'party-del') {
       if (!confirm('この編成を削除します。')) return;
@@ -2525,11 +2592,14 @@
     if (wl) { var wasOn = wl.getAttribute('aria-pressed') === 'true' && wl.closest('#welForm'); Array.prototype.forEach.call(wl.parentNode.querySelectorAll('[data-wel]'), function (b) { b.setAttribute('aria-pressed', String(b === wl && !wasOn)); }); return; }
     var cr = t.closest('[data-care]'); if (cr) { cr.setAttribute('aria-pressed', String(cr.getAttribute('aria-pressed') !== 'true')); return; }
     var ct = t.closest('[data-ctitle]'); if (ct) { Array.prototype.forEach.call(ct.parentNode.querySelectorAll('[data-ctitle]'), function (b) { b.setAttribute('aria-pressed', String(b === ct)); }); return; }
+    var cpe = t.closest('[data-cpel]'); if (cpe) { UI.pkEl = cpe.getAttribute('data-cpel'); document.querySelectorAll('[data-cpel]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === cpe)); }); cpFilter(); return; }
     var pt = t.closest('[data-ptag]'); if (pt) { var pon = pt.getAttribute('aria-pressed') !== 'true'; if (pon && pt.parentNode.querySelectorAll('[data-ptag][aria-pressed="true"]').length >= 2) { toast('2つまで選べます'); return; } pt.setAttribute('aria-pressed', String(pon)); return; }
     var uv = t.closest('[data-uidvis]'); if (uv && !uv.disabled) { var uf = document.getElementById('uidForm'); if (uf) UI.uidDraft = uf.elements.uid.value; UI.uidVis = uv.getAttribute('data-uidvis'); uidEditor(); var uf2 = document.getElementById('uidForm'); if (uf2 && UI.uidDraft != null) uf2.elements.uid.value = UI.uidDraft; return; }
     var ez = t.closest('[data-easy]');
     if (ez) { Array.prototype.forEach.call(ez.parentNode.querySelectorAll('[data-easy]'), function (b) { b.setAttribute('aria-pressed', String(b === ez && b.getAttribute('aria-pressed') !== 'true')); }); if (ez.getAttribute('data-easy') === 'tone') ez.setAttribute('aria-pressed', 'true'); return; }
     var mu = t.closest('[data-multi]'); if (mu) { mu.setAttribute('aria-pressed', mu.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
+    var tz = t.closest('[data-tap]');
+    if (tz && !t.closest('a[href], button, input, textarea, select, label, [data-act], .proofs')) { var pen = tz.querySelector('.sec-pen'); if (pen) { pen.click(); return; } }
     var a = t.closest('[data-act]');
     if (a) { e.preventDefault(); act(a); return; }
     var au = t.closest('a[data-auth]');
@@ -2607,7 +2677,8 @@
       closeSheet(true); toast(ra.ok ? '通報を受け付けました。相手には伝わりません。' : errText(ra.error));
     } else if (f.id === 'partyForm') {
       var pl2 = (me().parties || []).map(function (x) { return Object.assign({}, x); });
-      var px = { name: f.elements.name.value, members: [0, 1, 2, 3].map(function (k) { return f.elements['m' + k].value; }), tags: Array.prototype.map.call(f.querySelectorAll('[data-ptag][aria-pressed="true"]'), function (b) { return b.getAttribute('data-ptag'); }), note: f.elements.note.value, show: f.elements.show.checked };
+      partyKeep();
+      var px = { name: f.elements.name.value, members: UI.pd.members.slice(), tags: Array.prototype.map.call(f.querySelectorAll('[data-ptag][aria-pressed="true"]'), function (b) { return b.getAttribute('data-ptag'); }), note: f.elements.note.value, show: f.elements.show.checked };
       if (!px.members.some(Boolean)) { toast('キャラクターを1人以上選んでください'); return; }
       pl2[UI.partyIdx] = px;
       var pm2 = f.elements.main.checked ? UI.partyIdx : (me().partyMain | 0);
@@ -2623,7 +2694,8 @@
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
       var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value }); });
-      toast(rsh.ok ? 'カードとページの両方に反映しました' : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
+      if (rsh.ok) cardWriteBack();
+      toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'setupForm') {
       var rsu = saveSetupStep(f);
       if (!rsu.ok) { toast(errText(rsu.error)); return; }

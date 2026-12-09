@@ -210,7 +210,7 @@ test('プロフィール編集：本人だけ・整形・ブロック順と表�
   const A = s.people.A;
   assert.equal(A.headline, '新しいひとこと');
   assert.deepEqual(A.playstyle, ['探索']);
-  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'welcome', 'eti', 'diagnosis', 'journey', 'playstyle', 'battle', 'party', 'likes', 'values', 'gallery', 'works']);
+  assert.deepEqual(A.blocks.map((b) => b.id), ['links', 'about', 'likes', 'party', 'battle', 'welcome', 'journey', 'playstyle', 'gallery', 'works', 'values', 'eti', 'diagnosis']);
   assert.deepEqual(C.publicProfile(s, 'A').blocks, ['links']);
   assert.equal(A.visibility.gallery, 'connected'); assert.equal(A.visibility.ar, 'public');
   assert.equal(A.links[0].kind, 'other');

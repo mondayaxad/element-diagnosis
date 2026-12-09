@@ -75,6 +75,7 @@ const PUBLIC_FILES = [
   'assets/backgrounds/quiet-starry-lake.jpg',
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
+  'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
   'js/seien-app.js',                                          // 同・画面
   'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
@@ -291,7 +292,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js)$/;  // seien-core：星縁の権限・相性の判断（秘密なし）
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/seien-characters\.js)$/;  // seien-core：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));

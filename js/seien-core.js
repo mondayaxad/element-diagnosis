@@ -22,7 +22,9 @@
   var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
-  var BLOCK_IDS = ['about', 'welcome', 'eti', 'diagnosis', 'journey', 'playstyle', 'battle', 'party', 'likes', 'values', 'gallery', 'works', 'links'];   // eti：ETI情報（初期位置は自己紹介の次）
+  // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
+  // 既存の人が決めた並びは変えない（足りない項目だけ隠して末尾に足す）
+  var BLOCK_IDS = ['about', 'likes', 'party', 'battle', 'welcome', 'journey', 'playstyle', 'gallery', 'works', 'links', 'values', 'eti', 'diagnosis'];
   // 元素の和名と鍵。性格タイプ（ETI・35種）のコードは先頭2文字が元素（js/traveler-data.js と同じ）
   var ELEMENT_KEYS = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
   var TYPE_ELEMENT = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
@@ -1156,7 +1158,7 @@
   };
   // はじめ方（初期テンプレート）：見た目と、並べるブロック。必須の項目は増やさない（空のブロックは公開ページに出さない）
   var STARTERS = {
-    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'welcome', 'journey', 'eti'], templates: ['party', 'clips'] },
+    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'likes', 'party', 'battle', 'welcome', 'journey', 'eti'], templates: ['clips'] },   // 編成は専用の欄（白銀の駒）を使う
     oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'welcome', 'likes'], templates: ['oshi', 'fandoms', 'dislikes'] },
     creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'welcome', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
   };
@@ -1449,6 +1451,15 @@
     return null;
   }
 
+  // 「他の人からの見え方」の確認で出す UID。本人として引かない（本人の値をそのまま出すと、非公開の UID が見えてしまう）。
+  //   public：ログインしていない人と同じ。linked／connected：一般公開なら番号、個別に許可する設定なら「許可した仲間にだけ」とだけ出す
+  function uidPreview(state, owner, as) {
+    var p = state.people[owner]; if (!p || !p.uid) return { uid: null, note: '' };
+    var pub = uidFor(state, null, owner);
+    if (pub) return { uid: pub, note: '' };
+    if (as !== 'public' && p.uidVis === 'chosen' && !p.minor) return { uid: null, note: '個別に許可した旅の仲間にだけ表示されます' };
+    return { uid: null, note: '' };
+  }
   // 戦闘スタイル：本人のゲームの好み（心理診断の結果とは混ぜない）。複数選択・4つまで
   var BATTLE_STYLES = [
     { id: 'burst', label: '一撃必殺', desc: '大きな一撃を叩き込む爽快感' },
@@ -1477,18 +1488,14 @@
   }
 
   // お気に入り編成：最大3つ。キャラクターは名前と元素だけ（公式画像は使わない）。武器・聖遺物・数値は扱わない
+  // キャラクター（名前・元素・武器種）は正本 js/characters118_v2.js から生成した js/seien-characters.js を使う（二重管理しない）。
+  // 旅人（主人公）だけは正本に無いため、ここで足す（片手剣・元素は本人が選ぶ）
+  var WEAPONS = { sword: '片手剣', claymore: '両手剣', polearm: '長柄武器', bow: '弓', catalyst: '法器' };
   var CHARACTERS = (function () {
-    var by = {
-      pyro: 'ディルック アンバー 香菱 ベネット クレー 辛炎 胡桃 煙緋 宵宮 トーマ ディシア リネ シュヴルーズ 嘉明 アルレッキーノ マーヴィカ 旅人（炎）',
-      hydro: 'バーバラ 行秋 モナ タルタリヤ 珊瑚宮心海 神里綾人 夜蘭 キャンディス ニィロウ ヌヴィレット フリーナ シグウィン ムアラニ 旅人（水）',
-      anemo: 'ジン ウェンティ スクロース 魈 楓原万葉 早柚 鹿野院平蔵 放浪者 ファルザン リネット 閑雲 チャスカ 夢見月瑞希 藍硯 旅人（風）',
-      electro: 'リサ レザー フィッシュル 北斗 刻晴 九条裟羅 雷電将軍 八重神子 久岐忍 サイノ ドリー クロリンデ セトス オロルン 旅人（雷）',
-      dendro: 'コレイ ティナリ ナヒーダ ヨォーヨ アルハイゼン 白朮 カーヴェ 綺良々 エミリエ キィニチ 旅人（草）',
-      cryo: 'ガイア ディオナ 重雲 甘雨 七七 エウルア ロサリア 神里綾華 申鶴 レイラ ミカ リオセスリ フレミネ シャルロット シトラリ',
-      geo: 'ノエル 凝光 鍾離 アルベド 荒瀧一斗 ゴロー 雲菫 ナヴィア 千織 カチーナ シロネン 旅人（岩）',
-    };
-    var out = [];
-    Object.keys(by).forEach(function (el) { by[el].split(' ').forEach(function (n) { out.push({ name: n, el: el }); }); });
+    var rows = [];
+    try { rows = (typeof module === 'object' && module.exports) ? require('./seien-characters.js') : ((typeof self !== 'undefined' && self.SeienCharacters) || []); } catch (e) { rows = []; }
+    var out = rows.map(function (r) { return { name: r[0], el: r[1], weapon: r[2] }; });
+    [['炎', 'pyro'], ['水', 'hydro'], ['風', 'anemo'], ['雷', 'electro'], ['草', 'dendro'], ['岩', 'geo']].forEach(function (t) { out.push({ name: '旅人（' + t[0] + '）', el: t[1], weapon: 'sword', traveler: true }); });
     return out;
   })();
   function charOf(name) { return CHARACTERS.filter(function (c) { return c.name === name; })[0] || null; }
@@ -1554,6 +1561,21 @@
   var EL_JA = { pyro: '炎', hydro: '水', cryo: '氷', electro: '雷', anemo: '風', geo: '岩', dendro: '草' };
   // 旅人カードのタグを、好みカードの名前にそろえる（同じ意味のものだけ。ほかは本人の言葉のまま）
   var CARD_TAG_ALIAS = { '探索好き': '探索が好き', '探索派': '探索が好き', '育成派': '育成・厳選', '螺旋挑戦': '高難度攻略', '景色を撮る': '写真撮影', 'ストーリー重視': '考察・ストーリー', 'まったり協力': 'マルチプレイ', '推しを極める': '推しの育成を極める', '甘いもの好き': '甘いもの', '料理好き': '料理' };
+  // 逆向き：ページで直した共通の情報を、旅人カードの入力にも返す（名前・ひとこと・推し・タグ）。
+  //   タグはカードで選べるものだけ（同じ意味の好みカードは元のタグ名に戻す）。カードの描画・デザインには触れない
+  function profileToCard(p, card, tagList) {
+    var c = Object.assign({}, card || {}), all = Array.isArray(tagList) ? tagList : [];
+    if (p.name) c.name = cleanStr(p.name, 24);
+    if (p.headline !== undefined) c.bio = cleanStr(p.headline, 70);
+    if (Array.isArray(p.oshi)) c.oshi = p.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 3);
+    if (Array.isArray(p.likes)) {
+      var back = {}; Object.keys(CARD_TAG_ALIAS).forEach(function (k) { if (all.indexOf(k) >= 0 && !back[CARD_TAG_ALIAS[k]]) back[CARD_TAG_ALIAS[k]] = k; });
+      var tags = []; p.likes.forEach(function (l) { var t = all.indexOf(l) >= 0 ? l : back[l]; if (t && tags.indexOf(t) < 0) tags.push(t); });
+      c.tags = tags.slice(0, 6);
+    }
+    c.sample = false;
+    return c;
+  }
   function cardToProfile(card) {
     var c = card && typeof card === 'object' ? card : {}, out = {};
     if (c.sample === true) return out;   // 見本のカードは取り込まない
@@ -1728,7 +1750,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

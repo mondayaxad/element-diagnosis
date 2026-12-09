@@ -126,7 +126,7 @@ test('SL-10 お気に入り編成：最大3つ・4人まで・重複なし・名
   assert.equal(C.setParties(s, 'B', 'B', [{ members: ['甘雨', '甘雨'] }]).error, 'party');
   assert.equal(C.setParties(s, 'B', 'B', [{ members: ['だれか'] }]).error, 'party');
   assert.equal(C.setParties(s, 'B', 'B', [{ members: [] }]).error, 'party');
-  assert.ok(C.CHARACTERS.every((c) => c.name && c.el && Object.keys(c).length === 2));
+  assert.ok(C.CHARACTERS.every((c) => c.name && c.el && c.weapon && !Object.keys(c).some((k) => /img|image|icon|url/i.test(k))));
 });
 
 test('SL-11 非公開の編成は他の人に見えない。本人には見える', () => {
