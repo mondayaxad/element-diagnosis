@@ -77,7 +77,7 @@ test('SO-05 交流について：本人だけが選べる。未設定は歓迎�
   // 見本の3人は設定済み。自己紹介の次に置かれる
   for (const id of ['S9', 'S10']) { const p = C.publicProfile(s, id, null); assert.ok(C.welcomeIsSet(p), id); assert.equal(p.blocks[1], 'welcome', id); }
   // 原神向けの見本（toru）は、好きなもの → 編成 → 戦闘スタイル → 交流について の順
-  assert.deepEqual(C.publicProfile(s, 'S6', null).blocks.slice(0, 5), ['about', 'likes', 'party', 'battle', 'welcome']);
+  assert.deepEqual(C.publicProfile(s, 'S6', null).blocks.slice(0, 6), ['about', 'likes', 'journey', 'party', 'battle', 'welcome']);
 });
 
 test('SO-06 話しかけるきっかけ：共通の好きなもの・推しから定型文。DM の希望を添える。自動送信はしない', () => {

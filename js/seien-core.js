@@ -24,7 +24,7 @@
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
   // 既存の人が決めた並びは変えない（足りない項目だけ隠して末尾に足す）
-  var BLOCK_IDS = ['about', 'likes', 'party', 'battle', 'welcome', 'journey', 'playstyle', 'gallery', 'works', 'links', 'values', 'eti', 'diagnosis'];
+  var BLOCK_IDS = ['about', 'likes', 'values', 'journey', 'party', 'battle', 'playstyle', 'welcome', 'gallery', 'works', 'links', 'eti', 'diagnosis'];   // 5つの領域の順（私について・私の旅・交流・私の世界・私らしさ）
   // 元素の和名と鍵。性格タイプ（ETI・35種）のコードは先頭2文字が元素（js/traveler-data.js と同じ）
   var ELEMENT_KEYS = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
   var TYPE_ELEMENT = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
@@ -1158,7 +1158,7 @@
   };
   // はじめ方（初期テンプレート）：見た目と、並べるブロック。必須の項目は増やさない（空のブロックは公開ページに出さない）
   var STARTERS = {
-    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'likes', 'party', 'battle', 'welcome', 'journey', 'eti'], templates: ['clips'] },   // 編成は専用の欄（白銀の駒）を使う
+    game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'likes', 'journey', 'party', 'battle', 'welcome', 'eti'], templates: ['clips'] },   // 私について→私の旅（ゲーム情報・編成・戦闘スタイル）→交流→私の世界→私らしさ
     oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'welcome', 'likes'], templates: ['oshi', 'fandoms', 'dislikes'] },
     creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'welcome', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
   };
@@ -1398,6 +1398,66 @@
   var CARE_OPTS = ['出会い目的', 'ネタバレ', 'リーク情報', '過度な煽り', 'キャラクターへの悪口', '過度な指示', '無理な誘い', '課金額での比較'];
   var CARE_TITLES = ['苦手なこと・配慮してほしいこと', '配慮してほしいこと', '苦手なこと', '地雷'];
   var CARE_NOTE_MAX = 80;
+  // ---------- 人物中心の表示（第6回） ----------
+  // 交流の希望を、一覧表ではなく短い文章とタグにする（未設定の項目は何も言わない）
+  var WEL_YES_WORD = { follow: '無言フォロー', dm: 'DM', tame: 'タメ口', multi: 'マルチ', vc: 'VC' };
+  var WEL_SENT = {
+    dm: { later: 'DMは仲良くなってから。', no: 'DMは控えてもらえると助かります。' },
+    tame: { later: 'タメ口は仲良くなってから。', no: '最初は敬語だと嬉しいです。' },
+    follow: { note: 'フォローの時は、一言もらえると嬉しいです。' },
+    multi: { plan: 'マルチは予定を合わせて遊びたいです。', solo: 'ふだんはソロで遊んでいます。' },
+    vc: { later: 'VCは仲良くなってから。', no: 'VCはしていません。' },
+    oshi: { care: '推しの話は、少し配慮してもらえると嬉しいです。' },
+  };
+  function welcomeSummary(p) {
+    var w = (p && p.welcome) || {}, yes = ['follow', 'dm', 'tame', 'multi', 'vc'].filter(function (k) { return w[k] === 'yes'; }).map(function (k) { return WEL_YES_WORD[k]; });
+    if (w.oshi === 'same') yes.push('同担'); else if (w.oshi === 'other') yes.push('他担');
+    var lines = ['dm', 'tame', 'follow', 'multi', 'vc', 'oshi'].map(function (k) { return (WEL_SENT[k] || {})[w[k]] || ''; }).filter(Boolean);
+    var care = cleanCare(p && p.care);
+    return { short: yes.length ? yes.join('・') + '歓迎' : '', lines: lines, careTitle: (p && p.careTitle) || CARE_TITLES[0], care: care, careNote: (p && p.careNote) || '' };
+  }
+  // 公開ページの5つの領域（ブロックの並びは本人のまま。見出しだけ領域ごとに出す）
+  var AREAS = { about: '私について', journey: '私の旅', welcome: '交流について', world: '私の世界', self: '私らしさ' };
+  var AREA_OF = { about: 'about', likes: 'about', values: 'about', journey: 'journey', playstyle: 'journey', party: 'journey', battle: 'journey', welcome: 'welcome', gallery: 'world', works: 'world', links: 'world', eti: 'self', diagnosis: 'self' };
+  var AREA_ORDER = ['about', 'journey', 'welcome', 'world', 'self'];
+  var AREA_OF_TYPE = { image: 'world', gallery: 'world', links: 'world', video: 'world', commission: 'world' };
+  var AREA_OF_TEMPLATE = { oshi: 'about', fandoms: 'about', favorite: 'about', policy: 'welcome', dislikes: 'welcome', party: 'journey', clips: 'world', works: 'world', commission: 'world', pricing: 'world' };
+  // 自由ブロックは、ひな形→種類→直前のブロックの領域、の順で決める（交流・私らしさは自由ブロックを吸い込まない）
+  function areaOf(blockId, custom, prev) {
+    if (AREA_OF[blockId]) return AREA_OF[blockId];
+    var c = custom || {};
+    return AREA_OF_TEMPLATE[c.template] || AREA_OF_TYPE[c.type] || (prev === 'welcome' || prev === 'self' || !prev ? 'about' : prev);
+  }
+  // 表示の順：領域の順に並べ、領域の中では本人の並びのまま。items: [{ id, show }]
+  function groupByArea(items, customMap) {
+    var last = 'about', tagged = (items || []).map(function (b, i) {
+      var a = areaOf(b.id, customMap && customMap[b.id], last);
+      if (AREA_OF[b.id] !== 'welcome' && AREA_OF[b.id] !== 'self' && a !== 'welcome' && a !== 'self') last = a;
+      return { id: b.id, show: b.show !== false, idx: i, area: a };
+    });
+    return tagged.sort(function (x, y) { return (AREA_ORDER.indexOf(x.area) - AREA_ORDER.indexOf(y.area)) || (x.idx - y.idx); });
+  }
+  // 自己紹介を作る質問（すべて任意。選ぶか、自分の言葉で書く。外部AIは使わない）
+  var INTRO_QUESTIONS = [
+    { id: 'self', q: '自分はどんな人？', ph: '例：最初は緊張しますが、話すのは好きです', opts: ['最初は人見知りですが、慣れるとよく話します', 'のんびりマイペースです', '好きなことには、とことん熱中します', '話すより、聞くほうが得意です', '夜にのんびり遊ぶことが多いです'], tpl: '{x}。' },
+    { id: 'time', q: '原神のどんな時間が好き？', ph: '例：夕焼けの中を歩いているとき', opts: ['綺麗な景色を見つけたとき', 'のんびり探索しているとき', '強敵を倒せたとき', '推しと一緒にいるとき', 'ストーリーを読んでいるとき', '友だちとマルチをしているとき'], tpl: '原神では、{x}がいちばん好きな時間です。' },
+    { id: 'oshi', q: '推しのどこが好き？', ph: '例：誰にでも優しいところ', opts: ['不器用でも信念を貫くところ', '優しさと強さを両方持っているところ', '見た目や立ち姿', '戦い方がかっこいいところ', '物語の中での生き方'], tpl: '{o}{x}が好きです。' },
+    { id: 'value', q: '大切にしていることは？', ph: '例：楽しかったと思える一日', opts: ['無理なく長く付き合える関係', 'お互いのペース', '楽しむ気持ち', '相手への思いやり', '自分らしくいること'], tpl: '{x}を大切にしています。' },
+    { id: 'friend', q: 'どんな人と仲良くなりたい？', ph: '例：同じ景色を見て喜べる人', opts: ['お互いのペースを尊重できる人', '同じ推しが好きな人', '一緒に探索や攻略を楽しめる人', '気軽に雑談できる人', '初心者を応援できる人'], tpl: '{x}と仲良くなれたら嬉しいです。' },
+    { id: 'together', q: '一緒に何をしたい？', ph: '例：塵歌壺のお披露目', opts: ['のんびり探索や写真撮影', '秘境や高難度の攻略', '推しの話', '素材集めや日課', '雑談しながらのマルチ'], tpl: 'よければ、一緒に{x}をしましょう。' },
+  ];
+  var INTRO_ANSWER_MAX = 40;
+  // answers: { self: '…', time: '…', … }（選んだ文か、自由記述）。2つの段落にまとめる
+  function composeIntro(answers, opts) {
+    var a = answers || {}, oshi = opts && opts.oshi ? String(opts.oshi) : '', out = [[], []];
+    INTRO_QUESTIONS.forEach(function (Q, i) {
+      var x = cleanStr(a[Q.id], INTRO_ANSWER_MAX).replace(/[。．.!！?？\s]+$/, '');
+      if (!x) return;
+      var t = Q.tpl.replace('{x}', x).replace('{o}', oshi ? '推しの' + oshi + 'は、' : '推しの、');
+      out[i < 3 ? 0 : 1].push(t);
+    });
+    return out.map(function (g) { return g.join(''); }).filter(Boolean).join('\n\n').slice(0, 400);
+  }
   function welcomeLabel(k, v) { var d = WELCOME_OPTS[k]; return d && d.opts[v] ? d.opts[v] : ''; }
   function cleanCare(arr) { return (Array.isArray(arr) ? arr : []).filter(function (v, i, a) { return CARE_OPTS.indexOf(v) >= 0 && a.indexOf(v) === i; }); }
   function setInteraction(state, actor, id, x) {
@@ -1725,7 +1785,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -1750,7 +1810,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

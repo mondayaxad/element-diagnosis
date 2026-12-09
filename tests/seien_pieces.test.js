@@ -44,11 +44,11 @@ test('PC-03 見本の編成のキャラクターはすべて表にある。武�
   assert.doesNotMatch(read('js/seien-app.js'), /piece[^\n]*(premium|paid|isPremium|owned)/i);
 });
 
-test('PC-04 原神向けの標準の並び：好きなもの・推し → 編成 → 戦闘スタイル → 交流について。既存の人の並びは変えない', () => {
-  assert.deepEqual(C.BLOCK_IDS.slice(0, 5), ['about', 'likes', 'party', 'battle', 'welcome']);
+test('PC-04 原神向けの標準の並び：私について → 私の旅（ゲーム情報・編成・戦闘スタイル）→ 交流について。既存の人の並びは変えない', () => {
+  assert.deepEqual(C.BLOCK_IDS.slice(0, 8), ['about', 'likes', 'values', 'journey', 'party', 'battle', 'playstyle', 'welcome']);
   let s = fresh();
   const r = C.applyStarter(s, 'B', 'B', 'game'); assert.equal(r.ok, true);
-  assert.deepEqual(r.state.people.B.blocks.slice(0, 5).map((b) => b.id), ['about', 'likes', 'party', 'battle', 'welcome']);
+  assert.deepEqual(r.state.people.B.blocks.slice(0, 6).map((b) => b.id), ['about', 'likes', 'journey', 'party', 'battle', 'welcome']);
   // 推し活の見本（ひより）は本人の並び（自己紹介の次に交流について）のまま
   assert.equal(C.publicProfile(s, 'S9', null).blocks[1], 'welcome');
 });
@@ -87,13 +87,16 @@ test('PC-07 カード作成画面は、写真を選んでいる時は縮小画�
   assert.doesNotMatch(read('js/traveler-card.js'), /ed_traveler_card_preview_v1/);
 });
 
-test('PC-08 押してその場で編集：名前・カード・好きなもの・編成・交流について・戦闘スタイル。見え方の確認中は道具を出さない', () => {
+test('PC-08 編集の道具は「編集」を押した時だけ。キャラクター選びは名前だけの一覧（駒は完成した編成の表示だけ）', () => {
   const app = read('js/seien-app.js');
-  assert.match(app, /var TAP_ACT = \{[^}]*likes: 'like-pick'[^}]*battle: 'battle-pick'[^}]*welcome: 'welcome-edit'[^}]*party: 'party-edit'/);
-  assert.match(app, /o\.tap = owner && P1 && o\.home && !o\.edit;/);
-  assert.match(app, /class="sec-pen name-pen" data-act="shared-edit"/);
-  assert.match(app, /data-act="pslot"/); assert.match(app, /id="cpQ"/); assert.match(app, /data-cpel=/);
-  assert.doesNotMatch(app, /function charSelect\(/);   // 4つのプルダウンはやめた
+  assert.match(app, /o\.tap = false;/);                       // 常に出る鉛筆はやめた
+  assert.doesNotMatch(app, /class="tap-note"/);
+  assert.match(app, /class="hero-edit"><button class="pill-edit" data-act="shared-edit"/);   // 編集中だけ上部の道具
+  assert.match(app, /data-act="pslot"/); assert.match(app, /id="cpQ"/); assert.match(app, /data-cpel=/); assert.match(app, /data-act="pk-clear"/);
+  const pf = app.slice(app.indexOf('function partyForm()'), app.indexOf('function partyRefresh()'));
+  assert.doesNotMatch(pf, /piece\(/);                          // 選ぶ画面に駒を並べない
+  assert.doesNotMatch(pf, /C\.WEAPONS/);                       // 武器種の文字も出さない
+  assert.doesNotMatch(app, /function charPicker\(/);
 });
 
 test('PC-09 X 共有リンク（/t/:slug）の初期 HTML・OGP に UID は入らない。未公開の人は 404、本番ドメインは準備中', async () => {

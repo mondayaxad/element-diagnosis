@@ -1154,3 +1154,117 @@ button.setting { width: 100%; background: none; border: 0; border-top: 1px solid
 .card-stale { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); font-size: 12.5px; color: var(--sub); }
 .card-stale > svg { width: 16px; height: 16px; flex: none; }
 .card-stale span { flex: 1; }
+
+/* ---------- 第6回：人物から始まるページ（枠・線・英語見出しを減らし、余白と文字の大きさで階層を作る） ---------- */
+.pf.v6 .sec, .pf.v6.fr-line .sec, .pf.v6.fr-none .sec, .pf.v6.fr-ornament .sec { border: 0; padding: 8px 0 18px; margin: 0; background: none; border-radius: 0; }
+.pf.v6.fr-ornament .sec::before { display: none; }
+.pf.v6 .sec-h { margin-bottom: 8px; }
+.pf.v6 .sec-h h3 { flex: 1; margin: 0; font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--sub); }
+.pf.v6 .sec-h .en { display: none; }
+.pf.v6 .area-h { display: block; margin: 26px 0 12px; padding-top: 26px; border-top: 1px solid var(--line); font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: .06em; line-height: 1.35; }
+.pf.v6.fn-gothic .area-h { font-family: var(--sans); font-weight: 700; font-size: 21px; letter-spacing: .04em; }
+.pf.v6 .area-h .en { display: none; }
+.pf.v6.hd-en .area-h .en { display: block; margin-bottom: 2px; font-family: var(--serif); font-size: 11px; font-weight: 400; letter-spacing: .3em; color: var(--silver); opacity: .7; }
+.pf.v6.hd-plain .area-h::before { content: "♡"; margin-right: 8px; color: var(--pac); font-size: 15px; }
+.pf.v6 .cb-heading h3 { margin: 0; font-size: 17px; font-weight: 600; }
+/* 上部：本人の画像・名前・ひとこと・自己紹介・好きなもの */
+.pf-hero { text-align: center; padding: 14px 0 6px; }
+.pf.al-left .pf-hero { text-align: left; }
+.pf-banner + .pf-hero { padding-top: 0; }
+.pf-banner + .pf-hero .hero-ava { margin-top: -46px; border: 3px solid var(--bg); }
+.hero-ava { position: relative; display: inline-grid; place-items: center; width: 96px; height: 96px; margin-bottom: 12px; border-radius: 50%; overflow: hidden; background: var(--surface2); border: 1px solid var(--line2); }
+.hero-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-ava.glyph { color: color-mix(in srgb, var(--pac) 75%, white); background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--pac) 30%, transparent), transparent 72%), var(--surface); border-color: color-mix(in srgb, var(--pac) 35%, var(--line2)); }
+.hero-ava.glyph svg { width: 42px; height: 42px; }
+.pf.v6 .pf-name { font-size: 31px; }
+.pf.v6 .pf-handle { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.pf.al-left .pf-handle, .pf.al-left .hero-links, .pf.al-left .hero-chips, .pf.al-left .hero-edit, .pf.al-left .rx-mini { justify-content: flex-start; }
+.tag.tiny { min-height: 18px; padding: 0 6px; font-size: 10px; }
+.pf.v6 .pf-hl { margin: 10px 0 0; font-size: 15.5px; color: var(--text); }
+.hero-links { display: flex; justify-content: center; gap: 10px; margin: 12px 0 0; }
+.hl-ic { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--sub); }
+.hl-ic svg { width: 22px; height: 22px; }
+.hero-about { margin: 18px 0 0; text-align: left; }
+.hero-about p { margin: 0 0 10px; font-size: 15px; line-height: 1.9; color: var(--text); }
+.hero-chips { justify-content: center; gap: 6px; margin: 12px 0 0; }
+.hero-chips .chip { min-height: 30px; padding: 0 11px; font-size: 12.5px; border-color: transparent; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.hero-chips .chip svg { width: 14px; height: 14px; }
+.hero-wel { margin: 14px 0 0; font-size: 14px; letter-spacing: .02em; color: color-mix(in srgb, var(--pac) 60%, var(--text)); }
+.hero-edit { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0 0; }
+/* 交流の操作：小さなアイコンと短い言葉 */
+.rx-mini { display: flex; justify-content: center; gap: 22px; margin: 16px 0 2px; }
+.rxm { display: grid; justify-items: center; gap: 4px; min-width: 66px; padding: 4px 6px; border: 0; background: none; color: var(--sub); font: inherit; font-size: 11.5px; cursor: pointer; }
+.rxm svg { width: 25px; height: 25px; }
+.rxm.heart svg { color: #e59bb0; } .rxm.star svg { color: var(--gold); } .rxm.x svg { color: color-mix(in srgb, var(--pac) 60%, var(--text)); }
+.rxm.on span { color: var(--text); }
+.pf.v6 .rx-note { margin: 6px 0 0; font-size: 12px; }
+/* 旅人カードは「私の旅」の中に（人物紹介より目立たせない） */
+.pf.v6 .card-wrap { margin: 2px 0 16px; }
+.pf.v6 .cover-card img { box-shadow: 0 8px 22px rgba(0,0,0,.32); }
+.pf.v6 .card-acts { margin-top: 8px; }
+/* 私の旅：項目と値の行 */
+.kv { display: grid; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; }
+.kv dt { font-size: 14px; color: var(--sub); }
+.kv dd { margin: 0; font-size: 15px; text-align: right; overflow-wrap: anywhere; }
+.kv .locked dd svg { width: 14px; height: 14px; color: var(--faint); }
+.pf.v6 .featured { padding: 0; border: 0; background: none; margin: 0 0 10px; }
+.pf.v6 .featured b { font-size: 18px; }
+.chip.oshi, .chip.soft { border-color: transparent; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+/* 交流について：この領域だけ、やわらかい面を一枚だけ敷く */
+.pf.v6 .s-welcome { padding: 16px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.wel-lead { margin: 0 0 6px; font-size: 15px; line-height: 1.8; }
+.wel-yes { margin: 0 0 6px; font-size: 16px; color: color-mix(in srgb, var(--pac) 60%, var(--text)); }
+.wel-lines { margin: 0; font-size: 13.5px; line-height: 1.85; color: var(--sub); }
+.wel-care { margin-top: 10px; }
+.wel-care .k { display: block; font-size: 12px; color: var(--faint); }
+.wel-care p { margin: 2px 0 0; font-size: 14px; }
+details.ib { margin-top: 12px; padding: 0; border: 0; background: none; }
+details.ib summary, .self-more summary, .more-parties summary { display: flex; align-items: center; gap: 6px; min-height: 40px; color: var(--sub); font-size: 13.5px; cursor: pointer; list-style: none; }
+details.ib summary::-webkit-details-marker, .self-more summary::-webkit-details-marker, .more-parties summary::-webkit-details-marker { display: none; }
+details.ib summary::after, .self-more summary::after, .more-parties summary::after { content: "›"; transform: rotate(90deg); margin-left: 2px; }
+details[open].ib summary::after, .self-more[open] summary::after, .more-parties[open] summary::after { transform: rotate(-90deg); }
+details.ib summary svg { width: 15px; height: 15px; }
+/* 編成：枠を外し、駒と名前と本人の言葉だけ。武器種の文字は出さない（元素は駒の色） */
+.pf.v6 .party, .pf.th-silver.v6 .party, .pf.th-pastel.v6 .party { margin: 0 0 12px; padding: 0; border: 0; background: none; }
+.pf.v6 .party.tap { padding: 12px; border: 1px dashed var(--line2); border-radius: 14px; }
+.pf.v6 .party.tap .tap-hint { width: auto; height: 24px; padding: 0 9px; gap: 4px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 11.5px; }
+.pf.v6 .pm { border: 0; background: radial-gradient(70% 50% at 50% 40%, color-mix(in srgb, var(--ec) 12%, transparent), transparent 72%); padding: 6px 0 2px; }
+.pf.th-silver.v6 .pm, .pf.th-pastel.v6 .pm { background: radial-gradient(70% 50% at 50% 40%, color-mix(in srgb, var(--ec) 18%, transparent), transparent 72%); }
+.pf.v6 .pm b { font-size: 12px; }
+.pf.v6 .pt-note { margin: 8px 0 0; }
+.pt-tags, .bt-tags { gap: 6px; }
+.pt-tags .chip, .bt-tags .chip { min-height: 26px; padding: 0 10px; font-size: 12px; }
+.pf.v6 .s-battle { padding-top: 0; }
+/* 私らしさ：エンブレムとタイプ名だけ。傾向とレポートは「見る」の中 */
+.self-proofs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 4px 0 10px; }
+.pf.al-left .self-proofs { justify-content: flex-start; }
+.sp-tile { display: grid; justify-items: center; gap: 2px; padding: 4px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.sp-tile b { margin-top: 6px; font-family: var(--serif); font-size: 17px; letter-spacing: .08em; color: color-mix(in srgb, var(--c, var(--pac)) 45%, var(--text)); }
+.sp-tile span { font-size: 11.5px; color: var(--faint); }
+.self-proofs .pr-add { align-self: center; }
+.pf.v6 .eti-compat { justify-content: center; margin: 10px 0 0; color: var(--text); }
+.pf.v6 .eti-compat .t { flex: 0 1 auto; }
+.pf.v6 .eti-compat .t b { font-weight: 500; font-size: 14.5px; }
+.self-more > *:not(summary) { margin-top: 6px; }
+/* 編集中の目印（上に出ている項目） */
+.sec.top-note .faint { margin: 0; }
+/* 編成の登録：上に4つの枠、下に名前だけの一覧（駒は出さない） */
+.slot-list { list-style: none; display: grid; gap: 6px; margin: 8px 0 12px; padding: 0; }
+.slot-row { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 6px 0 12px; border: 1px solid var(--line); border-radius: 12px; }
+.slot-row.on { border-color: var(--silver); }
+.slot-name { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.el-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ec); }
+.cp-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 300px; overflow: auto; margin: 8px 0 12px; overscroll-behavior: contain; }
+.cp-list .cp { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 42px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; line-height: 1.3; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.cp-list .cp[hidden] { display: none; }
+.cp-list .cp.on { border-color: var(--silver); background: var(--surface2); }
+@media (max-width: 360px) { .cp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rx-mini { gap: 10px; } }
+/* 自己紹介を作る質問 */
+.easy.intro .iq { margin: 14px 0 0; }
+.easy.intro .iq .wf-k { margin: 0 0 6px; }
+.easy.intro .iq input { width: 100%; margin-top: 8px; background: var(--bg2); color: var(--text); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 10px 12px; font: inherit; font-size: 16px; }
+.easy.intro .iq input:focus { outline: none; border-color: var(--silver); }
+.easy.intro .btn { margin-top: 16px; }
+.pf.v6 .pf-blocks { margin-top: 22px; }
+.pf.v6 .s-welcome { background: color-mix(in srgb, var(--text) 6%, transparent); }

@@ -336,6 +336,10 @@
      "show": true
     },
     {
+     "id": "journey",
+     "show": true
+    },
+    {
      "id": "party",
      "show": true
     },
@@ -345,10 +349,6 @@
     },
     {
      "id": "welcome",
-     "show": true
-    },
-    {
-     "id": "journey",
      "show": true
     },
     {
@@ -625,6 +625,10 @@
      "show": true
     },
     {
+     "id": "journey",
+     "show": true
+    },
+    {
      "id": "party",
      "show": true
     },
@@ -638,10 +642,6 @@
     },
     {
      "id": "c1",
-     "show": true
-    },
-    {
-     "id": "journey",
      "show": true
     },
     {
