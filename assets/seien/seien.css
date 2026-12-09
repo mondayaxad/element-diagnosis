@@ -1409,3 +1409,15 @@ details.talk[open] { padding: 4px 0 8px; }
 .cb-gal.ly-trio img { aspect-ratio: 3/4; }
 .field.vq .chk { justify-self: start; }
 .chk input[type=checkbox] { width: auto; height: auto; margin: 0; flex: none; }
+
+/* ---------- 第10回：武器紋章（5種の型を元素の色で塗る。枠・発光・影なし） ---------- */
+.pc { max-width: 46px; aspect-ratio: 234 / 320; isolation: auto; background: var(--ec); -webkit-mask: var(--pi) center bottom / contain no-repeat; mask: var(--pi) center bottom / contain no-repeat; }
+.pf.th-silver .pc, .pf.th-pastel .pc { background: color-mix(in srgb, var(--ec) 78%, #1f2c35); }
+.party .pm, .pf.v6 .party .pm, .pf.th-silver.v6 .party .pm, .pf.th-pastel.v6 .party .pm { border: 0; border-radius: 0; background: none; padding: 2px 0 0; gap: 0; }
+.party .pm b, .pf.v6 .party .pm b { margin-top: 7px; font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--text); }
+.party .pm.empty { border: 0; min-height: 0; }
+.party .pm-row { gap: 4px; margin: 4px 0 2px; }
+.party .pt-h { margin-bottom: 8px; }
+.party .pt-note { margin: 10px 0 0; line-height: 1.75; }
+.party .pt-tags { margin-top: 8px; }
+@media (min-width: 720px) { .pc { max-width: 52px; } }

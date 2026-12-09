@@ -28,7 +28,7 @@ test('PC-02 駒の素材は武器種5枚だけ（7元素×5武器種＝35通り�
   assert.deepEqual(files, ['bow.webp', 'catalyst.webp', 'claymore.webp', 'polearm.webp', 'sword.webp']);
   for (const f of files) { const b = fs.readFileSync(path.join(dir, f)); assert.equal(b.slice(8, 12).toString(), 'WEBP', f); assert.ok(b.length < 20 * 1024, f + ' ' + b.length); }
   assert.deepEqual(Object.keys(C.WEAPONS).sort(), files.map((f) => f.replace('.webp', '')).sort());
-  const css = read('assets/seien/seien.css'); assert.match(css, /\.pc-tint \{[^}]*mix-blend-mode: color/);
+  const css = read('assets/seien/seien.css'); assert.match(css, /\.pc \{[^}]*background: var\(--ec\);[^}]*mask: var\(--pi\)/);   // 第10回：紋章の型を元素の色で塗る
   const app = read('js/seien-app.js'); assert.match(app, /\/assets\/seien\/pieces\/' \+ c\.weapon \+ '\.webp'/);
   // 配信リストと API の共有モジュールに入っている
   const pub = require('../scripts/build-public.js');

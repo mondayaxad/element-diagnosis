@@ -618,7 +618,8 @@
     playstyle: function (p) {
       if (!p.playstyle.length && !p.lookingFor.length) return '';
       var mine = guest() || p.id === S.me ? [] : me().lookingFor;
-      return (p.playstyle.length ? '<p class="mini">旅の楽しみ方</p>' + chipList(p.playstyle) : '') +
+      return (p.playstyle.length ? chipList(p.playstyle) : '')   // 見出しはブロック名「旅の楽しみ方」と重ねない
+ +
         (p.lookingFor.length ? '<p class="mini">どんな仲間と出会いたい？</p><div class="chips">' + p.lookingFor.map(function (t) { return '<span class="chip' + (mine.indexOf(t) >= 0 ? ' common' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '') ;
     },
     likes: function (p) {
@@ -2274,16 +2275,16 @@
   }
 
   // ---------- お気に入り編成（4人＋任意のひとこと。最大3つ） ----------
-  // 白銀の駒：武器種5種の素材を共通に使い、元素の色は CSS で薄く重ねる（35枚の画像は持たない）
-  // 駒に重ねる元素の色（水と氷が近く見えないよう、駒用に少しだけ離した色）
-  var PIECE_TINT = { pyro: '#e07a5c', hydro: '#4a86dc', anemo: '#56c4a2', electro: '#a57ae0', dendro: '#8bc452', cryo: '#b4ecf6', geo: '#dca848' };
+  // 武器紋章（第10回）：武器種5種の紋章を共通の型（マスク）にして、元素の色で塗る。35通りを5枚で表す
+  // 色は7元素シンボルの配色を正本にする（金属光沢・発光・影はつけない）
+  var PIECE_COLOR = { pyro: '#f98a41', geo: '#edb62e', hydro: '#03e6fd', dendro: '#4acc77', cryo: '#68e1f7', anemo: '#4dd8ca', electro: '#9f59c4' };
   function piece(c) {
-    var src = asset('/assets/seien/pieces/' + c.weapon + '.webp'), col = PIECE_TINT[c.el] || '#c9d3da';
-    return '<span class="pc" style="--ec:' + col + ';--pi:url(' + src + ')"><img src="' + src + '" alt="" loading="lazy" decoding="async"><i class="pc-tint"></i></span>';
+    var src = asset('/assets/seien/pieces/' + c.weapon + '.webp'), col = PIECE_COLOR[c.el] || '#c9d3da';
+    return '<span class="pc" role="img" aria-label="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + '" style="--ec:' + col + ';--pi:url(' + src + ')"></span>';
   }
   function memberTile(name) {
     var c = C.charOf(name); if (!c) return '<span class="pm empty"></span>';
-    return '<span class="pm" style="--ec:' + ((EL_BY[c.el] || {}).color || '#c9d3da') + '" title="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + '">' + piece(c) + '<b>' + esc(name) + '</b></span>';
+    return '<span class="pm" style="--ec:' + (PIECE_COLOR[c.el] || '#c9d3da') + '" title="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + '">' + piece(c) + '<b>' + esc(name) + '</b></span>';
   }
   function partyHtml(x, i, own) {
     var head = (x.name || x.main || own) ? '<div class="pt-h"><b>' + esc(x.name || '編成') + '</b>' + (x.main ? '<span class="tag">メイン</span>' : '') + (own && !x.show ? '<span class="tag">非公開</span>' : '') + '</div>' : '';
