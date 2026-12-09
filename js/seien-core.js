@@ -365,8 +365,11 @@
   // 新規スターは残高から1つ引く。相手から先に届いているスターへの返信は無料。同じ相手へ二度送っても消費しない
   // 第1段階：スターは無料（1日の上限つき。返信は上限に数えない）。第2段階の確認時だけ、従来の残高制（消さずに残す）
   function starsSentToday(state, from, day) { return state.starTransfers.filter(function (t) { return t.from === from && t.day === day && t.kind === 'new'; }).length; }
-  function sendStar(state, from, to, opId, day) {
+  // スターに添える理由（任意・定型文のみ。自由記述のメッセージは扱わない）
+  var STAR_REASONS = { oshi: '推しが同じ', game: '一緒にゲームをしたい', taste: '趣味や価値観が似ている', profile: 'プロフィールが素敵', talk: 'もっと話してみたい' };
+  function sendStar(state, from, to, opId, day, reason) {
     var g = reactGuard(state, from, to); if (g) return { state: state, ok: false, error: g };
+    if (reason && !STAR_REASONS.hasOwnProperty(reason)) return { state: state, ok: false, error: 'reason' };
     if (starSent(state, from, to)) return { state: state, ok: true, duplicate: true, mutual: isMutual(state, from, to) };
     var s = clone(state), d = day || today(), paid = !!s.phase2Preview;
     if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
@@ -377,7 +380,9 @@
         s.stars[from] = (s.stars[from] | 0) - 1;
       } else if (starsSentToday(s, from, d) >= (s.starDailyLimit || 3)) return { state: state, ok: false, error: 'star_limit' };
     }
-    s.starTransfers.push({ id: nextId(s, 'star_'), from: from, to: to, kind: reply ? 'reply' : 'new', day: d, at: s.seq });
+    var tr = { id: nextId(s, 'star_'), from: from, to: to, kind: reply ? 'reply' : 'new', day: d, at: s.seq };
+    if (reason) tr.reason = reason;
+    s.starTransfers.push(tr);
     return { state: s, ok: true, reply: reply, mutual: isMutual(s, from, to), balance: s.stars[from], left: paid ? null : (s.starDailyLimit || 3) - starsSentToday(s, from, d) };
   }
   // 届いたリアクションのまとめ。新着は「最後に一覧を開いた時」より後のもの（ブロック中の相手は数えない）
@@ -391,7 +396,7 @@
     return {
       newCount: fresh.length,
       hearts: Object.keys(heartFrom).map(function (k) { return { from: k, at: heartFrom[k], fresh: heartFrom[k] > seen }; }).sort(function (a, b) { return b.at - a.at; }),
-      stars: stars.map(function (t) { return { from: t.from, at: t.at | 0, fresh: (t.at | 0) > seen, replied: starSent(state, me, t.from) }; }).sort(function (a, b) { return b.at - a.at; }),
+      stars: stars.map(function (t) { return { from: t.from, at: t.at | 0, fresh: (t.at | 0) > seen, replied: starSent(state, me, t.from), reason: t.reason || '' }; }).sort(function (a, b) { return b.at - a.at; }),
       companions: Object.keys(state.people).filter(function (k) { return k !== me && isMutual(state, me, k); }),
       starsSent: state.starTransfers.filter(function (t) { return t.from === me && ok(t.to) && !starSent(state, t.to, me); }).map(function (t) { return t.to; }),
     };
@@ -1339,6 +1344,38 @@
     return { common: common, text: text, dm: dm || '', note: dm === 'yes' ? '' : dm === 'later' ? 'DM は「仲良くなってから」を希望しています。まずはリアクションやリプライから。' : dm === 'no' ? 'DM は控えてほしいそうです。X ではリプライなどで。' : 'DM の希望はまだ設定されていません。' };
   }
 
+  // 相性（第1段階）：共通点から「最初の交流におすすめ」を定型文で出す。関係を断定しない
+  var TOPIC_RULES = [
+    [/写真|スクショ|撮影|カメラ/, 'お気に入りの撮影スポットを紹介し合う'],
+    [/探索|散歩|景色|旅/, 'のんびり一緒に探索する'],
+    [/絵|イラスト|作品|創作|動画/, '最近つくったものを見せ合う'],
+    [/音楽|歌|BGM/, '好きな曲を教え合う'],
+    [/カフェ|料理|お菓子|食/, '好きなカフェや食べ物の話をする'],
+    [/読書|本|小説|物語|ストーリー/, '好きな物語やストーリーの話をする'],
+    [/マルチ|協力|ボス|育成|攻略|厳選/, '一緒にマルチで遊ぶ'],
+    [/推し|グッズ|ライブ/, '推しの好きなところを話す'],
+  ];
+  function firstTopics(state, viewer, subject) {
+    var A = state.people[viewer], B = state.people[subject];
+    if (!A || !B || viewer === subject) return [];
+    var norm = function (v) { return String(v || '').trim(); };
+    var mineOshi = {}; (A.oshi || []).forEach(function (v) { mineOshi[norm(v)] = 1; });
+    var out = [], add = function (t) { if (t && out.indexOf(t) < 0) out.push(t); };
+    if ((B.oshi || []).some(function (v) { return mineOshi[norm(v)]; })) add('好きなキャラクターについて話す');
+    commonLikes(state, viewer, subject).forEach(function (l) { TOPIC_RULES.forEach(function (r) { if (r[0].test(l)) add(r[1]); }); });
+    if (out.length < 3) add('プロフィールで気になったことを聞いてみる');
+    if (out.length < 3 && B.welcome && B.welcome.multi === 'yes') add('一緒にマルチで遊ぶ');
+    return out.slice(0, 3);
+  }
+  // 見出しは「〜かもしれない」程度にとどめる。common = 共通の好き・推しの数、tend = 共通の傾向の数
+  function resonanceHeadline(common, tend) {
+    if (common >= 2) return '共通の楽しみを見つけやすい二人';
+    if (common === 1 && tend) return '好きなものも、遊び方も近いかもしれない二人';
+    if (common === 1) return '話のきっかけがひとつある二人';
+    if (tend) return '遊び方の感覚が近いかもしれない二人';
+    return 'これから共通点を見つけていく二人';
+  }
+
   // 旅人カードと公開ページの共通情報（同じことを二度入力させない）。カード作成画面（js/traveler-card.js の状態）から取り込む
   var SHARED_FIELDS = ['name', 'headline', 'oshi', 'likes', 'hours', 'platform', 'vc', 'element'];
   var VC_JA = { ok: 'VC 可', sometimes: 'VC 時々', listen: 'VC 聞き専', ng: 'VC なし' };
@@ -1492,7 +1529,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -1517,7 +1554,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,
