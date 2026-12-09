@@ -110,7 +110,7 @@
     var meta = (types || {})[code] || {};
     var first = E[t.element].traits;
     return { code: code, name: meta.name || '', keywords: meta.keywords || '', element: t.element, weapon: t.weapon,
-      chapters: CHAPTERS.map(function (c) { return c.title; }), teaser: first.slice(0, first.indexOf('、') + 1) + '…', priceJPY: PRICE_JPY, disclaimer: DISCLAIMER, version: VERSION };
+      chapters: CHAPTERS.map(function (c) { return c.title; }), teaser: first.slice(0, first.indexOf('、') + 1) + '…', sample: first.slice(0, first.indexOf('。') + 1), priceJPY: PRICE_JPY, disclaimer: DISCLAIMER, version: VERSION };
   }
 
   // 本文：タイプコードだけから作る（本人のデータは受け取らない）

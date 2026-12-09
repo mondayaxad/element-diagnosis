@@ -1268,3 +1268,56 @@ details.ib summary svg { width: 15px; height: 15px; }
 .easy.intro .btn { margin-top: 16px; }
 .pf.v6 .pf-blocks { margin-top: 22px; }
 .pf.v6 .s-welcome { background: color-mix(in srgb, var(--text) 6%, transparent); }
+
+/* ===== 第7回：本人の一文と一枚・写真の直接編集・販売の一行 ===== */
+.pf.v6 .pf-name { font-size: 30px; letter-spacing: .04em; }
+.hero-ava.ava-edit { cursor: pointer; padding: 0; font: inherit; border-style: dashed; }
+.hero-ava.ava-edit .ava-cam { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line2); color: var(--text); }
+.hero-ava.ava-edit .ava-cam svg { width: 14px; height: 14px; }
+.hero-ava.glyph.ava-edit svg:first-child { width: 30px; height: 30px; opacity: .7; }
+.pf-ag { color: var(--sub); }
+.pf-ag::before { content: '・'; color: var(--faint); }
+.hero-proof { display: inline-flex; align-items: center; gap: 6px; margin: 8px auto 0; padding: 2px 10px 2px 2px; border: 0; border-radius: 99px; background: transparent; color: var(--sub); font: inherit; font-size: 12.5px; cursor: pointer; }
+.pf.al-left .hero-proof { margin-left: 0; }
+.proof.xs { width: 26px; height: 26px; }
+.proof.xs .pr-orn, .proof.xs .pr-facet { display: none; }
+.pf-quote { margin: 18px auto 0; max-width: 30em; padding: 0; border: 0; font-family: var(--serif); font-size: 19px; line-height: 1.75; letter-spacing: .03em; color: var(--text); }
+.pf-spot { margin: 16px -16px 0; }
+.pf-spot img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.pf-spot figcaption { margin-top: 6px; padding: 0 16px; font-size: 12px; color: var(--faint); }
+.hero-wel .sep { color: var(--faint); }
+.hero-wel .fc { color: var(--sub); }
+.ava-prev { display: flex; justify-content: center; margin: 6px 0 10px; }
+.ava-prev .hero-ava { margin: 0; }
+.ava-bn img { display: block; width: 100%; aspect-ratio: 16/8; object-fit: cover; border-radius: 12px; }
+.ava-bn { margin: 0 0 10px; }
+.field.rng { display: flex; align-items: center; gap: 10px; }
+.field.rng span { flex: none; width: 3em; font-size: 13px; color: var(--sub); }
+.field.rng input { flex: 1; min-width: 0; }
+.spot-q { display: grid; gap: 8px; margin-bottom: 14px; }
+.spq { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; line-height: 1.6; cursor: pointer; }
+.spq[aria-pressed="true"], .spp[aria-pressed="true"] { border-color: var(--pac, var(--ac)); box-shadow: 0 0 0 1px var(--pac, var(--ac)) inset; }
+.spq.none, .spp.none span { color: var(--sub); font-size: 13px; }
+.spot-p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.spp { display: grid; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface); color: var(--sub); font: inherit; font-size: 11.5px; cursor: pointer; min-width: 0; }
+.spp img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.spp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spp.none { place-items: center; min-height: 72px; }
+.chk { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 14px; color: var(--text); }
+.chk input[disabled] + * , .chk:has(input[disabled]) { color: var(--faint); }
+.ag-prev { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--faint); margin: 0 0 14px; }
+.tr-line { display: grid; gap: 6px; margin: 14px 0 6px; padding: 0; color: inherit; text-decoration: none; }
+.tr-line .tr-ex { font-size: 14px; line-height: 1.8; color: var(--sub); }
+.tr-line .tr-go { font-size: 14px; color: color-mix(in srgb, var(--pac, var(--ac)) 65%, var(--text)); }
+.tr-price { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 4px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tr-price b { font-size: 20px; }
+.pf-spot { margin: 16px 0 0; }
+.pf-spot img { aspect-ratio: 16/9; max-height: 200px; border-radius: 14px; }
+.pf-spot figcaption { padding: 0; }
+.hero-wel .fc { display: block; margin-top: 2px; font-size: 13px; }
+.pf-hero .rx-mini { margin-top: 12px; }
+.pf-hero .hero-links { margin-top: 14px; }
+.hero-ava.ava-edit { overflow: visible; }
+.hero-ava.ava-edit img { border-radius: 50%; }
+.hero-ava.ava-edit .ava-cam { right: -2px; bottom: 2px; }
+.field.rng input[type=range] { accent-color: var(--silver); }

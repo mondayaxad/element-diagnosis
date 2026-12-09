@@ -91,7 +91,7 @@ test('PC-08 編集の道具は「編集」を押した時だけ。キャラク�
   const app = read('js/seien-app.js');
   assert.match(app, /o\.tap = false;/);                       // 常に出る鉛筆はやめた
   assert.doesNotMatch(app, /class="tap-note"/);
-  assert.match(app, /class="hero-edit"><button class="pill-edit" data-act="shared-edit"/);   // 編集中だけ上部の道具
+  assert.match(app, /class="hero-edit">.*data-act="shared-edit"/);   // 編集中だけ上部の道具
   assert.match(app, /data-act="pslot"/); assert.match(app, /id="cpQ"/); assert.match(app, /data-cpel=/); assert.match(app, /data-act="pk-clear"/);
   const pf = app.slice(app.indexOf('function partyForm()'), app.indexOf('function partyRefresh()'));
   assert.doesNotMatch(pf, /piece\(/);                          // 選ぶ画面に駒を並べない
