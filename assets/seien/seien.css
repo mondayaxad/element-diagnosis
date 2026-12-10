@@ -1465,3 +1465,63 @@ details.talk[open] { padding: 4px 0 8px; }
 .end-cta .btn { margin-top: 8px; }
 .pf-type { margin: 6px 0 2px; display: flex; flex-direction: column; gap: 2px; }
 .pf-type b { font-size: 17px; letter-spacing: .06em; } .pf-type span { font-size: 12px; color: var(--faint); }
+
+/* ---- 第12回：元素診断（英字・国・5つの傾向） ---- */
+.eti1-k { display: flex; align-items: center; gap: 8px; letter-spacing: .14em; }
+.eti1-code { font-style: normal; font-size: 11px; letter-spacing: .12em; color: var(--silver); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.eti1-t b { font-size: 26px; }
+.eti1-s { font-size: 13px; }
+.eti1-nat { font-size: 12.5px; color: var(--faint); }
+.eti1-nat em { font-style: normal; margin-left: 6px; color: var(--ac); }
+.eti1-line { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.prm5 { display: grid; gap: 18px; margin: 16px 0 6px; }
+.p5-n { display: block; font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.p5-n em { font-style: normal; font-weight: 400; font-size: 11px; color: var(--faint); margin-left: 8px; }
+.p5.off { opacity: .5; }
+.p5-lr { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--faint); margin: 2px 0 6px; }
+.p5-track { position: relative; display: flex; justify-content: space-between; align-items: center; height: 18px; }
+.p5-track::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: color-mix(in srgb, var(--silver) 22%, transparent); }
+.p5-track i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--silver) 40%, var(--bg)); }
+.p5-track i.on { width: 16px; height: 16px; border-radius: 2px; transform: rotate(45deg); background: color-mix(in srgb, var(--el, var(--ac)) 55%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bg) 70%, transparent); }
+.prm5-note { margin-bottom: 12px; }
+.diag-cta { width: 100%; font: inherit; color: inherit; text-align: left; }
+.diag-cta .t span { display: block; font-size: 12px; color: var(--faint); font-weight: 400; }
+
+/* ---- 第12回：私との付き合い方（同じ条件をまとめる） ---- */
+.wgs { display: grid; gap: 14px; margin: 12px 0 4px; }
+.wg { display: grid; gap: 8px; }
+.wg.care { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.wg-k { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; letter-spacing: .04em; }
+.wg-k svg { width: 18px; height: 18px; color: var(--ac); }
+.wg.later .wg-k svg { color: var(--silver); }
+.wg.care .wg-k svg { color: color-mix(in srgb, #e9a07a 70%, var(--text)); }
+.wg-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 26px; }
+.wg-chips span { font-size: 13.5px; padding: 4px 13px; border-radius: 999px; border: 1px solid var(--line2); }
+.wg.open .wg-chips span { border-color: color-mix(in srgb, var(--ac) 45%, transparent); background: color-mix(in srgb, var(--ac) 10%, transparent); }
+.wg.care p { margin: 0; padding-left: 26px; font-size: 14px; }
+.wg-notes { margin: 0; padding-left: 26px; font-size: 13px; line-height: 1.85; color: var(--sub); }
+.wg-x { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 12px 2px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.wg-x span { flex: 1; } .wg-x svg { width: 18px; height: 18px; }
+.ext-mark { display: inline-flex; margin-left: auto; padding-left: 6px; opacity: .55; font-style: normal; }
+.ext-mark svg { width: 13px; height: 13px; }
+.crop-vp { position: relative; margin: 8px auto 12px; overflow: hidden; border-radius: 14px; background: #0b0f1c; touch-action: none; cursor: grab; user-select: none; }
+.crop-vp img { position: absolute; max-width: none; pointer-events: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(5, 8, 18, .55); border: 1px solid rgba(255, 255, 255, .5); pointer-events: none; }
+.crop-z { font-weight: 600; margin-left: 6px; }
+.more-likes { display: contents; }
+.more-likes > summary { list-style: none; cursor: pointer; font-size: 12.5px; color: var(--faint); padding: 5px 10px; border-radius: 999px; border: 1px dashed var(--line2); }
+.more-likes > summary::-webkit-details-marker { display: none; }
+.more-likes[open] > summary { display: none; }
+.more-gal > summary { cursor: pointer; font-size: 13px; color: var(--faint); margin: 8px 0; }
+.own-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 4px 2px 10px; font-size: 12px; color: var(--faint); }
+.own-stats b { font-size: 16px; font-weight: 600; color: var(--text); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.own-stats em { font-style: normal; font-size: 11px; margin-left: auto; }
+.pcoll .mem { color: inherit; }
+.mem-emb { display: inline-grid; place-items: center; width: 44px; height: 44px; color: color-mix(in srgb, var(--silver) 80%, #fff); }
+.mem-emb svg { width: 100%; height: 100%; }
+.mem-emb.lg { width: 96px; height: 96px; margin: 8px auto; }
+.hero-id .pf-type { flex-direction: row; align-items: center; gap: 6px; }
+.field.rng:has([data-crop]) { display: block; }
+.field.rng:has([data-crop]) > span { display: block; width: auto; margin-bottom: 2px; }
+.field.rng:has([data-crop]) input { width: 100%; }
+.diag-cta, button.eti-compat { background: none; border: 1px solid var(--line2); color: var(--text); cursor: pointer; }

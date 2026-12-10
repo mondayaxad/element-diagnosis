@@ -136,7 +136,8 @@
     "typeCode": "ANSW",
     "label": "随風者",
     "summary": "自由に動ける余白を大切にするタイプ。相手のペースも尊重しながら、新しい景色を一緒に見つけるのが得意です。",
-    "consented": true
+    "consented": true,
+    "nation": "モンド"
    },
    "oshi": [
     "旅の仲間",
@@ -287,7 +288,8 @@
      "綺麗な景色を一緒に撮りたい",
      "寄り道も一緒に楽しみたい"
     ]
-   }
+   },
+   "joinedAt": "2026-12-03"
   },
   "B": {
    "handle": "mio_snow",
@@ -342,7 +344,8 @@
     "typeCode": "CRCT",
     "label": "透徹者",
     "summary": "静かに周りを観察して、安心できる関係を少しずつ育てるタイプ。細やかな気配りが得意です。",
-    "consented": true
+    "consented": true,
+    "nation": "スネージナヤ"
    },
    "oshi": [
     "雪の街",
@@ -555,7 +558,8 @@
       }
      ]
     }
-   }
+   },
+   "joinedAt": "2026-12-01"
   },
   "C": {
    "handle": "shion_raid",
@@ -593,7 +597,8 @@
     "typeCode": "ELCM",
     "label": "破天者",
     "summary": "",
-    "consented": false
+    "consented": false,
+    "nation": "稲妻"
    },
    "oshi": [
     "高難度の固定パーティー"
@@ -663,7 +668,8 @@
      "title": "高難度・朝の挑戦ログ",
      "note": "毎週の挑戦と編成の振り返り。"
     }
-   ]
+   ],
+   "joinedAt": "2026-12-03"
   },
   "S6": {
    "handle": "toru_ice",
@@ -1425,8 +1431,10 @@
     "typeCode": "PYCM",
     "label": "猛進者",
     "summary": "決めたら一直線。仲間を引っ張りながら、達成の瞬間を分け合うのが好きなタイプ。",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "ナタ"
+   },
+   "joinedAt": "2026-12-02"
   },
   {
    "id": "S2",
@@ -1463,8 +1471,10 @@
     "typeCode": "CRBW",
     "label": "凍眼者",
     "summary": "少し離れた場所から全体を見渡し、静かに良い瞬間をとらえるタイプ。",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "スネージナヤ"
+   },
+   "joinedAt": "2026-12-03"
   },
   {
    "id": "S3",
@@ -1500,8 +1510,10 @@
     "typeCode": "DESW",
     "label": "縁結者",
     "summary": "人と人をゆるやかにつなぎ、居心地のいい場をつくるタイプ。",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "スメール"
+   },
+   "joinedAt": "2026-12-04"
   },
   {
    "id": "S4",
@@ -1538,8 +1550,10 @@
     "typeCode": "GEPL",
     "label": "護衛者",
     "summary": "",
-    "consented": false
-   }
+    "consented": false,
+    "nation": "璃月"
+   },
+   "joinedAt": "2026-12-05"
   },
   {
    "id": "S5",
@@ -1577,8 +1591,10 @@
     "typeCode": "ANBW",
     "label": "追風者",
     "summary": "気になった方へ身軽に向かい、新しい道を見つけるタイプ。",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "モンド"
+   },
+   "joinedAt": "2026-12-06"
   },
   {
    "id": "S6",
@@ -1616,8 +1632,10 @@
     "typeCode": "CRCT",
     "label": "透徹者",
     "summary": "",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "ナドクライ"
+   },
+   "joinedAt": "2026-12-07"
   },
   {
    "id": "S7",
@@ -1654,8 +1672,10 @@
     "typeCode": "HYPL",
     "label": "静衛者",
     "summary": "",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "フォンテーヌ"
+   },
+   "joinedAt": "2026-12-08"
   },
   {
    "id": "S8",
@@ -1690,8 +1710,10 @@
     "typeCode": "ELCT",
     "label": "電導者",
     "summary": "",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "稲妻"
+   },
+   "joinedAt": "2026-12-09"
   },
   {
    "compatibilityConsent": true,
@@ -1727,8 +1749,10 @@
     "typeCode": "HYSW",
     "label": "同調者",
     "summary": "",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "フォンテーヌ"
+   },
+   "joinedAt": "2026-12-01"
   },
   {
    "compatibilityConsent": true,
@@ -1762,8 +1786,10 @@
     "typeCode": "DECT",
     "label": "叡結者",
     "summary": "",
-    "consented": true
-   }
+    "consented": true,
+    "nation": "スメール"
+   },
+   "joinedAt": "2026-12-02"
   }
  ],
  "limits": {
@@ -1789,7 +1815,8 @@
      "片手剣",
      "随風者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "モンド"
    }
   ],
   "B": [
@@ -1839,7 +1866,8 @@
      "透徹者"
     ],
     "insight": true,
-    "complete": true
+    "complete": true,
+    "nation": "スネージナヤ"
    },
    {
     "id": "r4",
@@ -1869,7 +1897,8 @@
      "両手剣",
      "破天者"
     ],
-    "insight": false
+    "insight": false,
+    "nation": "稲妻"
    }
   ],
   "S1": [
@@ -1886,7 +1915,8 @@
      "猛進者"
     ],
     "insight": true,
-    "complete": true
+    "complete": true,
+    "nation": "ナタ"
    }
   ],
   "S2": [
@@ -1902,7 +1932,8 @@
      "弓",
      "凍眼者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "スネージナヤ"
    },
    {
     "id": "s2j",
@@ -1930,7 +1961,8 @@
      "片手剣",
      "縁結者"
     ],
-    "insight": false
+    "insight": false,
+    "nation": "スメール"
    }
   ],
   "S4": [
@@ -1946,7 +1978,8 @@
      "長柄",
      "護衛者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "璃月"
    }
   ],
   "S5": [
@@ -1962,7 +1995,8 @@
      "弓",
      "追風者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "モンド"
    },
    {
     "id": "s5j",
@@ -1992,7 +2026,8 @@
      "透徹者"
     ],
     "insight": true,
-    "complete": true
+    "complete": true,
+    "nation": "ナドクライ"
    }
   ],
   "S7": [
@@ -2008,7 +2043,8 @@
      "長柄",
      "静衛者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "フォンテーヌ"
    }
   ],
   "S8": [
@@ -2024,7 +2060,8 @@
      "法器",
      "電導者"
     ],
-    "insight": false
+    "insight": false,
+    "nation": "稲妻"
    }
   ],
   "S9": [
@@ -2040,7 +2077,8 @@
      "片手剣",
      "同調者"
     ],
-    "insight": true
+    "insight": true,
+    "nation": "フォンテーヌ"
    }
   ],
   "S10": [
@@ -2057,7 +2095,8 @@
      "叡結者"
     ],
     "insight": true,
-    "complete": true
+    "complete": true,
+    "nation": "スメール"
    },
    {
     "id": "s10j",
@@ -2340,7 +2379,10 @@
     "to": "B"
    }
   ],
-  "seen": []
+  "seen": [],
+  "views": {
+   "B": 126
+  }
  },
  "newcomers": [
   {

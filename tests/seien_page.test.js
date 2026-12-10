@@ -121,10 +121,11 @@ test('PG-07 傾向の指標は 1〜5 の段階だけ。生回答・数値を配�
 test('PG-08 傾向は本人が選んだ項目だけ公開。本人は全項目（公開の印つき）', () => {
   let s = fresh();
   const others = C.paramsFor(s, store, 'A', 'S6').map((x) => x.key);
-  assert.deepEqual(others, ['E', 'C', 'THINK', 'OWN']);
+  // 第12回：5つの傾向（社交性・好奇心・計画性・協調性・思考スタイル）。本人が外した項目だけ出さない
+  assert.deepEqual(others, ['E', 'O', 'C', 'A', 'THINK']);
   assert.ok(C.paramsFor(s, store, 'A', 'S6').every((x) => Object.keys(x).join() === 'key,level,public'));
   const own = C.paramsFor(s, store, 'B', 'B');
-  assert.equal(own.length, 7);
+  assert.equal(own.length, 5);
   s = C.setParamPublic(s, 'B', 'B', 'O', false).state;
   assert.ok(!C.paramsFor(s, store, 'A', 'B').some((x) => x.key === 'O'));
   assert.equal(C.setParamPublic(s, 'A', 'B', 'O', true).error, 'forbidden');

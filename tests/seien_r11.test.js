@@ -101,8 +101,8 @@ test('R11-07 画面：作品とリンクは一つの編集。「リンクを追�
 test('R11-08 画面：「元素診断で見る私」一か所。証一つ → 診断名／タイプ → 一文 → 傾向3本まで → ほかの証', () => {
   const app = read('js/seien-app.js');
   assert.match(app, /if \(!F\('eti_individual'\)\) return etiOnePlace\(p, o\);/);
-  assert.match(app, /'元素診断（ETI）' : '邪眼診断'/);
-  assert.match(app, /var top = prm\.slice\(0, 3\)/);
+  assert.match(app, /ELEMENT TYPE/);
+  assert.match(app, /<div class="prm5">/);
   assert.match(app, /ほかの証を見る（/);
   assert.match(app, /if \(b\.id === 'diagnosis' && !F\('eti_individual'\)/);
   assert.match(app, /自分の元素も調べる（無料）/);

@@ -115,7 +115,7 @@
     pending: '支払いの確定を待っています。', withdrawn: '相手が公開を停止したか、相性の利用への同意を取り消したため、本文を表示できません。',
     canceled: 'この購入はキャンセルされました。', input: '目的と時間帯を入れてください。', not_found: '見つかりません。', amount_mismatch: '金額が一致しません。',
     featured: '代表の好きなことは外せません。先に代表を変えてください。',
-    image: '画像を保存できませんでした（JPEG/WebP・1枚150KBまで）。', image_count: '画像は3枚までです。',
+    image: '画像を保存できませんでした（JPEG/WebP・1枚150KBまで）。', image_count: '画像はページ全体で11枚まで（ギャラリーは6枚まで）です。使っていない画像を外すと追加できます。', image_works: '写真付きで大きく紹介できるのは3件までです。',
     self_selected: '自分で選んだタイプからは、ETI情報を作りません。', old_version: '旧版の診断からは、ETI情報を作りません。', missing: 'ETI情報を作れる診断の記録がありません。',
     no_diagnosis: '元素診断（100問）を受けると作れます。', age: '成年の確認ができていないため、この機能は使えません。', consent_version: '提供の確認が古い版のため、いまは購入できません。',
     owned: '購入済みです。', storage: '画像の合計が上限を超えます。使っていない画像を消してください。', block_count: 'ブロックはこれ以上追加できません。', design: '選べない見た目です。', kind: '選べない種類です。', hidden: 'タイプは公開されていません。', no_type: 'タイプがありません。', auth: 'ログインが必要です。', blocked: 'この相手とは操作できません。', member: '会員（ETI DISCOVERY）の機能です。', daily_limit: '今日の詳細相性は使いました（日本時間の0時に戻ります）。',
@@ -230,8 +230,8 @@
   // ---------- 画像（端末で縮めてから保存する） ----------
   function storageMeter(m) {
     var L = C.LIMITS, used = m.gallery.reduce(function (n, g) { var b = C.dataUriBytes(g.src); return n + (b > 0 ? b : 0); }, 0);
-    var budget = L.galleryImageKB * L.galleryMax * 1024, pct = Math.min(100, Math.round(used / budget * 100));
-    return '<div class="panel"><div class="meter"><i style="width:' + pct + '%"></i></div><p class="faint">ギャラリー ' + Math.round(used / 1024) + 'KB ／ ' + (L.galleryImageKB * L.galleryMax) + 'KB（' + m.gallery.length + '／' + L.galleryMax + '枚）。' +
+    var budget = C.MEDIA_LIMITS.totalKB * 1024, pct = Math.min(100, Math.round(used / budget * 100));
+    return '<div class="panel"><div class="meter"><i style="width:' + pct + '%"></i></div><p class="faint">画像 ' + Math.round(used / 1024) + 'KB ／ ' + C.MEDIA_LIMITS.totalKB + 'KB（ギャラリー ' + m.gallery.length + '／' + L.galleryMax + '枚）。' +
       '1人あたりの上限の目安は ' + L.perUserKB + 'KB（プロフィール画像 ' + L.profileImageKB + 'KB・表紙 ' + L.coverImageKB + 'KB・公開用カード ' + L.publicCardKB + 'KB・ギャラリー ' + L.galleryImageKB + 'KB×' + L.galleryMax + '）。高画質のカード PNG は端末に保存し、サーバーには置きません。</p></div>';
   }
   function compressImage(file, maxKB, done) {
@@ -445,6 +445,7 @@
     if (!p) return { title: '', back: '#/search', body: '<div class="page">' + emptyState(I.lock, 'このページは公開されていないか、存在しません。') + '<a class="btn line block" href="#/search">旅人を探す</a></div>' };
     track('profile_view', { source: viewer ? 'member' : 'guest' });
     if (viewer) { var vr = C.recordVisit(S, S.me, p.id); if (vr.state !== S && vr.ok && !vr.duplicate) { S = vr.state; save(); } }
+    if (UI.viewed !== p.id) { UI.viewed = p.id; var pv2 = C.recordView(S, viewer, p.id); if (pv2.ok) { S = pv2.state; save(); } }   // 第12回：閲覧数（本人だけが見る集計。足あとは残さない）
     return { title: '', back: '#/search', body: renderProfile(p, { own: false }), accent: accentOf(p) };
   };
 
@@ -490,8 +491,9 @@
   function heroHtml(p, o, has, rx) {
     var edit = o.edit && o.home, mine = guest() || p.id === S.me ? [] : me().likes;
     var hl = heroHighlights(p, o);
-    var lk = hl ? [] : (has.likes ? p.likes : []).slice(0, 6);
+    var allLk = hl ? [] : (has.likes ? p.likes : []), lk = allLk.slice(0, 6);
     var chips = lk.map(function (l) { return likeChip(l, mine); });
+    if (allLk.length > 6) chips.push('<details class="more-likes"><summary>もっと見る（' + (allLk.length - 6) + '）</summary>' + allLk.slice(6).map(function (l) { return likeChip(l, mine); }).join('') + '</details>');   // 第12回：代表6つ＋もっと見る
     var ws = has.welcome ? C.welcomeSummary(p).short : '';
     var paras = has.about && p.about ? String(p.about).split(/\n{2,}|\n/).filter(function (x) { return x.trim(); }) : [];
     var ag = [p.age, p.gender].filter(Boolean).join('・'), sp = p.spot || null;
@@ -536,6 +538,7 @@
     } else {
       h += '<div class="pf-bar"><span class="sp"></span>' + (guest() ? '' : '<button class="icon-btn" data-act="safety" data-to="' + esc(p.id) + '" aria-label="ブロック・通報">' + svg('<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>', 2) + '</button>') + '</div>';
     }
+    if (owner && P1 && o.home && !o.edit) h += statsLine(p.id);
     if (o.edit && !(P1 && o.home)) h += '<button class="card-change" data-act="design-open">' + I.image + '表紙と見た目を変える' + I.edit + '</button>';
     // どのブロックが見えているか（上部に出すものは、本人が隠していない時だけ）
     var vis = o.edit ? m.blocks.filter(function (b) { return b.show; }).map(function (b) { return b.id; }) : p.blocks.slice();
@@ -569,6 +572,11 @@
     if (o.own && !o.edit && !UI.previewAs && !(P1 && o.home)) h += '<div class="pf-foot-actions"><a class="btn line" href="#/settings">' + I.gear + '公開の設定</a><a class="btn line" href="#/published">' + I.share + '共有</a></div>';
     h += '<footer class="pf-foot"><span class="brand">星 縁</span><span>あなたの世界を、ひとつのページに。</span>' + (!o.own ? '<p class="faint">' + esc(p.name) + 'さんのページは、旅人カードから作られています。</p><a class="btn block" href="' + (STANDALONE ? '#' : CARD_MAKER) + '" data-act="visitor-card">' + I.card + '自分も旅人カードを作る（無料）</a>' : prev ? makerLink('あなたも旅人カードとページを作る（無料）', 'btn line block') : '') + '</footer></div>';
     return h;
+  }
+  // 第12回：本人だけに見える集計（誰が見たかは出さない）
+  function statsLine(id) {
+    var st = C.pageStats(S, S.me, id); if (!st) return '';
+    return '<div class="own-stats" aria-label="このページの反応（あなただけに見えています）"><span><b>' + st.views + '</b>ページ閲覧</span><span><b>' + st.hearts + '</b>共感</span><span><b>' + st.stars + '</b>仲良くしたい</span><em>あなただけに見えています</em></div>';
   }
   function paraOf(p) { return !!(p.about || p.headline); }
   var SEC_EN_AREA = { journey: 'JOURNEY', welcome: 'SOCIAL', world: 'WORLD', self: 'NATURE' };
@@ -635,7 +643,9 @@
     },
     gallery: function (p) {
       if (!p.gallery.length) return '';
-      return '<div class="gallery">' + p.gallery.map(function (g) { return '<figure><img src="' + esc(asset(g.src)) + '" alt="' + esc(g.caption) + '" loading="lazy"><figcaption>' + esc(g.caption) + '</figcaption></figure>'; }).join('') + '</div><p class="faint">見本の画像です。</p>';
+      var fig = function (g) { return '<figure><img src="' + esc(asset(g.src)) + '" alt="' + esc(g.caption) + '" loading="lazy"><figcaption>' + esc(g.caption) + '</figcaption></figure>'; };
+      return '<div class="gallery">' + p.gallery.slice(0, 3).map(fig).join('') + '</div>' +   // 第12回：代表3枚＋もっと見る（最大6枚）
+        (p.gallery.length > 3 ? '<details class="more-gal"><summary>もっと見る（' + (p.gallery.length - 3) + '）</summary><div class="gallery">' + p.gallery.slice(3).map(fig).join('') + '</div></details>' : '') + (p.sample ? '<p class="faint">見本の画像です。</p>' : '');
     },
     works: function (p) { return linksHost(p) === 'works' ? worksAndLinks(p) : ''; },
     links: function (p) { return worksAndLinks(p); },
@@ -1050,21 +1060,34 @@
       var code = m.kind === 'element' ? m.code : '', pv = code && TR ? TR.preview(code, TD && TD.TYPES) : null;
       // 本人が公開に同意した診断の一文（同じタイプの時）を優先。なければタイプ共通の一文
       var own1 = p.diagnosis && p.diagnosis.summary && code && p.diagnosis.typeCode === code ? p.diagnosis.summary : '';
+      var nat = m.nation || (p.diagnosis && p.diagnosis.typeCode === code ? p.diagnosis.nation : '') || '';
+      var full = code ? C.fullTypeCode(code, nat) : '';
+      var sub = m.kind === 'element' ? esc(m.element) + '元素' + (code ? '・' + esc(weaponOf(code)) : '') : esc(m.element) + '・邪眼';
       h += '<button class="eti1-main" data-act="proof" data-owner="' + esc(p.id) + '" data-rec="' + esc(m.record) + '" aria-label="' + esc(m.element + 'の' + PROOF_KIND[m.kind].ja + '（押すと詳細）') + '">' + proofEmb(m) +
-        '<span class="eti1-t"><span class="eti1-k">' + (m.kind === 'element' ? '元素診断（ETI）' : '邪眼診断') + '</span><b>' + esc(m.label || '') + '</b><span class="eti1-s">' + esc(m.element) + '・' + esc(C.PROOF_TIER_JA[m.tier]) + '</span></span></button>' +
+        '<span class="eti1-t"><span class="eti1-k">' + (m.kind === 'element' ? 'ELEMENT TYPE' : 'JAGAN') + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(m.label || '') + '</b><span class="eti1-s">' + sub + '</span>' +
+        (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></button>' +
         (own1 ? '<p class="eti1-line">' + esc(own1) + '</p>' : pv ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '<p class="eti1-line">' + esc(own ? PROOF_KIND[m.kind].mean : PROOF_KIND[m.kind].mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>');
     } else if (p.diagnosis) h += etiHead(p);
-    var top = prm.slice(0, 3), rest = prm.slice(3);
-    if (top.length) h += '<div class="params eti1-params">' + top.map(paramRow).join('') + '</div>';
-    if (edit) h += '<div class="eti1-tools"><button class="btn line small" data-act="proof-edit">' + I.edit + '紹介する証</button><button class="btn line small" data-act="param-edit">' + I.edit + '傾向（ページには3つまで）</button></div>';
-    var more = (rest.length ? '<div class="params">' + rest.map(paramRow).join('') + '</div>' : '') + (top.length ? '<p class="faint">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。数値や回答は表示しません。</p>' : '');
+    // 第12回：傾向は5項目を既定で表示（本人が隠した項目は出さない）
+    if (prm.length) h += '<div class="prm5">' + prm.map(paramRow5).join('') + '</div><p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p>';
+    if (edit) h += '<div class="eti1-tools"><button class="btn line small" data-act="proof-edit">' + I.edit + '紹介する証</button><button class="btn line small" data-act="param-edit">' + I.edit + '表示する傾向</button></div>';
     h += tb;
-    if (!own) h += '<a class="eti-compat" href="#/compat/' + esc(p.slug) + '" data-auth><span class="t"><b>自分との共通点・相性を見る</b></span>' + I.chev + '</a>';
-    if (more) h += '<details class="self-more"><summary>傾向について</summary>' + more + '</details>';
+    if (!own) h += visitorDiagCta(p);
     if (sp.others.length) h += '<details class="self-more eti1-others"><summary>ほかの証を見る（' + sp.others.length + '）</summary><div class="self-proofs">' + sp.others.map(function (pf) {
       return '<button class="sp-tile" data-act="proof" data-owner="' + esc(p.id) + '" data-rec="' + esc(pf.record) + '" aria-label="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja + '・' + C.PROOF_TIER_JA[pf.tier] + '（押すと詳細）') + '">' + proofEmb(pf) + '<b>' + esc(pf.label || '') + '</b><span>' + esc(PROOF_KIND[pf.kind].ja) + '</span></button>';
     }).join('') + '</div></details>';
     return h;
+  }
+  function paramRow5(x) {
+    var d = C.PARAM_SHOW[x.key];
+    return '<div class="p5' + (x.public ? '' : ' off') + '"><b class="p5-n">' + esc(d.name) + (x.public ? '' : '<em>非公開</em>') + '</b><span class="p5-lr"><span>' + esc(d.left) + '</span><span>' + esc(d.right) + '</span></span>' +
+      '<span class="p5-track" role="img" aria-label="' + esc(d.left + 'と' + d.right + 'の間の5段階のうち' + x.level + '段階目') + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (n === x.level ? 'on' : '') + '"></i>'; }).join('') + '</span></div>';
+  }
+  // 第12回：見る人の状態で入口を変える（診断済み＝二人の共通点・未診断＝無料で診断）
+  function visitorDiagCta(p) {
+    var mine = guest() ? [] : recordsOf(S.me).filter(function (r) { return r.kind === 'eti'; });
+    if (mine.length) return '<a class="eti-compat" href="#/compat/' + esc(p.slug) + '" data-auth><span class="t"><b>二人の共通点を見る</b></span>' + I.chev + '</a>';
+    return '<button class="eti-compat diag-cta" data-act="proof-go" data-step="diagnose" data-kind="element"><span class="t"><b>あなたは何元素？ 無料で診断する</b><span>100問・登録なしで受けられます</span></span>' + I.chev + '</button>';
   }
   function etiSection(p, o) {
     if (!F('eti_individual')) return etiOnePlace(p, o);
@@ -1428,16 +1451,76 @@
       '<form id="moodForm"><label class="field"><span>ひとこと（任意・' + C.MOOD_NOTE_MAX + '字まで）</span><input name="note" maxlength="' + C.MOOD_NOTE_MAX + '" value="' + esc(md.note || '') + '"' + (md.key ? '' : ' disabled') + '></label>' +
       '<div class="row">' + (md.key ? '<button type="button" class="btn line" data-act="mood-set" data-k="">気分を出さない</button>' : '') + '<button class="btn"' + (md.key ? '' : ' disabled') + '>ひとことを保存</button></div></form>');
   }
+  // 第12回：プロフィール画像のトリミング（拡大・縮小、左右・上下、ドラッグ、ピンチ）。保存すると正方形に切り出す
+  var CROP_V = 220, CROP_OUT = 480;
+  function cropHtml(src, pos) {
+    UI.crop = { x: pos.x == null ? 50 : pos.x, y: pos.y == null ? 50 : pos.y, z: 100 };
+    return '<p class="mini">写真を調整 <em>ドラッグで位置、2本の指で拡大・縮小</em></p>' +
+      '<div class="crop-vp" style="width:' + CROP_V + 'px;height:' + CROP_V + 'px"><img src="' + esc(src) + '" alt="" draggable="false" data-crop-img><i class="crop-ring"></i></div>' +
+      '<label class="field rng"><span>拡大・縮小 <b class="crop-z">1.0倍</b></span><input type="range" min="100" max="300" step="5" value="100" data-crop="z"></label>' +
+      '<label class="field rng"><span>左右の位置</span><input type="range" min="0" max="100" value="' + UI.crop.x + '" data-crop="x"></label>' +
+      '<label class="field rng"><span>上下の位置</span><input type="range" min="0" max="100" value="' + UI.crop.y + '" data-crop="y"></label>' +
+      '<div class="row center"><button class="btn line small" data-act="crop-reset">調整をリセット</button><button class="btn small" data-act="crop-save">この範囲で保存</button></div>';
+  }
+  function cropGeom() {
+    var im = document.querySelector('[data-crop-img]'), c = UI.crop;
+    if (!im || !im.naturalWidth || !c) return null;
+    var w = im.naturalWidth, h = im.naturalHeight, sc = Math.max(CROP_V / w, CROP_V / h) * c.z / 100, dw = w * sc, dh = h * sc;
+    return { im: im, dw: dw, dh: dh, left: (CROP_V - dw) * c.x / 100, top: (CROP_V - dh) * c.y / 100 };
+  }
+  function cropPaint() {
+    var g = cropGeom(); if (!g) return;
+    var st = g.im.style; st.width = g.dw + 'px'; st.height = g.dh + 'px'; st.left = g.left + 'px'; st.top = g.top + 'px';
+    var zl = document.querySelector('.crop-z'); if (zl) zl.textContent = (UI.crop.z / 100).toFixed(1) + '倍';
+    ['x', 'y', 'z'].forEach(function (k) { var r = document.querySelector('[data-crop="' + k + '"]'); if (r && +r.value !== Math.round(UI.crop[k])) r.value = Math.round(UI.crop[k]); });
+  }
+  function cropSave() {
+    var g = cropGeom(); if (!g) return;
+    var k = CROP_OUT / CROP_V, c = document.createElement('canvas'); c.width = c.height = CROP_OUT;
+    var d = '';
+    try {
+      c.getContext('2d').drawImage(g.im, g.left * k, g.top * k, g.dw * k, g.dh * k);
+      [.86, .78, .7, .6, .5].some(function (q) { d = c.toDataURL('image/webp', q); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', q); return C.dataUriBytes(d) <= C.MEDIA_LIMITS.avatarKB * 1024; });
+    } catch (e) { d = ''; }
+    if (!d || C.dataUriBytes(d) > C.MEDIA_LIMITS.avatarKB * 1024) { toast('この写真は切り出せませんでした。写真を選び直してください。'); return; }
+    var r = commit(function (s) {
+      var a = C.setAvatar(s, s.me, s.me, { clear: true }); if (!a.ok) return { ok: false, error: a.error };
+      var b = C.addMedia(a.state, s.me, s.me, d, 'avatar'); return b.ok ? b : { ok: false, error: b.error };
+    });
+    toast(r.ok ? '正方形に切り出して保存しました' : errText(r.error)); rerenderKeep(); avaSheet();
+  }
+  function cropBind() {
+    var vp = document.querySelector('.crop-vp'); if (!vp) return;
+    var im = vp.querySelector('img'), pts = {}, last = null;
+    if (im.complete) cropPaint(); else im.onload = cropPaint;
+    var dist = function () { var a = Object.keys(pts).map(function (k) { return pts[k]; }); return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+    vp.addEventListener('pointerdown', function (e) { vp.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = { d: dist(), z: UI.crop.z }; e.preventDefault(); });
+    vp.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var n = Object.keys(pts).length, g = cropGeom(); if (!g) return;
+      if (n >= 2) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; var d = dist(); if (last && last.d) UI.crop.z = Math.max(100, Math.min(300, last.z * d / last.d)); }
+      else {
+        var dx = e.clientX - p.x, dy = e.clientY - p.y; pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (g.dw > CROP_V) UI.crop.x = Math.max(0, Math.min(100, UI.crop.x + dx * 100 / (CROP_V - g.dw)));
+        if (g.dh > CROP_V) UI.crop.y = Math.max(0, Math.min(100, UI.crop.y + dy * 100 / (CROP_V - g.dh)));
+      }
+      cropPaint();
+    });
+    var up = function (e) { delete pts[e.pointerId]; last = { d: dist(), z: UI.crop.z }; };
+    vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+    vp.addEventListener('wheel', function (e) { e.preventDefault(); UI.crop.z = Math.max(100, Math.min(300, UI.crop.z - e.deltaY * 0.2)); cropPaint(); }, { passive: false });
+  }
   function avaSheet() {
     var m = me(), pv = C.publicProfile(S, m.id, m.id) || {}, pos = m.avatarPos || { x: 50, y: 50 };
     var up = function (kind, label) { return '<label class="btn line small upl">' + I.image + label + '<input type="file" accept="image/*" data-mupload="' + kind + '" data-from="ava" hidden></label>'; };
     openSheet('<h2 class="sheet-t">写真と背景</h2><p class="faint">旅人カードの画像とは別に選べます。</p>' +
       '<div class="ava-prev"' + pac(m) + '>' + (pv.avatar ? '<span class="hero-ava">' + avaImg(pv) + '</span>' : '<span class="hero-ava glyph">' + (ELI[keyOf(m)] || '') + '</span>') + '</div>' +
       '<div class="row center">' + up('avatar', pv.avatar ? '写真を選び直す' : '写真を選ぶ') + (pv.avatar ? '<button class="btn line small" data-act="ava-clear">元素の印に戻す</button>' : '') + '</div>' +
-      (pv.avatar ? '<p class="mini">位置を調整</p><label class="field rng"><span>左右</span><input type="range" min="0" max="100" value="' + (pos.x | 0) + '" data-avapos="x"></label><label class="field rng"><span>上下</span><input type="range" min="0" max="100" value="' + (pos.y | 0) + '" data-avapos="y"></label>' : '<p class="faint">写真がない時は、名前と本人の言葉がページの主役になります。</p>') +
+      (pv.avatar ? cropHtml(asset(pv.avatar), pos) : '<p class="faint">写真がない時は、名前と本人の言葉がページの主役になります。</p>') +
       '<hr class="rule"><p class="mini">背景（ページのいちばん上に横長で出ます）</p>' + (pv.banner ? '<figure class="ava-bn"><img src="' + esc(asset(pv.banner)) + '" alt=""></figure>' : '') +
       '<div class="row">' + up('banner', pv.banner ? '背景を選び直す' : '背景を選ぶ') + (pv.banner ? '<button class="btn line small" data-act="banner-clear">背景を外す</button>' : '') + '</div>' +
       '<button class="btn line block" data-act="close-sheet">閉じる</button>');
+    cropBind();
   }
   function spotSheet() {
     var m = me(), ch = C.spotChoices(m), sp = m.spot || {};
@@ -1561,7 +1644,8 @@
   var PALETTE = svg('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a3.5 3.5 0 0 0 3.5-3.5c0-5.2-3.8-9.5-8.5-9.5z"/><circle cx="8" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/>', 1.4);
   function tIcon(t) { return svg(TYPE_ICON[t] || TYPE_ICON.text, 1.3); }
   function nl(t) { return esc(t).replace(/\n/g, '<br>'); }
-  function extBtn(url, inner, cls) { return '<button class="' + cls + '" data-act="ext-link" data-url="' + esc(url) + '">' + inner + '</button>'; }
+  var EXT_MARK = '<i class="ext-mark" aria-label="外部サイト">' + svg('<path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>', 1.8) + '</i>';
+  function extBtn(url, inner, cls) { return '<button class="' + cls + ' ext" data-act="ext-link" data-url="' + esc(url) + '">' + inner + EXT_MARK + '</button>'; }   // 第12回：外部サイトへ移ることを印で示す（https のみ）
   var STATUS_JA = { open: '受付中', closed: '受付停止中', soon: '受付準備中' };
   var CB = {
     text: function (b) { return '<div class="cb-text">' + nl(b.body) + '</div>'; },
@@ -1609,7 +1693,8 @@
     if (!body2 && !o.edit) return '';
     var title = PROF.options.blocks[b.id] || b.id;
     if (b.id === 'likes') title = p.featured && p.oshi.length ? '推し・いちばん好きなこと' : p.oshi.length ? '推し' : 'いちばん好きなこと';
-    var head = !o.edit && first && AREA_SKIP_TITLE[b.id] ? '' : headHtml('', title, tools);
+    var areaName = Object.keys(C.AREAS).some(function (k) { return C.AREAS[k] === title; });
+    var head = !o.edit && ((first && AREA_SKIP_TITLE[b.id]) || areaName) ? '' : headHtml('', title, tools);   // 第12回：領域の見出しと同じ名前の小見出しは出さない
     return '<section class="sec s-' + b.id + '" data-sec-id="' + b.id + '">' + head + (body2 || '<p class="faint">まだ書かれていません。「編集」から追加できます。</p>') + '</section>' + ins;
   }
   function coverOf(p) { var c = p.design.cover; if (c === 'portrait' && !p.avatar) c = 'card'; if (c === 'banner' && !p.banner) c = 'card'; return c; }
@@ -1632,9 +1717,9 @@
   }
   function paramSheet() {
     var list = C.paramsFor(S, ETI, S.me, S.me);
-    openSheet('<h2 class="sheet-t">公開する指標</h2><p class="faint">選んだ項目だけが、あなたのページに表示されます。</p><div class="panel">' + list.map(function (x) {
-      var d = C.PARAM_DEF[x.key];
-      return '<div class="setting"><span class="t"><b>' + esc(d.left) + ' ↔ ' + esc(d.right) + '</b></span>' + toggle('pm_' + x.key, x.public, ' data-param="' + x.key + '"') + '</div>';
+    openSheet('<h2 class="sheet-t">表示する傾向</h2><p class="faint">診断タイプの公開に同意していると、5つの傾向を表示します。見せたくない項目だけ外せます。</p><div class="panel">' + list.map(function (x) {
+      var d = C.PARAM_SHOW[x.key];
+      return '<div class="setting"><span class="t"><b>' + esc(d.name) + '</b><span>' + esc(d.left) + ' ↔ ' + esc(d.right) + '</span></span>' + toggle('pm_' + x.key, x.public, ' data-param="' + x.key + '"') + '</div>';
     }).join('') + '</div><button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
 
@@ -1832,14 +1917,20 @@
       '<p class="ib-text">' + esc(ib.text) + '</p>' + (ib.note ? '<p class="faint">' + esc(ib.note) + '</p>' : '') +
       '<button class="btn line small" data-act="ib-copy" data-to="' + esc(p.id) + '">' + ICOPY + '例文をコピー</button><p class="faint">送るかどうかは、あなたが決めます。星縁から自動で送ることはありません。</p></details>';
   }
+  var WG_OK = svg('<path d="M5 12.5l4.2 4L19 7"/>', 2), WG_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 1.8), WG_SHIELD = svg('<path d="M12 3.5l7 3v5.2c0 4.3-3 7.4-7 8.8-4-1.4-7-4.5-7-8.8V6.5z"/>', 1.8);
+  var CARE_DEFAULT_TITLE = '苦手なこと・配慮してほしいこと';
   SEC.welcome = function (p, o) {
     // 一覧表ではなく、短い文章とタグ。未設定の項目は何も言わない
     var sm = C.welcomeSummary(p), h = '';
     if (p.welcomeNote) h += '<p class="wel-lead">' + esc(p.welcomeNote) + '</p>';
     if (p.closeness && p.closeness.length) h += '<div class="wel-close"><span class="k">どんなふうに仲良くなりたい？</span><p>' + p.closeness.map(esc).join('<br>') + '</p>' + (p.closenessNote ? '<p class="faint">' + esc(p.closenessNote) + '</p>' : '') + '</div>';
-    if (sm.short) h += '<p class="wel-yes">' + esc(sm.short) + '</p>';
-    if (sm.lines.length) h += '<p class="wel-lines">' + sm.lines.map(esc).join('') + '</p>';
-    if (sm.care.length || sm.careNote) h += '<div class="wel-care"><span class="k">' + esc(sm.careTitle) + '</span>' + (sm.care.length ? '<p>' + sm.care.map(esc).join('・') + '</p>' : '') + (sm.careNote ? '<p class="faint">' + esc(sm.careNote) + '</p>' : '') + '</div>';
+    // 第12回：同じ条件はまとめる（「仲良くなってから」を項目ごとに繰り返さない）
+    var g = C.welcomeGroups(p);
+    var grp = function (cls, icon, k, items) { return items.length ? '<div class="wg ' + cls + '"><span class="wg-k">' + icon + esc(k) + '</span><div class="wg-chips">' + items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' : ''; };
+    var gs = grp('open', WG_OK, '気軽にどうぞ', g.open) + grp('later', WG_CLOCK, '仲良くなってから', g.later);
+    if (gs || g.notes.length) h += '<div class="wgs">' + gs + (g.notes.length ? '<p class="wg-notes">' + g.notes.map(esc).join('') + '</p>' : '') + '</div>';
+    if (sm.care.length || sm.careNote) h += '<div class="wg care"><span class="wg-k">' + WG_SHIELD + esc(sm.careTitle === CARE_DEFAULT_TITLE ? '配慮してほしいこと' : sm.careTitle) + '</span>' + (sm.care.length ? '<p>' + sm.care.map(esc).join('・') + '</p>' : '') + (sm.careNote ? '<p class="faint">' + esc(sm.careNote) + '</p>' : '') + '</div>';
+    if (!o.own && h && (xHandle(p) || p.sample)) h += '<button class="wg-x" data-act="x-contact" data-to="' + esc(p.id) + '">' + ICHAT + '<span>X から交流する</span>' + I.chev + '</button>';
     if (o.own) {
       if (!h && o.edit && !UI.previewAs) h += '<button class="cb-empty" data-act="welcome-edit">' + I.users + 'DM・タメ口・マルチ・VC などを選ぶだけ（未設定の項目は表示しません）</button>';
       return h;
@@ -2130,6 +2221,12 @@
   function bestProof(list, kind) {
     return list.filter(function (x) { return x.kind === kind; }).sort(function (a, b) { return C.PROOF_TIERS.indexOf(b.tier) - C.PROOF_TIERS.indexOf(a.tier); })[0];
   }
+  // 第12回：初期参加の記念の証（自作の図形。診断の証・購入とは別）
+  var MEM_EMB = '<span class="mem-emb">' + svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.2" stroke-dasharray="1.2 2.2"/><path d="M12 7.2l1.3 3.1 3.3.2-2.6 2.1.9 3.2L12 14l-2.9 1.8.9-3.2-2.6-2.1 3.3-.2z"/>', 1.2) + '</span>';
+  function memorialSheet() {
+    var mem = C.memorialFor(S, S.me, S.me); if (!mem) return;
+    openSheet('<div class="center">' + MEM_EMB.replace('mem-emb', 'mem-emb lg') + '<h2 class="sheet-t">' + esc(mem.label) + '</h2><p>星縁を公開した日：' + esc(dateJa(mem.day)) + '</p><p class="faint">' + esc(dateJa(C.EARLY_UNTIL)) + 'までにページを作った人に贈られる記念の証です。診断の証や購入とは関係ありません。</p></div><button class="btn line block" data-act="close-sheet">閉じる</button>');
+  }
   V.archive = function () {
     if (guest()) return { title: '', body: '<div class="page archive2"><p class="kicker">MY ARCHIVE</p><h1 class="ttl">私の記録</h1><p class="muted">元素診断・邪眼診断の結果と、解析で覚醒していく証が、ここに集まります。</p>' +
       '<div class="ak locked"><span class="ak-emb"><img class="lockimg" src="' + esc(emblemSrc('element', '風', false)) + '" alt=""></span><div class="t"><span class="en">ELEMENT</span><b>元素診断</b><span class="st">診断すると、最初の証が届きます</span></div></div>' +
@@ -2151,9 +2248,10 @@
         (next.step === 'analyze' || next.step === 'complete' ? '<button class="btn small" data-act="proof-go" data-step="' + next.step + '" data-kind="' + kind + '">' + (next.step === 'analyze' ? '証を覚醒させる' : '証を完成させる') + '（' + yen(next.priceJPY) + '）</button>' : '') +
         '<button class="pub-tg" data-act="proof-pub" data-rec="' + esc(pf.record) + '" aria-pressed="' + !!pf.public + '"><i></i>ページに飾る</button></div></div>';
     });
-    h += '<div class="sec-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + list.length + '</span></div><div class="pcoll">' + list.map(function (pf) {
+    var mem = C.memorialFor(S, m.id, m.id);
+    h += '<div class="sec-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + (list.length + (mem ? 1 : 0)) + '</span></div><div class="pcoll">' + list.map(function (pf) {
       return '<button data-act="proof" data-owner="' + esc(m.id) + '" data-rec="' + esc(pf.record) + '">' + proofEmb(pf, 'sm') + '<span>' + esc(pf.element) + '・' + C.PROOF_TIER_JA[pf.tier] + '</span></button>';
-    }).join('') + '<span class="pc-lock">' + I.lock + '<span>次の証</span></span></div>';
+    }).join('') + (mem ? '<button class="mem" data-act="memorial">' + MEM_EMB + '<span>' + esc(mem.label) + '</span></button>' : '') + '<span class="pc-lock">' + I.lock + '<span>次の証</span></span></div>';
     var reps = reportsOf(m.id).length + C.typeReportsOf(S, S.me).length + S.purchases.filter(function (x) { return x.buyer === S.me && x.status === 'paid'; }).length;
     h += '<div class="flist arc-links">' +
       '<div class="frow"><a href="#/records">' + I.book + '<span class="t"><b>診断履歴</b><span>' + recs.length + ' 件' + (recs[0] ? '・最新 ' + esc(dateJa(recs[0].date)) : '') + '</span></span>' + I.chev + '</a></div>' +
@@ -2402,7 +2500,7 @@
     var none = document.querySelector('.cp-none'); if (none) none.hidden = n > 0;
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
-  document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-avapos]'); if (!r) return; var im = document.querySelector('.ava-prev img'); if (!im) return; var v = {}; Array.prototype.forEach.call(document.querySelectorAll('[data-avapos]'), function (x) { v[x.getAttribute('data-avapos')] = x.value; }); im.style.objectPosition = (v.x || 50) + '% ' + (v.y || 50) + '%'; });
+  document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
   document.addEventListener('keydown', function (e) { if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); });
   // 自分の言葉に書き換えたら、選んでいた選択肢の印を外す
   document.addEventListener('input', function (e) { var n = e.target && e.target.name; if (n && /^iq_/.test(n)) { var fm = e.target.form; Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + n.slice(3) + '"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === e.target.value)); }); } });
@@ -2759,6 +2857,9 @@
     else if (a === 'proof') { proofSheet(el.getAttribute('data-owner'), el.getAttribute('data-rec')); return; }
     else if (a === 'proof-edit') { if (needAuth(location.hash)) return; proofEditSheet(); return; }
     else if (a === 'ava-menu') { avaSheet(); return; }
+    else if (a === 'crop-reset') { UI.crop = { x: 50, y: 50, z: 100 }; cropPaint(); return; }
+    else if (a === 'crop-save') { cropSave(); return; }
+    else if (a === 'memorial') { memorialSheet(); return; }
     else if (a === 'spot-edit') { spotSheet(); return; }
     else if (a === 'ag-edit') { agSheet(); return; }
     else if (a === 'hl-edit') { hlSheet(); return; }

@@ -235,7 +235,7 @@ test('旅人を探す：好きな元素と診断の元素は別。性格タイ�
   assert.deepEqual(w, [{ kind: 'other', title: '作品', note: 'n' }]);
 });
 
-test('画像の容量：ギャラリーは3枚まで・1枚150KBまで・JPEG/WebP だけ（PNG・外部 URL は不可）', () => {
+test('画像の容量：ギャラリーは6枚まで（第12回）・1枚150KBまで・JPEG/WebP だけ（PNG・外部 URL は不可）', () => {
   const s = rich();
   const jpg = (kb) => 'data:image/jpeg;base64,' + Buffer.alloc(kb * 1024).toString('base64');
   const ok = C.setProfile(s, 'A', 'A', { gallery: [{ src: jpg(140), caption: '夜景' }, { src: '/assets/backgrounds/quiet-starry-lake.jpg', caption: '湖' }] }, profiles.options);
@@ -243,7 +243,9 @@ test('画像の容量：ギャラリーは3枚まで・1枚150KBまで・JPEG/We
   assert.equal(C.setProfile(s, 'A', 'A', { gallery: [{ src: jpg(151) }] }, profiles.options).error, 'image');
   assert.equal(C.setProfile(s, 'A', 'A', { gallery: [{ src: 'data:image/png;base64,' + Buffer.alloc(10).toString('base64') }] }, profiles.options).error, 'image');
   assert.equal(C.setProfile(s, 'A', 'A', { gallery: [{ src: 'https://example.com/a.jpg' }] }, profiles.options).error, 'image');
-  assert.equal(C.setProfile(s, 'A', 'A', { gallery: [1, 2, 3, 4].map(() => ({ src: jpg(10) })) }, profiles.options).error, 'image_count');
+  assert.equal(C.setProfile(s, 'A', 'A', { gallery: [1, 2, 3, 4, 5, 6, 7].map(() => ({ src: jpg(10) })) }, profiles.options).error, 'image_count');
+  assert.ok(C.setProfile(s, 'A', 'A', { gallery: [1, 2, 3, 4, 5, 6].map(() => ({ src: jpg(10) })) }, profiles.options).ok);
+  assert.equal(C.setProfile(s, 'A', 'A', { gallery: [1, 2, 3, 4, 5, 6].map(() => ({ src: jpg(140) })) }, profiles.options).error, 'storage');
   assert.equal(C.dataUriBytes(jpg(3)), 3 * 1024);
   assert.equal(C.LIMITS.perUserKB, 950);
 });
