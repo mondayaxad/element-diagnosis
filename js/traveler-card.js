@@ -524,6 +524,16 @@
         { src: 't5', from: 5, alpha: { 5: 0.45, 6: 0 }, mask: 'edge' },
       ],
     },
+    // 炎（2026-12-10 依頼者提供の素材）：2/4 右下の燃える葉脈、3/4 右端と下辺の深紅の炎の帯＋ごく薄い赤の色調、4/4 専用の遠景（深紅の山と神殿・透明な炎の膜）
+    pyro: {
+      tone: '#f0a58c', dir: 'pyro',
+      backdrop: { dim: 0.12, text: 0.25, flow: 0.28 },
+      tint: { color: '#6e2f2a', alpha: { 5: 0.08, 6: 0 } },
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.6, 5: 0 }, mask: 'corner' },
+        { src: 't5', from: 5, alpha: { 5: 0.3, 6: 0 }, mask: 'edge' },
+      ],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
