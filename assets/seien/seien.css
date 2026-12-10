@@ -1421,3 +1421,47 @@ details.talk[open] { padding: 4px 0 8px; }
 .party .pt-note { margin: 10px 0 0; line-height: 1.75; }
 .party .pt-tags { margin-top: 8px; }
 @media (min-width: 720px) { .pc { max-width: 52px; } }
+
+/* ---- 第11回：どこからでも編集 ---- */
+.fab-edit { position: fixed; left: 50%; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px); transform: translate(-50%, 8px); z-index: 41; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--silver); font: inherit; font-size: 13px; letter-spacing: .06em; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.fab-edit.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.fab-edit[aria-pressed="true"] { border-color: color-mix(in srgb, var(--ac) 60%, var(--line)); }
+
+/* ---- 第11回：作品・リンク ---- */
+.works2 { display: grid; gap: 14px; margin: 4px 0 14px; }
+.work2 { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+.work2 img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
+.work2 .wk-t .k { font-size: 11px; letter-spacing: .08em; color: var(--faint); }
+.work2 .wk-t b { display: block; font-size: 16px; margin: 2px 0; }
+.work2 .wk-t p { margin: 2px 0 0; color: var(--muted, var(--faint)); font-size: 13.5px; line-height: 1.7; }
+.work2 .wk-host { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--ac); }
+.wl-work, .wl-link { border-top: 1px solid var(--line); padding-top: 10px; }
+.wl-top { display: flex; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.wl-photo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+.wl-photo img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; }
+.wl-big { grid-column: 1 / -1; justify-self: start; }
+.editrow.wl-work { grid-template-columns: 1fr; }
+.editrow.wl-work select { justify-self: start; }
+.editrow.wl-link { grid-template-columns: 1fr 112px 32px; }
+.editrow.wl-link .wide { grid-column: 1 / 3; }
+.editrow.wl-link select { grid-column: 2 / 4; }
+
+/* ---- 第11回：元素診断で見る私 ---- */
+.pr-pick { grid-template-columns: 1fr auto; align-items: center; }
+.pr-main { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--faint); font: inherit; font-size: 12.5px; }
+.pr-main.on { color: var(--silver); border-color: color-mix(in srgb, var(--ac) 60%, var(--line)); }
+.eti1-main { display: flex; align-items: center; gap: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.eti1-main .proof { flex: none; width: 76px; height: 76px; }
+.eti1-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.eti1-k { font-size: 11.5px; letter-spacing: .08em; color: var(--faint); }
+.eti1-t b { font-size: 20px; font-weight: 600; letter-spacing: .06em; }
+.eti1-s { font-size: 12px; color: var(--faint); }
+.eti1-line { margin: 10px 0 14px; font-size: 14.5px; line-height: 1.85; }
+.eti1-params { margin: 6px 0 12px; }
+.eti1-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.tr-line.compact { display: block; margin: 6px 0 10px; }
+.eti1-others .self-proofs { margin-top: 10px; }
+.end-cta { padding-top: 8px; padding-bottom: 28px; text-align: center; }
+.end-cta .btn { margin-top: 8px; }
+.pf-type { margin: 6px 0 2px; display: flex; flex-direction: column; gap: 2px; }
+.pf-type b { font-size: 17px; letter-spacing: .06em; } .pf-type span { font-size: 12px; color: var(--faint); }

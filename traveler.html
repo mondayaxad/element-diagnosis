@@ -187,6 +187,21 @@
   .compare[open] summary::after { transform: rotate(-135deg); }
   .compare p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
   .compare .chips { margin-bottom: 16px; }
+  .btns.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .x-note { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
+  .upg { margin-top: 20px; }
+  .upg-panel { margin-top: 12px; padding: 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); }
+  .upg-cmp { display: grid; gap: 10px; }
+  .upg-cmp figure { margin: 0; }
+  .upg-cmp canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .upg-cmp figcaption { font-size: 12px; color: var(--faint); margin-top: 4px; }
+  .upg-list { margin: 12px 0 6px; padding-left: 1.2em; font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .upg-note { font-size: 12.5px; color: var(--faint); line-height: 1.7; margin: 6px 0; }
+  .upg-price { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; font-size: 14px; }
+  .upg-price span { font-size: 16px; }
+  .upg .btn + .btn, .upg-panel .btn { margin-top: 8px; }
+  .later { margin-top: 20px; }
+  .later .label.sm { margin-top: 12px; font-size: 13px; }
   .cta-diag { margin-top: 24px; padding: 18px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); font-size: 14px; color: var(--muted); }
   .cta-diag .btn { margin-top: 12px; }
   footer.foot { display: flex; justify-content: center; gap: 8px; padding: 24px 16px 48px; font-size: 13px; }
@@ -366,9 +381,50 @@
         </div>
       </div>
       <div class="btns" style="flex-direction:column">
-        <button type="button" class="btn primary block" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
-        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>共有する</button>
-        <button type="button" class="btn block" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>投稿文をコピー</button>
+        <button type="button" class="btn primary block" id="xShare"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>X で共有</button>
+        <div class="btns two">
+          <button type="button" class="btn" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
+          <button type="button" class="btn" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>文面をコピー</button>
+        </div>
+        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>ほかのアプリで共有</button>
+      </div>
+      <p class="x-note" id="xNote">X に投稿するのは、あなたが投稿画面で送信した時だけです。</p>
+      <!-- 第11回：解析版の仕上がり（自分の名前・元素のまま比べる）。購入は既存の手続きのまま -->
+      <div class="upg" id="upgBox">
+        <button type="button" class="btn ghost block" id="upgOpen" aria-expanded="false" aria-controls="upgPanel">解析版の仕上がりを見る</button>
+        <div class="upg-panel" id="upgPanel" hidden>
+          <div class="upg-cmp">
+            <figure><canvas id="upgFree" width="800" height="450" aria-label="無料版のカード"></canvas><figcaption>いまのカード（無料）</figcaption></figure>
+            <figure><canvas id="upgPaid" width="800" height="450" aria-label="解析版のカード（見本）"></canvas><figcaption>解析版（あなたの名前・元素で試着）</figcaption></figure>
+          </div>
+          <ul class="upg-list">
+            <li>カードに元素の光と、解析の証が加わります</li>
+            <li>レポートで、あなたのタイプの考え方・人との距離感・伸ばし方を詳しく読めます</li>
+            <li>星縁のページの証が「解析」の段階になります</li>
+          </ul>
+          <p class="upg-note">試着の見本は、タイプの欄に同じ元素の一例を入れています。購入後は、あなたの診断の結果が入ります。</p>
+          <a class="btn block" href="/report_sample.html" id="upgSample" target="_blank" rel="noopener">レポート本文の見本を読む</a>
+          <div class="upg-price"><b>元素診断の解析レポート</b><span>1,000円（税込）</span></div>
+          <a class="btn primary block" href="/" id="upgBuy">元素診断の結果から購入する</a>
+          <p class="upg-note">購入は、元素診断の結果ページの既存の手続きで行います。診断がまだの方は、先に無料の診断（100問）を受けてください。</p>
+          <div class="upg-test" id="upgTest" hidden>
+            <p class="upg-note">Preview 限定：実際のお支払い・権利とは関係ありません。</p>
+            <button type="button" class="btn block" id="upgTestBuy">テスト購入（模擬）</button>
+          </div>
+        </div>
+      </div>
+      <!-- 第11回：あとから編集・更新のお知らせ（任意。登録とは別に数える） -->
+      <div class="later" id="laterBox">
+        <div class="label">保存して、あとから編集</div>
+        <p class="upg-note">入力はこの端末に保存されています。あとでこの画面を開くと、続きから直せます。</p>
+        <div class="label sm">更新のお知らせ<span class="opt">任意</span></div>
+        <p class="upg-note">カードの新しいデザインや、星縁の公開をお知らせするためだけに使います。</p>
+        <div class="chips seg" id="notifyVia" role="radiogroup" aria-label="お知らせの受け取り方">
+          <button type="button" role="radio" data-via="mail" aria-checked="false">メール</button>
+          <button type="button" role="radio" data-via="line" aria-checked="false">公式LINE</button>
+          <button type="button" role="radio" data-via="none" aria-checked="false">受け取らない</button>
+        </div>
+        <p class="upg-note" id="notifyNote" hidden></p>
       </div>
       <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
       <div class="cta-diag" id="ctaDiag">

@@ -29,6 +29,10 @@
   }
   var state = load();
   var step = 0, tier = 0;
+  // 第11回：Preview 限定のテスト購入（模擬）。実際の購入・権利とは連携していない（公開前に、購入済みの権利からカードの段階を決める仕組みが要る）
+  var TEST_KEY = 'ed_traveler_test_unlock_v1', owned = 0;
+  try { owned = +localStorage.getItem(TEST_KEY) === 5 ? 5 : 0; } catch (e) { owned = 0; }
+  function shownTier() { return tier > 0 ? tier : owned; }
   var photo = null; // 端末内で縮小し直した canvas（EXIF を含まない）
   var assets = { photo: null, emblems: {}, emblemsGray: {} };
   var saveTimer = null;
@@ -126,7 +130,8 @@
   }
   var lastReport = null;
   function render() {
-    lastReport = C.draw(ctx, state, assetsFor(state.theme), { data: D, tier: tier, compare: tier > 0 });
+    lastReport = C.draw(ctx, state, assetsFor(state.theme), { data: D, tier: shownTier(), compare: shownTier() > 0 });
+    if (upgOpenNow) drawUpgrade();
     canvas.dataset.truncated = lastReport.truncated.join(',');
     canvas.dataset.overflow = String(lastReport.overflowY);
     renderThumbs();
@@ -436,10 +441,12 @@
     var blocked = tier > 0;
     var noName = !state.name;
     $('savePng').disabled = blocked || noName;
+    $('xShare').disabled = blocked || noName;
     $('shareBtn').disabled = blocked || noName;
     $('copyText').disabled = blocked;
     $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 1/4」に戻してください）。'
       : noName ? 'ニックネームを入力すると保存できます（基本情報）。'
+      : owned ? 'テスト購入（模擬）中は、画面だけ解析版で表示します。保存・共有する画像は無料版です（実際の購入と連携した後に、解析版で保存できるようにします）。'
       : state.sample ? '見本の内容のままです。保存すると「見本」の印が入ります。'
       : '保存した画像はこの端末に残ります。サーバーには何も送信されません。';
   }
@@ -470,7 +477,7 @@
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
     if (step === DONE) syncChecklist();
     $('sampleNote').hidden = !state.sample;
-    var tt = tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
+    var tt = tier === 0 && owned ? 'テスト購入（模擬）· 解析 3/4' : tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
 
@@ -632,7 +639,7 @@
       // 保存用は描き直してから（プレビューと同じ描画・比較見本は描かない）
       var out = document.createElement('canvas'); out.width = C.W; out.height = C.H;
       out.setAttribute('lang', 'ja'); // ctx.lang の無いブラウザでも、プレビューと同じ言語で文字を組む
-      C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });
+      C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
     }); });
@@ -669,6 +676,81 @@
       ta.remove();
     }
   });
+  // X で共有：画像つきで共有できる端末は共有シートへ（X を選ぶのは本人）。できない端末は PNG を保存して X の投稿画面を開く
+  $('xShare').addEventListener('click', function () {
+    if (tier > 0 || !state.name) return;
+    var text = C.shareText(state, D, SHARE_URL);
+    if (canShareFiles()) {
+      cardBlob().then(function (blob) {
+        track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: owned ? 1 : 0 });
+        return navigator.share({ files: [new File([blob], fileName(), { type: 'image/png' })], text: text });
+      }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
+      return;
+    }
+    var win = window.open('about:blank', '_blank');   // ポップアップを止められないよう、押した直後に開く
+    cardBlob().then(function (blob) {
+      var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = fileName();
+      document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      var intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
+      if (win) win.location.href = intent; else location.href = intent;
+      track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: owned ? 1 : 0 });
+      toast('画像を保存しました。X の投稿画面で画像を添えてください');
+    }).catch(function () { if (win) win.close(); toast('保存できませんでした。もう一度お試しください'); });
+  });
+
+  // 解析版の仕上がり（自分の名前・元素のまま、無料版と並べる）
+  var upgOpenNow = false;
+  function drawUpgrade() {
+    whenReady().then(function () {
+      var f = $('upgFree'), p = $('upgPaid'); if (!f || !p) return;
+      [[f, 0], [p, 5]].forEach(function (x) {
+        var c = x[0], k = c.width / C.W, g = c.getContext('2d');
+        g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, C.W, C.H);
+        C.draw(g, state, assetsFor(state.theme), { data: D, tier: x[1], compare: x[1] > 0 });
+        g.setTransform(1, 0, 0, 1, 0, 0);
+      });
+    });
+  }
+  function syncUpgrade() {
+    $('upgOpen').textContent = owned ? '解析版で表示中（テスト購入）' : upgOpenNow ? '解析版の仕上がりを閉じる' : '解析版の仕上がりを見る';
+    $('upgOpen').setAttribute('aria-expanded', String(upgOpenNow));
+    $('upgPanel').hidden = !upgOpenNow;
+    $('upgTest').hidden = location.hostname === PRODUCTION_HOST;
+    $('upgTestBuy').textContent = owned ? '無料版に戻す（テスト購入を取り消す）' : 'テスト購入（模擬）';
+  }
+  $('upgOpen').addEventListener('click', function () {
+    upgOpenNow = !upgOpenNow; syncUpgrade();
+    if (upgOpenNow) { drawUpgrade(); track('traveler_upgrade_view', { theme: state.theme, unlocked: owned ? 1 : 0 }); }
+  });
+  $('upgSample').addEventListener('click', function () { track('traveler_sample_open', { from: 'card_done' }); });
+  $('upgBuy').addEventListener('click', function () { track('traveler_buy_click', { from: 'card_done' }); });
+  $('upgTestBuy').addEventListener('click', function () {
+    if (location.hostname === PRODUCTION_HOST) return;
+    owned = owned ? 0 : 5;
+    try { if (owned) localStorage.setItem(TEST_KEY, '5'); else localStorage.removeItem(TEST_KEY); } catch (e) { /* 端末に残せなくても、この画面では反映 */ }
+    if (owned) track('traveler_test_purchase', { tier: 5 });
+    toast(owned ? 'テスト購入しました（模擬）。カードが解析版になりました' : '無料版に戻しました');
+    syncUpgrade(); sync(); render();
+  });
+  syncUpgrade();
+
+  // あとから編集・更新のお知らせ（任意。選んだことだけを端末に記録。送信はしない）
+  var NOTIFY_KEY = 'ed_traveler_notify_v1';
+  function syncNotify() {
+    var cur = ''; try { cur = (JSON.parse(localStorage.getItem(NOTIFY_KEY) || 'null') || {}).via || ''; } catch (e) { cur = ''; }
+    document.querySelectorAll('#notifyVia [data-via]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.via === cur)); });
+    var n = $('notifyNote');
+    n.hidden = !cur || cur === 'none';
+    n.textContent = cur === 'mail' ? 'メールでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（アドレスの入力・送信はありません）。' : cur === 'line' ? '公式LINEでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（友だち追加・送信はありません）。' : '';
+  }
+  $('notifyVia').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-via]'); if (!b) return;
+    try { localStorage.setItem(NOTIFY_KEY, JSON.stringify({ via: b.dataset.via, at: new Date().toISOString().slice(0, 10) })); } catch (er) { /* 記録できなくても続ける */ }
+    track('traveler_notify_optin', { via: b.dataset.via });
+    syncNotify();
+  });
+  syncNotify();
+
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
 
   // ---------- 開始 ----------
@@ -696,6 +778,7 @@
     state: function () { return JSON.parse(JSON.stringify(state)); },
     report: function () { return lastReport; },
     setTier: function (t) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; sync(); render(); },
+    owned: function () { return owned; },
     set: function (patch, keepSample) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }, keepSample === true); render(); return lastReport; },
     goStep: goStep,
   };

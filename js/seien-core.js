@@ -196,7 +196,7 @@
     ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { if (p[k] && can(k)) out[k] = p[k]; else if (p[k]) out.hidden.push(k); });
     out.links = can('links') ? clone(p.links) : [];
     out.gallery = can('gallery') ? clone(p.gallery) : [];
-    out.works = clone(p.works || []);
+    out.works = (can('works') ? p.works || [] : []).map(function (w) { var r = clone(w); delete r.media; var img = mediaSrc(p, w.media); if (img) r.img = img; return r; });
     // 診断由来の性格紹介：本人が同意し、公開範囲が許す時だけ
     var etiShow = !state.eti || !state.eti.people[id] || state.eti.people[id].consent.show;   // 診断タイプの表示の許可（ETI の同意）
     out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.label && etiShow && can('diagnosis') ? clone(p.diagnosis) : null;
@@ -642,7 +642,8 @@
     if ('lookingFor' in x) p.lookingFor = pickList(x.lookingFor, o.lookingFor, 6);
     if ('personality' in x) p.personality = pickList(x.personality, o.personality, 6);
     if ('values' in x && Array.isArray(x.values)) p.values = cleanValues(x.values);
-    if ('works' in x && Array.isArray(x.works)) p.works = x.works.slice(0, 6).map(function (w) { return { kind: o.workKinds && o.workKinds[w && w.kind] ? w.kind : 'other', title: cleanStr(w && w.title, 40), note: cleanStr(w && w.note, 120) }; }).filter(function (w) { return w.title; });
+    // 第11回：作品は題名か写真のどちらかがあれば載せる（画像だけの作品も可）。URL は http(s) のみ・写真は自分の素材だけ
+    if ('works' in x && Array.isArray(x.works)) p.works = x.works.slice(0, 6).map(function (w) { var u = cleanUrl(w && w.url), mid = w && typeof w.media === 'string' && p.media && p.media[w.media] ? w.media : ''; var r = { kind: o.workKinds && o.workKinds[w && w.kind] ? w.kind : 'other', title: cleanStr(w && w.title, 40), note: cleanStr(w && w.note, 120) }; if (u) r.url = u; if (mid) r.media = mid; return r; }).filter(function (w) { return w.title || w.media; });
     if ('oshi' in x) p.oshi = pickList((Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean), null, 8);
     if ('gallery' in x && Array.isArray(x.gallery)) {
       var g = x.gallery.filter(function (it) { return it && okImage(it.src, LIMITS.galleryImageKB); });
@@ -650,7 +651,7 @@
       if (g.length > LIMITS.galleryMax) return { state: state, ok: false, error: 'image_count' };
       p.gallery = g.map(function (it) { return { src: it.src, caption: cleanStr(it.caption, 30) }; });
     }
-    if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 40) }; }).filter(function (l) { return l.label; });
+    if ('links' in x && Array.isArray(x.links)) p.links = x.links.slice(0, 8).map(function (l) { return { kind: o.linkKinds && o.linkKinds[l && l.kind] ? l.kind : 'other', label: cleanStr(l && l.label, 30), handle: cleanStr(l && l.handle, 200) }; }).filter(function (l) { return l.label; });
     if ('blocks' in x && Array.isArray(x.blocks)) {
       var seen = {};
       var nb = x.blocks.filter(function (b) { return b && (BLOCK_IDS.indexOf(b.id) >= 0 || (p.custom && p.custom[b.id])) && !seen[b.id] && (seen[b.id] = 1); }).map(function (b) { return { id: b.id, show: b.show !== false }; });
@@ -1153,8 +1154,10 @@
     return { state: s, ok: true, media: mid };
   }
   // どのブロックからも使われていない素材を消す（表紙・プロフィール画像は残す）
+  function cleanUrl(v) { var u = cleanStr(v, 200); return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; }
   function pruneMedia(p) {
     var used = {}; used[p.avatar] = 1; used[p.banner] = 1;
+    (p.works || []).forEach(function (w) { if (w && w.media) used[w.media] = 1; });
     JSON.stringify(p.custom || {}).replace(/"media":"(m\d+)"/g, function (_, m) { used[m] = 1; return _; });
     Object.keys(p.media || {}).forEach(function (k) { if (!used[k]) delete p.media[k]; });
   }
@@ -1944,6 +1947,22 @@
     s.proofPublic[owner] = cur;
     return { state: s, ok: true };
   }
+  // 第11回：今回紹介する証を一つ選ぶ（本人だけ・自分の記録にある証だけ）。空にすると自動
+  function setProofMain(state, actor, owner, records, recordId) {
+    if (actor !== owner) return { state: state, ok: false, error: 'forbidden' };
+    if (recordId && !(records || []).some(function (r) { return r.id === recordId; })) return { state: state, ok: false, error: 'not_found' };
+    var s = clone(state); s.proofMain = Object.assign({}, s.proofMain || {}); s.proofMain[owner] = recordId || '';
+    if (recordId && !isProofPublic(s, owner, recordId)) s.proofPublic[owner] = (s.proofPublic[owner] || []).concat([recordId]);   // 紹介する証は公開にする
+    return { state: s, ok: true };
+  }
+  // 見せる証の一覧（proofsFor の結果）から、主役の一つと「ほかの証」に分ける。選んだ証が見えない時は、元素診断の段階の高いもの
+  var TIER_RANK = { diagnosed: 1, analyzed: 2, complete: 3 };
+  function splitProofs(state, owner, list) {
+    var pick = ((state.proofMain || {})[owner]) || '', main = null;
+    list.forEach(function (x) { if (x.record === pick) main = x; });
+    if (!main) list.forEach(function (x) { if (!main || (x.kind === 'element' && main.kind !== 'element') || (x.kind === main.kind && (TIER_RANK[x.tier] || 0) > (TIER_RANK[main.tier] || 0))) main = x; });
+    return { main: main, others: list.filter(function (x) { return x !== main; }) };
+  }
   function isProofPublic(state, owner, recordId) { return (state.proofPublic[owner] || []).indexOf(recordId) >= 0; }
   // 見る人に出す証。本人は全件（公開の印つき）。他の人には公開を選んだものだけ。非公開・停止・ブロック中は出さない
   function proofsFor(state, viewer, owner, records) {
@@ -2026,7 +2045,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy', 'visitor_card_cta', 'proof_main_set', 'links_saved'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -2051,7 +2070,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,
