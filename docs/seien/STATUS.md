@@ -2,6 +2,17 @@
 
 最終更新：2026-12-09。ブランチ `claude/seien-social-demo`（承認済みカードの ab291d9 から分岐）。PR #50 には手を入れていない。
 
+## 2026-12-10（第17回）エンブレム差し替え：元素診断の解析（岩・草）／邪眼診断の完全解析
+
+- 元素診断の解析の章のうち岩・草を、いただいた新しい画像に差し替えた（`assets/emblems/2026-autumn/awakened/{geo,dendro}.png`、384px。原寸は `awakened-src/`・配信しない）。他の5元素・無料・完全解析は変更なし（R17-01 でハッシュ確認）。
+- 邪眼診断の完全解析に専用の章を追加（`assets/emblems/jagan/complete/*.png`、7元素・360px。原寸は `complete-src/`・配信しない）。
+  - 星縁：`EMBLEM_STAGE.jagan.complete` を `complete` に。証の詳細・3段階の比較・公開ページ・私の記録・1ファイル版。完全解析の控えめな光は元素診断と同じ規則に統一。
+  - マイページ：邪眼の記録は 完全解析購入済み → complete、解析 → awakened、未購入 → record。
+  - 完全解析「DIPPER」の表紙の章も complete に（`jagan/complete/view.mjs`）。
+  - 配信リストに `assets/emblems/jagan/complete` を追加。
+- 旅人カード・タイプ紹介ページ・診断ロジック・価格・購入権限は変更なし。
+- テスト：1110件（成功1020・失敗0・スキップ90）。traveler-e2e OK。320／390／1280px はみ出しなし。
+
 ## 2026-12-10（第16回）元素診断（ETI）の完全解析専用エンブレム
 
 指示書：ETI_complete_emblems_Claude.zip の README（確定日 2026-12-10）。確定素材7枚を使い、無料・解析・完全解析の3段階を紋章そのもので区別する。邪眼診断（DTI）は対象外。

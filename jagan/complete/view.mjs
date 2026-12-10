@@ -42,7 +42,7 @@ export function renderComplete(m) {
 
   // P01 表紙
   page('dp-cover', 'COVER', '', `
-    <div class="dp-cover-emblem"><img src="/assets/emblems/jagan/awakened/${m.emblem}.png" alt="${E(el1.label)}の邪眼の証" width="300" height="300"></div>
+    <div class="dp-cover-emblem"><img src="/assets/emblems/jagan/complete/${m.emblem}.png" alt="${E(el1.label)}の邪眼の証" width="300" height="300"></div>
     <div class="dp-cover-label">${E(m.product.label)}｜<b>${E(m.product.name)}</b></div>
     <div class="dp-cover-en">${E(m.product.en)}</div>
     <div class="dp-cover-code">DTI　${E(m.dti.code)}</div>

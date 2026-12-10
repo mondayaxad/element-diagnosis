@@ -1671,19 +1671,19 @@ details.talk[open] { padding: 4px 0 8px; }
 
 /* 第16回：元素診断（ETI）の完全解析は専用の画像（complete/）。紋章そのものが研ぎ澄まされているので、重ねる光は控えめにする。
    邪眼診断（.k-jagan）は従来の見た目のまま。モヤ・白いベール・常時の明滅を足さない。二重の銀の外周と四方の菱形は残す */
-.proof.k-element.t-complete .pr-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%);
+.proof.t-complete .pr-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%);
   box-shadow: 0 0 0 1px rgba(236,241,245,.7), 0 0 0 4px rgba(10,15,21,.9), 0 0 0 5px rgba(222,230,236,.34); animation: none; }
-.proof.k-element.t-complete img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 55%, transparent)); }
-.proof.k-element.t-complete .pr-facet { display: none; }
-.proof.k-element.t-complete.sm img, .proof.k-element.t-complete.xs img { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--c) 50%, transparent)); }
-.proof.k-element.t-complete.xl img { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 50%, transparent)); }
+.proof.t-complete img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 55%, transparent)); }
+.proof.t-complete .pr-facet { display: none; }
+.proof.t-complete.sm img, .proof.t-complete.xs img { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--c) 50%, transparent)); }
+.proof.t-complete.xl img { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 50%, transparent)); }
 /* 明るいテーマ：外周の間の帯を明るい地の色にし、線を少し濃くする */
-.th-silver .proof.k-element.t-complete .pr-glow, .th-pastel .proof.k-element.t-complete .pr-glow { box-shadow: 0 0 0 1px rgba(120,136,150,.72), 0 0 0 4px #f2f4f6, 0 0 0 5px rgba(120,136,150,.42); }
-.th-silver .proof.k-element.t-complete .pr-orn b, .th-pastel .proof.k-element.t-complete .pr-orn b { background: #a9b6c1; box-shadow: none; }
+.th-silver .proof.t-complete .pr-glow, .th-pastel .proof.t-complete .pr-glow { box-shadow: 0 0 0 1px rgba(120,136,150,.72), 0 0 0 4px #f2f4f6, 0 0 0 5px rgba(120,136,150,.42); }
+.th-silver .proof.t-complete .pr-orn b, .th-pastel .proof.t-complete .pr-orn b { background: #a9b6c1; box-shadow: none; }
 /* 詳細の画面だけ、開いた時に一度だけ静かに光がほどける（約0.8秒） */
-.proof-sheet .proof.k-element.t-complete.xl img { animation: prRelease .8s var(--ease) both; }
+.proof-sheet .proof.t-complete.xl img { animation: prRelease .8s var(--ease) both; }
 @keyframes prRelease { from { opacity: .55; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 55%, transparent)); } to { opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 50%, transparent)); } }
-@media (prefers-reduced-motion: reduce) { .proof-sheet .proof.k-element.t-complete.xl img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .proof-sheet .proof.t-complete.xl img { animation: none; } }
 /* 段階の比較：まだ持っていない段階は「未解放」 */
 .ladder li .tier-lock { display: inline-block; font-style: normal; font-size: 10px; line-height: 1.5; letter-spacing: .08em; color: var(--sub, #a9b6c1); border: 1px solid var(--line2); border-radius: 999px; padding: 0 7px; background: none; }
 .pi-cap { margin: 4px 0 -2px; font-size: 12px; }

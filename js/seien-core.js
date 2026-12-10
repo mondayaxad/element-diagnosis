@@ -2172,11 +2172,11 @@
   function initialProofs(m) { var out = {}; Object.keys(m || {}).forEach(function (k) { if (Array.isArray(m[k])) out[k] = m[k].filter(function (x) { return typeof x === 'string'; }); }); return out; }
   // 記録の購入状態から段階を決める（complete は解析の上位。解析なしの complete は認めない）
   function proofTier(rec) { if (!rec) return ''; return rec.insight && rec.complete ? 'complete' : rec.insight ? 'analyzed' : 'diagnosed'; }
-  // 第16回：証の画像はここだけで決める。元素診断（ETI）は3段階（record／awakened／complete）、邪眼診断（DTI）は2段階のまま（完全解析も awakened）。
+  // 第16回：証の画像はここだけで決める。元素診断（ETI）は3段階（record／awakened／complete）、邪眼診断（DTI）も第17回から3段階（完全解析は jagan/complete）。
   //   段階は proofTier で決まった値だけを渡す（画面の都合で上げない）。旧呼び出しの真偽値は true＝解析・false＝診断済みとして読む。
   //   不明な元素は従来どおり風の章。complete の画像が無い場合に解析の画像へ黙って戻さない（ビルドとテストで欠落を検出する）
   var EMBLEM_DIR = { element: '/assets/emblems/2026-autumn/', jagan: '/assets/emblems/jagan/' };
-  var EMBLEM_STAGE = { element: { diagnosed: 'record', analyzed: 'awakened', complete: 'complete' }, jagan: { diagnosed: 'record', analyzed: 'awakened', complete: 'awakened' } };
+  var EMBLEM_STAGE = { element: { diagnosed: 'record', analyzed: 'awakened', complete: 'complete' }, jagan: { diagnosed: 'record', analyzed: 'awakened', complete: 'complete' } };
   function emblemPath(kind, element, tier) {
     var k = kind === 'jagan' ? 'jagan' : 'element';
     var t = tier === true ? 'analyzed' : (tier === false || tier == null || tier === '') ? 'diagnosed' : tier;

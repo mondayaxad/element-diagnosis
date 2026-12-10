@@ -111,6 +111,7 @@ const PUBLIC_DIRS = [
   { dir: 'assets/emblems/2026-autumn/complete', ext: '.png' }, // 元素診断の完全解析の章（第16回。complete-src は原寸の保管で配信しない）
   { dir: 'assets/emblems/jagan/record', ext: '.png' },        // 邪眼診断のマイページの証（覚醒前。元素ごと7枚）
   { dir: 'assets/emblems/jagan/awakened', ext: '.png' },      // 同・覚醒後（購入済みの記録。元素ごと7枚）
+  { dir: 'assets/emblems/jagan/complete', ext: '.png' },      // 同・完全解析（第17回。元素ごと7枚。complete-src は配信しない）
   { dir: 'assets/ogp/backgrounds', ext: '.jpg' },              // api/og-image が自サイトから取得する背景（下地が無い時の描き方）
   { dir: 'assets/ogp/bases', ext: '.jpg' },                    // api/og-image の下地（タイプ別35枚。scripts/build-ogp-bases.mjs）
   { dir: 'assets/ogp/bases', ext: '.png' },                    // api/og-image の MIRROR 欄の札（元素別7枚）

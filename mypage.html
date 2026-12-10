@@ -1018,8 +1018,8 @@
   [data-kind="jagan"].state-insight .mp-orn { --oc: color-mix(in srgb, var(--lc, #c8405c) 62%, #000) !important; --oc2: color-mix(in srgb, var(--lc2, #c8405c) 70%, #120a10) !important; }
   [data-kind="jagan"].is-complete.state-insight { box-shadow: 0 0 14px color-mix(in srgb, var(--jd) 42%, transparent), inset 0 0 24px rgba(0,0,0,.5); }
   .is-complete .mp-emblem img { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c, #7ab8e8) 40%, transparent)); }
-  /* 元素診断の完全解析は専用の章（complete/）。紋章自体が輝くので、重ねる光は狭く控えめに（邪眼は従来どおり） */
-  .is-complete:not([data-kind="jagan"]) .mp-emblem img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c, #7ab8e8) 45%, transparent)); }
+  /* 完全解析は専用の章（complete/）。紋章自体が輝くので、重ねる光は狭く控えめに（第17回から邪眼も同じ） */
+  .is-complete .mp-emblem img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c, #7ab8e8) 45%, transparent)); }
   .ca-rec-complete { margin-top: 12px; padding: 12px 14px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--lc, #7ab8e8) 34%, var(--ca-line)); background: rgba(10, 12, 24, .5); }
   .ca-rec-complete .ca-body { margin-top: 6px; }
   .ca-rec-complete .ca-btn { margin-top: 10px; }
@@ -1820,7 +1820,9 @@ function mpTone(t) {
 function mpEmblemSrc(record) {
   if (record && record.kind === 'jagan') {
     const f = MP_JAGAN_EMBLEM[record.el];
-    return f ? `assets/emblems/jagan/${mpAwake(record) && record.entKnown ? 'awakened' : 'record'}/${f}.png` : '';
+    // 第17回：邪眼も完全解析は専用の章（jagan/complete）
+    const st = record.entKnown && mpIsComplete(record) ? 'complete' : record.entKnown && mpAwake(record) ? 'awakened' : 'record';
+    return f ? `assets/emblems/jagan/${st}/${f}.png` : '';
   }
   const seasonKey = mpEmblemSeasonKey(record);
   const season = MP_EMBLEM_SEASONS[seasonKey] || MP_EMBLEM_SEASONS[MP_EMBLEM_BASE_SEASON];

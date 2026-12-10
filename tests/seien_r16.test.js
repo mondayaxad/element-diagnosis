@@ -28,6 +28,7 @@ test('R16-02 無料・解析の画像は変更前と同じファイル（ハッ�
   for (const key of Object.values(EL)) {
     for (const st of ['record', 'awakened']) {
       const f = `assets/emblems/2026-autumn/${st}/${key}.png`;
+      if (st === 'awakened' && (key === 'geo' || key === 'dendro')) continue; // 第17回で差し替え（R17-01）
       let old;
       try { old = execFileSync('git', ['show', `${base}:${f}`], { cwd: ROOT, maxBuffer: 1 << 26 }); } catch (e) { continue; }
       assert.equal(sha(fs.readFileSync(path.join(ROOT, f))), sha(old), f);
@@ -42,7 +43,7 @@ test('R16-03 邪眼診断（DTI）は従来の2段階のまま。完全解析で
   for (const [ja, key] of Object.entries(EL)) {
     assert.equal(C.emblemPath('jagan', ja, 'diagnosed'), `/assets/emblems/jagan/record/${key}.png`);
     assert.equal(C.emblemPath('jagan', ja, 'analyzed'), `/assets/emblems/jagan/awakened/${key}.png`);
-    assert.equal(C.emblemPath('jagan', ja, 'complete'), `/assets/emblems/jagan/awakened/${key}.png`);
+    assert.equal(C.emblemPath('jagan', ja, 'complete'), `/assets/emblems/jagan/complete/${key}.png`); // 第17回
   }
 });
 
@@ -71,7 +72,7 @@ test('R16-06 元素診断のマイページ：完全解析（両方購入済み�
   const h = read('mypage.html');
   for (const [ja, key] of Object.entries(EL)) assert.ok(h.includes(`"${ja}":"assets/emblems/2026-autumn/complete/${key}.png"`), ja);
   assert.match(h, /const state = mpIsComplete\(record\) && season\.complete \? 'complete' : mpAwake\(record\) \? 'awakened' : 'record';/);
-  assert.match(h, /assets\/emblems\/jagan\/\$\{mpAwake\(record\) && record\.entKnown \? 'awakened' : 'record'\}/);
+  assert.match(h, /assets\/emblems\/jagan\/\$\{st\}\//); // 第17回：邪眼も3段階（R17-03）
 });
 
 test('R16-07 配信とオフライン版：complete は配信し、原寸の保管は配信しない。オフライン版も同じ関数で解決', () => {
@@ -85,9 +86,9 @@ test('R16-07 配信とオフライン版：complete は配信し、原寸の保�
 
 test('R16-08 見た目：ETI の完全解析だけ重ねる光を控えめにし、常時の明滅をやめる。邪眼の完全解析の見た目は変えない', () => {
   const css = read('assets/seien/seien.css');
-  assert.match(css, /\.proof\.k-element\.t-complete \.pr-facet \{ display: none; \}/);
-  assert.match(css, /\.proof\.k-element\.t-complete \.pr-glow \{[^}]*animation: none;/);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.proof-sheet \.proof\.k-element\.t-complete\.xl img \{ animation: none; \}/);
+  assert.match(css, /\.proof\.t-complete \.pr-facet \{ display: none; \}/);
+  assert.match(css, /\.proof\.t-complete \.pr-glow \{[^}]*animation: none;/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.proof-sheet \.proof\.t-complete\.xl img \{ animation: none; \}/);
   assert.match(css, /\.proof\.t-complete \.pr-glow \{ background: radial-gradient\(closest-side, color-mix\(in srgb, var\(--c\) 46%/, '従来の規則（邪眼に効く）は残す');
 });
 
@@ -102,6 +103,7 @@ test('R16-09 マイページの画像の決定を実際に動かす：無料・�
   assert.equal(at({ purchased: true }), 'assets/emblems/2026-autumn/awakened/cryo.png');
   assert.equal(at({ purchased: true, cOwn: true }), 'assets/emblems/2026-autumn/complete/cryo.png');
   assert.equal(at({ cOwn: true }), 'assets/emblems/2026-autumn/awakened/cryo.png', '解析なしの完全解析は従来どおり解析の章');
-  assert.equal(at({ kind: 'jagan', purchased: true, cOwn: true, entKnown: true }), 'assets/emblems/jagan/awakened/cryo.png');
+  assert.equal(at({ kind: 'jagan', purchased: true, cOwn: true, entKnown: true }), 'assets/emblems/jagan/complete/cryo.png'); // 第17回
+  assert.equal(at({ kind: 'jagan', purchased: true, entKnown: true }), 'assets/emblems/jagan/awakened/cryo.png');
   assert.equal(at({ el: '？' }), '');
 });
