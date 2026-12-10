@@ -544,6 +544,16 @@
         { src: 't5', from: 5, alpha: { 5: 0.25, 6: 0 }, mask: 'edge' },
       ],
     },
+    // 岩（2026-12-10 依頼者提供の素材）：2/4 右下の岩肌と金の筋、3/4 右端と下辺の琥珀の結晶の帯＋ごく薄い琥珀の色調、4/4 専用の遠景（柱状の岩の峡谷と門・透明な結晶の膜）
+    geo: {
+      tone: '#e2c48a', dir: 'geo',
+      backdrop: { dim: 0.12, text: 0.25, flow: 0.28 },
+      tint: { color: '#5e4a26', alpha: { 5: 0.08, 6: 0 } },
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.5, 5: 0 }, mask: 'corner' },
+        { src: 't5', from: 5, alpha: { 5: 0.25, 6: 0 }, mask: 'edge' },
+      ],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）

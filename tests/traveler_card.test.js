@@ -254,13 +254,14 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
 
 test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレートは元素ごとの設定で切り替える', () => {
   // 風（2026-12-07 承認）と氷（同日の氷元素展開指示）。残りの元素は従来のまま
-  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo', 'cryo', 'electro', 'pyro', 'dendro']); // 雷・炎・草は 2026-12-10 の素材で追加
+  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo', 'cryo', 'electro', 'pyro', 'dendro', 'geo']); // 雷・炎・草・岩は 2026-12-10 の素材で追加
   assert.equal(C.freeV2('night', 'anemo'), true);
   assert.equal(C.freeV2('night', 'cryo'), true);
   assert.equal(C.freeV2('night', 'electro'), true);
   assert.equal(C.freeV2('night', 'pyro'), true);
   assert.equal(C.freeV2('night', 'dendro'), true);
-  for (const k of ['hydro', 'geo']) assert.equal(C.freeV2('night', k), false, k);
+  assert.equal(C.freeV2('night', 'geo'), true);
+  for (const k of ['hydro']) assert.equal(C.freeV2('night', k), false, k);
   assert.equal(C.freeV2('silver', 'cryo'), false);
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
@@ -274,7 +275,8 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 雷：氷と同じ切り替え（2/4 右下の稲妻 → 3/4 右端と下辺＋ごく薄い紫 → 4/4 専用の遠景）
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/pyro/${n}.webp`), 'pyro ' + n);
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/dendro/${n}.webp`), 'dendro ' + n);
-  for (const el of [C.NIGHT_FREE_V2.electro, C.NIGHT_FREE_V2.pyro, C.NIGHT_FREE_V2.dendro]) {
+  for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/geo/${n}.webp`), 'geo ' + n);
+  for (const el of [C.NIGHT_FREE_V2.electro, C.NIGHT_FREE_V2.pyro, C.NIGHT_FREE_V2.dendro, C.NIGHT_FREE_V2.geo]) {
   assert.equal(el.layers.find((l) => l.src === 't3').alpha[5], 0);
   assert.equal(el.layers.find((l) => l.src === 't5').alpha[6], 0);
   assert.equal(el.tint.alpha[6], 0);
