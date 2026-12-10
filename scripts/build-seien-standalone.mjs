@@ -12,6 +12,8 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { createRequire } from 'node:module';
+const SeienCore = createRequire(import.meta.url)('../js/seien-core.js');
 const out = process.argv[2];
 if (!out) { console.error('usage: node scripts/build-seien-standalone.mjs <out.html>'); process.exit(1); }
 
@@ -48,8 +50,10 @@ for (const s of new Set(slugs)) add('/assets/seien/card-' + s + '.jpg', 1000);
 // 診断の記録（見本）が使う記録章だけを入れる
 const EK = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '風': 'anemo', '岩': 'geo', '草': 'dendro' };
 // 証（第1段階）：段階の見本で覚醒前・後の両方を出すため、記録にある元素は両方を入れる（既存の画像をそのまま）
-for (const list of Object.values(profiles.records || {})) for (const r of list) for (const st of ['record', 'awakened']) add((r.kind === 'jagan' ? '/assets/emblems/jagan/' : '/assets/emblems/2026-autumn/') + st + '/' + EK[r.element] + '.png');
-for (const st of ['record', 'awakened']) add('/assets/emblems/2026-autumn/' + st + '/cryo.png');
+// 第16回：画像の決定は SeienCore.emblemPath と同じ。元素診断は3段階（complete を含む）、邪眼診断は2段階。無い画像はここで止める
+const STAGES = ['diagnosed', 'analyzed', 'complete'];
+for (const list of Object.values(profiles.records || {})) for (const r of list) for (const t of STAGES) add(SeienCore.emblemPath(r.kind, r.element, t));
+for (const t of STAGES) add(SeienCore.emblemPath('element', '氷', t));
 for (const w of ['sword', 'claymore', 'polearm', 'bow', 'catalyst']) { add('/assets/seien/pieces/' + w + '.webp'); add('/assets/seien/pieces/lead-' + w + '.webp'); }   // 編成の白銀の駒   // 証の説明（#/proofinfo）の見本
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

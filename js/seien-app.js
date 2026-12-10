@@ -341,7 +341,7 @@
   // ② マイページ（自分に関する情報の総合入口）。診断の記録・解析レポート・公開ページ・つながりへ
   function recordsOf(id) { return ((PROF.records || {})[id] || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function reportsOf(id) { return (PROF.reportsOwned || {})[id] || []; }
-  function emblem(r, cls) { return '<img class="emblem' + (cls ? ' ' + cls : '') + '" src="' + esc(emblemSrc(r.kind, r.element, r.insight)) + '" alt="' + esc(r.element) + 'の記録章">'; }
+  function emblem(r, cls) { return '<img class="emblem' + (cls ? ' ' + cls : '') + '" src="' + esc(emblemSrc(r.kind, r.element, C.proofTier(r))) + '" alt="' + esc(r.element) + 'の記録章">'; }
   function kindLabel(r) { return r.kind === 'jagan' ? '邪眼診断' : '元素診断'; }
   function dateJa(d) { return String(d).replace(/-/g, '.'); }
   function partsHtml(r) {
@@ -1455,12 +1455,12 @@
   }
   var TR = window.SeienTypeReport;
   function elColor(ja) { return (EL_BY[C.ELEMENT_KEYS[ja]] || {}).color || '#9fb4c2'; }
-  function emblemSrc(kind, element, awakened) { var k = C.ELEMENT_KEYS[element] || 'anemo'; return asset((kind === 'jagan' ? '/assets/emblems/jagan/' : '/assets/emblems/2026-autumn/') + (awakened ? 'awakened' : 'record') + '/' + k + '.png'); }
+  // 第16回：画像の決定は SeienCore.emblemPath に集約（ETI は診断済み・解析・完全解析の3段階）。第3引数は段階か、旧来の真偽値
+  function emblemSrc(kind, element, tier) { return asset(C.emblemPath(kind, element, tier)); }
   var PROOF_KIND = { element: { ja: '元素の証', diag: '元素診断', mean: '元素診断で見つけた、あなたの元素を示す章です。' }, jagan: { ja: '邪眼の証', diag: '邪眼診断', mean: '邪眼診断で見つけた、内に秘めた元素を示す章です。' } };
   // 段階の重ね：診断済み＝章のみ／解析＝元素色の光と銀の細線／完全解析＝結晶の面・四方の銀飾り・深い光
   function proofEmb(pf, size) {
-    var aw = pf.tier !== 'diagnosed';
-    return '<span class="proof t-' + pf.tier + (size ? ' ' + size : '') + '" style="--c:' + elColor(pf.element) + '"><i class="pr-glow"></i><img src="' + esc(emblemSrc(pf.kind, pf.element, aw)) + '" alt="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja) + '">' +
+    return '<span class="proof k-' + (pf.kind === 'jagan' ? 'jagan' : 'element') + ' t-' + pf.tier + (size ? ' ' + size : '') + '" style="--c:' + elColor(pf.element) + '"><i class="pr-glow"></i><img src="' + esc(emblemSrc(pf.kind, pf.element, pf.tier)) + '" alt="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja) + '">' +
       (pf.tier === 'complete' ? '<i class="pr-facet"></i><i class="pr-orn"><b></b><b></b><b></b><b></b></i>' : '') + '</span>';
   }
   function proofsStrip(p, own, canEdit) {
@@ -1475,7 +1475,7 @@
     var at = C.PROOF_TIERS.indexOf(pf.tier);
     return '<ol class="ladder">' + C.PROOF_TIERS.map(function (t, i) {
       var x = { kind: pf.kind, element: pf.element, tier: t };
-      return '<li class="' + (i <= at ? 'on' : '') + (i === at ? ' cur' : '') + '">' + proofEmb(x, 'sm') + '<b>' + C.PROOF_TIER_JA[t] + '</b><span>' + (i === 0 ? pf.kind === 'jagan' ? '邪眼診断' : '元素診断' : i === 1 ? (pf.kind === 'jagan' ? '邪眼解析' : '解析レポート') : (pf.kind === 'jagan' ? '邪眼完全解析' : '完全解析')) + '</span></li>';
+      return '<li class="' + (i <= at ? 'on' : '') + (i === at ? ' cur' : '') + (i > at ? ' locked' : '') + '">' + proofEmb(x, 'sm') + '<b>' + C.PROOF_TIER_JA[t] + '</b>' + (i > at ? '<i class="tier-lock">未解放</i>' : '') + '<span>' + (i === 0 ? pf.kind === 'jagan' ? '邪眼診断' : '元素診断' : i === 1 ? (pf.kind === 'jagan' ? '邪眼解析' : '解析レポート') : (pf.kind === 'jagan' ? '邪眼完全解析' : '完全解析')) + '</span></li>';
     }).join('') + '</ol>';
   }
   function proofSheet(owner, recId) {
@@ -1758,7 +1758,7 @@
   V.proofinfo = function () {
     var ex = function (t) { return proofEmb({ kind: 'element', element: '氷', tier: t }); };
     var h = '<div class="page proofinfo"><p class="kicker">PROOF</p><h1 class="ttl">診断の証</h1>' +
-      '<div class="pi-row">' + C.PROOF_TIERS.map(function (t) { return '<div>' + ex(t) + '<b>' + C.PROOF_TIER_JA[t] + '</b><span>' + (t === 'diagnosed' ? '診断で届く章' : t === 'analyzed' ? '解析で覚醒' : '完全解析で結晶に') + '</span></div>'; }).join('') + '</div>' +
+      '<p class="faint center pi-cap">見本（氷）・まだ持っていない段階は飾れません</p><div class="pi-row">' + C.PROOF_TIERS.map(function (t) { return '<div>' + ex(t) + '<b>' + C.PROOF_TIER_JA[t] + '</b><span>' + (t === 'diagnosed' ? '診断で届く章' : t === 'analyzed' ? '解析で覚醒' : '完全解析で結晶に') + '</span></div>'; }).join('') + '</div>' +
       '<p class="muted center">元素診断・邪眼診断の章を、あなたのページに飾れます。解析・完全解析を購入済みなら、段階は自動で反映されます。</p>' +
       (STANDALONE ? '<button class="btn block" data-act="rediag">元素診断を受ける（無料）</button>' : '<a class="btn block" href="/">元素診断を受ける（無料）</a>') +
       '<a class="btn line block" href="#/p/toru">見本の旅人の証を見る</a></div>';

@@ -2172,6 +2172,17 @@
   function initialProofs(m) { var out = {}; Object.keys(m || {}).forEach(function (k) { if (Array.isArray(m[k])) out[k] = m[k].filter(function (x) { return typeof x === 'string'; }); }); return out; }
   // 記録の購入状態から段階を決める（complete は解析の上位。解析なしの complete は認めない）
   function proofTier(rec) { if (!rec) return ''; return rec.insight && rec.complete ? 'complete' : rec.insight ? 'analyzed' : 'diagnosed'; }
+  // 第16回：証の画像はここだけで決める。元素診断（ETI）は3段階（record／awakened／complete）、邪眼診断（DTI）は2段階のまま（完全解析も awakened）。
+  //   段階は proofTier で決まった値だけを渡す（画面の都合で上げない）。旧呼び出しの真偽値は true＝解析・false＝診断済みとして読む。
+  //   不明な元素は従来どおり風の章。complete の画像が無い場合に解析の画像へ黙って戻さない（ビルドとテストで欠落を検出する）
+  var EMBLEM_DIR = { element: '/assets/emblems/2026-autumn/', jagan: '/assets/emblems/jagan/' };
+  var EMBLEM_STAGE = { element: { diagnosed: 'record', analyzed: 'awakened', complete: 'complete' }, jagan: { diagnosed: 'record', analyzed: 'awakened', complete: 'awakened' } };
+  function emblemPath(kind, element, tier) {
+    var k = kind === 'jagan' ? 'jagan' : 'element';
+    var t = tier === true ? 'analyzed' : (tier === false || tier == null || tier === '') ? 'diagnosed' : tier;
+    var st = EMBLEM_STAGE[k][t] || 'record';
+    return EMBLEM_DIR[k] + st + '/' + (ELEMENT_KEYS[element] || 'anemo') + '.png';
+  }
   // 第12回：ETI の国（元素診断の結果の一部。英字は元素2字＋武器2字＋「-」＋国1字）
   var NATION_CODE = { 'モンド': 'M', '璃月': 'L', '稲妻': 'I', 'スメール': 'S', 'フォンテーヌ': 'F', 'ナタ': 'N', 'スネージナヤ': 'Z', 'ナドクライ': 'D' };
   var NATION_MEANING = { 'モンド': '自由', '璃月': '契約', '稲妻': '永遠', 'スメール': '知恵', 'フォンテーヌ': '正義', 'ナタ': '戦争', 'スネージナヤ': '慈愛', 'ナドクライ': '月光' };
@@ -2317,7 +2328,7 @@
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
     reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
-    PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
+    PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,
     canReadTypeReport: canReadTypeReport, typeReportsOf: typeReportsOf,
     initialState: initialState, slugOf: slugOf, personBySlug: personBySlug, categoryOf: categoryOf,

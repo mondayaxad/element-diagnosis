@@ -108,6 +108,7 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/night/cryo', ext: '.webp' },         // 同・フリー版 v2 の風・氷（4/4 の遠景 bg と段階ごとの重ね素材。依頼者提供）
   { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム
+  { dir: 'assets/emblems/2026-autumn/complete', ext: '.png' }, // 元素診断の完全解析の章（第16回。complete-src は原寸の保管で配信しない）
   { dir: 'assets/emblems/jagan/record', ext: '.png' },        // 邪眼診断のマイページの証（覚醒前。元素ごと7枚）
   { dir: 'assets/emblems/jagan/awakened', ext: '.png' },      // 同・覚醒後（購入済みの記録。元素ごと7枚）
   { dir: 'assets/ogp/backgrounds', ext: '.jpg' },              // api/og-image が自サイトから取得する背景（下地が無い時の描き方）

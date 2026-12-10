@@ -1018,6 +1018,8 @@
   [data-kind="jagan"].state-insight .mp-orn { --oc: color-mix(in srgb, var(--lc, #c8405c) 62%, #000) !important; --oc2: color-mix(in srgb, var(--lc2, #c8405c) 70%, #120a10) !important; }
   [data-kind="jagan"].is-complete.state-insight { box-shadow: 0 0 14px color-mix(in srgb, var(--jd) 42%, transparent), inset 0 0 24px rgba(0,0,0,.5); }
   .is-complete .mp-emblem img { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c, #7ab8e8) 40%, transparent)); }
+  /* 元素診断の完全解析は専用の章（complete/）。紋章自体が輝くので、重ねる光は狭く控えめに（邪眼は従来どおり） */
+  .is-complete:not([data-kind="jagan"]) .mp-emblem img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c, #7ab8e8) 45%, transparent)); }
   .ca-rec-complete { margin-top: 12px; padding: 12px 14px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--lc, #7ab8e8) 34%, var(--ca-line)); background: rgba(10, 12, 24, .5); }
   .ca-rec-complete .ca-body { margin-top: 6px; }
   .ca-rec-complete .ca-btn { margin-top: 10px; }
@@ -1761,6 +1763,16 @@ const MP_EMBLEM_SEASONS = {
       "氷":"assets/emblems/2026-autumn/awakened/cryo.png",
       "岩":"assets/emblems/2026-autumn/awakened/geo.png",
     },
+    // 完全解析（解析レポートと完全解析の両方を購入済み＝mpIsComplete）だけの最終形態の章。2026-12-10 確定素材
+    complete: {
+      "炎":"assets/emblems/2026-autumn/complete/pyro.png",
+      "水":"assets/emblems/2026-autumn/complete/hydro.png",
+      "風":"assets/emblems/2026-autumn/complete/anemo.png",
+      "雷":"assets/emblems/2026-autumn/complete/electro.png",
+      "草":"assets/emblems/2026-autumn/complete/dendro.png",
+      "氷":"assets/emblems/2026-autumn/complete/cryo.png",
+      "岩":"assets/emblems/2026-autumn/complete/geo.png",
+    },
   },
 };
 // 基準シーズン（最初のシーズン）。この値は変更しない。
@@ -1812,7 +1824,9 @@ function mpEmblemSrc(record) {
   }
   const seasonKey = mpEmblemSeasonKey(record);
   const season = MP_EMBLEM_SEASONS[seasonKey] || MP_EMBLEM_SEASONS[MP_EMBLEM_BASE_SEASON];
-  const state = mpAwake(record) ? 'awakened' : 'record';
+  // 元素診断は3段階：完全解析（mpIsComplete）→ complete、解析 → awakened、無料 → record。
+  // complete の定義が無いシーズンは解析の章のまま（黙って画像を差し替えない。2026-autumn は定義済み）
+  const state = mpIsComplete(record) && season.complete ? 'complete' : mpAwake(record) ? 'awakened' : 'record';
   const el = record && record.el;
   return (season[state] && season[state][el]) || '';
 }
@@ -1821,7 +1835,7 @@ function mpEmblemHtml(record, size) {
   const color = record.color || '#7ab8e8';
   const src = mpEmblemSrc(record);
   if (!src) return '';
-  const stateLabel = mpAwake(record) ? '解析済みの記録章' : '記録章';
+  const stateLabel = record.kind !== 'jagan' && mpIsComplete(record) ? '完全解析の記録章' : mpAwake(record) ? '解析済みの記録章' : '記録章';
   return `<span class="mp-emblem ${size === 'lg' ? 'lg' : ''}" style="--c:${color}" aria-hidden="true"><img src="${src}" alt="${mpEsc(record.el || '')}${stateLabel}" loading="lazy" decoding="async"></span>`;
 }
 
