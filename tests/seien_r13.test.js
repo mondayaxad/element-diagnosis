@@ -55,3 +55,14 @@ test('R13-05 見本：澪・透・ひよりの編成に主軸を設定', () => {
   assert.equal(profiles.details.S6.parties[0].lead, '甘雨');
   assert.equal(profiles.details.S9.parties[0].lead, 'ナヒーダ');
 });
+
+test('R14-01 昇格版は色も一段進む：7元素それぞれに台座側の深い色があり、昇格の時だけ渡す。水と氷は別の色', () => {
+  const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
+  const m = app.match(/var LEAD_DEEP = \{([^}]+)\}/); assert.ok(m);
+  const deep = {}; m[1].replace(/(\w+): '(#[0-9a-f]{6})'/g, (_, k, v) => { deep[k] = v; });
+  ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'].forEach((e) => assert.ok(deep[e], e));
+  assert.notEqual(deep.hydro, deep.cryo);
+  assert.match(app, /\(lead \? ';--ec2:' \+ \(LEAD_DEEP\[c\.el\] \|\| col\) : ''\)/);
+  assert.match(css, /\.pcw\.up > \.pc\.up \{[^}]*var\(--ec2, var\(--ec\)\)/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.pcw\.up > \.pc\.up, \.pcw\.awaken > \.pc\.up \{ animation: none !important; \} \}/);
+});

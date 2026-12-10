@@ -2436,10 +2436,12 @@
   // 武器紋章（第10回）：武器種5種の紋章を共通の型（マスク）にして、元素の色で塗る。35通りを5枚で表す
   // 色は7元素シンボルの配色を正本にする（金属光沢・発光・影はつけない）
   var PIECE_COLOR = { pyro: '#f98a41', geo: '#edb62e', hydro: '#03e6fd', dendro: '#4acc77', cryo: '#68e1f7', anemo: '#4dd8ca', electro: '#9f59c4' };
+  // 昇格版の台座側の色。同じ元素のまま一段深い色合いへ進む（水は深い青、氷は淡い青白に寄せて見分けを保つ）
+  var LEAD_DEEP = { pyro: '#d8382a', geo: '#c4700f', hydro: '#1c63f0', dendro: '#178f4f', cryo: '#7d9cf2', anemo: '#119a8c', electro: '#5f2fc4' };
   // 第13回：昇格版（編成の主軸）は武器種5種の昇格紋章。光輪・発光・白銀の縁は CSS で描く（70通りを10枚で表す）
   function piece(c, lead) {
     var src = asset('/assets/seien/pieces/' + (lead ? 'lead-' : '') + c.weapon + '.webp'), col = PIECE_COLOR[c.el] || '#c9d3da';
-    return '<span class="pc' + (lead ? ' up' : '') + '" role="img" aria-label="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + (lead ? '・編成の主軸' : '') + '" style="--ec:' + col + ';--pi:url(' + src + ')"></span>';
+    return '<span class="pc' + (lead ? ' up' : '') + '" role="img" aria-label="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + (lead ? '・編成の主軸' : '') + '" style="--ec:' + col + (lead ? ';--ec2:' + (LEAD_DEEP[c.el] || col) : '') + ';--pi:url(' + src + ')"></span>';
   }
   var HALO = '<svg class="halo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="20 5.5 14 5.5 20 5.5 24 5.5"/><circle class="h2" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="1 5"/>' +
     [[50, 5], [89, 72], [11, 72]].map(function (p) { return '<path class="st" d="M' + p[0] + ' ' + (p[1] - 4) + 'L' + (p[0] + 1.1) + ' ' + (p[1] - 1.1) + 'L' + (p[0] + 4) + ' ' + p[1] + 'L' + (p[0] + 1.1) + ' ' + (p[1] + 1.1) + 'L' + p[0] + ' ' + (p[1] + 4) + 'L' + (p[0] - 1.1) + ' ' + (p[1] + 1.1) + 'L' + (p[0] - 4) + ' ' + p[1] + 'L' + (p[0] - 1.1) + ' ' + (p[1] - 1.1) + 'Z"/>'; }).join('') + '</svg>';

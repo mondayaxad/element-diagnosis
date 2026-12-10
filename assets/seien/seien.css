@@ -1563,3 +1563,21 @@ details.talk[open] { padding: 4px 0 8px; }
 .lead-pick .pm { border: 0; background: none; padding: 14px 0 6px; cursor: pointer; color: var(--text); font: inherit; }
 .lead-pick .pm-row { gap: 4px; }
 .party .pm-row:has(.pm.lead), .lead-pick .pm-row { padding-top: 8px; }
+
+/* 第14回：昇格で色も一段進む。上は白銀に溶け、胴は澄んだ元素色、台座は深い元素色。白銀の光がときどき流れる */
+.pcw.up > .pc.up {
+  background:
+    linear-gradient(112deg, transparent 40%, rgba(246, 250, 255, .62) 50%, transparent 60%) 100% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--ec) 38%, #f6f9ff) 0%, color-mix(in srgb, var(--ec) 78%, #ffffff) 22%, var(--ec) 46%, var(--ec2, var(--ec)) 86%, color-mix(in srgb, var(--ec2, var(--ec)) 82%, #0a1638) 100%);
+  animation: lead-sheen 7s ease-in-out 1.2s infinite;
+}
+.pf.th-silver .pcw.up > .pc.up, .pf.th-pastel .pcw.up > .pc.up {
+  background:
+    linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, .7) 50%, transparent 60%) 100% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--ec) 62%, #8796a4) 0%, color-mix(in srgb, var(--ec) 88%, #33414c) 38%, color-mix(in srgb, var(--ec2, var(--ec)) 85%, #1f2c35) 82%, color-mix(in srgb, var(--ec2, var(--ec)) 70%, #101c33) 100%);
+}
+@keyframes lead-sheen { 0%, 72% { background-position: 100% 0, 0 0; } 100% { background-position: 0% 0, 0 0; } }
+/* 覚醒の時は、入れ替わったあと白銀の光が一度だけ上を流れる */
+.pcw.awaken > .pc.up { animation: aw-in 1s ease both, lead-sheen-once .9s ease-out .55s both; }
+@keyframes lead-sheen-once { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .pcw.up > .pc.up, .pcw.awaken > .pc.up { animation: none !important; } }
