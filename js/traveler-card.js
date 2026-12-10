@@ -554,6 +554,16 @@
         { src: 't5', from: 5, alpha: { 5: 0.25, 6: 0 }, mask: 'edge' },
       ],
     },
+    // 水（2026-12-10 依頼者提供の素材）：2/4 右下の水面と水滴、3/4 右端と下辺の水の帯＋ごく薄い青の色調、4/4 専用の遠景（月夜の水上の回廊・水の帯）
+    hydro: {
+      tone: '#9cc4ec', dir: 'hydro',
+      backdrop: { dim: 0.12, text: 0.25, flow: 0.28 },
+      tint: { color: '#22436e', alpha: { 5: 0.08, 6: 0 } },
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.5, 5: 0 }, mask: 'corner' },
+        { src: 't5', from: 5, alpha: { 5: 0.3, 6: 0 }, mask: 'edge' },
+      ],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
