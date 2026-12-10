@@ -514,6 +514,16 @@
         { src: 't5', from: 5, alpha: { 5: 0.2, 6: 0 }, mask: 'edge' },
       ],
     },
+    // 雷（2026-12-10 依頼者提供の素材）：2/4 右下の細い稲妻、3/4 右端と下辺の紫の結晶と稲妻＋ごく薄い紫の色調、4/4 専用の遠景（紫の雷雲・尖塔・透明な紫の膜）
+    electro: {
+      tone: '#c3a6ee', dir: 'electro',
+      backdrop: { dim: 0.12, text: 0.25, flow: 0.28 },
+      tint: { color: '#4b3a70', alpha: { 5: 0.08, 6: 0 } },
+      layers: [
+        { src: 't3', from: 3, alpha: { 3: 0.75, 5: 0 }, mask: 'corner' },
+        { src: 't5', from: 5, alpha: { 5: 0.45, 6: 0 }, mask: 'edge' },
+      ],
+    },
   };
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）

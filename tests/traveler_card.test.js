@@ -254,10 +254,11 @@ test('素材：夜の背景と元素の帯を配信し、図形の仮人物は�
 
 test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレートは元素ごとの設定で切り替える', () => {
   // 風（2026-12-07 承認）と氷（同日の氷元素展開指示）。残りの元素は従来のまま
-  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo', 'cryo']);
+  assert.deepEqual(Object.keys(C.NIGHT_FREE_V2), ['anemo', 'cryo', 'electro']); // 雷は 2026-12-10 の素材で追加
   assert.equal(C.freeV2('night', 'anemo'), true);
   assert.equal(C.freeV2('night', 'cryo'), true);
-  for (const k of ['pyro', 'hydro', 'electro', 'dendro', 'geo']) assert.equal(C.freeV2('night', k), false, k);
+  assert.equal(C.freeV2('night', 'electro'), true);
+  for (const k of ['pyro', 'hydro', 'dendro', 'geo']) assert.equal(C.freeV2('night', k), false, k);
   assert.equal(C.freeV2('silver', 'cryo'), false);
   assert.equal(C.freeV2('silver', 'anemo'), false);
   assert.equal(C.freeV2('edge', 'anemo'), false);
@@ -267,6 +268,13 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   const { files } = require('../scripts/build-public.js').listPublicFiles();
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/anemo/${n}.webp`), n);
   for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/cryo/${n}.webp`), 'cryo ' + n);
+  for (const n of ['bg', 't3', 't5']) assert.ok(files.includes(`assets/traveler/night/electro/${n}.webp`), 'electro ' + n);
+  // 雷：氷と同じ切り替え（2/4 右下の稲妻 → 3/4 右端と下辺＋ごく薄い紫 → 4/4 専用の遠景）
+  const el = C.NIGHT_FREE_V2.electro;
+  assert.equal(el.layers.find((l) => l.src === 't3').alpha[5], 0);
+  assert.equal(el.layers.find((l) => l.src === 't5').alpha[6], 0);
+  assert.equal(el.tint.alpha[6], 0);
+  assert.ok(el.tint.alpha[5] > 0 && el.tint.alpha[5] <= 0.08);
   // 元素ごとの夜の背景（風以外の6元素。風は共通の背景のまま）。4/4 の v2 は専用の遠景
   for (const k of ['pyro', 'hydro', 'electro', 'dendro', 'cryo', 'geo']) assert.ok(files.includes(`assets/traveler/night/bg-${k}.jpg`), k + ' bg');
   assert.ok(!files.includes('assets/traveler/night/bg-anemo.jpg'));
