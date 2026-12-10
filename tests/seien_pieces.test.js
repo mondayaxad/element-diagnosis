@@ -22,14 +22,14 @@ test('PC-01 編成のキャラクター表は正本（characters118_v2.js）か�
   for (const c of C.CHARACTERS) { assert.ok(C.WEAPONS[c.weapon], c.name); assert.ok(EL[Object.keys(EL).find((k) => EL[k] === c.el)], c.name); }
 });
 
-test('PC-02 駒の素材は武器種5枚だけ（7元素×5武器種＝35通りは色で表す）。軽く、透過の画像', () => {
+test('PC-02 駒の素材は武器種5枚＋昇格版5枚だけ（第13回：7元素×5武器種×2段階＝70通りは色で表す）。軽く、透過の画像', () => {
   const dir = path.join(ROOT, 'assets/seien/pieces');
   const files = fs.readdirSync(dir).sort();
-  assert.deepEqual(files, ['bow.webp', 'catalyst.webp', 'claymore.webp', 'polearm.webp', 'sword.webp']);
+  assert.deepEqual(files, ['bow.webp', 'catalyst.webp', 'claymore.webp', 'lead-bow.webp', 'lead-catalyst.webp', 'lead-claymore.webp', 'lead-polearm.webp', 'lead-sword.webp', 'polearm.webp', 'sword.webp']);
   for (const f of files) { const b = fs.readFileSync(path.join(dir, f)); assert.equal(b.slice(8, 12).toString(), 'WEBP', f); assert.ok(b.length < 20 * 1024, f + ' ' + b.length); }
-  assert.deepEqual(Object.keys(C.WEAPONS).sort(), files.map((f) => f.replace('.webp', '')).sort());
+  assert.deepEqual(Object.keys(C.WEAPONS).sort(), files.filter((f) => !/^lead-/.test(f)).map((f) => f.replace('.webp', '')).sort());
   const css = read('assets/seien/seien.css'); assert.match(css, /\.pc \{[^}]*background: var\(--ec\);[^}]*mask: var\(--pi\)/);   // 第10回：紋章の型を元素の色で塗る
-  const app = read('js/seien-app.js'); assert.match(app, /\/assets\/seien\/pieces\/' \+ c\.weapon \+ '\.webp'/);
+  const app = read('js/seien-app.js'); assert.match(app, /\/assets\/seien\/pieces\/' \+ \(lead \? 'lead-' : ''\) \+ c\.weapon \+ '\.webp'/);
   // 配信リストと API の共有モジュールに入っている
   const pub = require('../scripts/build-public.js');
   assert.ok(pub.PUBLIC_FILES.includes('js/seien-characters.js')); files.forEach((f) => assert.ok(pub.PUBLIC_FILES.includes('assets/seien/pieces/' + f), f));

@@ -478,7 +478,8 @@
       "reaction"
      ],
      "note": "凍結がつながる瞬間が好き。のんびり回せる編成です。",
-     "show": true
+     "show": true,
+     "lead": "神里綾華"
     }
    ],
    "partyMain": 0,
@@ -835,7 +836,8 @@
       "reaction"
      ],
      "note": "安定して回せるまで練習するのが楽しいです。",
-     "show": true
+     "show": true,
+     "lead": "甘雨"
     },
     {
      "name": "のんびり探索",
@@ -1113,7 +1115,8 @@
       "oshi"
      ],
      "note": "強さより、好きな子たちで旅をしたい派です。",
-     "show": true
+     "show": true,
+     "lead": "ナヒーダ"
     }
    ],
    "partyMain": 0,

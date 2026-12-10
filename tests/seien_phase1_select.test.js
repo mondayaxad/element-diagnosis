@@ -121,7 +121,7 @@ test('SL-10 お気に入り編成：最大3つ・4人まで・重複なし・名
   assert.equal(p.parties.length, 2); assert.equal(p.partyMain, 1);
   assert.deepEqual(p.parties[0].tags, ['reaction', 'support']);
   assert.deepEqual(p.parties[1].members, ['甘雨', '', '', '']);
-  assert.deepEqual(Object.keys(p.parties[0]).sort(), ['members', 'name', 'note', 'show', 'tags']);
+  assert.deepEqual(Object.keys(p.parties[0]).sort(), ['lead', 'members', 'name', 'note', 'show', 'tags']);   // 第13回：編成の主軸（未指定は空）
   assert.equal(C.setParties(s, 'B', 'B', [ok, ok, ok, ok]).error, 'party_limit');
   assert.equal(C.setParties(s, 'B', 'B', [{ members: ['甘雨', '甘雨'] }]).error, 'party');
   assert.equal(C.setParties(s, 'B', 'B', [{ members: ['だれか'] }]).error, 'party');

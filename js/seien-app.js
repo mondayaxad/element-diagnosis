@@ -2436,17 +2436,25 @@
   // 武器紋章（第10回）：武器種5種の紋章を共通の型（マスク）にして、元素の色で塗る。35通りを5枚で表す
   // 色は7元素シンボルの配色を正本にする（金属光沢・発光・影はつけない）
   var PIECE_COLOR = { pyro: '#f98a41', geo: '#edb62e', hydro: '#03e6fd', dendro: '#4acc77', cryo: '#68e1f7', anemo: '#4dd8ca', electro: '#9f59c4' };
-  function piece(c) {
-    var src = asset('/assets/seien/pieces/' + c.weapon + '.webp'), col = PIECE_COLOR[c.el] || '#c9d3da';
-    return '<span class="pc" role="img" aria-label="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + '" style="--ec:' + col + ';--pi:url(' + src + ')"></span>';
+  // 第13回：昇格版（編成の主軸）は武器種5種の昇格紋章。光輪・発光・白銀の縁は CSS で描く（70通りを10枚で表す）
+  function piece(c, lead) {
+    var src = asset('/assets/seien/pieces/' + (lead ? 'lead-' : '') + c.weapon + '.webp'), col = PIECE_COLOR[c.el] || '#c9d3da';
+    return '<span class="pc' + (lead ? ' up' : '') + '" role="img" aria-label="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + (lead ? '・編成の主軸' : '') + '" style="--ec:' + col + ';--pi:url(' + src + ')"></span>';
   }
-  function memberTile(name) {
+  var HALO = '<svg class="halo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="20 5.5 14 5.5 20 5.5 24 5.5"/><circle class="h2" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="1 5"/>' +
+    [[50, 5], [89, 72], [11, 72]].map(function (p) { return '<path class="st" d="M' + p[0] + ' ' + (p[1] - 4) + 'L' + (p[0] + 1.1) + ' ' + (p[1] - 1.1) + 'L' + (p[0] + 4) + ' ' + p[1] + 'L' + (p[0] + 1.1) + ' ' + (p[1] + 1.1) + 'L' + p[0] + ' ' + (p[1] + 4) + 'L' + (p[0] - 1.1) + ' ' + (p[1] + 1.1) + 'L' + (p[0] - 4) + ' ' + p[1] + 'L' + (p[0] - 1.1) + ' ' + (p[1] - 1.1) + 'Z"/>'; }).join('') + '</svg>';
+  function pieceStage(c, lead, awaken) {
+    // 枠の大きさは通常版と同じ。昇格は拡大を transform で行い、台座と名前の位置を動かさない
+    return '<span class="pcw' + (lead ? ' up' : '') + (awaken ? ' awaken' : '') + '">' + (lead ? HALO + '<i class="flare"></i>' : '') + (awaken ? piece(c, false).replace('class="pc"', 'class="pc old"') : '') + piece(c, lead) + '</span>';
+  }
+  function memberTile(name, lead, opt) {
     var c = C.charOf(name); if (!c) return '<span class="pm empty"></span>';
-    return '<span class="pm" style="--ec:' + (PIECE_COLOR[c.el] || '#c9d3da') + '" title="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + '">' + piece(c) + '<b>' + esc(name) + '</b></span>';
+    var on = !!lead && lead === name, o2 = opt || {}, tag = o2.act ? 'button' : 'span';
+    return '<' + tag + (o2.act ? ' type="button" data-act="' + o2.act + '" data-n="' + esc(name) + '" aria-pressed="' + on + '"' : '') + ' class="pm' + (on ? ' lead' : '') + '" style="--ec:' + (PIECE_COLOR[c.el] || '#c9d3da') + '" title="' + esc((EL_BY[c.el] || {}).ja || '') + '・' + esc(C.WEAPONS[c.weapon] || '') + (on ? '・編成の主軸' : '') + '">' + pieceStage(c, on, on && o2.awaken === name) + '<b>' + esc(name) + '</b></' + tag + '>';
   }
   function partyHtml(x, i, own) {
     var head = (x.name || x.main || own) ? '<div class="pt-h"><b>' + esc(x.name || '編成') + '</b>' + (x.main ? '<span class="tag">メイン</span>' : '') + (own && !x.show ? '<span class="tag">非公開</span>' : '') + '</div>' : '';
-    var inner = head + '<div class="pm-row">' + x.members.map(memberTile).join('') + '</div>' +
+    var inner = head + '<div class="pm-row">' + x.members.map(function (n) { return memberTile(n, x.lead); }).join('') + '</div>' +
       (x.note ? '<p class="pt-note">' + esc(x.note) + '</p>' : '') +
       (x.tags.length ? '<div class="chips pt-tags">' + x.tags.map(function (t) { var b = C.battleById(t); return b ? '<span class="chip soft">' + esc(b.label) + '</span>' : ''; }).join('') + '</div>' : '');
     // 本人のページでは、編成そのものを押すと編集できる（別の編集画面を探させない）
@@ -2458,7 +2466,7 @@
     if (isNew && list.length >= C.PARTY_MAX) { toast('編成は' + C.PARTY_MAX + 'つまでです'); return; }
     var x = isNew ? { name: '', members: ['', '', '', ''], tags: [], note: '', show: true } : list[i];
     UI.partyIdx = isNew ? list.length : i;
-    UI.pd = { isNew: isNew, name: x.name, members: x.members.slice(), tags: x.tags.slice(), note: x.note, show: x.show !== false, main: isNew ? !list.length : (m.partyMain | 0) === i };
+    UI.pd = { isNew: isNew, name: x.name, members: x.members.slice(), tags: x.tags.slice(), note: x.note, show: x.show !== false, main: isNew ? !list.length : (m.partyMain | 0) === i, lead: x.lead || '' };
     UI.pk = null; UI.cpQ = '';
     partyForm();
   }
@@ -2472,6 +2480,7 @@
         var c = C.charOf(n);
         return '<li class="slot-row' + (k === UI.pk ? ' on' : '') + '"><button type="button" class="slot-name" data-act="pslot" data-k="' + k + '">' + (c ? '<i class="el-dot" style="--ec:' + ((EL_BY[c.el] || {}).color) + '"></i>' + esc(n) : '<span class="faint">' + (k + 1) + '人目・未選択</span>') + '</button>' + (c ? '<button type="button" class="btn quiet small" data-act="pk-clear" data-k="' + k + '">外す</button>' : '') + '</li>';
       }).join('') + '</ol>' +
+      (d.members.some(Boolean) ? '<div class="lead-pick"><p class="wf-k">編成の主軸 <em class="faint">任意・1人。押すと紋章が昇格します（もう一度押すと解除）</em></p><div class="pm-row">' + d.members.map(function (n) { return n ? memberTile(n, d.lead, { act: 'pk-lead', awaken: UI.awaken }) : '<span class="pm empty"></span>'; }).join('') + '</div></div>' : '') +
       '<div class="cpick"><input id="cpQ" type="search" placeholder="名前で探す" autocomplete="off" enterkeyhint="search" value="' + esc(UI.cpQ || '') + '">' +
       '<div class="seg-chips cp-els"><button type="button" class="pill sm" data-cpel="" aria-pressed="' + (!UI.pkEl) + '">すべて</button>' + EL.map(function (e) { return '<button type="button" class="pill sm" data-cpel="' + e.key + '" aria-pressed="' + (UI.pkEl === e.key) + '" style="--ec:' + e.color + '">' + e.ja + '</button>'; }).join('') + '</div>' +
       '<div class="cp-list">' + C.CHARACTERS.map(function (c) {
@@ -2802,11 +2811,12 @@
       track('block_added', { kind: 'battle', source: 'picker' }); closeSheet(true); toast('保存しました'); rerenderKeep(); return;
     }
     else if (a === 'pslot') { UI.pk = +el.getAttribute('data-k'); partyRefresh(); var q = document.getElementById('cpQ'); if (q) q.scrollIntoView({ block: 'center' }); return; }
-    else if (a === 'pk-clear') { var ck = +el.getAttribute('data-k'); UI.pd.members[ck] = ''; UI.pk = ck; partyRefresh(); return; }
+    else if (a === 'pk-clear') { var ck = +el.getAttribute('data-k'); if (UI.pd.lead === UI.pd.members[ck]) UI.pd.lead = ''; UI.pd.members[ck] = ''; UI.pk = ck; partyRefresh(); return; }
+    else if (a === 'pk-lead') { var ln = el.getAttribute('data-n'); UI.pd.lead = UI.pd.lead === ln ? '' : ln; UI.awaken = UI.pd.lead; partyRefresh(); UI.awaken = ''; if (UI.pd.lead) track('party_lead', { source: 'editor' }); return; }
     else if (a === 'pk-pick') {
       // 同じ人は二度入らない：選択中の名前を押すと外れる。新しい名前は選んでいる枠（なければ空いている枠）へ
       var nm = el.getAttribute('data-n'), at = UI.pd.members.indexOf(nm);
-      if (at >= 0) { UI.pd.members[at] = ''; UI.pk = at; }
+      if (at >= 0) { UI.pd.members[at] = ''; UI.pk = at; if (UI.pd.lead === nm) UI.pd.lead = ''; }
       else { var slot = UI.pk != null && UI.pk >= 0 && !UI.pd.members[UI.pk] ? UI.pk : firstEmpty(UI.pd); if (slot < 0) { toast('4人まで選べます。外してから選んでください'); return; } UI.pd.members[slot] = nm; UI.pk = firstEmpty(UI.pd); }
       partyRefresh(); return;
     }
@@ -3169,7 +3179,7 @@
     } else if (f.id === 'partyForm') {
       var pl2 = (me().parties || []).map(function (x) { return Object.assign({}, x); });
       partyKeep();
-      var px = { name: f.elements.name.value, members: UI.pd.members.slice(), tags: Array.prototype.map.call(f.querySelectorAll('[data-ptag][aria-pressed="true"]'), function (b) { return b.getAttribute('data-ptag'); }), note: f.elements.note.value, show: f.elements.show.checked };
+      var px = { name: f.elements.name.value, members: UI.pd.members.slice(), tags: Array.prototype.map.call(f.querySelectorAll('[data-ptag][aria-pressed="true"]'), function (b) { return b.getAttribute('data-ptag'); }), note: f.elements.note.value, show: f.elements.show.checked, lead: UI.pd.lead || '' };
       if (!px.members.some(Boolean)) { toast('キャラクターを1人以上選んでください'); return; }
       pl2[UI.partyIdx] = px;
       var pm2 = f.elements.main.checked ? UI.partyIdx : (me().partyMain | 0);

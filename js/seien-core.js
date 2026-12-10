@@ -1842,7 +1842,9 @@
     var picked = mem.filter(Boolean);
     if (!picked.length || picked.some(function (n, i) { return picked.indexOf(n) !== i; })) return null;
     var tags = Array.isArray(x.tags) ? x.tags.filter(function (t, i, a) { return battleById(t) && a.indexOf(t) === i; }).slice(0, 2) : [];
-    return { name: cleanStr(x.name, 20), members: mem, tags: tags, note: cleanStr(x.note, 80), show: x.show !== false };
+    // 第13回：編成の主軸（任意・1編成に1人）。編成にいない名前や旧データは未指定
+    var lead = typeof x.lead === 'string' && x.lead && picked.indexOf(x.lead) >= 0 ? x.lead : '';
+    return { name: cleanStr(x.name, 20), members: mem, tags: tags, note: cleanStr(x.note, 80), show: x.show !== false, lead: lead };
   }
   function setParties(state, actor, id, parties, main) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
@@ -2105,7 +2107,7 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy', 'visitor_card_cta', 'proof_main_set', 'links_saved'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy', 'visitor_card_cta', 'proof_main_set', 'links_saved', 'party_lead'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;

@@ -1525,3 +1525,41 @@ details.talk[open] { padding: 4px 0 8px; }
 .field.rng:has([data-crop]) > span { display: block; width: auto; margin-bottom: 2px; }
 .field.rng:has([data-crop]) input { width: 100%; }
 .diag-cta, button.eti-compat { background: none; border: 1px solid var(--line2); color: var(--text); cursor: pointer; }
+
+/* ---------- 第13回：編成の主軸（昇格紋章・光輪・元素色の発光・白銀の縁） ---------- */
+.pcw { position: relative; display: block; width: 100%; max-width: 46px; margin: 0 auto; aspect-ratio: 234 / 320; }
+.pcw > .pc { position: absolute; inset: 0; width: 100%; max-width: none; margin: 0; }
+@media (min-width: 720px) { .pcw { max-width: 52px; } }
+/* 昇格：枠の大きさは同じまま、台座の下端を基準に 112% に拡大（名前と並びは動かない） */
+.pcw.up { z-index: 1; }
+.pcw.up > .pc.up { transform: scale(1.12); transform-origin: 50% 100%; filter: none; }
+.pcw.up { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 0 1px rgba(236, 244, 255, .55)); }
+.pcw .halo { position: absolute; left: 50%; top: 47%; width: 152%; height: auto; max-height: none; aspect-ratio: 1; transform: translate(-50%, -50%); fill: none; overflow: visible; pointer-events: none; z-index: -1;
+  stroke: color-mix(in srgb, var(--ec) 45%, #e6edf6); stroke-width: 1.3; opacity: .85; animation: halo-breathe 5.5s ease-in-out infinite; }
+.pcw .halo .h2 { stroke: color-mix(in srgb, #e9f0f8 70%, var(--ec)); stroke-width: .7; opacity: .55; }
+.pcw .halo .st { fill: #f2f6fb; stroke: none; }
+.pcw .flare { position: absolute; left: 50%; top: 46%; width: 120%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ec) 34%, transparent), transparent 75%); opacity: .7; }
+.pm.lead b, .party .pm.lead b, .pf.v6 .party .pm.lead b { color: color-mix(in srgb, var(--ec) 38%, var(--text)); font-weight: 600; }
+.pf.th-silver .pcw .halo, .pf.th-pastel .pcw .halo { stroke: color-mix(in srgb, var(--ec) 70%, #5a6a78); }
+.pf.th-silver .pcw .halo .st, .pf.th-pastel .pcw .halo .st { fill: color-mix(in srgb, var(--ec) 60%, #6c7c8a); }
+@keyframes halo-breathe { 0%, 100% { opacity: .62; } 50% { opacity: .95; } }
+/* 選んだ時の覚醒（約1秒）：光が集まる → 光の円が広がる → 紋章が昇格 → 白銀の光が輪郭をなぞる → 静かな発光へ */
+.pcw.awaken .flare { animation: aw-flare 1s ease-out both; }
+.pcw.awaken .halo { animation: aw-ring 1s cubic-bezier(.2, .7, .2, 1) both, halo-breathe 5.5s ease-in-out 1s infinite; }
+.pcw.awaken > .pc.old { animation: aw-out 1s ease both; }
+.pcw.awaken > .pc.up { animation: aw-in 1s ease both; }
+.pcw.awaken { animation: aw-rim 1.1s ease both; }
+@keyframes aw-flare { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.15); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(.45); } 100% { opacity: .7; transform: translate(-50%, -50%) scale(1); } }
+@keyframes aw-ring { 0%, 18% { opacity: 0; transform: translate(-50%, -50%) scale(.55); } 60% { opacity: 1; } 100% { opacity: .85; transform: translate(-50%, -50%) scale(1); } }
+@keyframes aw-out { 0%, 35% { opacity: 1; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.06); } }
+@keyframes aw-in { 0%, 38% { opacity: 0; transform: scale(1.02); } 62%, 100% { opacity: 1; transform: scale(1.12); } }
+@keyframes aw-rim { 0%, 55% { filter: none; } 75% { filter: drop-shadow(0 0 2px #f4f8ff) drop-shadow(0 0 9px color-mix(in srgb, var(--ec) 75%, transparent)); } 100% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 0 1px rgba(236, 244, 255, .55)); } }
+@media (prefers-reduced-motion: reduce) {
+  .pcw .halo, .pcw.awaken .halo, .pcw.awaken .flare, .pcw.awaken > .pc, .pcw.awaken { animation: none !important; }
+  .pcw.awaken > .pc.old { display: none; }
+}
+.lead-pick { margin: 4px 0 14px; }
+.lead-pick .pm { border: 0; background: none; padding: 14px 0 6px; cursor: pointer; color: var(--text); font: inherit; }
+.lead-pick .pm-row { gap: 4px; }
+.party .pm-row:has(.pm.lead), .lead-pick .pm-row { padding-top: 8px; }

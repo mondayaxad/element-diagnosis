@@ -49,7 +49,7 @@ const EK = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '�
 // 証（第1段階）：段階の見本で覚醒前・後の両方を出すため、記録にある元素は両方を入れる（既存の画像をそのまま）
 for (const list of Object.values(profiles.records || {})) for (const r of list) for (const st of ['record', 'awakened']) add((r.kind === 'jagan' ? '/assets/emblems/jagan/' : '/assets/emblems/2026-autumn/') + st + '/' + EK[r.element] + '.png');
 for (const st of ['record', 'awakened']) add('/assets/emblems/2026-autumn/' + st + '/cryo.png');
-for (const w of ['sword', 'claymore', 'polearm', 'bow', 'catalyst']) add('/assets/seien/pieces/' + w + '.webp');   // 編成の白銀の駒   // 証の説明（#/proofinfo）の見本
+for (const w of ['sword', 'claymore', 'polearm', 'bow', 'catalyst']) { add('/assets/seien/pieces/' + w + '.webp'); add('/assets/seien/pieces/lead-' + w + '.webp'); }   // 編成の白銀の駒   // 証の説明（#/proofinfo）の見本
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 const html = `<!DOCTYPE html>
