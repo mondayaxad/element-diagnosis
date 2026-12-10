@@ -107,7 +107,8 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/night/anemo', ext: '.webp' },
   { dir: 'assets/traveler/night/cryo', ext: '.webp' },
   { dir: 'assets/traveler/night/electro', ext: '.webp' },      // 同・雷（2026-12-10 依頼者提供）
-  { dir: 'assets/traveler/night/pyro', ext: '.webp' },         // 同・炎（2026-12-10 依頼者提供）         // 同・フリー版 v2 の風・氷（4/4 の遠景 bg と段階ごとの重ね素材。依頼者提供）
+  { dir: 'assets/traveler/night/pyro', ext: '.webp' },         // 同・炎（2026-12-10 依頼者提供）
+  { dir: 'assets/traveler/night/dendro', ext: '.webp' },       // 同・草（2026-12-10 依頼者提供）         // 同・フリー版 v2 の風・氷（4/4 の遠景 bg と段階ごとの重ね素材。依頼者提供）
   { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム
   { dir: 'assets/emblems/2026-autumn/complete', ext: '.png' }, // 元素診断の完全解析の章（第16回。complete-src は原寸の保管で配信しない）

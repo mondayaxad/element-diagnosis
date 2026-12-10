@@ -18,6 +18,6 @@
 |---|---|
 | `assets/traveler/night/pyro/t3.webp` | `source-t3.png`（1672×941・透過） |
 | `assets/traveler/night/pyro/t5.webp` | `source-t5.png`（1672×941・透過） |
-| `assets/traveler/night/pyro/bg.webp` | `source-bg.webp`（1672×941） |
+| `assets/traveler/night/pyro/bg.webp` | `source-bg.png`（1672×941。同日に差し替え：深紅の峡谷と門。最初の版は `source-bg-v1.webp`＝山と神殿） |
 
 縮めるだけで、形・色は変えていない。`pyro-4stages.jpg` は 4 段階の見本（診断は炎の PYSW＝殉愛者）。
