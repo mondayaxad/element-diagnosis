@@ -14,7 +14,7 @@ const tinyJpeg = (kb) => 'data:image/jpeg;base64,' + Buffer.alloc(kb * 1024, 1).
 
 test('PG-01 見た目は限られたプリセットだけ。不正な値・他人のページは拒否', () => {
   let s = fresh();
-  assert.deepEqual(Object.keys(C.DESIGN_OPTIONS.theme), ['night', 'silver', 'pastel', 'element']);
+  assert.deepEqual(Object.keys(C.DESIGN_OPTIONS.theme), ['night', 'silver', 'pastel', 'element', 'dream', 'journey']); // 第15回：夢幻・旅情は追加テーマ（模擬販売）
   let r = C.setDesign(s, 'B', 'B', { theme: 'pastel', font: 'gothic' });
   assert.equal(r.ok, true); assert.equal(r.state.people.B.design.theme, 'pastel'); assert.equal(r.state.people.B.design.font, 'gothic');
   assert.equal(C.setDesign(s, 'B', 'B', { theme: 'neon' }).error, 'design');

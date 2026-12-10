@@ -19,7 +19,7 @@
   var STORE_KEY = 'seien_demo_v4';
   var NEXT_KEY = 'seien_next';
   var CARD_MAKER = '/traveler?from=seien';   // 戻る先を星縁にする
-  var DEMO = null, PROF = null, ETI = null, S = null;
+  var DEMO = null, PROF = null, ETI = null, PAIR = null, S = null;
   var REAL = { client: null, user: null, ready: false, error: '' };
   var UI = { sheet: null, edit: false, previewAs: '', conn: 'friends', hearts: 'received', draft: null, s: { mode: 'like', cat: 'ゲーム', elKind: 'fav', el: '', typeEl: 'anemo', type: '', filters: [], dmode: 'similar', dtime: false, dpage: 0 } };
   var EL = [
@@ -32,6 +32,7 @@
   // ---------- アイコン（細い線画。外部の画像・公式のアイコンは使わない） ----------
   function svg(d, sw) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.5) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var I = {
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 1.8),
     card: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M14 15h4"/>'),
     user: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
     compass: svg('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>'),
@@ -108,6 +109,10 @@
   // 一覧の小見出し：診断のタイプ（本人が公開している時だけ）か、好きな元素
   function subLabel(p) { return p.diagnosis && p.diagnosis.label ? p.diagnosis.label : (p.element + '元素'); }
   var ERR = {
+    self_no_diag: '元素診断（ETI v2）を受けると、二人の相性解析を使えます。', subject_no_diag: '相手が元素診断（ETI v2）と連携していないため、詳しい比較はできません。',
+    self_old: 'あなたの診断は以前の版のため、詳しい比較に使えません。もう一度診断すると使えます。', subject_old: '相手の診断が以前の版のため、詳しい比較に使えません。',
+    self_allow: 'この相手との詳細比較を、まだ許可していません。', subject_allow: '相手が詳細比較を許可していません。', withdrawn: '相手が許可を取り消したか、ページを非公開にしたため、読めなくなりました。',
+    theme_locked: 'このテーマは購入すると使えます。試着はできます。', record_changed: '診断の記録が新しくなったため、購入時のレポートは読めません（扱いは運営の確認後に決めます）。', token: '招待リンクを作れませんでした。', expired: 'この招待リンクは期限が切れています。',
     uid: 'UID は9〜10桁の数字で入れてください。', uid_public: '一般公開は、年齢確認が済んだ成人の方だけ選べます。', uid_understood: '一般公開にする時は、確認の項目にチェックを入れてください。', battle: '選べない項目です。', battle_limit: '4つまで選べます。', party: 'キャラクターの選び方を確かめてください（同じキャラは1回まで）。', party_limit: '編成は3つまでです。', care: '選べない項目です。',
     star_limit: '「仲良くしたい」は1日3人までです。また明日どうぞ（届いたものへの返信はできます）。', minor: 'この相手とはリアクションをやり取りできません。', welcome: '選べない値です。', name: '名前を入れてください。', suspended: '現在このページは止められています。',
     no_stars: 'スターの残高がありません。届いたスターへの返信は無料です。', limit: '今日のハートは使い切りました（1日10回）。', not_mutual: '旅の仲間になってから使えます。',
@@ -419,6 +424,8 @@
     if (F('interaction') || F('compat')) h += '<div class="sec-label"><span class="en">RESONANCE</span><span class="ja">詳細相性レポート</span></div>' + (ib.purchases.length || unl.length ? '<div class="flist">' + ib.purchases.map(function (p) {
       return friendRow(p.subject, yen(p.amountJPY) + '・' + ({ paid: '購入済み', pending: '確定待ち', canceled: 'キャンセル' })[p.status], p.status === 'paid' ? '<a class="btn line small" href="#/report/' + esc(p.id) + '">読む</a>' : p.status === 'pending' ? '<a class="btn line small" href="#/checkout/' + esc(p.id) + '">手続きへ</a>' : '');
     }).join('') + unl.map(function (u) { return friendRow(u.subject, '会員の詳細相性・' + esc(u.day), '<a class="btn line small" href="#/resonance/' + esc(person(u.subject).slug) + '">読む</a>'); }).join('') + '</div>' : '<p class="faint">まだありません。</p>');
+    var prs = C.pairReportsOf(S, S.me);
+    h += '<div class="sec-label"><span class="en">PAIR</span><span class="ja">二人の相性解析</span></div>' + (prs.length ? '<div class="flist">' + prs.map(function (p) { var o = p.buyer === S.me ? p.subject : p.buyer; return friendRow(o, yen(p.amountJPY) + '・購入済み' + (p.buyer === S.me ? '' : '（相手が購入）'), '<a class="btn line small" href="#/pairreport/' + esc(p.id) + '">読む</a>'); }).join('') + '</div>' : '<p class="faint">まだありません。旅人のページの「二人の共通点を見る」から。</p>');
     return { title: '購入済みレポート', back: F('interaction') ? '#/me' : '#/archive', body: h + '</div>' };
   };
 
@@ -853,6 +860,106 @@
     return { title: '相性', back: '#/p/' + slug, body: h };
   };
 
+  // ---------- 第15回：二人の相性解析（1,000円・買い切り） ----------
+  function pairOffer(who) {
+    if (guest()) return '';
+    var e = C.pairEligible(S, PAIR, S.me, who.id), paid = C.pairPaid(S, S.me, who.id);
+    if (e.ok) track('pair_eligible', { product: 'pair_report' });
+    if (!e.ok && (e.reason === 'minor' || e.reason === 'blocked' || e.reason === 'unpublished')) return '';
+    var h = '<section class="pair-offer" id="pair-offer"><h3>二人の相性解析</h3><p class="faint">お二人の診断データから、詳しく比べます。</p>' +
+      '<ul class="checks"><li>' + I.check + '性格・行動・価値観の比較グラフ</li><li>' + I.check + '具体的な違いと関わり方</li><li>' + I.check + '購入後の再閲覧</li></ul>';
+    if (paid) h += '<a class="btn block" href="#/pairreport/' + esc(paid.id) + '">購入済み・開く</a>';
+    else if (e.ok) h += '<a class="btn line block" href="#/pair/' + esc(who.slug) + '" data-track="product_preview">内容・価格を見る　' + yen(C.PAIR_PRICE_JPY) + '</a><p class="faint">お二人とも詳細比較を許可しています。</p>';
+    else if (e.reason === 'self_no_diag' || e.reason === 'self_old') h += '<p class="mini">' + esc(errText(e.reason)) + '</p>' + (STANDALONE ? '<button class="btn line block" data-act="proof-go" data-step="diagnose" data-kind="element">元素診断を受ける（無料）</button>' : '<a class="btn line block" href="/" data-track="diagnosis_click">元素診断を受ける（無料）</a>');
+    else if (e.reason === 'self_allow') h += '<p class="mini">' + esc(errText('self_allow')) + '</p>' + pairAllowBox(who, false);
+    else if (e.reason === 'subject_allow') h += '<p class="mini">' + esc(who.name) + 'さんが詳細比較を許可すると、ここから購入できます。催促の通知は送りません。</p>' + pairAllowBox(who, true);
+    else h += '<p class="mini">' + esc(errText(e.reason)) + '</p>';
+    h += '<p class="faint">双方の詳細比較の許可が必要です。タイプに共通の解説（500円）とは別の商品です。</p>' +
+      '<button class="btn quiet block" data-act="pair-invite">まだ星縁にいない友達と調べる</button></section>';
+    return h;
+  }
+  function pairAllowBox(who, on) {
+    return '<div class="pair-allow"><p class="faint">許可すると、' + esc(who.name) + 'さんが購入した時に、あなたの性格・行動・価値観の診断の値（0〜100）が比較に使われます。生回答は渡りません。いつでも取り消せます。</p>' +
+      '<button class="btn ' + (on ? 'quiet' : 'line') + ' block" data-act="pair-allow" data-to="' + esc(who.id) + '" data-on="' + (on ? '0' : '1') + '">' + (on ? 'あなたは許可しています（取り消す）' : esc(who.name) + 'さんとの詳細比較を許可する') + '</button></div>';
+  }
+  V.pair = function (slug) {
+    if (needAuth('#/pair/' + slug)) return null;
+    var who = C.personBySlug(S, slug);
+    if (!who) return { title: '二人の相性解析', back: '#/', body: '<div class="page">' + emptyState(I.info, errText('not_found')) + '</div>' };
+    var q = C.pairQuote(S, PAIR, S.me, who.id);
+    if (!q.ok) return { title: '二人の相性解析', back: '#/compat/' + slug, body: '<div class="page"><div class="notice">' + I.info + '<span>' + esc(errText(q.error)) + '</span></div><a class="btn line block" href="#/compat/' + esc(slug) + '">二人の共通点に戻る</a></div>' };
+    if (q.owned) { setTimeout(function () { go('#/pairreport/' + q.owned); }, 0); return null; }
+    track('product_preview', { product: 'pair_report', value_jpy: q.totalJPY, source: 'compat' });
+    var pend = (S.pairPurchases || []).filter(function (x) { return x.buyer === S.me && x.subject === who.id && x.status === 'pending'; })[0];
+    var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
+      '<dl class="facts"><dt>購入する人</dt><dd>' + esc(q.buyer) + '（あなた）・' + esc(q.types.buyer) + '</dd><dt>相手</dt><dd>' + esc(q.subject) + '・' + esc(q.types.subject) + '</dd>' +
+      '<dt>使う診断</dt><dd>あなた：' + dateJa(q.dates.buyer) + '／' + esc(q.subject) + '：' + dateJa(q.dates.subject) + '（元素診断 ETI v2）</dd>' +
+      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol></dd>' +
+      '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）</dd><dt>読み返し</dt><dd>' + esc(q.reread) + '</dd><dt>許可の取り消し</dt><dd>' + esc(q.withdraw) + '</dd></dl><hr class="rule">' +
+      '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(q.totalJPY) + '</span></div><p class="faint">' + esc(q.excludes) + '</p></div>' +
+      '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>';
+    if (pend && pend.paying) h += '<div class="notice">' + I.clock + '<span>支払いを受け付けました。確定の通知を待っています…</span></div>';
+    else h += '<button class="btn block" data-act="pair-buy" data-to="' + esc(who.id) + '">テスト決済で購入する（' + yen(q.totalJPY) + '）</button>' + (pend ? '<button class="btn line block" data-act="pair-cancel" data-id="' + esc(pend.id) + '">手続きをキャンセルする</button>' : '');
+    if (pend) h += '<details class="qa-panel"><summary>確認用（支払通知の遅延・重複）</summary><div class="row"><button class="btn line small" data-act="pair-webhook" data-id="' + esc(pend.id) + '" data-evt="evt_' + esc(pend.id) + '">通知を届ける</button><button class="btn line small" data-act="pair-webhook" data-id="' + esc(pend.id) + '" data-evt="evt_' + esc(pend.id) + '">同じ通知をもう一度</button></div><p class="faint">同じ通知は1回だけ処理します。権限は確定の通知のあとに付きます。</p></details>';
+    return { title: '二人の相性解析', back: '#/compat/' + slug, body: h + '</div>' };
+  };
+  function pairRing(v) {
+    var r = 42, c = 2 * Math.PI * r, off = c * (1 - v / 100);
+    return '<svg class="pr-ring" viewBox="0 0 100 100" role="img" aria-label="相性指標 ' + v + '%"><circle cx="50" cy="50" r="' + r + '" class="bg"/><circle cx="50" cy="50" r="' + r + '" class="fg" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 50 50)"/><text x="50" y="50" class="v">' + v + '%</text><text x="50" y="66" class="l">相性指標</text></svg>';
+  }
+  V.pairreport = function (pid) {
+    if (needAuth('#/pairreport/' + pid)) return null;
+    var r = C.pairRead(S, PAIR, S.me, pid);
+    if (!r.ok) return { title: '二人の相性解析', back: '#/reports', body: '<div class="page"><div class="notice">' + I.lock + '<span>' + esc(errText(r.error)) + '</span></div><a class="btn line block" href="#/reports">購入済みレポートへ</a></div>' };
+    track('pair_report_viewed', { product: 'pair_report' });
+    var R = r.report, A = r.a, B = r.b, other = person(r.viewerIsBuyer ? r.purchase.subject : r.purchase.buyer);
+    var h = '<div class="page pair-rep"><p class="kicker center">PAIR REPORT</p><h1 class="ttl center">' + esc(A.name) + ' × ' + esc(B.name) + '</h1>' +
+      '<div class="uc-types"><div><span>' + esc(A.name) + '</span><b>' + esc(A.type) + '</b><em>' + dateJa(A.date) + '</em></div><span class="x">×</span><div><span>' + esc(B.name) + '</span><b>' + esc(B.type) + '</b><em>' + dateJa(B.date) + '</em></div></div>' +
+      '<div class="pr-top">' + pairRing(R.scores.total) + '<div class="pr-cats">' + R.cats.map(function (c) { return '<div class="pr-cat"><span>' + esc(c.ja) + '</span><b>' + c.score + '%</b><i style="--w:' + c.score + '%"></i></div>'; }).join('') + '</div></div>' +
+      '<p class="faint center">相性指標（診断傾向の近さ）。二人の回答傾向の距離から算出した独自の指標です。</p>';
+    h += '<div class="pr-legend"><span class="a">' + esc(A.name) + '</span><span class="b">' + esc(B.name) + '</span><em>0〜100（各軸の左が0、右が100）</em></div>';
+    R.cats.forEach(function (c) {
+      h += '<h2 class="pr-h">' + esc(c.ja) + '<em>' + esc(c.src) + '・' + c.score + '%</em></h2><div class="pr-bars">' + c.rows.map(function (x) {
+        var ax = SeienPair.AXIS[x.key];
+        return '<div class="pr-row"><div class="pr-k"><b>' + esc(x.ja) + '</b>' + (ax.lo ? '<span>' + esc(ax.lo) + ' ⟷ ' + esc(ax.hi) + '</span>' : '') + '</div><div class="pr-v"><i class="a" style="--w:' + x.a + '%"></i><em>' + x.a + '</em><i class="b" style="--w:' + x.b + '%"></i><em>' + x.b + '</em></div></div>';
+      }).join('') + '</div><details class="pr-table"><summary>表で見る</summary><table><thead><tr><th>軸</th><th>' + esc(A.name) + '</th><th>' + esc(B.name) + '</th><th>差</th></tr></thead><tbody>' +
+        c.rows.map(function (x) { return '<tr><td>' + esc(x.ja) + '</td><td>' + x.a + '</td><td>' + x.b + '</td><td>' + x.gap + '</td></tr>'; }).join('') + '</tbody></table></details>';
+    });
+    var cards = function (list) { return list.map(function (x) { return '<div class="pr-pt"><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div>'; }).join(''); };
+    h += '<h2 class="pr-h">共通点</h2>' + (R.common.length ? cards(R.common) : '<p class="faint">差が8点以内の軸はありませんでした。</p>') +
+      '<h2 class="pr-h">違い</h2>' + (R.differ.length ? cards(R.differ) : '<p class="faint">差が20点以上の軸はありませんでした。</p>') +
+      '<h2 class="pr-h">大切にしていること</h2><p>' + esc(R.values.text) + '</p>' + (R.values.note ? '<p class="faint">' + esc(R.values.note) + '</p>' : '');
+    var ul = function (t, l) { return '<h3 class="pr-h3">' + t + '</h3><ul class="pr-list">' + l.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+    h += '<h2 class="pr-h">関わり方のヒント</h2>' + ul('補い合える可能性', R.complement) + ul('すれ違いやすい場面（マルチ・会話・予定調整）', R.mismatch) + ul('実際に使える働きかけ', R.actions);
+    if (R.profile.length) h += '<h2 class="pr-h">公開プロフィールの共通点</h2><div class="cc-chips">' + R.profile.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div><p class="faint">本人が公開している好み・時間帯からの共通点です。上の指標には含めていません。</p>';
+    h += '<details class="pr-method"><summary>算出方法と限界</summary><p>' + esc(R.method) + '</p><p class="faint">解析の版：' + esc(R.calcVersion) + '／採点：ETI-SCORE-2.0.0</p></details>';
+    h += '<div class="pr-share"><p class="mini">' + esc(other.name) + 'さんも読めるようにする</p><p class="faint">お二人とも選んだ時だけ、相手も同じレポートを読めます（追加の支払いはありません）。一般公開や X への共有はしません。</p>' +
+      '<button class="btn ' + (r.shareMine ? 'quiet' : 'line') + ' block" data-act="pair-share" data-id="' + esc(pid) + '" data-on="' + (r.shareMine ? '0' : '1') + '">' + (r.shareMine ? '選んでいます（やめる）' : '相手も読めるようにする') + '</button>' + (r.shared ? '<p class="rx-note mutual">お二人とも選んだため、' + esc(other.name) + 'さんも読めます。</p>' : '') + '</div>' +
+      '<a class="btn line block" href="#/p/' + esc(other.slug) + '">' + esc(other.name) + 'さんのページへ</a><p class="faint">関係を決めつけるものではありません。結果を相手に送ったり、転載したりしないでください。</p></div>';
+    return { title: '二人の相性解析', back: '#/reports', body: h };
+  };
+  // 未登録の友達を診断へ招くリンクの受け取り画面（招かれた人が見る）
+  V.pairinvite = function (token) {
+    var st = C.pairInviteStatus(S, token);
+    if (!st.ok) return { title: '招待', back: '#/', body: '<div class="page">' + emptyState(I.info, errText(st.error)) + '</div>' };
+    var h = '<div class="page"><p class="kicker">INVITATION</p><h1 class="ttl">' + esc(st.fromName) + 'さんから、相性を調べる招待</h1><p class="muted">二人とも元素診断を受けて、比べてよいと選ぶと、二人の相性解析が使えるようになります。</p>' +
+      '<ol class="steps">' + st.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+      (STANDALONE ? '<button class="btn block" data-act="proof-go" data-step="diagnose" data-kind="element">元素診断を受ける（無料）</button>' : '<a class="btn block" href="/" data-track="diagnosis_click">元素診断を受ける（無料）</a>') +
+      '<p class="faint">リンクの期限：' + new Date(st.expiresAt).toLocaleDateString('ja-JP') + 'まで。診断の回答やあなたの情報は、このリンクには入っていません。招待を断っても、相手に通知はしません。</p></div>';
+    track('invite_accepted', { product: 'pair_report' });
+    return { title: '招待', back: '#/', body: h };
+  };
+  function randToken() {
+    var a = new Uint8Array(18); (window.crypto || {}).getRandomValues ? window.crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); });
+    return Array.prototype.map.call(a, function (b) { return 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]; }).join('');
+  }
+  function deliverPair(pid, evt) {
+    var p = (S.pairPurchases || []).filter(function (x) { return x.id === pid; })[0];
+    var r = commit(function (s) { return C.pairConfirm(s, pid, evt, p ? p.amountJPY : 0); });
+    if (r.ok && !r.duplicate) { track('purchase_confirmed', { product: 'pair_report', value_jpy: p.amountJPY }); toast('支払いが確定しました'); go('#/pairreport/' + pid); return; }
+    toast(r.duplicate ? '同じ通知は処理済みです' : errText(r.error)); render();
+  }
+
   // 購入前の確認と、テスト決済（模擬）
   V.checkout = function (pid) {
     var p = S.purchases.filter(function (x) { return x.id === pid && x.buyer === S.me; })[0];
@@ -991,7 +1098,18 @@
   function yen(n) { return Number(n).toLocaleString('ja-JP') + '円'; }
   function viewerId() { return guest() ? null : S.me; }
   // 計測は設計だけ：送らずに、この画面の中に記録する（Preview の確認用。本番の計測とは分ける）
-  function track(name, params) { var e = C.eventPayload(name, params); if (e) { (window.__SEIEN_EVENTS__ = window.__SEIEN_EVENTS__ || []).push(e); } }
+  // 第15回：計測の名前をそろえる（既存の名前はそのまま残し、循環を測る名前も同時に記録）。表示系は同じ画面の重複を数えない
+  var EV_ALIAS = { profile_view: 'view_public_profile', card_shared: 'share_intent_click', heart_sent: 'reaction_sent', star_sent: 'reaction_sent', companion_made: 'mutual_star', x_contact_click: 'contact_outbound' };
+  var EV_ONCE = { view_public_profile: 1, pair_eligible: 1, product_preview: 1, return_visit: 1, pair_report_viewed: 1 }, evSeen = {};
+  function track(name, params) {
+    [name, EV_ALIAS[name]].forEach(function (n) {
+      if (!n) return;
+      var e = C.eventPayload(n, n === name ? params : Object.assign({ source: name }, params));
+      if (!e) return;
+      if (EV_ONCE[n]) { var k = n + '|' + location.hash + '|' + JSON.stringify(e.params); if (evSeen[k]) return; evSeen[k] = 1; }
+      (window.__SEIEN_EVENTS__ = window.__SEIEN_EVENTS__ || []).push(e);
+    });
+  }
   // 独自の紋章（細い線の幾何学。公式の意匠は使わない）
   var EMB = {
     self: svg('<circle cx="12" cy="12" r="8.5"/><path d="m12 6.5 2.2 5.5L12 17.5 9.8 12z"/><circle cx="12" cy="12" r="1"/>', 1.2),
@@ -1431,18 +1549,40 @@
     if (!cp || !cp.chips.length) return '';
     track('common_view', { n: cp.chips.length });
     return '<section class="common-card"><h2>' + svg(LG.spark, 1.5) + 'あなたと' + esc(p.name) + 'の共通点</h2><div class="cc-chips">' + cp.chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
-      (cp.sentence ? '<p>' + esc(cp.sentence) + '</p>' : '') + '<a class="cc-more" href="#/compat/' + esc(p.slug) + '" data-auth>性格や価値観の共通点も知る' + I.chev + '</a></section>';
+      (cp.sentence ? '<p>' + esc(cp.sentence) + '</p>' : '') + '<a class="cc-more" href="#/compat/' + esc(p.slug) + '" data-auth>二人の共通点を見る' + I.chev + '</a></section>';
   }
+  var HL_LABEL = { camera: '写真', element: '元素', moon: '夜', sun: '朝', heart: '推し', star: 'その他', game: 'ゲーム', sword: '戦闘', book: '読書', music: '音楽', cup: 'カフェ', brush: '創作' };
+  // 第15回：アイコンは文字のプルダウンをやめ、いまのアイコン＋小さな下向き矢印。押すとアイコンと名前の一覧が開く
   function hlSheet() {
     var m = me(), cur = (m.highlights || []).slice(), sug = C.highlightSuggestions(m);
     while (cur.length < C.HL_MAX) cur.push({ icon: 'star', text: '' });
     var row = function (x, i) {
-      return '<div class="hl-edit-row"><select name="hli' + i + '" aria-label="アイコン">' + C.HL_ICONS.map(function (k) { return '<option value="' + k + '"' + (x.icon === k ? ' selected' : '') + '>' + ({ camera: '写真', element: '元素', moon: '夜', sun: '朝', heart: 'ハート', star: '星', game: 'ゲーム', sword: '戦闘', book: '本', music: '音楽', cup: 'カフェ', brush: '絵' })[k] + '</option>'; }).join('') + '</select><input name="hlt' + i + '" maxlength="' + C.HL_TEXT_MAX + '" value="' + esc(x.text) + '" placeholder="' + (i + 1) + 'つめ（' + C.HL_TEXT_MAX + '字まで）"></div>';
+      return '<div class="hl-edit-row"><input type="hidden" name="hli' + i + '" value="' + esc(x.icon) + '">' +
+        '<button type="button" class="hl-pick" data-act="hl-pick" data-i="' + i + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="hlg' + i + '" aria-label="' + (i + 1) + 'つめのアイコン：' + HL_LABEL[x.icon] + '（押して変える）">' + hlIcon(x.icon, m) + '<i class="hl-chev" aria-hidden="true">' + I.chev + '</i></button>' +
+        '<input name="hlt' + i + '" maxlength="' + C.HL_TEXT_MAX + '" value="' + esc(x.text) + '" placeholder="' + (i + 1) + 'つめ（' + C.HL_TEXT_MAX + '字まで）" aria-label="' + (i + 1) + 'つめの文章">' +
+        (x.text ? '<button type="button" class="hl-del" data-act="hl-del" data-i="' + i + '" aria-label="' + (i + 1) + 'つめを消す">' + I.x + '</button>' : '<span class="hl-del-sp"></span>') + '</div>' +
+        '<div class="hl-grid" id="hlg' + i + '" role="listbox" aria-label="アイコンを選ぶ" hidden>' + C.HL_ICONS.map(function (k) { return '<button type="button" role="option" class="hl-opt' + (x.icon === k ? ' on' : '') + '" aria-selected="' + (x.icon === k) + '" data-act="hl-icon" data-i="' + i + '" data-k="' + k + '">' + hlIcon(k, m) + '<span>' + HL_LABEL[k] + '</span></button>'; }).join('') + '</div>';
     };
-    openSheet('<h2 class="sheet-t">伝えたいこと3つ</h2><p class="faint">名前の下に並びます。候補を押すと空いている欄に入ります。空のままでもかまいません。</p>' +
+    openSheet('<h2 class="sheet-t">伝えたいこと3つ</h2><p class="faint">アイコンを選び、文章を書きます。空の欄はページに出ません。</p>' +
       '<form id="hlForm">' + cur.map(row).join('') +
-      (sug.length ? '<p class="mini">候補（あなたのページから）</p><div class="chips">' + sug.map(function (x) { return '<button type="button" class="chip" data-act="hl-sug" data-i="' + esc(x.icon) + '" data-t="' + esc(x.text) + '">' + esc(x.text) + '</button>'; }).join('') + '</div>' : '') +
+      (sug.length ? '<p class="mini">候補から追加（あなたのページから）</p><div class="chips">' + sug.map(function (x) { return '<button type="button" class="chip" data-act="hl-sug" data-i="' + esc(x.icon) + '" data-t="' + esc(x.text) + '">' + esc(x.text) + '</button>'; }).join('') + '</div>' : '') +
+      '<p class="mini">公開時のプレビュー</p><div class="hl-box hl-prev" id="hlPrev" aria-live="polite"></div>' +
       '<div class="row"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn">保存する</button></div></form>');
+    hlPreview();
+  }
+  function hlPreview() {
+    var f = document.getElementById('hlForm'), box = document.getElementById('hlPrev'); if (!f || !box) return;
+    var m = me(), out = [];
+    for (var i = 0; i < C.HL_MAX; i++) { var t = (f.elements['hlt' + i].value || '').trim(); if (t) out.push('<span class="hl">' + hlIcon(f.elements['hli' + i].value, m) + '<b>' + esc(t) + '</b></span>'); }
+    box.innerHTML = out.length ? out.join('') : '<span class="faint">まだ何も出ません</span>';
+  }
+  function hlSetIcon(i, k) {
+    var f = document.getElementById('hlForm'); if (!f || C.HL_ICONS.indexOf(k) < 0) return;
+    f.elements['hli' + i].value = k;
+    var b = f.querySelector('.hl-pick[data-i="' + i + '"]'), g = document.getElementById('hlg' + i), m = me();
+    if (b) { b.innerHTML = hlIcon(k, m) + '<i class="hl-chev" aria-hidden="true">' + I.chev + '</i>'; b.setAttribute('aria-label', (+i + 1) + 'つめのアイコン：' + HL_LABEL[k] + '（押して変える）'); }
+    if (g) Array.prototype.forEach.call(g.querySelectorAll('.hl-opt'), function (o) { var on = o.getAttribute('data-k') === k; o.classList.toggle('on', on); o.setAttribute('aria-selected', String(on)); });
+    hlPreview();
   }
   function moodSheet() {
     var m = me(), md = m.mood || {};
@@ -1698,9 +1838,11 @@
     return '<section class="sec s-' + b.id + '" data-sec-id="' + b.id + '">' + head + (body2 || '<p class="faint">まだ書かれていません。「編集」から追加できます。</p>') + '</section>' + ins;
   }
   function coverOf(p) { var c = p.design.cover; if (c === 'portrait' && !p.avatar) c = 'card'; if (c === 'banner' && !p.banner) c = 'card'; return c; }
+  // 追加テーマは、明るい既存テーマ（淡色・白銀）の読みやすさの調整を受け継いで色だけ変える
+  var THEME_BASE = { dream: 'pastel', journey: 'silver' };
   function themeAttr(p) {
-    var d = p.design, col = accentOf(p);
-    return ' th-' + d.theme + ' fn-' + d.font + ' al-' + d.align + ' fr-' + d.frame + ' hd-' + d.heading + ' cv-' + coverOf(p) + '" style="--pac:' + esc(col) + ';--el:' + esc((EL_BY[keyOf(p)] || {}).color || col);
+    var d = p.design, col = accentOf(p), th = UI.tryTheme && p.id === S.me ? UI.tryTheme : d.theme;
+    return (THEME_BASE[th] ? ' th-' + THEME_BASE[th] : '') + ' th-' + th + ' fn-' + d.font + ' al-' + d.align + ' fr-' + d.frame + ' hd-' + d.heading + ' cv-' + coverOf(p) + '" style="--pac:' + esc(col) + ';--el:' + esc((EL_BY[keyOf(p)] || {}).color || col);
   }
 
   // ---------- 傾向の指標（両極・5段階。数値は出さない） ----------
@@ -1789,9 +1931,13 @@
   // ---------- 見た目・はじめ方 ----------
   function designSheet() {
     var m = me(), d = m.design, O = C.DESIGN_OPTIONS;
-    var row = function (k, label) { return '<div class="dz"><p class="mini">' + label + '</p><div class="seg-chips">' + Object.keys(O[k]).map(function (v) { return '<button class="chip' + (k === 'theme' ? ' sw sw-' + v : '') + '" data-act="design" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (d[k] === v) + '">' + esc(O[k][v]) + '</button>'; }).join('') + '</div></div>'; };
+    var row = function (k, label) { return '<div class="dz"><p class="mini">' + label + '</p><div class="seg-chips">' + Object.keys(O[k]).map(function (v) {
+      var locked = k === 'theme' && !C.themeOwned(S, m.id, v);
+      return '<button class="chip' + (k === 'theme' ? ' sw sw-' + v : '') + '" data-act="' + (locked ? 'theme-try' : 'design') + '" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (locked ? UI.tryTheme === v : d[k] === v) + '">' + esc(O[k][v]) + (locked ? '<small class="th-price">' + yen(C.PREMIUM_THEMES[v].priceJPY) + '</small>' : '') + '</button>'; }).join('') + '</div></div>'; };
+    var tt = UI.tryTheme && C.PREMIUM_THEMES[UI.tryTheme];
+    var tryBox = tt ? '<div class="th-try"><p><b>試着中：' + esc(tt.ja) + '</b>（' + esc(tt.desc) + '）。ページに仮に当てています。まだ保存していません。</p><div class="row"><button class="btn line small" data-act="theme-try-end">元に戻す</button><button class="btn small" data-act="theme-buy" data-v="' + esc(UI.tryTheme) + '">' + yen(tt.priceJPY) + 'で使う</button></div><p class="faint">買い切り・仮の価格です（Preview のテスト決済のみ）。購入すると、すぐにページへ反映されます。</p></div>' : '';
     openSheet('<h2 class="sheet-t">' + PALETTE + 'ページの見た目</h2><p class="faint">選んだものは、すぐにページへ反映されます。</p>' +
-      row('theme', 'テーマ') + row('font', '書体') + row('heading', '見出しの雰囲気') + row('frame', '枠') + row('align', '文字の配置') + row('cover', '表紙') +
+      row('theme', 'テーマ') + tryBox + row('font', '書体') + row('heading', '見出しの雰囲気') + row('frame', '枠') + row('align', '文字の配置') + row('cover', '表紙') +
       '<div class="dz"><p class="mini">表紙の画像</p><div class="row"><label class="btn line small upl">' + I.user + 'プロフィール画像' + (m.avatar ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="avatar" hidden></label><label class="btn line small upl">' + I.image + '好きな画像' + (m.banner ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="banner" hidden></label></div>' +
       '<p class="faint">プロフィール画像は ' + C.MEDIA_LIMITS.avatarKB + 'KB、好きな画像は ' + C.MEDIA_LIMITS.bannerKB + 'KB まで（端末で縮めます）。画像がない間は、旅人カードを表紙にします。</p></div>' +
       '<button class="btn line block" data-act="close-sheet">閉じる</button>');
@@ -1850,22 +1996,18 @@
       if (pc.missing === 'self') h += (STANDALONE ? '<button class="btn line block" data-act="proof-go" data-step="diagnose" data-kind="element">元素診断を受ける（無料）</button>' : '<a class="btn line block" href="/" data-track="diagnosis_click">元素診断を受ける（無料）</a>');
       if (pc.missing === 'self_consent') h += '<a class="btn line block" href="#/eticonsent">許可の設定へ</a>';
     }
-    var topics = C.firstTopics(S, S.me, who.id);
-    h += '<div class="sec-label"><span class="en">FIRST STEP</span><span class="ja">最初の交流におすすめ</span></div><ul class="topics">' + topics.map(function (t) { return '<li>' + I.spark + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
+    var topics = C.firstTopics(S, S.me, who.id).slice(0, 1);   // 第15回：無料の話題例は1つ
+    h += '<div class="sec-label"><span class="en">FIRST STEP</span><span class="ja">声をかけるなら</span></div><ul class="topics">' + topics.map(function (t) { return '<li>' + I.spark + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
     var ss = starSent(S.me, who.id), mutual = C.isMutual(S, S.me, who.id), xh = C.xHandleOf(pa);
     var suggest = oshiC.length ? 'oshi' : c.likes.length ? 'taste' : 'talk';
     h += '<div class="reso-acts">' + (mutual ? '<p class="rx-note mutual">' + I.starF + '旅の仲間です。話しかけてみましょう。</p>' : ss ? '<p class="rx-note">「仲良くしたい」を送りました。' + esc(who.name) + 'さんからも届くと旅の仲間になります。</p>' :
       '<button class="btn block" data-act="star" data-to="' + esc(who.id) + '" data-reason="' + suggest + '">' + I.star + (starSent(who.id, S.me) ? 'スターを返して旅の仲間になる' : '仲良くしたい気持ちを伝える') + '</button>') +
       (xh || who.sample ? '<button class="btn line block" data-act="x-contact" data-to="' + esc(who.id) + '">' + ICHAT + 'X を開く</button>' : '') + '</div>';
-    var paid = S.purchases.filter(function (x) { return x.buyer === S.me && x.subject === who.id && x.status === 'paid'; })[0];
-    var q = C.quote(S, S.me, who.id);
-    // 第9回：35タイプ共通のタイプ解説（相手のタイプを知る）と、二人の診断から作る相性レポートを分けて並べる
+    // 第9回：35タイプ共通のタイプ解説（相手のタイプを知る）と、二人の診断から作る相性解析を分けて並べる
     var trl = reportLine(who, { own: false });
     if (trl) h += '<div class="sec-label"><span class="ja">' + esc(who.name) + 'さんのタイプを知る</span></div><p class="faint">タイプに共通の解説です。無料の一節から読めます。</p>' + trl;
-    h += '<div class="premium"><p class="eyebrow-s gold">二人の相性レポート</p><h3>二人の関係を深く読み解く</h3><p class="faint">タイプ共通の解説とは別に、お二人の診断結果から個別に作ります。</p><ul><li>心地よく過ごせる場面</li><li>すれ違いやすい場面と、その理由</li><li>伝え方・受け取り方のちがい</li><li>関係を育てるためのヒント</li></ul>';
-    if (paid) h += '<a class="btn block" href="#/report/' + esc(paid.id) + '">購入済み・開く</a>';
-    else h += '<div class="price">' + yen(C.REPORT_PRICE_JPY) + '<small>税込・1回</small></div><p class="faint">' + esc(q.excludes || '') + '</p><button class="btn block" data-act="buy" data-to="' + esc(who.id) + '">購入する（テスト決済）</button>';
-    h += '</div><p class="faint">相手を選んだり、評価したりするための機能ではありません。結果を相手に送ったり、転載したりしないでください。</p></div>';
+    h += pairOffer(who);
+    h += '<p class="faint">相手を選んだり、評価したりするための機能ではありません。結果を相手に送ったり、転載したりしないでください。</p></div>';
     return { title: '二人の共通点', back: '#/p/' + slug, body: h };
   }
 
@@ -2066,7 +2208,7 @@
         '<div class="meaning small">' + '<div><span class="mi s">' + I.starF + '</span><b>あなたからのスター</b><span>「仲良くしたい」という気持ちとして相手に届きます</span></div></div>';
     } else {
       h += '<h1 class="ttl">見た目を選んで公開</h1><p class="faint">あとから「編集」で、ブロックを足したり、細かく変えたりできます。</p><div class="theme-pick">' +
-        Object.keys(C.DESIGN_OPTIONS.theme).map(function (k) { return '<button type="button" class="tp th-' + k + '" data-act="design" data-k="theme" data-v="' + k + '" aria-pressed="' + (m.design.theme === k) + '"><span class="tp-prev"><i></i><i></i><i></i></span><b>' + esc(C.DESIGN_OPTIONS.theme[k]) + '</b></button>'; }).join('') + '</div>' +
+        Object.keys(C.DESIGN_OPTIONS.theme).filter(function (k) { return !C.PREMIUM_THEMES[k]; }).map(function (k) { return '<button type="button" class="tp th-' + k + '" data-act="design" data-k="theme" data-v="' + k + '" aria-pressed="' + (m.design.theme === k) + '"><span class="tp-prev"><i></i><i></i><i></i></span><b>' + esc(C.DESIGN_OPTIONS.theme[k]) + '</b></button>'; }).join('') + '</div>' +
         '<p class="mini">表紙</p><div class="seg-chips">' + Object.keys(C.DESIGN_OPTIONS.cover).map(function (k) { return '<button type="button" class="chip" data-act="design" data-k="cover" data-v="' + k + '" aria-pressed="' + (m.design.cover === k) + '">' + esc(C.DESIGN_OPTIONS.cover[k]) + '</button>'; }).join('') + '</div>' +
         '<p class="faint">画像がない間は、旅人カードを表紙にします。</p>';
     }
@@ -2225,7 +2367,7 @@
   var MEM_EMB = '<span class="mem-emb">' + svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.2" stroke-dasharray="1.2 2.2"/><path d="M12 7.2l1.3 3.1 3.3.2-2.6 2.1.9 3.2L12 14l-2.9 1.8.9-3.2-2.6-2.1 3.3-.2z"/>', 1.2) + '</span>';
   function memorialSheet() {
     var mem = C.memorialFor(S, S.me, S.me); if (!mem) return;
-    openSheet('<div class="center">' + MEM_EMB.replace('mem-emb', 'mem-emb lg') + '<h2 class="sheet-t">' + esc(mem.label) + '</h2><p>星縁を公開した日：' + esc(dateJa(mem.day)) + '</p><p class="faint">' + esc(dateJa(C.EARLY_UNTIL)) + 'までにページを作った人に贈られる記念の証です。診断の証や購入とは関係ありません。</p></div><button class="btn line block" data-act="close-sheet">閉じる</button>');
+    openSheet('<div class="center">' + MEM_EMB.replace('mem-emb', 'mem-emb lg') + '<h2 class="sheet-t">' + esc(mem.label) + '</h2><p>星縁を公開した日：' + esc(dateJa(mem.day)) + '</p><p class="faint">星縁の公開開始から' + C.MEMORIAL_DAYS + '日間（' + esc(dateJa(C.LAUNCH_DATE)) + '〜' + esc(dateJa(C.EARLY_UNTIL)) + '）に、初めてページを公開した人へ贈る記念の証です。1人1回。診断の証や購入とは関係ありません。期間と名前は仮です。</p></div><button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
   V.archive = function () {
     if (guest()) return { title: '', body: '<div class="page archive2"><p class="kicker">MY ARCHIVE</p><h1 class="ttl">私の記録</h1><p class="muted">元素診断・邪眼診断の結果と、解析で覚醒していく証が、ここに集まります。</p>' +
@@ -2511,6 +2653,7 @@
     var none = document.querySelector('.cp-none'); if (none) none.hidden = n > 0;
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
+  document.addEventListener('input', function (e) { if (e.target && e.target.form && e.target.form.id === 'hlForm') hlPreview(); });
   document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
   document.addEventListener('keydown', function (e) { if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); });
   // 自分の言葉に書き換えたら、選んでいた選択肢の印を外す
@@ -2552,7 +2695,7 @@
     var name = m ? m[1] : dflt, arg = m && m[2] ? decodeURIComponent(m[2]) : '';
     return { name: V[name] ? name : dflt, arg: arg };
   }
-  var TAB_OF = { setup: 'me', history: 'me', card: 'card', published: 'card', me: 'me', settings: 'me', profile: 'me', records: 'me', reports: 'me', report: 'me', checkout: 'me', p: 'search', search: 'search', like: 'search', compat: 'search', connect: 'connect', invite: 'connect', grants: 'connect', login: '', eti: 'search', eticonsent: 'me', etibuy: 'search', etiinfo: 'card', compare: 'card', plans: 'me', resonance: 'search', admin: 'me', collection: 'me', tr: 'me', trbuy: 'search', proofinfo: 'card' };
+  var TAB_OF = { setup: 'me', history: 'me', card: 'card', published: 'card', me: 'me', settings: 'me', profile: 'me', records: 'me', reports: 'me', report: 'me', checkout: 'me', p: 'search', search: 'search', like: 'search', compat: 'search', pair: 'search', pairreport: 'me', pairinvite: '', connect: 'connect', invite: 'connect', grants: 'connect', login: '', eti: 'search', eticonsent: 'me', etibuy: 'search', etiinfo: 'card', compare: 'card', plans: 'me', resonance: 'search', admin: 'me', collection: 'me', tr: 'me', trbuy: 'search', proofinfo: 'card' };
   // 第1段階のタブ：マイページ／私の記録／つながり
   var TAB1 = { me: 'me', profile: 'me', card: 'me', published: 'me', setup: 'me', settings: 'me', archive: 'archive', records: 'archive', reports: 'archive', report: 'archive', history: 'archive', eticonsent: 'archive', tr: 'archive', trbuy: 'archive', proofinfo: 'archive', checkout: 'archive', etiinfo: 'archive', connect: 'connect' };
   function render() {
@@ -2667,7 +2810,35 @@
       if (!r.ok) toast(errText(r.error));
       else if (r.already) { toast('購入済みです'); go('#/report/' + r.purchase.id); return; }
       else if (r.purchase) { go('#/checkout/' + r.purchase.id); return; }
-    } else if (a === 'pay') {
+    } else if (a === 'pair-allow') {
+      var on15 = el.getAttribute('data-on') === '1';
+      r = commit(function (s) { return C.setPairAllow(s, s.me, to, on15); });
+      toast(r.ok ? (on15 ? '詳細比較を許可しました。いつでも取り消せます。' : '許可を取り消しました') : errText(r.error)); rerenderKeep(); return;
+    } else if (a === 'pair-buy') {
+      var op15 = opId(); r = commit(function (s) { return C.pairStart(s, PAIR, s.me, to, op15); });
+      if (!r.ok) { toast(errText(r.error)); render(); return; }
+      if (r.already) { toast('購入済みです'); go('#/pairreport/' + r.purchase.id); return; }
+      var pid15 = r.purchase.id;
+      track('checkout_started', { product: 'pair_report', value_jpy: C.PAIR_PRICE_JPY });
+      commit(function (s) { var p = (s.pairPurchases || []).filter(function (x) { return x.id === pid15; })[0]; if (p) p.paying = true; return { state: s }; });
+      render(); setTimeout(function () { deliverPair(pid15, 'evt_' + pid15); }, 1500); return;
+    } else if (a === 'pair-webhook') { deliverPair(id, el.getAttribute('data-evt')); return; }
+    else if (a === 'pair-cancel') { r = commit(function (s) { return C.pairCancel(s, id, s.me); }); toast(r.ok ? 'キャンセルしました' : errText(r.error)); render(); return; }
+    else if (a === 'pair-share') {
+      r = commit(function (s) { return C.pairSetShare(s, s.me, id, el.getAttribute('data-on') === '1'); });
+      toast(r.ok ? (r.shared ? 'お二人とも選んだので、相手も読めます' : '保存しました') : errText(r.error)); rerenderKeep(); return;
+    } else if (a === 'pair-invite') {
+      if (needAuth(location.hash)) return;
+      var tk = randToken(); r = commit(function (s) { return C.createPairInvite(s, s.me, tk); });
+      if (!r.ok) { toast(errText(r.error)); return; }
+      track('invite_created', { product: 'pair_report' });
+      var url = location.origin + location.pathname + '#/pairinvite/' + tk;
+      openSheet('<h2 class="sheet-t">友達を診断に招く</h2><p class="faint">このリンクを、あなたから友達に送ってください（' + C.PAIR_INVITE_DAYS + '日間有効）。星縁から自動で送ることはありません。</p><p class="ib-text">' + esc(url) + '</p>' +
+        '<p class="faint">友達が無料の元素診断を受け、アカウントを作り、比べてよいと選ぶと、二人の相性解析が使えるようになります。リンクに回答や個人情報は入っていません。</p>' +
+        '<div class="row"><button class="btn line" data-act="close-sheet">閉じる</button><button class="btn" data-act="copy-url" data-t="' + esc(url) + '">' + ICOPY + 'リンクをコピー</button></div>');
+      return;
+    } else if (a === 'copy-url') { copyText(el.getAttribute('data-t'), 'コピーしました'); return; }
+    else if (a === 'pay') {
       el.disabled = true;
       commit(function (s) { var p = s.purchases.filter(function (x) { return x.id === id; })[0]; if (p) p.paying = true; return { state: s }; });
       render();
@@ -2725,6 +2896,17 @@
       blockEditor(UI.bdraft.id); return;
     }
     else if (a === 'design-open') { designSheet(); return; }
+    else if (a === 'theme-try') { UI.tryTheme = el.getAttribute('data-v'); track('product_preview', { product: 'theme_' + UI.tryTheme, source: 'design' }); rerenderKeep(); designSheet(); return; }
+    else if (a === 'theme-try-end') { UI.tryTheme = ''; rerenderKeep(); designSheet(); return; }
+    else if (a === 'theme-buy') {
+      var tv = el.getAttribute('data-v'), op16 = opId(); r = commit(function (s) { return C.themeStart(s, s.me, tv, op16); });
+      if (!r.ok) { toast(errText(r.error)); return; }
+      track('checkout_started', { product: 'theme_' + tv, value_jpy: C.PREMIUM_THEMES[tv].priceJPY });
+      var tpid = r.purchase ? r.purchase.id : '';
+      if (tpid) { var rc = commit(function (s) { return C.themeConfirm(s, tpid, 'evt_' + tpid, C.PREMIUM_THEMES[tv].priceJPY); }); if (rc.ok) track('purchase_confirmed', { product: 'theme_' + tv, value_jpy: C.PREMIUM_THEMES[tv].priceJPY }); }
+      var pt16 = { theme: tv }; r = commit(function (s) { return C.setDesign(s, s.me, s.me, pt16); });
+      UI.tryTheme = ''; toast(r.ok ? '「' + C.PREMIUM_THEMES[tv].ja + '」を使えるようにしました（テスト決済）' : errText(r.error)); rerenderKeep(); designSheet(); return;
+    }
     else if (a === 'design') {
       var dk = el.getAttribute('data-k'), dv = el.getAttribute('data-v'), pt = {}; pt[dk] = dv;
       r = commit(function (s) { return C.setDesign(s, s.me, s.me, pt); });
@@ -2882,8 +3064,22 @@
     else if (a === 'val-sug') { var vf = document.getElementById('secForm'); if (vf) { vf.elements['val_' + el.getAttribute('data-i')].value = el.getAttribute('data-t'); var cb = vf.elements['vshow_' + el.getAttribute('data-i')]; if (cb && vf.querySelectorAll('input[name^="vshow_"]:checked').length < C.VALUES_SHOW_MAX) cb.checked = true; } return; }
     else if (a === 'hl-sug') {
       var fm8 = document.getElementById('hlForm'); if (!fm8) return;
-      for (var i8 = 0; i8 < C.HL_MAX; i8++) { var t8 = fm8.elements['hlt' + i8]; if (t8 && !t8.value.trim()) { t8.value = el.getAttribute('data-t'); fm8.elements['hli' + i8].value = el.getAttribute('data-i'); break; } }
+      for (var i8 = 0; i8 < C.HL_MAX; i8++) { var t8 = fm8.elements['hlt' + i8]; if (t8 && !t8.value.trim()) { t8.value = el.getAttribute('data-t'); hlSetIcon(i8, el.getAttribute('data-i')); break; } }
+      hlPreview(); return;
+    } else if (a === 'hl-pick') {
+      var gi = el.getAttribute('data-i'), gg = document.getElementById('hlg' + gi), open8 = gg && gg.hidden;
+      Array.prototype.forEach.call(document.querySelectorAll('.hl-grid'), function (x) { x.hidden = true; });
+      Array.prototype.forEach.call(document.querySelectorAll('.hl-pick'), function (x) { x.setAttribute('aria-expanded', 'false'); });
+      if (gg && open8) { gg.hidden = false; el.setAttribute('aria-expanded', 'true'); var on8 = gg.querySelector('.hl-opt.on') || gg.querySelector('.hl-opt'); if (on8) on8.focus(); }
       return;
+    } else if (a === 'hl-icon') {
+      var ii = el.getAttribute('data-i'); hlSetIcon(ii, el.getAttribute('data-k'));
+      var g8 = document.getElementById('hlg' + ii); if (g8) g8.hidden = true;
+      var pb = document.querySelector('.hl-pick[data-i="' + ii + '"]'); if (pb) { pb.setAttribute('aria-expanded', 'false'); pb.focus(); }
+      return;
+    } else if (a === 'hl-del') {
+      var fd = document.getElementById('hlForm'), di = el.getAttribute('data-i'); if (!fd) return;
+      fd.elements['hlt' + di].value = ''; hlPreview(); return;
     } else if (a === 'mood-set') {
       var mk = el.getAttribute('data-k') || '';
       var rm8 = commit(function (s) { return C.setMood(s, s.me, s.me, mk); });
@@ -3226,14 +3422,15 @@
       if (r2.ok) { closeSheet(true); rerenderKeep(); }
     }
   });
-  window.addEventListener('hashchange', function () { closeSheet(true); render(); });
+  window.addEventListener('hashchange', function () { closeSheet(true); UI.tryTheme = ''; render(); });
 
   // ---------- 起動 ----------
   root.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:120px"></div>';
-  var data = window.__SEIEN_DEMO__ ? Promise.resolve([window.__SEIEN_DEMO__, window.__SEIEN_PROFILES__, window.__SEIEN_ETI__]) :
-    Promise.all(['demo', 'profiles', 'eti-demo'].map(function (n) { return fetch('/assets/seien/' + n + '.json').then(function (r) { return r.json(); }); }));
+  var data = window.__SEIEN_DEMO__ ? Promise.resolve([window.__SEIEN_DEMO__, window.__SEIEN_PROFILES__, window.__SEIEN_ETI__, window.__SEIEN_PAIR__]) :
+    Promise.all(['demo', 'profiles', 'eti-demo', 'pair-demo'].map(function (n) { return fetch('/assets/seien/' + n + '.json').then(function (r) { return r.json(); }); }));
   data.then(function (d) {
-    DEMO = d[0]; PROF = d[1]; ETI = d[2]; S = load(); save();
+    DEMO = d[0]; PROF = d[1]; ETI = d[2]; PAIR = d[3] || { people: {} }; S = load();
+    try { var lv = localStorage.getItem('seien_last_visit'), td = new Date().toISOString().slice(0, 10); if (lv && lv !== td) track('return_visit', { source: 'boot' }); localStorage.setItem('seien_last_visit', td); } catch (e) { /* 続ける */ } save();
     if (!location.hash) { var start = root.getAttribute('data-start'); if (start) history.replaceState(null, '', '#/p/' + start); }
     render(); initReal();
   }).catch(function () { root.innerHTML = '<div class="closed">読み込めませんでした。通信を確かめて、もう一度開いてください。</div>'; });

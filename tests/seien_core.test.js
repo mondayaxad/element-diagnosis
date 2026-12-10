@@ -149,7 +149,7 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(r, /element-diagnosis-five\.vercel\.app/);
   const app = fs.readFileSync(require.resolve('../js/seien-app.js'), 'utf8');
   assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\))/, 'デモの固定データ以外は送受信しない');
-  assert.match(app, /\['demo', 'profiles', 'eti-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の3ファイルだけ');
+  assert.match(app, /\['demo', 'profiles', 'eti-demo', 'pair-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の4ファイルだけ（第15回で相性解析の見本を追加）');
 });
 
 const profiles = require('../assets/seien/profiles.json');

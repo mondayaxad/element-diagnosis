@@ -3,6 +3,7 @@
 //   ・状態は1つの JSON（people・hearts・stars・purchases・grants・invites…）。各操作は新しい状態と結果を返す（引数の状態は変えない）。
 //   ・権限の判断（誰が何を読めるか・何を消費するか）はすべてここ。画面と API は同じ関数を使う。
 //   ・根拠のない一致率（%）は出さない。診断由来の相性は、双方が相性の利用に同意している時だけ作る。
+//     第15回の「二人の相性解析」だけは、算出方法（js/seien-pair.js）を本文に明記した独自の指標を、双方の詳細比較の許可と購入のあとに出す。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SeienCore = factory();
@@ -128,6 +129,11 @@
       eti: initialEti(prof.eti, people),
       consentEvents: [],
       etiPurchases: [],
+      pairAllow: clone(prof.pairAllow || {}),   // 第15回：この相手に詳細比較を許可する（本人が個別に選ぶ）
+      pairPurchases: [],
+      pairShare: {},
+      pairInvites: [],
+      themePurchases: [],
       subscriptions: {},
       memberUnlocks: [],
       savedSearches: [],
@@ -368,6 +374,145 @@
       adjust: sr ? sr.detail : '最初は30分ほどで区切り、続けるかどうかをその場で決めると気楽です。',
       invite: sr ? sr.invite : c.items[2].text,
     } };
+  }
+
+  // ---------- 第15回：二人の相性解析（1,000円・買い切り）----------
+  //   store は採点済みの値の置き場（本番はサーバー側だけ。デモは assets/seien/pair-demo.json）。生回答は扱わない。
+  //   詳細比較の許可は「この相手に」の個別の許可（公開している5つの傾向とは別）。二人とも許可した時だけ購入できる。
+  var PAIR_PRICE_JPY = 1000;
+  function pairLib() {
+    try { return (typeof module === 'object' && module.exports) ? require('./seien-pair.js') : ((typeof self !== 'undefined' && self.SeienPair) || null); } catch (e) { return null; }
+  }
+  var PAIR_CHAPTERS = ['総合の指標と3つのカテゴリ（気質・性格／行動スタイル／価値観）', '19の軸の比較（グラフと表）', '数値に基づく共通点と違い', '補い合える可能性・すれ違いやすい場面・実際に使える働きかけ', '公開プロフィールから分かる共通の遊び方・時間帯', '算出方法と限界'];
+  function pairAllowed(state, owner, target) { return !!(((state.pairAllow || {})[owner] || {})[target]); }
+  function setPairAllow(state, actor, target, on) {
+    var A = state.people[actor], B = state.people[target];
+    if (!A || !B || actor === target) return { state: state, ok: false, error: 'not_found' };
+    if (on && (A.minor || B.minor)) return { state: state, ok: false, error: 'minor' };
+    if (on && blockedEither(state, actor, target)) return { state: state, ok: false, error: 'blocked' };
+    var s = clone(state);
+    s.pairAllow = s.pairAllow || {}; s.pairAllow[actor] = s.pairAllow[actor] || {};
+    if (on) s.pairAllow[actor][target] = true; else delete s.pairAllow[actor][target];
+    s.consentEvents = s.consentEvents || [];
+    s.consentEvents.push({ who: actor, kind: 'pair_detail', target: target, value: !!on, seq: (s.seq = (s.seq | 0) + 1) });
+    return { state: s, ok: true };
+  }
+  // 購入できるか。理由は画面の案内に使う（診断へ招く・許可の設定へ・相手の許可待ち）
+  function pairEligible(state, store, buyer, subject) {
+    var L = pairLib(), A = state.people[buyer], B = state.people[subject];
+    if (!buyer || !A) return { ok: false, reason: 'login' };
+    if (!B || buyer === subject) return { ok: false, reason: 'not_found' };
+    if (!B.published || B.suspended || A.suspended) return { ok: false, reason: 'unpublished' };
+    if (blockedEither(state, buyer, subject)) return { ok: false, reason: 'blocked' };
+    if (A.minor || B.minor) return { ok: false, reason: 'minor' };
+    var ra = store && store.people ? store.people[buyer] : null, rb = store && store.people ? store.people[subject] : null;
+    var va = L && ra ? L.validate(ra) : { ok: false, error: 'missing' }, vb = L && rb ? L.validate(rb) : { ok: false, error: 'missing' };
+    if (etiOf(state, buyer).source !== 'diagnosis' || !va.ok) return { ok: false, reason: va.error === 'old_version' ? 'self_old' : 'self_no_diag' };
+    if (etiOf(state, subject).source !== 'diagnosis' || !vb.ok) return { ok: false, reason: vb.error === 'old_version' ? 'subject_old' : 'subject_no_diag' };
+    if (!pairAllowed(state, buyer, subject)) return { ok: false, reason: 'self_allow' };
+    if (!pairAllowed(state, subject, buyer)) return { ok: false, reason: 'subject_allow' };
+    return { ok: true, recA: ra, recB: rb };
+  }
+  function pairPaid(state, buyer, subject) {
+    return (state.pairPurchases || []).filter(function (p) { return p.status === 'paid' && ((p.buyer === buyer && p.subject === subject) || (p.buyer === subject && p.subject === buyer && pairShared(state, p))); })[0] || null;
+  }
+  function pairShared(state, p) { var sh = (state.pairShare || {})[p.id] || {}; return !!(sh[p.buyer] && sh[p.subject]); }
+  // 購入前の確認：二人・対象の診断日・入る章・金額・読み返し・撤回時の扱い
+  function pairQuote(state, store, buyer, subject) {
+    var e = pairEligible(state, store, buyer, subject);
+    if (!e.ok) return { ok: false, error: e.reason };
+    var owned = pairPaid(state, buyer, subject);
+    var L = pairLib();
+    return { ok: true, owned: owned ? owned.id : '', buyer: state.people[buyer].name, subject: state.people[subject].name,
+      dates: { buyer: e.recA.diagnosedAt, subject: e.recB.diagnosedAt }, types: { buyer: e.recA.typeName, subject: e.recB.typeName },
+      chapters: PAIR_CHAPTERS.slice(), totalJPY: PAIR_PRICE_JPY, taxIncluded: true, calcVersion: L.CALC_VERSION,
+      reread: '購入後は「購入済みレポート」からいつでも読み返せます（お二人の許可が続いている間）。',
+      withdraw: '相手が許可を取り消す・ページを非公開にする・退会すると、その時点で読めなくなります。返金と再計算の扱いは運営の確認後に決めます（Preview では未確定）。',
+      excludes: '生回答・内部データ・相手が許可していない項目は含みません。タイプに共通の解説（500円）とは別の商品です。' };
+  }
+  function pairStart(state, store, buyer, subject, opId) {
+    var q = pairQuote(state, store, buyer, subject);
+    if (!q.ok) return { state: state, ok: false, error: q.error };
+    var list = state.pairPurchases || [];
+    var paid = list.filter(function (x) { return x.buyer === buyer && x.subject === subject && x.status === 'paid'; })[0];
+    if (paid) return { state: state, ok: true, already: true, purchase: paid };
+    var pend = list.filter(function (x) { return x.buyer === buyer && x.subject === subject && x.status === 'pending'; })[0];
+    if (pend) return { state: state, ok: true, pending: true, purchase: pend };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var e = pairEligible(s, store, buyer, subject);
+    var p = { id: nextId(s, 'pair_'), product: 'pair_report', buyer: buyer, subject: subject, status: 'pending', amountJPY: PAIR_PRICE_JPY,
+      recA: e.recA.recordId, recB: e.recB.recordId, calcVersion: q.calcVersion, createdSeq: s.seq };
+    s.pairPurchases = (s.pairPurchases || []).concat([p]);
+    return { state: s, ok: true, purchase: p };
+  }
+  // 決済の確定通知（検証済みとして渡される。本番は Webhook）。同じ通知は1回だけ。金額の食い違いは拒否
+  function pairConfirm(state, purchaseId, eventId, amountJPY) {
+    var s = clone(state);
+    s.processedEvents = s.processedEvents || [];
+    if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
+    var p = (s.pairPurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (amountJPY !== p.amountJPY) return { state: state, ok: false, error: 'amount_mismatch' };
+    if (eventId) s.processedEvents.push(eventId);
+    if (p.status === 'paid') return { state: s, ok: true, duplicate: true, purchase: p };
+    if (p.status === 'canceled') return { state: s, ok: false, error: 'canceled' };
+    p.status = 'paid';
+    return { state: s, ok: true, purchase: p };
+  }
+  function pairCancel(state, purchaseId, actor) {
+    var s = clone(state), p = (s.pairPurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p || p.buyer !== actor) return { state: state, ok: false, error: 'forbidden' };
+    if (p.status !== 'pending') return { state: state, ok: false, error: 'not_pending' };
+    p.status = 'canceled';
+    return { state: s, ok: true, purchase: p };
+  }
+  // 読めるのは購入者。相手も読めるのは、二人とも「相手も読める」を選んだ時だけ。許可の取り消し・非公開・ブロックで止める
+  function pairRead(state, store, viewer, purchaseId) {
+    var p = (state.pairPurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { ok: false, error: 'not_found' };
+    var mine = p.buyer === viewer, theirs = p.subject === viewer && pairShared(state, p);
+    if (!mine && !theirs) return { ok: false, error: 'forbidden' };
+    if (p.status !== 'paid') return { ok: false, error: p.status === 'pending' ? 'pending' : 'not_paid' };
+    var e = pairEligible(state, store, p.buyer, p.subject);
+    if (!e.ok) return { ok: false, error: 'withdrawn', reason: e.reason };
+    if (e.recA.recordId !== p.recA || e.recB.recordId !== p.recB) return { ok: false, error: 'record_changed' };
+    var A = state.people[p.buyer], B = state.people[p.subject], cf = commonFor(state, p.buyer, p.subject);
+    var r = pairLib().build(A.name, e.recA, B.name, e.recB, cf ? cf.chips : []);
+    if (!r.ok) return { ok: false, error: r.error };
+    return { ok: true, purchase: p, viewerIsBuyer: mine, a: { name: A.name, type: e.recA.typeName, date: e.recA.diagnosedAt }, b: { name: B.name, type: e.recB.typeName, date: e.recB.diagnosedAt }, report: r, shared: pairShared(state, p), shareMine: !!(((state.pairShare || {})[p.id] || {})[viewer]) };
+  }
+  function pairSetShare(state, actor, purchaseId, on) {
+    var p = (state.pairPurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p || (p.buyer !== actor && p.subject !== actor)) return { state: state, ok: false, error: 'forbidden' };
+    if (p.status !== 'paid') return { state: state, ok: false, error: 'not_paid' };
+    var s = clone(state); s.pairShare = s.pairShare || {}; s.pairShare[p.id] = s.pairShare[p.id] || {};
+    s.pairShare[p.id][actor] = !!on;
+    return { state: s, ok: true, shared: pairShared(s, p) };
+  }
+  function pairReportsOf(state, viewer) {
+    return (state.pairPurchases || []).filter(function (p) { return p.status === 'paid' && (p.buyer === viewer || (p.subject === viewer && pairShared(state, p))); });
+  }
+  // 未登録の相手を診断へ招くリンク。識別子はランダム（画面側で作る）・期限つき。回答や個人情報は URL に入れない。催促・自動送信はしない
+  var PAIR_INVITE_DAYS = 7, PAIR_INVITE_DAILY = 5;
+  function createPairInvite(state, actor, token, nowMs) {
+    if (!state.people[actor]) return { state: state, ok: false, error: 'login' };
+    if (state.people[actor].minor) return { state: state, ok: false, error: 'minor' };
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { state: state, ok: false, error: 'token' };
+    var now = nowMs || Date.now(), day = 86400000, list = state.pairInvites || [];
+    if (list.filter(function (x) { return x.from === actor && now - x.createdAt < day; }).length >= PAIR_INVITE_DAILY) return { state: state, ok: false, error: 'limit' };
+    var s = clone(state), inv = { token: token, from: actor, createdAt: now, expiresAt: now + PAIR_INVITE_DAYS * day, acceptedBy: '' };
+    s.pairInvites = list.concat([inv]);
+    return { state: s, ok: true, invite: inv };
+  }
+  function pairInviteStatus(state, token, nowMs) {
+    var inv = (state.pairInvites || []).filter(function (x) { return x.token === token; })[0];
+    if (!inv) return { ok: false, error: 'not_found' };
+    if ((nowMs || Date.now()) > inv.expiresAt) return { ok: false, error: 'expired' };
+    var from = state.people[inv.from];
+    if (!from || from.suspended) return { ok: false, error: 'not_found' };
+    return { ok: true, fromName: from.name, expiresAt: inv.expiresAt, accepted: !!inv.acceptedBy,
+      steps: ['無料の元素診断を受ける', 'アカウントを作る（星縁と元素診断をつなぐ）', '比べてよいか、自分で選ぶ（任意。断っても相手に通知はしません）'] };
   }
 
   // ---------- ハート・スター ----------
@@ -1110,7 +1255,7 @@
   //   ・動画は外部リンクだけ（埋め込み・外部読み込みはしない）。リンクは https だけ。
   // =====================================================================
   var DESIGN_OPTIONS = {
-    theme: { night: '夜紺', silver: '白銀', pastel: '淡色', element: '元素の色' },
+    theme: { night: '夜紺', silver: '白銀', pastel: '淡色', element: '元素の色', dream: '夢幻', journey: '旅情' },
     font: { mincho: '明朝', gothic: 'ゴシック', display: '欧文セリフ' },
     align: { center: '中央', left: '左' },
     frame: { line: '細線', ornament: '飾り枠', none: 'なし' },
@@ -1123,11 +1268,42 @@
     Object.keys(DEFAULT_DESIGN).forEach(function (k) { out[k] = DESIGN_OPTIONS[k][x[k]] ? x[k] : DEFAULT_DESIGN[k]; });
     return out;
   }
+  // 第15回：追加テーマ（買い切り・仮価格。Preview の模擬購入だけ）。夜紺・白銀・淡色・元素の色は無料のまま
+  var PREMIUM_THEMES = { dream: { ja: '夢幻', desc: '淡色・幻想', priceJPY: 300 }, journey: { ja: '旅情', desc: '自然・温かさ', priceJPY: 300 } };
+  function themeOwned(state, id, theme) {
+    if (!PREMIUM_THEMES[theme]) return true;
+    return (state.themePurchases || []).some(function (x) { return x.buyer === id && x.theme === theme && x.status === 'paid'; });
+  }
+  function themeStart(state, actor, theme, opId) {
+    if (!state.people[actor]) return { state: state, ok: false, error: 'login' };
+    if (!PREMIUM_THEMES[theme]) return { state: state, ok: false, error: 'design' };
+    if (themeOwned(state, actor, theme)) return { state: state, ok: true, already: true };
+    var list = state.themePurchases || [];
+    var pend = list.filter(function (x) { return x.buyer === actor && x.theme === theme && x.status === 'pending'; })[0];
+    if (pend) return { state: state, ok: true, pending: true, purchase: pend };
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var p = { id: nextId(s, 'th_'), product: 'theme_' + theme, buyer: actor, theme: theme, status: 'pending', amountJPY: PREMIUM_THEMES[theme].priceJPY };
+    s.themePurchases = list.concat([p]);
+    return { state: s, ok: true, purchase: p };
+  }
+  function themeConfirm(state, purchaseId, eventId, amountJPY) {
+    var s = clone(state); s.processedEvents = s.processedEvents || [];
+    if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
+    var p = (s.themePurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (amountJPY !== p.amountJPY) return { state: state, ok: false, error: 'amount_mismatch' };
+    if (eventId) s.processedEvents.push(eventId);
+    if (p.status === 'paid') return { state: s, ok: true, duplicate: true, purchase: p };
+    p.status = 'paid';
+    return { state: s, ok: true, purchase: p };
+  }
   function setDesign(state, actor, id, patch) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     var s = clone(state), p = s.people[id];
     if (!p) return { state: state, ok: false, error: 'not_found' };
     var x = patch || {};
+    if (x.theme && !themeOwned(state, id, x.theme)) return { state: state, ok: false, error: 'theme_locked' };
     Object.keys(x).forEach(function (k) { if (DESIGN_OPTIONS[k] && !DESIGN_OPTIONS[k][x[k]]) x = null; });
     if (!x) return { state: state, ok: false, error: 'design' };
     p.design = cleanDesign(Object.assign({}, p.design, x));
@@ -1970,12 +2146,15 @@
     return { views: ((state.views || {})[id] || {}).n | 0, hearts: Object.keys(hearts).length, stars: Object.keys(stars).length };
   }
   // 第12回：初期参加の記念の証（診断の証・購入とは別。公開した日を記録する）
-  var EARLY_UNTIL = '2027-03-31';
+  // 第15回：「始まりの星」。公開開始から30日間に初めてページを公開した人へ、1アカウント1回（joinedAt は最初の公開日・書き換えない）。
+  //   開始日・期間・名前は仮。本番は運営の承認後にサーバーの時刻で決める。Preview は 2026-12-01 開始として扱う
+  var LAUNCH_DATE = '2026-12-01', MEMORIAL_DAYS = 30, MEMORIAL_NAME = '始まりの星';
+  var EARLY_UNTIL = (function () { var d = new Date(LAUNCH_DATE + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + MEMORIAL_DAYS - 1); return d.toISOString().slice(0, 10); })();
   function memorialFor(state, viewer, owner) {
     var p = state.people[owner];
-    if (!p || !p.joinedAt || p.joinedAt > EARLY_UNTIL) return null;
+    if (!p || !p.joinedAt || p.joinedAt < LAUNCH_DATE || p.joinedAt > EARLY_UNTIL) return null;
     if (viewer !== owner && (!p.published || p.suspended || (viewer && blockedEither(state, viewer, owner)))) return null;
-    return { kind: 'early', label: '初期参加の記念', day: p.joinedAt };
+    return { kind: 'early', label: MEMORIAL_NAME, day: p.joinedAt };
   }
   // reactions：ハート・スター・届いたリアクション・旅の仲間（相互スター）・X への導線。検索とは切り離す
   var PHASE1 = ['card', 'share', 'profile', 'mypage', 'proofs', 'eti_type_report', 'compat', 'safety', 'reactions', 'setup'];
@@ -2107,7 +2286,9 @@
   function typeReportsOf(state, buyer) { return (state.typeReports || []).filter(function (x) { return x.buyer === buyer && x.status === 'paid'; }).map(function (x) { return x.typeCode; }); }
 
   // ---------- 計測（設計だけ。本文・診断の数値・相手の ID・非公開情報は送らない） ----------
-  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy', 'visitor_card_cta', 'proof_main_set', 'links_saved', 'party_lead'];
+  var EVENTS = ['card_created', 'card_shared', 'profile_view', 'profile_created', 'eti_preview', 'eti_checkout', 'eti_purchase', 'compatibility_purchase', 'discovery_search', 'subscription_started', 'badge_unlocked', 'cosmetic_purchase', 'proof_view', 'proof_cta', 'type_report_view', 'type_report_checkout', 'type_report_purchase', 'diagnosis_click', 'analysis_click', 'compat_view', 'block_added', 'theme_changed', 'template_applied', 'profile_published', 'heart_sent', 'star_sent', 'companion_made', 'x_contact_click', 'icebreaker_copy', 'setup_step', 'setup_done', 'card_imported', 'share_open', 'archive_view', 'report_open', 'intro_composed', 'mood_set', 'highlights_set', 'common_view', 'together_set', 'talk_copy', 'visitor_card_cta', 'proof_main_set', 'links_saved', 'party_lead',
+    // 第15回：集客と購入の循環を測る（名前・回答・生データ・UID は送らない。投稿の完了とボタンのクリックは別）
+    'view_public_profile', 'share_intent_click', 'sign_up_completed', 'diagnosis_completed', 'product_preview', 'checkout_started', 'purchase_confirmed', 'invite_created', 'invite_accepted', 'pair_eligible', 'pair_report_viewed', 'reaction_sent', 'mutual_star', 'contact_outbound', 'return_visit'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;
@@ -2132,7 +2313,9 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
+    PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
+    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

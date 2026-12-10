@@ -2425,5 +2425,17 @@
    "anemo"
   ],
   "sample": false
+ },
+ "pairAllow": {
+  "B": {
+   "S6": true,
+   "S9": true
+  },
+  "S6": {
+   "B": true
+  },
+  "A": {
+   "B": true
+  }
  }
 }

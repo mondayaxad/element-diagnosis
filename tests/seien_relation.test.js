@@ -97,9 +97,11 @@ test('RL-08 相性画面：タイプ共通の解説（相手のタイプを知�
   const app = read('js/seien-app.js');
   const cp = app.slice(app.indexOf('function compatPhase1'), app.indexOf('var SHOWCASE'));
   assert.match(cp, /さんのタイプを知る/);
-  assert.match(cp, /二人の相性レポート/);
-  assert.match(cp, /タイプ共通の解説とは別に、お二人の診断結果から個別に作ります/);
-  assert.ok(cp.indexOf('さんのタイプを知る') < cp.indexOf('二人の相性レポート'));
+  // 第15回：500円の相性レポートは「二人の相性解析」（1,000円・双方の同意）に置き換え
+  assert.match(cp, /pairOffer\(who\)/);
+  const po = app.slice(app.indexOf('function pairOffer'), app.indexOf('function pairAllowBox'));
+  assert.match(po, /二人の相性解析/); assert.match(po, /お二人の診断データから/);
+  assert.ok(cp.indexOf('さんのタイプを知る') < cp.indexOf('pairOffer(who)'));
 });
 
 test('RL-09 新しい計測イベントは送信項目を増やさない', () => {

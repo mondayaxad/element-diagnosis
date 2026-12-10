@@ -36,7 +36,8 @@ function dataUri(webPath, maxWidth) {
 
 const demo = JSON.parse(read('assets/seien/demo.json'));
 const profiles = JSON.parse(read('assets/seien/profiles.json'));
-const eti = JSON.parse(read('assets/seien/eti-demo.json'));   // ETI情報（架空の旅人の文章だけ。生回答・数値なし）
+const eti = JSON.parse(read('assets/seien/eti-demo.json'));
+const pair = JSON.parse(read('assets/seien/pair-demo.json'));   // 二人の相性解析用の採点済みの値（架空の旅人。本番はサーバー側だけ）   // ETI情報（架空の旅人の文章だけ。生回答・数値なし）
 
 // 画像はパスをキーにした data URI の表で渡す（画面側は asset(path) で引く）
 const assets = {};
@@ -68,7 +69,7 @@ ${read('assets/seien/seien.css')}
 <body>
 <!-- 単体版：サーバーなしで開ける確認用。状態はこのブラウザの中だけに残る。実ログイン・実決済なし -->
 <main id="app" data-start=""><div class="closed">読み込み中…</div></main>
-<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(JSON.stringify(profiles))};window.__SEIEN_ETI__=${safe(JSON.stringify(eti))};window.__SEIEN_STANDALONE__=true;window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
+<script>window.__SEIEN_DEMO__=${safe(JSON.stringify(demo))};window.__SEIEN_PROFILES__=${safe(JSON.stringify(profiles))};window.__SEIEN_ETI__=${safe(JSON.stringify(eti))};window.__SEIEN_PAIR__=${safe(JSON.stringify(pair))};window.__SEIEN_STANDALONE__=true;window.__SEIEN_ASSETS__=${safe(JSON.stringify(assets))};</script>
 <script>
 ${safe(read('js/traveler-data.js'))}
 </script>
@@ -77,6 +78,9 @@ ${safe(read('js/seien-type-report.js'))}
 </script>
 <script>
 ${safe(read('js/seien-characters.js'))}
+</script>
+<script>
+${safe(read('js/seien-pair.js'))}
 </script>
 <script>
 ${safe(read('js/seien-core.js'))}

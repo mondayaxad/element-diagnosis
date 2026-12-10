@@ -1,0 +1,356 @@
+{
+ "note": "星縁デモの「二人の相性解析」用の採点済みの値（架空の旅人・0〜100）。本番ではサーバー側だけに置く。生回答・N は含まない。",
+ "calcVersion": "SEIEN-PAIR-0.1.0",
+ "people": {
+  "A": {
+   "recordId": "dr_demo_a",
+   "diagnosedAt": "2026-11-02",
+   "typeName": "随風者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 44,
+     "O": 91,
+     "C": 31,
+     "A": 69
+    },
+    "style": {
+     "AGY": 50,
+     "REL": 92,
+     "ROL": 58,
+     "REF": 54,
+     "AUT": 29
+    },
+    "values": {
+     "SD": 92,
+     "ST": 83,
+     "HE": 58,
+     "AC": 42,
+     "PO": 17,
+     "SE": 33,
+     "CO": 25,
+     "TR": 33,
+     "BE": 58,
+     "UN": 75
+    }
+   }
+  },
+  "B": {
+   "recordId": "dr_demo_b",
+   "diagnosedAt": "2026-10-18",
+   "typeName": "透徹者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 16,
+     "O": 50,
+     "C": 69,
+     "A": 56
+    },
+    "style": {
+     "AGY": 29,
+     "REL": 54,
+     "ROL": 71,
+     "REF": 92,
+     "AUT": 67
+    },
+    "values": {
+     "SD": 42,
+     "ST": 25,
+     "HE": 42,
+     "AC": 33,
+     "PO": 17,
+     "SE": 83,
+     "CO": 75,
+     "TR": 58,
+     "BE": 92,
+     "UN": 58
+    }
+   }
+  },
+  "S6": {
+   "recordId": "dr_demo_s6",
+   "diagnosedAt": "2026-11-20",
+   "typeName": "透徹者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 9,
+     "O": 66,
+     "C": 81,
+     "A": 31
+    },
+    "style": {
+     "AGY": 50,
+     "REL": 33,
+     "ROL": 54,
+     "REF": 92,
+     "AUT": 79
+    },
+    "values": {
+     "SD": 83,
+     "ST": 58,
+     "HE": 33,
+     "AC": 92,
+     "PO": 75,
+     "SE": 42,
+     "CO": 33,
+     "TR": 25,
+     "BE": 33,
+     "UN": 42
+    }
+   }
+  },
+  "S1": {
+   "recordId": "dr_demo_s1",
+   "diagnosedAt": "2026-09-30",
+   "typeName": "猛進者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 91,
+     "O": 50,
+     "C": 91,
+     "A": 69
+    },
+    "style": {
+     "AGY": 92,
+     "REL": 29,
+     "ROL": 58,
+     "REF": 29,
+     "AUT": 92
+    },
+    "values": {
+     "SD": 58,
+     "ST": 83,
+     "HE": 83,
+     "AC": 92,
+     "PO": 58,
+     "SE": 33,
+     "CO": 33,
+     "TR": 25,
+     "BE": 42,
+     "UN": 33
+    }
+   }
+  },
+  "S2": {
+   "recordId": "dr_demo_s2",
+   "diagnosedAt": "2026-11-11",
+   "typeName": "凍眼者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 9,
+     "O": 59,
+     "C": 69,
+     "A": 31
+    },
+    "style": {
+     "AGY": 46,
+     "REL": 33,
+     "ROL": 54,
+     "REF": 67,
+     "AUT": 92
+    },
+    "values": {
+     "SD": 92,
+     "ST": 58,
+     "HE": 67,
+     "AC": 33,
+     "PO": 17,
+     "SE": 42,
+     "CO": 33,
+     "TR": 33,
+     "BE": 50,
+     "UN": 83
+    }
+   }
+  },
+  "S3": {
+   "recordId": "dr_demo_s3",
+   "diagnosedAt": "2026-10-05",
+   "typeName": "縁結者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 50,
+     "O": 91,
+     "C": 69,
+     "A": 91
+    },
+    "style": {
+     "AGY": 50,
+     "REL": 92,
+     "ROL": 58,
+     "REF": 46,
+     "AUT": 29
+    },
+    "values": {
+     "SD": 58,
+     "ST": 42,
+     "HE": 67,
+     "AC": 33,
+     "PO": 17,
+     "SE": 50,
+     "CO": 42,
+     "TR": 42,
+     "BE": 92,
+     "UN": 83
+    }
+   }
+  },
+  "S5": {
+   "recordId": "dr_demo_s5",
+   "diagnosedAt": "2026-11-27",
+   "typeName": "追風者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 50,
+     "O": 91,
+     "C": 31,
+     "A": 69
+    },
+    "style": {
+     "AGY": 46,
+     "REL": 33,
+     "ROL": 54,
+     "REF": 67,
+     "AUT": 92
+    },
+    "values": {
+     "SD": 83,
+     "ST": 92,
+     "HE": 75,
+     "AC": 42,
+     "PO": 25,
+     "SE": 25,
+     "CO": 17,
+     "TR": 33,
+     "BE": 50,
+     "UN": 58
+    }
+   }
+  },
+  "S9": {
+   "recordId": "dr_demo_s9",
+   "diagnosedAt": "2026-10-22",
+   "typeName": "同調者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 59,
+     "O": 69,
+     "C": 69,
+     "A": 81
+    },
+    "style": {
+     "AGY": 50,
+     "REL": 96,
+     "ROL": 58,
+     "REF": 46,
+     "AUT": 29
+    },
+    "values": {
+     "SD": 58,
+     "ST": 67,
+     "HE": 92,
+     "AC": 33,
+     "PO": 17,
+     "SE": 42,
+     "CO": 33,
+     "TR": 33,
+     "BE": 83,
+     "UN": 50
+    }
+   }
+  },
+  "S10": {
+   "recordId": "dr_demo_s10",
+   "diagnosedAt": "2026-11-15",
+   "typeName": "叡結者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 41,
+     "O": 94,
+     "C": 69,
+     "A": 91
+    },
+    "style": {
+     "AGY": 29,
+     "REL": 46,
+     "ROL": 54,
+     "REF": 96,
+     "AUT": 79
+    },
+    "values": {
+     "SD": 92,
+     "ST": 67,
+     "HE": 50,
+     "AC": 67,
+     "PO": 25,
+     "SE": 33,
+     "CO": 25,
+     "TR": 33,
+     "BE": 42,
+     "UN": 75
+    }
+   }
+  },
+  "S7": {
+   "recordId": "dr_demo_s7",
+   "diagnosedAt": "2026-09-12",
+   "typeName": "静衛者",
+   "source": "diagnosis",
+   "diagnosisVersion": "ETI-2.0",
+   "scoringVersion": "ETI-SCORE-2.0.0",
+   "scores": {
+    "personality": {
+     "E": 50,
+     "O": 69,
+     "C": 69,
+     "A": 69
+    },
+    "style": {
+     "AGY": 54,
+     "REL": 71,
+     "ROL": 92,
+     "REF": 46,
+     "AUT": 46
+    },
+    "values": {
+     "SD": 33,
+     "ST": 33,
+     "HE": 42,
+     "AC": 42,
+     "PO": 17,
+     "SE": 67,
+     "CO": 75,
+     "TR": 83,
+     "BE": 92,
+     "UN": 58
+    }
+   }
+  }
+ }
+}

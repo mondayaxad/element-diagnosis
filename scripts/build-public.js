@@ -74,12 +74,14 @@ const PUBLIC_FILES = [
   'js/jagan-mypage.js',                                       // マイページの「邪眼診断の記録」
   'assets/backgrounds/quiet-starry-lake.jpg',
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
+  'js/seien-pair.js',                                         // 同・二人の相性解析の計算（第15回）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
   'js/seien-app.js',                                          // 同・画面
   'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
   'assets/seien/seien.css', 'assets/seien/demo.json', 'assets/seien/profiles.json', // 同・見た目、デモの固定データ（02_demo.json）とプロフィール項目（仮）
+  'assets/seien/pair-demo.json',                              // 同・二人の相性解析用の採点済みの値（架空の旅人。scripts/build-seien-pair.cjs）
   'assets/seien/eti-demo.json',                               // 同・ETI情報（架空の旅人の文章だけ。生回答・数値なし。scripts/build-seien-eti.cjs）
   'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
   'assets/seien/card-luka.jpg', 'assets/seien/card-minato.jpg', 'assets/seien/card-mei.jpg', 'assets/seien/card-gaku.jpg', 'assets/seien/card-hayate.jpg', 'assets/seien/card-toru.jpg', 'assets/seien/card-akari.jpg', 'assets/seien/card-kaede.jpg', // 同・見本の旅人
@@ -292,7 +294,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/seien-characters\.js)$/;  // seien-core：星縁の権限・相性の判断（秘密なし）
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/seien-characters\.js|js\/seien-pair\.js)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));
