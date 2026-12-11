@@ -1106,8 +1106,8 @@
         '<div class="setting"><span class="t"><b>ログアウト</b><span>デモでは「はじめて訪れた人」に戻ります</span></span><button class="btn line small" data-act="logout">ログアウト</button></div></div>';
       h += '<h2 class="sec-title">保存している画像</h2>' + storageMeter(m);
       h += '<h2 class="sec-title">公開の設定</h2><form class="panel" id="flagsForm">' +
-        [['published', 'URL で公開する', publicHost(m) + ' を誰でも見られます'], ['listed', '「旅人を探す」に載せる', 'URL の公開とは別に選べます'], ['agePublic', '年齢をページに出す', '初期設定は出さない。旅の仲間ごとに見せることもできます'], ['genderPublic', '性別をページに出す', '初期設定は出さない']]
-          .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], m[r[0]]) + '</div>'; }).join('') + '</form>';
+        [['published', 'URL で公開する', publicHost(m) + ' を誰でも見られます'], ['listed', '「旅人を探す」に載せる', 'URL の公開とは別に選べます'], ['recommend', '今日の星縁で紹介される', '公開している情報だけを使い、一日一人の紹介に出ます。「旅人を探す」に載せている時だけ'], ['agePublic', '年齢をページに出す', '初期設定は出さない。旅の仲間ごとに見せることもできます'], ['genderPublic', '性別をページに出す', '初期設定は出さない']]
+          .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], r[0] === 'recommend' ? m.recommend !== false : m[r[0]]) + '</div>'; }).join('') + '</form>';
       var ec = C.etiOf(S, m.id), sub = S.subscriptions[m.id];
       if (!F('eti_individual')) h += '<h2 class="sec-title">ETI・証</h2><div class="panel"><a class="setting link" href="#/eticonsent"><span class="t"><b>診断タイプの表示</b><span>' + (ec.consent.show ? 'オン（特性レポートの購入先が出ます）' : 'オフ') + '</span></span>' + I.chev + '</a>' +
         '<button type="button" class="setting link" data-act="proof-edit"><span class="t"><b>公開する証</b><span>' + C.proofsFor(S, m.id, m.id, recordsOf(m.id)).filter(function (x) { return x.public; }).length + ' 件を公開中</span></span>' + I.chev + '</button></div>';
@@ -2230,21 +2230,82 @@
   };
 
   // ---------- つながり（第1段階）：届いたリアクションと旅の仲間 ----------
+  // ---------- 第32回：つながり（今日の星縁 → 件数 → 旅の仲間 → 交流の記録） ----------
+  function pav(id, cls) {
+    var pp = C.publicProfile(S, id, S.me) || person(id);
+    return pp.avatar ? '<span class="av img' + (cls ? ' ' + cls : '') + '"' + pac(pp) + '>' + avaImg(pp) + '</span>' : av(pp, cls);
+  }
+  function dayLabel(d) {
+    if (!d || d === 'seed') return '';
+    var m = /^(\d+)-(\d+)-(\d+)$/.exec(d); if (!m) return '';
+    var t = new Date(), y = new Date(t.getTime() - 864e5);
+    if (+m[1] === t.getFullYear() && +m[2] === t.getMonth() + 1 && +m[3] === t.getDate()) return '今日';
+    if (+m[1] === y.getFullYear() && +m[2] === y.getMonth() + 1 && +m[3] === y.getDate()) return '昨日';
+    return (+m[2]) + '月' + (+m[3]) + '日';
+  }
+  function talkBtn(id) {
+    var p = person(id);
+    return xHandle(C.publicProfile(S, id, S.me) || {}) || p.sample ? '<button class="btn small" data-act="x-contact" data-to="' + esc(id) + '">' + ICHAT + '話す</button>' : '<a class="btn line small" href="#/p/' + esc(p.slug) + '">ページ</a>';
+  }
+  function orbitSvg() {
+    return '<svg class="orbit" viewBox="0 0 320 120" aria-hidden="true" preserveAspectRatio="none">' +
+      '<ellipse cx="160" cy="60" rx="150" ry="44" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.5 5"/>' +
+      '<path d="M70 60 Q160 20 250 60" fill="none" stroke="currentColor" stroke-width=".7" opacity=".7"/>' +
+      [[22, 30], [44, 92], [290, 26], [300, 88], [128, 14], [205, 104], [160, 98]].map(function (q, n) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (n % 3 ? .8 : 1.2) + '" fill="currentColor"/>'; }).join('') + '</svg>';
+  }
+  function todayPickHtml() {
+    var r = C.dailyPick(S, ETI, S.me, C.tokyoDay());
+    if (r.state !== S) commit(function () { return { state: r.state }; });
+    var d = C.tokyoDay().split('-'), date = (+d[1]) + '.' + d[2];
+    var h = '<section class="today-seien" aria-labelledby="tsTitle"><div class="ts-head"><h2 id="tsTitle">今日の星縁</h2><span class="ts-date">' + date + '</span></div>';
+    if (!r.pick) return h + '<p class="ts-empty">今日は、紹介できる旅人がいません。<br>また明日、星をのぞいてみてください。</p></section>';
+    var o = person(r.pick.id), pp = C.publicProfile(S, o.id, S.me) || o, m = me();
+    h += '<div class="ts-pair">' + orbitSvg() +
+      '<div class="ts-who">' + pav(S.me, 'md') + '<b>' + esc(m.name) + '</b><span>' + esc(subLabel(m)) + '</span></div>' +
+      '<span class="ts-star" aria-hidden="true">' + I.starF + '</span>' +
+      '<div class="ts-who">' + pav(o.id, 'md') + '<b>' + esc(pp.name) + '</b><span>' + esc(subLabel(pp)) + '</span></div></div>' +
+      '<p class="ts-headline">' + esc(r.pick.headline) + '</p><p class="ts-line">' + esc(r.pick.line) + '</p>' +
+      (r.pick.chips && r.pick.chips.length ? '<div class="ts-chips">' + r.pick.chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
+      '<a class="ts-go" href="#/p/' + esc(o.slug) + '" data-pick="1">プロフィールを見る →</a>' +
+      '<p class="ts-note">一日一人、あなたと縁がありそうな旅人を。</p></section>';
+    return h;
+  }
   function connectPhase1() {
     if (guest()) return { title: '', body: '<div class="page"><p class="kicker">CONNECTIONS</p><h1 class="ttl">つながり</h1><p class="muted">あなたのページに届いた「共感した」「仲良くしたい」と、旅の仲間がここに並びます。</p>' + meaningBox() + '<a class="btn block" href="#/login">ログイン</a></div>' };
     var rs = C.reactionSummary(S, S.me);
     if (rs.newCount) commit(function (s) { return C.markReactionsSeen(s, s.me); });   // 開いた時点で既読（今回の表示では NEW を残す）
-    var NEW = function (x) { return x.fresh ? '<span class="tag new">NEW</span>' : ''; };
-    var h = '<div class="page conn"><p class="kicker">CONNECTIONS</p><h1 class="ttl">つながり</h1>' + meaningBox();
-    h += '<div class="sec-label"><span class="en">COMPANIONS</span><span class="ja">旅の仲間</span></div>' +
-      (rs.companions.length ? '<div class="flist">' + rs.companions.map(function (id) { var p = person(id); return friendRow(id, 'お互いに「仲良くしたい」', (xHandle(C.publicProfile(S, id, S.me) || {}) || p.sample ? '<button class="btn small" data-act="x-contact" data-to="' + esc(id) + '">' + ICHAT + '話す</button>' : '<a class="btn line small" href="#/p/' + esc(p.slug) + '">ページ</a>')); }).join('') + '</div>' : '<p class="faint">スターを送り合うと、ここに並びます。</p>');
-    h += '<div class="sec-label"><span class="en">STARS</span><span class="ja">届いた「仲良くしたい」</span></div>' +
-      (rs.stars.length ? '<div class="flist">' + rs.stars.map(function (x) { return friendRow(x.from, NEW(x) + (x.replied ? '旅の仲間です' : '仲良くしたい、とスターが届きました。') + (x.reason && C.STAR_REASONS[x.reason] ? '<span class="rsn">「' + esc(C.STAR_REASONS[x.reason]) + '」</span>' : ''), x.replied ? '<span class="tag">仲間</span>' : '<button class="btn small" data-act="star" data-to="' + esc(x.from) + '">' + I.star + '返す</button>'); }).join('') + '</div>' : emptyState(I.star, 'まだ届いていません。'));
-    h += '<div class="sec-label"><span class="en">HEARTS</span><span class="ja">届いた「共感した」</span></div>' +
-      (rs.hearts.length ? '<div class="flist">' + rs.hearts.map(function (x) { return friendRow(x.from, NEW(x) + '共感した、と届きました'); }).join('') + '</div>' : emptyState(I.heart, 'まだ届いていません。'));
-    if (rs.starsSent.length) h += '<div class="sec-label"><span class="en">SENT</span><span class="ja">送った「仲良くしたい」</span></div><div class="flist">' + rs.starsSent.map(function (id) { return friendRow(id, '相手からも届くと旅の仲間に', ''); }).join('') + '</div>';
+    var fresh = {}; rs.stars.concat(rs.hearts).forEach(function (x) { if (x.fresh) fresh[x.from] = 1; });
+    var comps = C.companionsOf(S, S.me);
+    var starIn = C.reactionLog(S, S.me, 'star', 'in'), heartIn = C.reactionLog(S, S.me, 'heart', 'in');
+    var h = '<div class="page conn"><div class="conn-head"><div><p class="kicker">CONNECTIONS</p><h1 class="ttl">つながり</h1></div>' +
+      '<button class="info-btn" data-act="conn-info" aria-label="ハート・スター・旅の仲間について">' + I.info + '</button></div>';
+    h += todayPickHtml();
+    h += '<div class="conn-counts">' +
+      '<a class="cc c" href="#conn-companions"><b>' + comps.length + '</b><span>旅の仲間</span></a>' +
+      '<button class="cc s" data-act="cx-go" data-kind="star" data-dir="in"><b>' + starIn.filter(function (x) { return !x.mutual; }).length + '</b><span>届いたスター</span></button>' +
+      '<button class="cc h" data-act="cx-go" data-kind="heart" data-dir="in"><b>' + heartIn.length + '</b><span>届いたハート</span></button></div>';
+    h += '<section id="conn-companions" class="conn-sec"><h2 class="conn-h">旅の仲間</h2>' + (comps.length ? '<div class="comp-grid">' + comps.map(function (c) {
+      var pp = C.publicProfile(S, c.id, S.me) || person(c.id), dl = dayLabel(c.since);
+      return '<div class="comp"' + pac(pp) + '><span class="comp-stars" aria-label="お互いにスター">' + I.starF + I.starF + '</span>' +
+        '<a class="comp-who" href="#/p/' + esc(person(c.id).slug) + '">' + pav(c.id, 'md') + '<b>' + esc(pp.name) + '</b><span>' + esc(subLabel(pp)) + '</span></a>' +
+        (dl ? '<span class="comp-since">出会い：' + dl + '</span>' : '') + talkBtn(c.id) + '</div>';
+    }).join('') + '</div>' : '<p class="faint">お互いにスターを送り合うと、旅の仲間としてここに並びます。</p>') + '</section>';
+    var kind = UI.cxKind || 'star', dir = UI.cxDir || 'in', log = C.reactionLog(S, S.me, kind, dir);
+    var seg = function (attr, val, cur, label) { return '<button role="tab" data-act="cx-tab" data-' + attr + '="' + val + '" aria-selected="' + (val === cur) + '">' + label + '</button>'; };
+    h += '<section id="conn-log" class="conn-sec"><h2 class="conn-h">交流の記録</h2>' +
+      '<div class="cx-tabs" role="tablist">' + seg('kind', 'star', kind, I.starF + 'スター') + seg('kind', 'heart', kind, I.heartF + 'ハート') + '</div>' +
+      '<div class="cx-dir" role="tablist">' + seg('dir', 'in', dir, '届いた') + seg('dir', 'out', dir, '送った') + '</div>';
+    h += log.length ? '<div class="cx-list">' + log.map(function (x) {
+      var pp = C.publicProfile(S, x.id, S.me) || person(x.id), dl = dayLabel(x.day);
+      var act = x.canReply ? '<button class="btn line small ' + kind + '" data-act="' + kind + '" data-to="' + esc(x.id) + '">' + (kind === 'star' ? I.star : I.heart) + '返す</button>' : '';
+      if (x.canWithdraw) act += '<button class="btn line small" data-act="withdraw" data-kind="' + kind + '" data-to="' + esc(x.id) + '">取り消す</button>';
+      return '<div class="cx-row"' + pac(pp) + '>' + pav(x.id) + '<span class="t"><b>' + esc(pp.name) + '</b><span class="sub">' + esc(subLabel(pp)) + '</span>' +
+        '<span class="st ' + kind + (x.mutual ? ' mutual' : '') + '">' + (fresh[x.id] && dir === 'in' ? '<i class="tag new">NEW</i>' : '') + esc(x.status) + (dl ? '<span class="when">・' + dl + '</span>' : '') + '</span>' +
+        (x.reason && C.STAR_REASONS[x.reason] ? '<span class="rsn">「' + esc(C.STAR_REASONS[x.reason]) + '」</span>' : '') + '</span>' +
+        '<span class="end"><a class="lnk" href="#/p/' + esc(person(x.id).slug) + '">プロフィールを見る →</a>' + act + '</span></div>';
+    }).join('') + '</div>' : '<p class="faint cx-empty">' + (dir === 'in' ? 'まだ届いていません。' : 'まだ送っていません。') + '</p>';
     var left = (S.starDailyLimit || 3) - C.starsSentToday(S, S.me, todayKey());
-    h += '<p class="faint">「仲良くしたい」は1日 ' + (S.starDailyLimit || 3) + ' 人まで（今日はあと ' + Math.max(0, left) + ' 人。届いたものへの返信は数えません）。「共感した」は1日 ' + S.heartDailyLimit + ' 回まで。ブロック・通報は相手のページの「…」から。</p></div>';
+    h += '</section><p class="faint conn-limit">スターは1日 ' + (S.starDailyLimit || 3) + ' 人まで（今日はあと ' + Math.max(0, left) + ' 人・返信は数えません）。ハートは1日 ' + S.heartDailyLimit + ' 回まで。取り消しても、その日の回数は戻りません。</p></div>';
     return { title: '', body: h };
   }
   function todayKey() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
@@ -2957,6 +3018,20 @@
     else if (a === 'edit-mode') { UI.edit = !UI.edit; UI.previewAs = ''; rerenderKeep(); return; }
     else if (a === 'preview-cycle') { UI.edit = false; UI.previewAs = !UI.previewAs ? 'public' : UI.previewAs === 'public' ? 'linked' : UI.previewAs === 'linked' ? 'connected' : ''; toast(UI.previewAs === 'public' ? '他の人からの見え方' : UI.previewAs === 'linked' ? '相互リンクの人からの見え方' : UI.previewAs === 'connected' ? '旅の仲間からの見え方' : '自分の表示に戻しました'); rerenderKeep(); return; }
     else if (a === 'sec-edit') { UI.draft = null; secEditor(el.getAttribute('data-sec')); return; }
+    else if (a === 'conn-info') { openSheet('<h2 class="sheet-t">つながりについて</h2>' + meaningBox() + '<p class="faint">「今日の星縁」は、紹介に使ってよいと選んだ人の公開情報だけから、一日一人を選びます（日本時間で日付が変わると更新・無料）。ハートやスターを自動で送ることはありません。紹介されたくない時は、設定の「今日の星縁で紹介される」をオフにできます。</p><button class="btn line block" data-act="close-sheet">閉じる</button>'); return; }
+    else if (a === 'cx-tab' || a === 'cx-go') {
+      if (el.getAttribute('data-kind')) UI.cxKind = el.getAttribute('data-kind');
+      if (el.getAttribute('data-dir')) UI.cxDir = el.getAttribute('data-dir');
+      rerenderKeep();
+      if (a === 'cx-go') { var lg = document.getElementById('conn-log'); if (lg && lg.scrollIntoView) lg.scrollIntoView({ block: 'start' }); }
+      return;
+    }
+    else if (a === 'withdraw') {
+      var wk = el.getAttribute('data-kind'), wp = person(to);
+      if (!confirm((wk === 'star' ? 'スター' : 'ハート') + 'を取り消します。' + wp.name + 'さんの記録からも消えます（その日の回数は戻りません）。')) return;
+      r = commit(function (s) { return C.withdrawReaction(s, s.me, wk, to); });
+      toast(r.ok ? '取り消しました' : r.error === 'mutual' ? '旅の仲間になった後は取り消せません' : errText(r.error)); rerenderKeep(); return;
+    }
     else if (a === 'x-contact') {
       var xp = person(el.getAttribute('data-to')), xpp = C.publicProfile(S, xp.id, viewerId()) || {}, xh = C.xHandleOf(xpp);
       track('x_contact_click', { source: route().name });

@@ -520,7 +520,9 @@
 
   // ---------- ハート・スター ----------
   function today(d) { var t = d || new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
-  function heartsSentToday(state, from, day) { return state.hearts.filter(function (h) { return h.from === from && h.day === day; }).length; }
+  // 第32回：取り消したものも、その日の回数には数えたまま（取り消しで1日の上限が戻ることはない）
+  function wdCount(state, kind, from, day, test) { return (state.withdrawn || []).filter(function (w) { return w.kind === kind && w.from === from && w.day === day && (!test || test(w)); }).length; }
+  function heartsSentToday(state, from, day) { return state.hearts.filter(function (h) { return h.from === from && h.day === day; }).length + wdCount(state, 'heart', from, day); }
   // 未成年の可能性がある利用者は、リアクションを送ることも受け取ることもしない（年齢の確認は登録時。デモは minor の印で代用）
   function reactGuard(state, from, to) {
     if (!state.people[from] || !state.people[to] || from === to) return 'not_found';
@@ -544,7 +546,7 @@
   function isMutual(state, a, b) { return starSent(state, a, b) && starSent(state, b, a) && !blockedEither(state, a, b); }
   // 新規スターは残高から1つ引く。相手から先に届いているスターへの返信は無料。同じ相手へ二度送っても消費しない
   // 第1段階：スターは無料（1日の上限つき。返信は上限に数えない）。第2段階の確認時だけ、従来の残高制（消さずに残す）
-  function starsSentToday(state, from, day) { return state.starTransfers.filter(function (t) { return t.from === from && t.day === day && t.kind === 'new'; }).length; }
+  function starsSentToday(state, from, day) { return state.starTransfers.filter(function (t) { return t.from === from && t.day === day && t.kind === 'new'; }).length + wdCount(state, 'star', from, day, function (w) { return w.tk === 'new'; }); }
   // スターに添える理由（任意・定型文のみ。自由記述のメッセージは扱わない）
   var STAR_REASONS = { oshi: '推しが同じ', game: '一緒にゲームをしたい', taste: '趣味や価値観が似ている', profile: 'プロフィールが素敵', talk: 'もっと話してみたい' };
   function sendStar(state, from, to, opId, day, reason) {
@@ -564,6 +566,139 @@
     if (reason) tr.reason = reason;
     s.starTransfers.push(tr);
     return { state: s, ok: true, reply: reply, mutual: isMutual(s, from, to), balance: s.stars[from], left: paid ? null : (s.starDailyLimit || 3) - starsSentToday(s, from, d) };
+  }
+  // =====================================================================
+  // 第32回：つながり（交流の記録・取り消し・旅の仲間になった日・今日の星縁）
+  // =====================================================================
+  // 送ったハート・スターの取り消し。記録は消さずに withdrawn へ移す（いつ送り、いつ取り消したかを残す）。
+  //   スターは旅の仲間になる前だけ（成立後の関係はここでは解かない）。付与数・消費・成立の規則は変えない
+  function withdrawReaction(state, actor, kind, to) {
+    if (!state.people[actor] || !state.people[to] || actor === to) return { state: state, ok: false, error: 'not_found' };
+    if (kind !== 'heart' && kind !== 'star') return { state: state, ok: false, error: 'kind' };
+    if (kind === 'star' && isMutual(state, actor, to)) return { state: state, ok: false, error: 'mutual' };
+    var s = clone(state), now = (s.seq = (s.seq | 0) + 1), moved = 0;
+    s.withdrawn = (s.withdrawn || []).slice();
+    var keep = function (x) {
+      if (x.from !== actor || x.to !== to) return true;
+      var w = { kind: kind, from: x.from, to: x.to, day: x.day, at: x.at | 0, withdrawnAt: now };
+      if (kind === 'star') w.tk = x.kind;
+      s.withdrawn.push(w); moved++; return false;
+    };
+    if (kind === 'heart') s.hearts = s.hearts.filter(keep); else s.starTransfers = s.starTransfers.filter(keep);
+    if (!moved) return { state: state, ok: false, error: 'not_found' };
+    return { state: s, ok: true };
+  }
+  // 交流の記録：kind = heart|star、dir = in|out。相手ごとに一つ（最新）。ブロックした・された相手は出さない。
+  //   届いたものは、ミュートした相手も出さない。status は穏やかな言い方（返事待ちとは言わない）
+  function reactionLog(state, me, kind, dir) {
+    if (!state.people[me]) return [];
+    var src = kind === 'heart' ? state.hearts : state.starTransfers, by = {};
+    src.forEach(function (x) {
+      var other = dir === 'in' ? x.from : x.to, mine = dir === 'in' ? x.to : x.from;
+      if (mine !== me || !state.people[other] || blockedEither(state, me, other)) return;
+      if (dir === 'in' && isMuted(state, me, other)) return;
+      if (!by[other] || (x.at | 0) > by[other].at) by[other] = { id: other, at: x.at | 0, day: x.day || '', reason: x.reason || '' };
+    });
+    return Object.keys(by).map(function (k) {
+      var r = by[k];
+      if (kind === 'star') { r.mutual = isMutual(state, me, k); r.status = r.mutual ? '旅の仲間' : dir === 'in' ? 'スターが届きました' : '送信済み'; r.canReply = dir === 'in' && !r.mutual; r.canWithdraw = dir === 'out' && !r.mutual; }
+      else { r.mutual = isLinked(state, me, k); r.status = r.mutual ? '相互の共感' : dir === 'in' ? '共感が届きました' : '送信済み'; r.canReply = dir === 'in' && !heartEver(state, me, k); r.canWithdraw = dir === 'out'; }
+      return r;
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+  // 旅の仲間：相互スターの相手と、仲間になった日（二人目のスターが届いた日）
+  function companionsOf(state, me) {
+    return Object.keys(state.people).filter(function (k) { return k !== me && isMutual(state, me, k); }).map(function (k) {
+      var a = state.starTransfers.filter(function (t) { return (t.from === me && t.to === k) || (t.from === k && t.to === me); });
+      var last = a.reduce(function (m, t) { return (t.at | 0) > (m.at | 0) ? t : m; }, { at: 0, day: '' });
+      return { id: k, since: last.day || '', at: last.at | 0 };
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+
+  // ---------- 今日の星縁：一日一人（日本時間で日付が変わると更新・同じ日は同じ人・再抽選なし・無料） ----------
+  //   使うのは、相手が公開している情報と、紹介に使ってよいと選んだ人（recommend !== false かつ「旅人を探す」に載せている人）だけ。
+  //   除外：自分・旅の仲間・ブロック（双方向）・ミュート・停止中・非公開・未成年の可能性がある人（どちらか一方でも）。
+  //   配点（初期の仮）：性格・行動 35／価値観・付き合い方 25／趣味・遊び方 20／活動時間・環境 15／交流の希望・最近 5。
+  //   点数は画面に出さず、理由の文だけを出す。候補がいない日・合う人がいない日は紹介しない
+  var PICK_WEIGHTS = { nature: 35, values: 25, taste: 20, time: 15, recent: 5 };
+  var PICK_MIN = 12;   // これに満たない日は紹介しない（無理に紹介しない）
+  function pickHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function pickEligible(state, me, id) {
+    var A = state.people[me], B = state.people[id];
+    if (!A || !B || me === id) return false;
+    if (!B.published || !B.listed || B.recommend === false || B.suspended || A.suspended) return false;
+    if (A.minor || B.minor || A.age === '10代' || B.age === '10代') return false;
+    if (blockedEither(state, me, id) || isMuted(state, me, id) || isMuted(state, id, me)) return false;
+    if (isMutual(state, me, id)) return false;
+    return true;
+  }
+  function pickScore(state, store, me, id) {
+    var A = state.people[me], B = publicProfile(state, id, me), part = {}, why = {};
+    if (!A || !B) return null;
+    // 性格・行動：双方が相性への利用を許可している時だけ（似ている所も、補い合える違いも点にする）
+    var pc = paramCompare(state, store, me, id);
+    if (pc.ok && pc.available) { part.nature = Math.min(1, (pc.common.length + 0.6 * pc.diff.length) / 3); why.nature = pc.common.length >= pc.diff.length ? 'same' : 'diff'; } else part.nature = 0;
+    // 価値観・付き合い方：歓迎している関わり方・仲良くなり方の重なり
+    var wa = A.welcome || {}, wb = B.welcome || {}, wv = 0;
+    Object.keys(wb).forEach(function (k) { if (wb[k] && wb[k] === wa[k]) wv++; });
+    var cl = (A.closeness || []).filter(function (x) { return (B.closeness || []).indexOf(x) >= 0; }).length;
+    part.values = Math.min(1, (wv + cl) / 3);
+    // 趣味・遊び方：公開されている好き・推し・遊び方・戦い方の重なり（commonFor は公開範囲を守る）
+    var cf = commonFor(state, me, id) || { chips: [] };
+    var bt = (A.battle || []).filter(function (x) { return (B.battle || []).indexOf(x) >= 0; }).length;
+    var tasteChips = cf.chips.filter(function (c) { return c !== '夜に活動' && c !== '朝に活動'; });
+    part.taste = Math.min(1, (tasteChips.length + bt) / 3);
+    // 活動時間・環境
+    var ov = overlapMinutes(A.hours, B.hours), plat = A.platform && B.platform && String(A.platform).split(/\s*[\/・]\s*/).some(function (d) { return d && String(B.platform).indexOf(d) >= 0; });
+    part.time = Math.min(1, ov / 120) * 0.7 + (plat ? 0.3 : 0);
+    // 交流の希望・最近：付き合い方を書いている／今の気分が交流向き
+    var md = B.mood && B.mood.key;
+    part.recent = (welcomeIsSet(B) ? 0.5 : 0) + (md === 'multi' || md === 'friend' || md === 'explore' || md === 'photo' ? 0.5 : md === 'rest' ? -1 : 0);
+    if (md === 'rest') return null;   // 交流お休み中の人は紹介しない
+    var score = 0; Object.keys(PICK_WEIGHTS).forEach(function (k) { score += PICK_WEIGHTS[k] * Math.max(0, part[k] || 0); });
+    return { id: id, score: score, part: part, why: why, chips: cf.chips, ov: ov };
+  }
+  var PICK_HEADS = {
+    nature: { same: '考え方や行動のテンポが近い人', diff: 'お互いの違いを補い合えそうな人' },
+    values: '人との距離感が合いそうな人', taste: '好きなものが重なる人', time: '同じ時間に旅をしている人', recent: '今、旅の仲間を探している人',
+  };
+  var PICK_LINES = { nature: '考え方や行動の傾向', values: '人との距離感', taste: '好きなものや遊び方', time: '活動時間' };
+  function pickReason(sc) {
+    var order = Object.keys(PICK_WEIGHTS).filter(function (k) { return (sc.part[k] || 0) > 0; }).sort(function (a, b) { return PICK_WEIGHTS[b] * sc.part[b] - PICK_WEIGHTS[a] * sc.part[a]; });
+    var top = order[0];
+    var head = top === 'nature' ? PICK_HEADS.nature[sc.why.nature || 'same'] : PICK_HEADS[top];
+    if (order.indexOf('values') >= 0 && order.indexOf('time') >= 0 && top !== 'nature') head = '穏やかな時間を共有できそうな人';
+    var ls = order.filter(function (k) { return PICK_LINES[k]; }).slice(0, 3).map(function (k) { return PICK_LINES[k]; });
+    var line = !ls.length ? '旅の仲間を探しているようです。' : ls.length === 1 ? ls[0] + 'に、共通点があります。' : ls[0] + 'が近く、' + ls.slice(1).join('、') + 'にも共通点があります。';
+    if (top === 'nature' && sc.why.nature === 'diff') line = '考え方の違いが、お互いの視点を広げてくれるかもしれません。' + (ls.length > 1 ? ls.slice(1).join('や') + 'には共通点があります。' : '');
+    var chips = sc.chips.slice();
+    if (chips.indexOf('夜に活動') >= 0) chips = chips.filter(function (c) { return c !== '夜型'; });
+    return { headline: head, line: line, chips: chips.slice(0, 3) };
+  }
+  // 今日の一人を返す。同じ日に一度決めたら state.dailyPicks に保存して変えない（相手がブロック等で対象外になった時だけ取り下げる）
+  function dailyPick(state, store, me, day) {
+    var A = state.people[me]; if (!A) return { state: state, pick: null };
+    var d = day || tokyoDay(), cur = state.dailyPicks && state.dailyPicks[me];
+    if (cur && cur.day === d) {
+      if (cur.id && !pickEligible(state, me, cur.id)) { var s0 = clone(state); s0.dailyPicks[me] = Object.assign({}, cur, { id: '', dropped: true }); return { state: s0, pick: null }; }
+      return { state: state, pick: cur.id ? cur : null };
+    }
+    var recent = cur && cur.recent ? cur.recent.slice(-6) : [];
+    if (cur && cur.id) recent.push(cur.id);
+    var cands = Object.keys(state.people).filter(function (k) { return pickEligible(state, me, k) && recent.indexOf(k) < 0; })
+      .map(function (k) { return pickScore(state, store, me, k); }).filter(function (x) { return x && x.score >= PICK_MIN; })
+      .sort(function (a, b) { return b.score - a.score || pickHash(me + d + a.id) - pickHash(me + d + b.id); });
+    // 毎日同じ人にならないよう、上位3人から日付で一人を選ぶ（再抽選はない）
+    var top = cands.slice(0, 3), chosen = top.length ? top[pickHash(me + '|' + d) % top.length] : null;
+    var s = clone(state); s.dailyPicks = Object.assign({}, s.dailyPicks);
+    var rec = { day: d, id: chosen ? chosen.id : '', recent: recent };
+    if (chosen) Object.assign(rec, pickReason(chosen));
+    s.dailyPicks[me] = rec;
+    return { state: s, pick: chosen ? rec : null };
+  }
+  function setRecommend(state, actor, id, on) {
+    if (actor !== id || !state.people[id]) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state); s.people[id].recommend = on !== false; return { state: s, ok: true };
   }
   // 届いたリアクションのまとめ。新着は「最後に一覧を開いた時」より後のもの（ブロック中の相手は数えない）
   function reactionSummary(state, me) {
@@ -650,8 +785,8 @@
     if (!p) return { state: state, ok: false, error: 'not_found' };
     var f = flags || {};
     var changedPublic = false;
-    ['published', 'listed', 'compatibilityConsent', 'agePublic', 'genderPublic'].forEach(function (k) {
-      if (typeof f[k] === 'boolean' && p[k] !== f[k]) { p[k] = f[k]; if (k !== 'listed' && k !== 'compatibilityConsent') changedPublic = true; }
+    ['published', 'listed', 'compatibilityConsent', 'agePublic', 'genderPublic', 'recommend'].forEach(function (k) {
+      if (typeof f[k] === 'boolean' && p[k] !== f[k]) { p[k] = f[k]; if (k !== 'listed' && k !== 'compatibilityConsent' && k !== 'recommend') changedPublic = true; }
     });
     ['bio', 'reason', 'featured'].forEach(function (k) {
       if (typeof f[k] === 'string') { var v = f[k].slice(0, k === 'bio' ? 140 : 80); if (k === 'featured' && p.likes.indexOf(v) < 0) return; if (p[k] !== v) { p[k] = v; changedPublic = true; } }
@@ -2414,7 +2549,7 @@
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
-    reactionSummary: reactionSummary, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

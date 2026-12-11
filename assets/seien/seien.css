@@ -1742,3 +1742,66 @@ button.basic-pf:hover { border-color: var(--line2); }
 .grow .btn svg { width: 16px; height: 16px; margin-left: 6px; }
 .grow .mini-note { margin: 8px 0 0; font-size: 12px; text-align: center; }
 .pub-panel.slim { padding: 12px 16px; } .pub-panel.slim .faint { margin: 4px 0 10px; font-size: 12.5px; }
+
+/* ---------- 第32回：つながり（今日の星縁・件数・旅の仲間・交流の記録） ---------- */
+.conn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.info-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--sub); border-radius: 50%; cursor: pointer; }
+.info-btn svg { width: 20px; height: 20px; }
+.today-seien { position: relative; margin: 14px 0 18px; padding: 18px 16px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--line)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 70%), var(--surface); }
+.ts-head { display: flex; align-items: baseline; justify-content: space-between; }
+.ts-head h2 { margin: 0; font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .16em; color: var(--text); }
+.ts-date { font-family: var(--serif); font-size: 13px; letter-spacing: .12em; color: var(--gold); }
+.ts-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; margin: 14px 0 10px; min-height: 120px; }
+.ts-pair .orbit { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold); opacity: .55; pointer-events: none; }
+.ts-who { position: relative; display: grid; justify-items: center; gap: 3px; text-align: center; min-width: 0; }
+.ts-who b { font-family: var(--serif); font-size: 16px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-who span:not(.av) { font-size: 11.5px; color: var(--sub); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-star { position: relative; display: grid; place-items: center; color: var(--gold); }
+.ts-star svg { width: 18px; height: 18px; }
+.ts-headline { margin: 6px 0 4px; font-family: var(--serif); font-size: 16.5px; font-weight: 600; text-align: center; color: var(--text); }
+.ts-line { margin: 0 0 10px; font-size: 13px; line-height: 1.75; color: var(--sub); text-align: center; }
+.ts-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 12px; }
+.ts-chips span { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); color: var(--text); }
+.ts-go { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 14px; text-decoration: none; color: var(--text); border-top: 1px solid var(--line); margin: 0 -4px; }
+.ts-note { margin: 4px 0 0; font-size: 11.5px; text-align: center; color: var(--faint); }
+.ts-empty { margin: 14px 0 4px; font-size: 13px; line-height: 1.8; color: var(--sub); text-align: center; }
+.conn-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
+.conn-counts .cc { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; min-height: 64px; border: 1px solid var(--line); border-radius: 14px; background: none; color: var(--text); text-decoration: none; font: inherit; cursor: pointer; }
+.conn-counts .cc b { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.conn-counts .cc span { font-size: 11.5px; color: var(--sub); white-space: nowrap; }
+.conn-counts .cc.c b, .conn-counts .cc.s b { color: var(--gold); } .conn-counts .cc.h b { color: var(--heart); }
+.conn-sec { margin-bottom: 22px; scroll-margin-top: 64px; }
+.conn-h { margin: 0 0 10px; font-family: var(--serif); font-size: 15px; font-weight: 600; letter-spacing: .14em; color: var(--text); }
+.comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.comp { position: relative; display: grid; justify-items: center; gap: 6px; padding: 16px 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: center; min-width: 0; }
+.comp-stars { position: absolute; top: 8px; right: 10px; display: flex; gap: 1px; color: var(--gold); }
+.comp-stars svg { width: 11px; height: 11px; }
+.comp-who { display: grid; justify-items: center; gap: 3px; text-decoration: none; color: inherit; min-width: 0; max-width: 100%; }
+.comp-who b { font-family: var(--serif); font-size: 15px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-who span:not(.av) { font-size: 11.5px; color: var(--sub); }
+.comp-since { font-size: 11px; color: var(--faint); }
+.comp .btn { min-height: 40px; width: 100%; font-size: 13px; }
+.cx-tabs, .cx-dir { display: flex; gap: 6px; margin-bottom: 8px; }
+.cx-tabs button, .cx-dir button { flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--sub); font: inherit; font-size: 13px; cursor: pointer; }
+.cx-tabs button svg { width: 14px; height: 14px; }
+.cx-tabs button[aria-selected="true"], .cx-dir button[aria-selected="true"] { border-color: var(--line3); background: var(--surface2); color: var(--text); }
+.cx-tabs button[data-kind="star"][aria-selected="true"] svg { color: var(--gold); } .cx-tabs button[data-kind="heart"][aria-selected="true"] svg { color: var(--heart); }
+.cx-dir button { min-height: 36px; font-size: 12.5px; }
+.cx-list { border-top: 1px solid var(--line); }
+.cx-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cx-row .t { display: grid; gap: 2px; min-width: 0; }
+.cx-row .t b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-row .sub { font-size: 11.5px; color: var(--faint); }
+.cx-row .st { font-size: 12.5px; color: var(--sub); }
+.cx-row .st.star.mutual { color: var(--gold); } .cx-row .st.heart.mutual { color: var(--heart); }
+.cx-row .when { color: var(--faint); }
+.cx-row .rsn { font-size: 12px; color: var(--sub); }
+.cx-row .end { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cx-row .lnk { font-size: 12.5px; color: var(--sub); text-decoration: none; padding: 8px 0; margin-right: auto; }
+.cx-row .end .btn { min-height: 36px; padding: 0 12px; font-size: 12.5px; }
+.cx-row .end .btn.star svg { color: var(--gold); } .cx-row .end .btn.heart svg { color: var(--heart); }
+.cx-row .end .btn svg { width: 14px; height: 14px; }
+.cx-empty { padding: 14px 0; }
+.conn-limit { margin-top: 4px; }
+@media (min-width: 720px) { .comp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ts-date, .conn-counts .cc b { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
