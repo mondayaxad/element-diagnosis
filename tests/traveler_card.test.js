@@ -327,15 +327,15 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
 });
 
 test('白銀 v2：炎の 4 段階の背景・紋章の位置・明るい配置', () => {
-  assert.deepEqual(Object.keys(C.SILVER_FREE_V2), ['pyro', 'hydro', 'electro']); // 2026-12-11：白銀は炎・水・雷（残りは素材が届いてから）
+  assert.deepEqual(Object.keys(C.SILVER_FREE_V2), ['pyro', 'hydro', 'electro', 'anemo', 'cryo']); // 2026-12-11：白銀は炎・水・雷・風・氷（岩・草は素材が届いてから）
   assert.equal(C.silverV2('silver', 'pyro'), true);
-  for (const k of ['pyro', 'hydro', 'electro']) assert.equal(C.silverV2('silver', k), true);
-  for (const k of ['anemo', 'dendro', 'cryo', 'geo']) assert.equal(C.silverV2('silver', k), false);
+  for (const k of ['pyro', 'hydro', 'electro', 'anemo', 'cryo']) assert.equal(C.silverV2('silver', k), true);
+  for (const k of ['dendro', 'geo']) assert.equal(C.silverV2('silver', k), false);
   assert.equal(C.silverV2('night', 'pyro'), false);
   const cfg = C.SILVER_FREE_V2.pyro;
   assert.deepEqual([0, 3, 5, 6].map((t) => C.silverStageKey(cfg, t)), ['s1', 's2', 's3', 's4']);
   const { files } = require('../scripts/build-public.js').listPublicFiles();
-  for (const el of ['pyro', 'hydro', 'electro']) for (const n of ['s1', 's2', 's3', 's4']) assert.ok(files.includes(`assets/traveler/silver/${el}/${n}.webp`), el + n);
+  for (const el of ['pyro', 'hydro', 'electro', 'anemo', 'cryo']) for (const n of ['s1', 's2', 's3', 's4']) assert.ok(files.includes(`assets/traveler/silver/${el}/${n}.webp`), el + n);
   const lay = C.layoutFor('silver', true);
   assert.equal(lay.light, true);
   // 紋章は見出しの右・左の文字の列の上端（画像の楕円にかからない）
