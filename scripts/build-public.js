@@ -116,6 +116,8 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/silver/electro', ext: '.webp' },    // 同・雷（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/anemo', ext: '.webp' },      // 同・風（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/cryo', ext: '.webp' },       // 同・氷（2026-12-11 依頼者提供）
+  { dir: 'assets/traveler/silver/geo', ext: '.webp' },        // 同・岩（2026-12-11 依頼者提供）
+  { dir: 'assets/traveler/silver/dendro', ext: '.webp' },     // 同・草（2026-12-11 依頼者提供）
   // 同・フリー版 v2 の風・氷（4/4 の遠景 bg と段階ごとの重ね素材。依頼者提供）
   { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム

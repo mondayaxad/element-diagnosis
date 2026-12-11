@@ -573,8 +573,10 @@
     electro: { tone: '#7a5cb8', dir: 'electro', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } }, // 2026-12-11：紫銀〜アメジスト
     anemo: { tone: '#3f9e8c', dir: 'anemo', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } },     // 2026-12-11：翡翠色（草と分けて青緑寄り）
     cryo: { tone: '#5aa9c4', dir: 'cryo', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } },       // 2026-12-11：アイスブルー（水より淡く冷たい）
+    geo: { tone: '#b8893e', dir: 'geo', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } },         // 2026-12-11：シャンパンベージュ → 琥珀色
+    dendro: { tone: '#7fa63a', dir: 'dendro', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } },   // 2026-12-11：セージグリーン → 若葉色
   };
-  var SILVER_WINDOW = { cx: 1540, cy: 426, rx: 758, ry: 778 }; // 背景の色の楕円の内側（炎・水・雷・風・氷の各 4 枚で同じ位置。実測）
+  var SILVER_WINDOW = { cx: 1540, cy: 426, rx: 758, ry: 778 }; // 背景の色の楕円の内側（7 元素の各 4 枚で同じ位置。実測）
   function silverV2(theme, key) { return theme === 'silver' && !!SILVER_FREE_V2[key]; }
   function silverStageKey(cfg, tier) { return tierValue(cfg.stages, tier, 's1'); }
   var FRAME = 46; // 外周フレームの内側の余白（px）
