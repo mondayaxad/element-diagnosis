@@ -83,9 +83,10 @@
   var NIGHT_BASE_KEYS = ['pyro', 'hydro', 'electro', 'dendro', 'cryo', 'geo'];
   var nightBg = null, nightEdges = {}, nightBases = {};
   // 夜テーマの7元素の行とバッジに使う元素アイコン（点灯＝元の色、未点灯＝淡い灰色に塗り替えた物）
-  var nightIcons = {}, nightIconsGray = {};
+  var nightIcons = {}, nightIconsGray = {}, silverIconsGray = {};
   var iconsReady = Promise.all(NIGHT_EDGE_KEYS.map(function (k) {
-    return loadImage('/assets/traveler/icons/' + k + '.webp', function (im) { nightIcons[k] = im; nightIconsGray[k] = C.tintIcon(im, '#c3cbd2'); });
+    // 白銀 v2 の未選択は、明るい背景で読める銀灰色
+    return loadImage('/assets/traveler/icons/' + k + '.webp', function (im) { nightIcons[k] = im; nightIconsGray[k] = C.tintIcon(im, '#c3cbd2'); silverIconsGray[k] = C.tintIcon(im, '#9ea7af'); });
   }));
   var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
     NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); }),
@@ -100,6 +101,14 @@
     var base = '/assets/traveler/night/' + cfg.dir + '/';
     return Promise.all([loadImage(base + 'bg.webp', function (im) { set.background = im; })].concat(
       cfg.layers.map(function (ly) { return loadImage(base + ly.src + '.webp', function (im) { set.layers[ly.src] = im; }); })));
+  }));
+
+  // 白銀 v2：段階ごとの背景（C.SILVER_FREE_V2 の設定から読む）
+  var silverV2Sets = {};
+  var silverReady = Promise.all(Object.keys(C.SILVER_FREE_V2).map(function (k) {
+    var cfg = C.SILVER_FREE_V2[k], set = silverV2Sets[k] = {};
+    var names = Object.keys(cfg.stages).map(function (t) { return cfg.stages[t]; });
+    return Promise.all(names.map(function (n) { return loadImage('/assets/traveler/silver/' + cfg.dir + '/' + n + '.webp', function (im) { set[n] = im; }); }));
   }));
 
   // ---------- 見本の人物画像 ----------
@@ -125,8 +134,8 @@
   var rafId = 0;
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
-    var dark = theme === 'night';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark ? nightIcons : null, v2: dark ? nightV2 : null, iconsGray: dark ? nightIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
+    var dark = theme === 'night', silver = theme === 'silver';
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray) };
   }
   var lastReport = null;
   function render() {
@@ -198,7 +207,7 @@
   }
   // 保存の前に、字体と見本の人物画像の読み込みを待つ（プレビューと同じ見た目で保存するため）
   function whenReady() {
-    var waits = [samplePhotoReady, nightBgReady, iconsReady, v2Ready, ensureFonts() || Promise.resolve()];
+    var waits = [samplePhotoReady, nightBgReady, iconsReady, v2Ready, silverReady, ensureFonts() || Promise.resolve()];
     if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
     return Promise.all(waits).catch(function () { /* 読めない物があっても保存は続ける */ });
   }

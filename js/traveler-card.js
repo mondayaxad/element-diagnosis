@@ -229,7 +229,7 @@
     if (theme === 'silver') {
       return {
         bg0: '#f4f5f6', bg1: '#e3e7ea', fg: '#1f2a33', muted: '#56626b', faint: '#8b959c',
-        rule: 'rgba(31,42,51,.28)', accent: mix(base, '#1f2a33', 0.18), accentSoft: rgba(mix(base, '#ffffff', 0.2), 0.55),
+        rule: 'rgba(31,42,51,.28)', ruleStrong: 'rgba(31,42,51,.34)', accent: mix(base, '#1f2a33', 0.18), accentSoft: rgba(mix(base, '#ffffff', 0.2), 0.55),
         unlit: 0.42, dark: false,
       };
     }
@@ -565,11 +565,30 @@
       ],
     },
   };
+  // 白銀 v2（2026-12-11 依頼者提供の背景）：段階ごとに独立した背景（1/4 マット・2/4 サテン・3/4 真珠光沢・4/4 鏡面）。炎などの元素エフェクトは使わない
+  //   曲線・楕円・銀の縁は背景の画像に含まれる（コードでは描かない）。楕円の内側（人物の窓）は SILVER_WINDOW
+  var SILVER_FREE_V2 = {
+    pyro: { tone: '#c8634e', dir: 'pyro', stages: { 0: 's1', 3: 's2', 5: 's3', 6: 's4' } },
+  };
+  var SILVER_WINDOW = { cx: 1540, cy: 426, rx: 758, ry: 778 }; // 背景の珊瑚色の楕円の内側（4 枚とも同じ位置。実測）
+  function silverV2(theme, key) { return theme === 'silver' && !!SILVER_FREE_V2[key]; }
+  function silverStageKey(cfg, tier) { return tierValue(cfg.stages, tier, 's1'); }
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
   function freeV2(theme, key) { return theme === 'night' && !!NIGHT_FREE_V2[key]; }
 
   function layoutFor(theme, v2) {
+    if (theme === 'silver' && v2) {
+      // 白銀 v2：左に文字、右の楕円の窓に人物（画像の矩形は従来と同じ＝利用者が合わせた位置は変わらない）。文字は縦に揃える
+      var SW = SILVER_WINDOW;
+      return {
+        v2: true, light: true,
+        photo: { x: 780, y: 0, w: 820, h: H },
+        clip: function (ctx) { ctx.beginPath(); ctx.ellipse(SW.cx, SW.cy, SW.rx, SW.ry, 0, 0, Math.PI * 2); },
+        slant: function () { return 96; }, right: 724, bioRight: 724, nameRight: 724, clampY: 0,
+        text: { x: 96, w: 628 }, badgeX: 790, bottomBand: false,
+      };
+    }
     if (theme === 'silver') {
       return {
         photo: { x: 780, y: 0, w: 820, h: H },
@@ -801,6 +820,9 @@
 
   // 金属の装飾は冷たい白銀（中性〜青みの銀）で統一する
   function silverBright(a) { return 'rgba(232,238,243,' + a + ')'; }
+  // 白銀 v2（明るい背景）では、同じ役割の線・文字を銀灰色で描く（夜はこれまでどおり）
+  function v2Silver(pal, a) { return pal.light ? rgba(mix(pal.base, '#5f6b75', 0.9), a) : silverOf(pal.base, a); }
+  function v2Bright(pal, a) { return pal.light ? 'rgba(104,116,126,' + a + ')' : silverBright(a); }
   // v2：外周フレーム。1〜3/4 は極細の白銀線一本、4/4 は二重の極細白銀枠（装飾は足さない）
   function freeFrame(ctx, pal, tier) {
     var f = FRAME;
@@ -822,19 +844,24 @@
   // v2：右上の紋章（既存の元素アイコン＋天球儀・精密な腕時計を思わせる円環＋四方の白銀の四芒星。中心・半径・星の位置は全段階で同じ）
   //   四芒星は上 → 右 → 下 → 左の順に 1〜4 個解放（上下は縦長、左右は横長）。未解放＝細い銀灰色の輪郭と暗い内部、解放＝白銀の面と稜線・ごく局所の光
   //   銀細工は段階ごとに象限（上→右、右→下、下→左、左→上）の目盛り・外周の円弧・斜めの小さな星が加わり、4/4 で円環の造形が完成する
+  // 白銀 v2：紋章は見出し「旅人の記録」の右（左の文字の列の上端・画像にかからない位置）に小さく置き、称号はその右に左揃えで添える
+  var SILVER_CREST = { x: 548, y: 104, s: 0.64, tx: 616, maxW: 190 };
   var EMBLEM = { x: 1400, y: 146, r: 46, R: 54, d: 63, star: [29, 21, 7], side: [25, 17, 6.4] };
   function freeEmblem(ctx, icon, pal, tier, glowColor) {
     var E = EMBLEM, cx = E.x, cy = E.y, n = cardStage(tier), PI = Math.PI;
     var ang = [-PI / 2, 0, PI / 2, PI]; // 上・右・下・左
+    var light = !!pal.light, SB = light ? function (a) { return v2Bright(pal, Math.min(1, a * 1.15)); } : silverBright;
     ctx.save();
+    if (!light) {
     // 円環の内側をわずかに沈める
     var dim = ctx.createRadialGradient(cx, cy, 0, cx, cy, E.R + 12);
     dim.addColorStop(0, 'rgba(5,9,13,.5)'); dim.addColorStop(0.75, 'rgba(5,9,13,.28)'); dim.addColorStop(1, 'rgba(5,9,13,0)');
     ctx.fillStyle = dim; ctx.beginPath(); ctx.arc(cx, cy, E.R + 12, 0, PI * 2); ctx.fill();
-    var ring = function (r, a, lw) { ctx.strokeStyle = silverBright(a); ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2); ctx.stroke(); };
-    var arc = function (r, a0, a1, a) { ctx.strokeStyle = silverBright(a); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); };
+    }
+    var ring = function (r, a, lw) { ctx.strokeStyle = SB(a); ctx.lineWidth = lw || 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, PI * 2); ctx.stroke(); };
+    var arc = function (r, a0, a1, a) { ctx.strokeStyle = SB(a); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); };
     var ticks = function (r0, a0, a1, step, major, a) {
-      ctx.strokeStyle = silverBright(a); ctx.lineWidth = 1; ctx.beginPath();
+      ctx.strokeStyle = SB(a); ctx.lineWidth = 1; ctx.beginPath();
       for (var t = a0; t <= a1 + 1e-6; t += step) {
         var deg = Math.round(t * 180 / PI), l = deg % major === 0 ? 4.5 : 2.2;
         ctx.moveTo(cx + Math.cos(t) * r0, cy + Math.sin(t) * r0); ctx.lineTo(cx + Math.cos(t) * (r0 + l), cy + Math.sin(t) * (r0 + l));
@@ -844,7 +871,7 @@
     // 基本の円環（全段階）：外側の縁と内側の円環、方位の短い刻み、斜めの小さな粒
     ring(E.R, 0.66, 1.1);
     ring(E.r, 0.3);
-    ctx.strokeStyle = silverBright(0.55); ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = SB(0.55); ctx.lineWidth = 1; ctx.beginPath();
     ang.forEach(function (t) { ctx.moveTo(cx + Math.cos(t) * E.r, cy + Math.sin(t) * E.r); ctx.lineTo(cx + Math.cos(t) * (E.r - 5), cy + Math.sin(t) * (E.r - 5)); });
     ctx.stroke();
     // 解放した象限の銀細工：目盛り・外周の円弧・斜めの小さな星（4/4 で一周がつながる）
@@ -855,19 +882,19 @@
       var mx = cx + Math.cos(am) * E.R, my = cy + Math.sin(am) * E.R;
       if (!done) {
         // 未完成の象限：斜めの位置に小さな粒だけ（造形の骨格は保つ）
-        ctx.fillStyle = silverBright(0.42); ctx.beginPath(); ctx.arc(mx, my, 1.2, 0, PI * 2); ctx.fill();
+        ctx.fillStyle = SB(0.42); ctx.beginPath(); ctx.arc(mx, my, 1.2, 0, PI * 2); ctx.fill();
         continue;
       }
       ticks(E.R + 2, a0 + gapT, a1 - gapT, PI / 60, 15, 0.46);
       arc(outer, a0 + gapO, a1 - gapO, 0.42);
       var sx = cx + Math.cos(am) * outer, sy = cy + Math.sin(am) * outer;
-      ctx.fillStyle = 'rgba(5,9,13,.9)'; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, PI * 2); ctx.fill();
-      ctx.fillStyle = silverBright(0.9); star4(ctx, sx, sy, 4, 4);
+      if (!light) { ctx.fillStyle = 'rgba(5,9,13,.9)'; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, PI * 2); ctx.fill(); }
+      ctx.fillStyle = SB(0.9); star4(ctx, sx, sy, 4, 4);
     }
     if (n >= 3) ring(E.r - 4, 0.2); // 3/4：内側の円環が二重に
     if (n >= 4) {
       // 4/4：内側の円環に連続した細かな刻印
-      ctx.strokeStyle = silverBright(0.34); ctx.lineWidth = 1; ctx.beginPath();
+      ctx.strokeStyle = SB(0.34); ctx.lineWidth = 1; ctx.beginPath();
       for (var d = 0; d < 72; d++) {
         if (d % 18 === 0) continue;
         var t = d * PI / 36, l = d % 6 === 0 ? 3.2 : 1.6, r0 = E.r - 4;
@@ -885,12 +912,12 @@
     // 四方の四芒星（上下は縦長、左右は横長）
     for (var k = 0; k < 4; k++) {
       var sp = k % 2 === 0 ? E.star : E.side;
-      emblemStar(ctx, cx + Math.cos(ang[k]) * E.d, cy + Math.sin(ang[k]) * E.d, ang[k], sp[0], sp[1], sp[2], k < n, glowColor);
+      emblemStar(ctx, cx + Math.cos(ang[k]) * E.d, cy + Math.sin(ang[k]) * E.d, ang[k], sp[0], sp[1], sp[2], k < n, glowColor, light);
     }
     ctx.restore();
   }
   // 先端の鋭い四芒星。ang の方向（外向き）に L、内向きに Li、横に w だけ伸びる
-  function emblemStar(ctx, x, y, ang, L, Li, w, lit, color) {
+  function emblemStar(ctx, x, y, ang, L, Li, w, lit, color, light) {
     var k = 0.1;
     var path = function () {
       ctx.beginPath();
@@ -905,8 +932,28 @@
     ctx.translate(x, y); ctx.rotate(ang);
     if (!lit) {
       path();
-      ctx.fillStyle = 'rgba(8,12,16,.86)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(150,162,172,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
+      if (!light) { ctx.fillStyle = 'rgba(8,12,16,.86)'; ctx.fill(); } // 白銀は塗らず輪郭だけ（白い面を貼らない）
+      ctx.strokeStyle = light ? 'rgba(112,124,134,.62)' : 'rgba(150,162,172,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (light) {
+      // 白銀：銀灰の輪郭と陰影、点灯した面に元素色を適度に（発光はさせない）
+      var lg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 2.4);
+      lg.addColorStop(0, rgba(color, 0.22)); lg.addColorStop(1, rgba(color, 0));
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, w * 2.4, 0, Math.PI * 2); ctx.fill();
+      path();
+      var lgf = ctx.createLinearGradient(-Li, 0, L, 0);
+      lgf.addColorStop(0, mix(color, '#b8c2ca', 0.5)); lgf.addColorStop(0.45, mix(color, '#f4f6f7', 0.55)); lgf.addColorStop(0.6, mix(color, '#ffffff', 0.62)); lgf.addColorStop(1, mix(color, '#cdd5db', 0.45));
+      ctx.shadowColor = 'rgba(70,82,92,.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+      ctx.fillStyle = lgf; ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(70,82,92,.28)'; ctx.fillRect(-Li, 0, L + Li, w);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(96,108,118,.75)'; ctx.lineWidth = 0.8; path(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(-Li, 0); ctx.lineTo(L, 0); ctx.stroke();
       ctx.restore();
       return;
     }
@@ -934,24 +981,45 @@
     ctx.restore();
   }
   // v2：紋章の下の正式な診断称号（2/4 以降。名前の約 4 割の文字の高さ・明朝・広めの字間）
-  function freeTitle(ctx, type, pal) {
+  function freeTitle(ctx, type, pal, at) {
     if (!type || !type.name) return;
     ctx.save();
     ctx.textBaseline = 'alphabetic';
-    var size = 40;
+    var size = at ? 32 : 40;
     ctx.font = '600 ' + size + 'px ' + JP;
     // 長い称号は縮めて紋章の幅に収める
-    var maxW = 230, sp = size * 0.24;
+    var maxW = at ? at.maxW : 230, sp = size * 0.24;
     var w = graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
     if (w > maxW) { size = Math.max(24, Math.floor(size * maxW / w)); sp = size * 0.24; ctx.font = '600 ' + size + 'px ' + JP; }
+    if (at) {
+      // 白銀 v2：紋章の右に左揃え（淡い面は敷かない。背景が無地に近い位置なので）
+      w = graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
+      var ty = at.y + 6, tg = ctx.createLinearGradient(0, ty - size, 0, ty);
+      tg.addColorStop(0, '#2c353c'); tg.addColorStop(1, '#4b5760');
+      ctx.fillStyle = tg; fillTracked(ctx, type.name, at.tx, ty, sp);
+      if (type.code) {
+        ctx.font = 'italic 500 16px "Cormorant Garamond", ' + FONT_JP;
+        ctx.fillStyle = 'rgba(80,92,102,.9)';
+        fillTracked(ctx, type.code, at.tx + 1, ty + 26, 16 * 0.5);
+      }
+      ctx.restore();
+      return;
+    }
     var g = ctx.createLinearGradient(0, 276 - size, 0, 276);
-    g.addColorStop(0, '#f4f7f8'); g.addColorStop(1, '#c9d3da');
+    if (pal.light) {
+      // 白銀：明るい画像の上でも読めるよう、称号の後ろに淡い白銀の面
+      var pg = ctx.createRadialGradient(EMBLEM.x, 286, 10, EMBLEM.x, 286, 150);
+      pg.addColorStop(0, 'rgba(247,248,249,.8)'); pg.addColorStop(0.6, 'rgba(247,248,249,.55)'); pg.addColorStop(1, 'rgba(247,248,249,0)');
+      ctx.save(); ctx.translate(EMBLEM.x, 286); ctx.scale(1, 0.42); ctx.translate(-EMBLEM.x, -286);
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(EMBLEM.x, 286, 150, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      g.addColorStop(0, '#2c353c'); g.addColorStop(1, '#4b5760');
+    } else { g.addColorStop(0, '#f4f7f8'); g.addColorStop(1, '#c9d3da'); }
     ctx.fillStyle = g;
     fillTrackedCenter(ctx, type.name, EMBLEM.x, 282, sp);
     // ETI の 4 文字のコード（診断結果から自動で入る。本人の入力はない）
     if (type.code) {
       ctx.font = 'italic 500 17px "Cormorant Garamond", ' + FONT_JP;
-      ctx.fillStyle = silverBright(0.72);
+      ctx.fillStyle = pal.light ? 'rgba(80,92,102,.9)' : silverBright(0.72);
       fillTrackedCenter(ctx, type.code, EMBLEM.x, 309, 17 * 0.5);
     }
     ctx.restore();
@@ -964,35 +1032,45 @@
   }
 
   // v2：右下の MONDAY（小さく・字間広め）
-  function freeBrand(ctx, pal) {
+  function freeBrand(ctx, pal, lay) {
     ctx.save();
     ctx.font = '500 15px "Cormorant Garamond", ' + FONT_JP;
     ctx.textBaseline = 'alphabetic';
     var text = 'MONDAY', sp = 15 * 0.42;
     var w = graphemes(text).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
-    ctx.fillStyle = silverOf(pal.base, 0.62);
-    fillTracked(ctx, text, 1520 - w, 818, sp);
+    ctx.fillStyle = v2Silver(pal, 0.62);
+    // 白銀：右下は人物の窓なので、文字の列の右下へ
+    if (lay && lay.light) fillTracked(ctx, text, lay.right - w, 858, sp);
+    else fillTracked(ctx, text, 1520 - w, 818, sp);
     ctx.restore();
   }
 
   // v2：区切り線（両端は淡く消え、中央に小さな菱形の星）
   function freeDivider(ctx, x0, x1, y, pal, gem) {
     var g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, silverOf(pal.base, 0)); g.addColorStop(0.18, silverOf(pal.base, 0.42));
-    g.addColorStop(0.82, silverOf(pal.base, 0.42)); g.addColorStop(1, silverOf(pal.base, 0));
+    g.addColorStop(0, v2Silver(pal, 0)); g.addColorStop(0.18, v2Silver(pal, 0.42));
+    g.addColorStop(0.82, v2Silver(pal, 0.42)); g.addColorStop(1, v2Silver(pal, 0));
     ctx.save();
     ctx.fillStyle = g; ctx.fillRect(x0, Math.round(y), x1 - x0, 1);
     if (gem) {
       var cx = (x0 + x1) / 2;
-      ctx.fillStyle = 'rgba(8,14,18,.9)'; ctx.fillRect(cx - 14, y - 4, 28, 9);
-      ctx.fillStyle = silverOf(pal.base, 0.85); star4(ctx, cx, y + 0.5, 6, 8);
-      ctx.fillStyle = silverOf(pal.base, 0.5); star4(ctx, cx - 13, y + 0.5, 2, 2); star4(ctx, cx + 13, y + 0.5, 2, 2);
+      ctx.fillStyle = pal.light ? 'rgba(244,245,246,.95)' : 'rgba(8,14,18,.9)'; ctx.fillRect(cx - 14, y - 4, 28, 9);
+      ctx.fillStyle = v2Silver(pal, 0.85); star4(ctx, cx, y + 0.5, 6, 8);
+      ctx.fillStyle = v2Silver(pal, 0.5); star4(ctx, cx - 13, y + 0.5, 2, 2); star4(ctx, cx + 13, y + 0.5, 2, 2);
     }
     ctx.restore();
   }
 
   function drawPlaceholder(ctx, lay, pal, accentHex, assets, accentKey, name, theme) {
     var b = lay.photo;
+    if (theme === 'silver' && lay.v2) {
+      // 白銀 v2：画像が無い時は大型の紋章を置かず、背景の珊瑚色の窓をそのまま見せる（中央にごく小さな四芒星だけ）
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; star4(ctx, 1222, 470, 7, 11);
+      ctx.fillStyle = 'rgba(255,255,255,.32)'; star4(ctx, 1196, 470, 2.2, 2.2); star4(ctx, 1248, 470, 2.2, 2.2);
+      ctx.restore();
+      return;
+    }
     if (theme === 'night') {
       ctx.save();
       lay.clip(ctx); ctx.clip();
@@ -1036,6 +1114,11 @@
       var foot = ctx.createLinearGradient(0, 700, 0, H);
       foot.addColorStop(0, 'rgba(8,12,18,0)'); foot.addColorStop(1, 'rgba(8,12,18,.22)');
       ctx.fillStyle = foot; ctx.fillRect(0, 0, NIGHT_TOP, H);
+    } else if (state.theme === 'silver' && lay.v2) {
+      // 白銀 v2：楕円の内側の縁を白銀へ柔らかく溶かす（縁の銀の曲線は背景の画像のまま）
+      lay.clip(ctx);
+      // Safari の Canvas は filter が使えないため、幅の違う線を重ねてぼかす
+      [64, 44, 28, 14].forEach(function (lw) { ctx.strokeStyle = 'rgba(246,247,248,.13)'; ctx.lineWidth = lw; ctx.stroke(); });
     } else if (state.theme === 'silver') {
       var g3 = ctx.createLinearGradient(780, 0, 1020, 0);
       g3.addColorStop(0, 'rgba(244,245,246,.85)'); g3.addColorStop(1, 'rgba(244,245,246,0)');
@@ -1100,8 +1183,10 @@
     var tier = TIERS.indexOf(opts.tier) >= 0 && opts.compare === true ? opts.tier : 0;
     var report = { truncated: [], tier: tier, overflowY: false };
     var el = accentElement(state, data) || { key: 'anemo', color: '#3a8a60', ja: '風' };
-    var v2 = freeV2(state.theme, el.key);
-    var pal = palette(state.theme, v2 && NIGHT_FREE_V2[el.key].tone || el.color);
+    var nv2 = freeV2(state.theme, el.key), sv2 = silverV2(state.theme, el.key);
+    var v2 = nv2 || sv2;
+    var pal = palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
+    if (sv2) pal.light = true;
     var lay = layoutFor(state.theme, v2);
     var type = null;
     if (data && (ETI_SELF_SELECT || tier >= 3)) {
@@ -1118,9 +1203,12 @@
     // 指定しないとプレビューと保存 PNG で空白の幅などが変わる）
     if ('lang' in ctx) ctx.lang = 'ja';
     ctx.clearRect(0, 0, W, H);
-    var v2set = v2 && assets && assets.v2 ? assets.v2[el.key] : null;
+    var v2set = nv2 && assets && assets.v2 ? assets.v2[el.key] : null;
+    var sset = sv2 && assets && assets.silver ? assets.silver[el.key] : null;
+    var sbg = sset ? sset[silverStageKey(SILVER_FREE_V2[el.key], tier)] : null;
     // v2：1〜3/4 は従来の落ち着いた夜紺の紙の質感、4/4 だけ専用の遠景（都市・遺跡は 4/4 だけ）
-    if (v2set && tier >= 6 && imgReady(v2set.background)) freeBackdrop(ctx, NIGHT_FREE_V2[el.key], v2set.background);
+    if (sv2 && imgReady(sbg)) ctx.drawImage(sbg, 0, 0, W, H); // 白銀 v2：段階の背景（加工しない）
+    else if (v2set && tier >= 6 && imgReady(v2set.background)) freeBackdrop(ctx, NIGHT_FREE_V2[el.key], v2set.background);
     // それ以外は元素ごとの夜の背景（bg-<元素>.jpg。元素の色の紙の質感なので色を寄せる処理はしない）。
     // 風は共通の背景をそのまま使う。元素の背景が読めない時は共通の背景を元素の色へ少し寄せる
     else if (assets && assets.bases && imgReady(assets.bases[el.key])) drawBackground(ctx, state.theme, pal, pal.accent, assets.bases[el.key], null);
@@ -1130,7 +1218,8 @@
     var edgeKey = type ? type.element : el.key;
     var edge = assets && assets.edges && assets.edges[edgeKey];
     var v2layers = !!(v2set && v2set.layers);
-    if (v2set) {
+    if (sv2) { /* 白銀 v2：元素エフェクトは使わない（段階差は背景の質感・光沢・曲線で出す） */ }
+    else if (v2set) {
       // 段階の気流（人物より奥。2/4 と 3/4 で切り替え、4/4 は専用の遠景が主体）
       if (v2layers) freeLayers(ctx, el.key, v2set, tier);
     } else if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
@@ -1152,7 +1241,7 @@
       ctx.restore();
     }
 
-    drawFrameLines(ctx, state.theme, pal, pal.accent, tier, v2);
+    if (!(sv2 && imgReady(sbg))) drawFrameLines(ctx, state.theme, pal, pal.accent, tier, v2); // 白銀 v2 の曲線は背景の画像に含まれる（二重に描かない）
 
     // EDGE：下の黒帯（ひとこと）
     var tx = lay.text.x, tw = lay.text.w;
@@ -1162,7 +1251,7 @@
     var badgeW = tier >= 3 && type && !v2 ? 260 : 0;
     var plan = null;
     for (var sc = 1; sc >= 0.7; sc -= 0.05) {
-      plan = state.theme === 'night'
+      plan = state.theme === 'night' || sv2
         ? planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal)
         : planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal);
       // v2：縦に入っても、情報の列が「…」で切れるなら一段縮める（3/6 は類型の列が増えて横が詰まる）
@@ -1173,7 +1262,7 @@
     plan.truncated.forEach(function (t) { report.truncated.push(t); });
 
     // 好きな元素の7記章（夜：点灯＝正式記章の色、未点灯＝同じ記章の灰色。ETI の判定元素は下に「ETI」の印。二つは別の入力）
-    if (state.theme === 'night' && data) {
+    if ((state.theme === 'night' || sv2) && data) {
       drawNightEmblems(ctx, state, data, assets, pal, plan, tier, type);
     }
     var ey = plan.emblemY;
@@ -1183,7 +1272,7 @@
       var per = Math.floor((tw - starsW - 20) / 7);
       if (per < es + egap) { es = Math.max(40, Math.round(per * 0.78)); egap = Math.max(6, per - es); }
     }
-    if (data && state.theme !== 'night') {
+    if (data && state.theme !== 'night' && !sv2) {
       data.ELEMENTS.forEach(function (e, k) {
         var x = tx + k * (es + egap);
         var lit = state.favorites.indexOf(e.key) >= 0;
@@ -1203,7 +1292,7 @@
       });
     }
     // 星座（段階3以上：0/3/5/6）
-    if (state.theme === 'night') { tx = plan.emblemX; es = plan.es; egap = plan.egap; }
+    if (state.theme === 'night' || sv2) { tx = plan.emblemX; es = plan.es; egap = plan.egap; }
     if (tier >= 3 && !v2) {
       var sx = tx + 7 * (es + egap) + 4, sy = ey + es / 2;
       var onBioRow = state.theme === 'night' && plan.starRowY;
@@ -1234,21 +1323,33 @@
 
     // v2：フレーム・右上の大型紋章（段階3以上は診断の紋章＝バッジに譲る）・MONDAY
     if (v2) {
-      freeFrame(ctx, pal, tier);
+      if (!sv2) freeFrame(ctx, pal, tier); // 白銀は外周の暗い枠を使わない
       // 紋章の元素：無料版はカードのテーマ元素、診断連携後は診断の元素
       var crestKey = tier >= 3 && type ? type.element : el.key;
       var crestEl = data ? data.ELEMENTS.filter(function (e) { return e.key === crestKey; })[0] : null;
-      var crestTone = NIGHT_FREE_V2[crestKey] ? NIGHT_FREE_V2[crestKey].tone : crestEl ? crestEl.color : pal.base;
-      freeEmblem(ctx, assets && assets.icons && assets.icons[crestKey], pal, tier, crestTone);
-      if (tier >= 3 && type) freeTitle(ctx, type, pal);
-      freeBrand(ctx, pal);
+      var crestTone = sv2 ? (crestEl ? crestEl.color : pal.base) : NIGHT_FREE_V2[crestKey] ? NIGHT_FREE_V2[crestKey].tone : crestEl ? crestEl.color : pal.base;
+      // 白銀：紋章の下の画像が暗い時は、紋章と称号を夜と同じ明るい描き方にする（明るい画像・画像なしは銀灰色）
+      var crestIcon = assets && assets.icons && assets.icons[crestKey];
+      if (sv2) {
+        // 白銀：見出しの右に縮めて置く（夜と同じ紋章・同じ点灯の決まり）
+        var SC = SILVER_CREST;
+        ctx.save(); ctx.translate(SC.x, SC.y); ctx.scale(SC.s, SC.s); ctx.translate(-EMBLEM.x, -EMBLEM.y);
+        freeEmblem(ctx, crestIcon, pal, tier, crestTone);
+        ctx.restore();
+        if (tier >= 3 && type) freeTitle(ctx, type, pal, SC);
+      } else {
+        freeEmblem(ctx, crestIcon, pal, tier, crestTone);
+        if (tier >= 3 && type) freeTitle(ctx, type, pal);
+      }
+      freeBrand(ctx, pal, lay);
     }
     // 記章のバッジ（段階3以上・正式タイプ名・コード・記章。v2 は紋章の下に刻む）
     if (tier >= 3 && type && !v2) drawBadge(ctx, state.theme, lay, pal, type, typeEl, tier, assets);
 
     // 見本・比較の印
-    if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, state.theme);
-    if (opts.compare === true && tier > 0) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, state.theme, true);
+    var markSide = sv2 ? 'silver-v2' : state.theme;
+    if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, markSide);
+    if (opts.compare === true && tier > 0) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
 
     ctx.restore();
     return report;
@@ -1277,6 +1378,7 @@
     ctx.font = '600 22px ' + JP;
     var w = ctx.measureText(text).width + 28;
     var x = theme === 'night' ? 24 : W - w - 24, y = second ? 64 : 22;
+    if (theme === 'silver-v2') { x = W - w - 24; y = second ? H - 56 : H - 98; } // 白銀 v2：左上は見出し、右上は紋章なので右下へ
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.fillRect(x, y, w, 34);
     ctx.fillStyle = '#ffffff';
@@ -1333,7 +1435,8 @@
         // 元素アイコン（依頼者提供）：点灯は元の色に淡い光、未点灯は淡い灰色で控えめに
         var di = es * 1.02;
         ctx.globalAlpha = !plan.v2 ? (lit ? 1 : 0.5) : diag ? 1 : fav ? (etiKey ? 0.66 : 0.95) : 0.56; // v2：未選択は読める銀灰色
-        if (lit && !(plan.v2 && etiKey && !diag)) { ctx.shadowColor = rgba(e.color, plan.v2 ? (diag ? 0.7 : 0.4) : 0.55); ctx.shadowBlur = Math.round(es * (plan.v2 ? (diag ? 0.34 : 0.22) : 0.3)); }
+        if (lit && pal.light) { if (!(etiKey && !diag)) { ctx.shadowColor = rgba(e.color, diag ? 0.32 : 0.2); ctx.shadowBlur = Math.round(es * 0.16); } }
+        else if (lit && !(plan.v2 && etiKey && !diag)) { ctx.shadowColor = rgba(e.color, plan.v2 ? (diag ? 0.7 : 0.4) : 0.55); ctx.shadowBlur = Math.round(es * (plan.v2 ? (diag ? 0.34 : 0.22) : 0.3)); }
         ctx.drawImage(icon, x + es / 2 - di / 2, ey + es / 2 - di / 2, di, di);
       } else if (img && (img.naturalWidth || img.width)) {
         // 記章の絵は枠いっぱいに菱形があるので、行の高さより少し大きく描いて図形の大きさを揃える
@@ -1352,10 +1455,10 @@
         ctx.save();
         var hg = ctx.createRadialGradient(ccx, ccy, es * 0.2, ccx, ccy, rr * 1.25);
         hg.addColorStop(0, rgba(e.color, 0.26)); hg.addColorStop(1, rgba(e.color, 0));
-        ctx.globalCompositeOperation = 'screen';
+        if (!pal.light) ctx.globalCompositeOperation = 'screen'; else ctx.globalAlpha = 0.6;
         ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ccx, ccy, rr * 1.25, 0, Math.PI * 2); ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = rgba(mix(e.color, '#e8eef2', 0.55), 0.85); ctx.lineWidth = 1.1;
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        ctx.strokeStyle = pal.light ? rgba(mix(e.color, '#5c6670', 0.35), 0.8) : rgba(mix(e.color, '#e8eef2', 0.55), 0.85); ctx.lineWidth = 1.1;
         ctx.beginPath(); ctx.arc(ccx, ccy, rr, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       } else if (key === etiKey) {
@@ -1386,9 +1489,10 @@
       var hf = { style: 'normal', weight: '500', family: JP, size: S(v2 ? 28 : 32), track: v2 ? 0.5 : 0.42 };
       ops.push(function () {
         var x = X(yy - S(30));
-        drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, v2 ? silverOf(pal.base, 0.92) : pal.dark ? pal.accent : pal.fg);
+        drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, v2 ? (pal.light ? '#3b464f' : silverOf(pal.base, 0.92)) : pal.dark ? pal.accent : pal.fg);
         var w = measure(ctx, '旅人の記録', hf);
-        var len = Math.max(0, Math.min(S(220), R - badgeW - (x + w + S(30)) - S(20)));
+        var lineEnd = lay.light ? SILVER_CREST.x - 92 * SILVER_CREST.s - S(18) : R - badgeW - S(20); // 白銀：紋章の手前で止める
+        var len = Math.max(0, Math.min(S(220), lineEnd - (x + w + S(30))));
         ctx.fillStyle = pal.ruleStrong; ctx.fillRect(x + w + S(30), yy - S(15), len, 1.5);
       });
     })(y);
@@ -1399,7 +1503,7 @@
     var nameTop = y + S(v2 ? (latin ? -8 : 24) : 26);
     var nx = X(nameTop + S(40));
     // v2：右上の紋章と称号にかからない幅（名前は最大の文字要素）
-    var NR = v2 && !badgeW ? NAME_RIGHT : R - badgeW;
+    var NR = v2 && !badgeW ? (lay.nameRight || NAME_RIGHT) : R - badgeW;
     var nfit = fit(ctx, name, nf, NR - nx, S(latin ? 60 : 48), 3);
     if (nfit.truncated) truncated.push('name');
     var nlh = nfit.font.size * (latin ? 0.98 : 1.12);
@@ -1418,11 +1522,17 @@
         if (v2) {
           // v2：白銀が主体の控えめな濃淡（上は白に近い銀、下はわずかに青みの銀。元素色はごく淡く）
           var gv = ctx.createLinearGradient(0, top, 0, bot);
-          gv.addColorStop(0, '#f6f8f9');
-          gv.addColorStop(0.55, '#dde4e9');
-          gv.addColorStop(1, mix(pal.base, '#b9c6cf', 0.86));
+          if (pal.light) {
+            // 白銀：墨に近い銀灰から、下へわずかに元素色を含む深い灰へ（光らせない）
+            gv.addColorStop(0, '#2a3339'); gv.addColorStop(0.55, '#3b464e'); gv.addColorStop(1, mix(pal.base, '#46525a', 0.8));
+          } else {
+            gv.addColorStop(0, '#f6f8f9');
+            gv.addColorStop(0.55, '#dde4e9');
+            gv.addColorStop(1, mix(pal.base, '#b9c6cf', 0.86));
+          }
           ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = S(10); ctx.shadowOffsetY = S(2);
+          if (pal.light) { ctx.shadowColor = 'rgba(255,255,255,.75)'; ctx.shadowBlur = S(4); ctx.shadowOffsetY = S(1); }
+          else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = S(10); ctx.shadowOffsetY = S(2); }
           drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, gv);
           ctx.restore();
           return;
@@ -1441,8 +1551,8 @@
     if (v2) {
       // 情報は右上の紋章（2/4 以降は称号も）より下から始める（短い名前・縮んだ長い名前でも重ならない）
       // 紋章・称号の高さより上の行は、名前と同じ右端までにする（長い名前で縮んだ時も上の余白を詰める）
-      var clampY = tier >= 3 && type ? 322 : 250;
-      var rightAt = function (yy) { return yy < clampY ? NAME_RIGHT : R; };
+      var clampY = lay.light ? 0 : tier >= 3 && type ? 322 : 250;
+      var rightAt = function (yy) { return yy < clampY ? (lay.nameRight || NAME_RIGHT) : R; };
       // 名前の下の極細の区切り線
       (function (dy) { ops.push(function () { freeDivider(ctx, X(dy) - S(30), rightAt(dy), dy, pal, false); }); })(y);
       y += S(30);
@@ -1523,11 +1633,11 @@
           (function (its, t, b, lyy, vyy, first, RR2) {
             ops.push(function () {
               its.forEach(function (it) {
-                drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, silverOf(pal.base, 0.58));
-                drawLines(ctx, it.vf, it.x, vyy, vlh, '#e4eaee');
-                if (it.div) { ctx.fillStyle = silverBright(0.24); ctx.fillRect(Math.round(it.div), t - S(2), 1, b - t + S(2)); }
+                drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, pal.light ? v2Silver(pal, 0.9) : silverOf(pal.base, 0.58));
+                drawLines(ctx, it.vf, it.x, vyy, vlh, pal.light ? '#27323a' : '#e4eaee');
+                if (it.div) { ctx.fillStyle = v2Bright(pal, pal.light ? 0.32 : 0.24); ctx.fillRect(Math.round(it.div), t - S(2), 1, b - t + S(2)); }
               });
-              if (!first) { var x0r = its[0].x; ctx.fillStyle = silverBright(0.14); ctx.fillRect(Math.round(x0r), Math.round(t - S(14)), Math.round(RR2 - x0r), 1); }
+              if (!first) { var x0r = its[0].x; ctx.fillStyle = v2Bright(pal, pal.light ? 0.2 : 0.14); ctx.fillRect(Math.round(x0r), Math.round(t - S(14)), Math.round(RR2 - x0r), 1); }
             });
           })(items, top, bottom, ly, vy, ri === 0, RR);
           y = bottom + S(28);
@@ -1686,9 +1796,10 @@
         if (pf.truncated) truncated.push('intro');
         ops.push(function () {
           var w = measure(ctx, pf.lines[0], pf.font);
-          ctx.fillStyle = '#e6ecef';
-          drawLines(ctx, pf, xx + S(30), yy, 0, '#e6ecef');
-          ctx.fillStyle = silverBright(0.55);
+          var ic = pal.light ? '#2c373f' : '#e6ecef';
+          ctx.fillStyle = ic;
+          drawLines(ctx, pf, xx + S(30), yy, 0, ic);
+          ctx.fillStyle = v2Bright(pal, 0.55);
           ctx.fillRect(Math.round(xx + S(8)), yy - pf.font.size * 0.82, 1, pf.font.size * 0.9);
           ctx.fillRect(Math.round(xx + S(30) + w + S(22)), yy - pf.font.size * 0.82, 1, pf.font.size * 0.9);
         });
@@ -1959,7 +2070,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

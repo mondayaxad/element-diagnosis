@@ -297,7 +297,7 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。紋章の四芒星は上・右・下・左の順に 1〜4 個（上下は縦長・左右は横長）
   assert.deepEqual([0, 3, 5, 6].map(C.cardStage), [1, 2, 3, 4]);
   assert.match(card, /var sp = k % 2 === 0 \? E\.star : E\.side;/);
-  assert.match(card, /emblemStar\(ctx, [^;]*, k < n, glowColor\)/);
+  assert.match(card, /emblemStar\(ctx, [^;]*, k < n, glowColor(, light)?\)/);
   // 銀細工は解放した象限ごとに加わり、4/4 で一周する
   assert.match(card, /var done = n >= 4 \|\| q < n - 1;/);
   // プロフィールは小さなラベル＋値（年齢・性別は本人が掲載を選んだ時だけ）
@@ -324,4 +324,22 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
   assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /Cormorant\+Garamond:ital,wght@0,500;1,500;1,600/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /500 16px "Cormorant Garamond"', 'MONDAY'/);
+});
+
+test('白銀 v2：炎の 4 段階の背景・紋章の位置・明るい配置', () => {
+  assert.deepEqual(Object.keys(C.SILVER_FREE_V2), ['pyro']); // 2026-12-11：白銀は炎から（残り 6 元素は素材が届いてから）
+  assert.equal(C.silverV2('silver', 'pyro'), true);
+  for (const k of ['hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.equal(C.silverV2('silver', k), false);
+  assert.equal(C.silverV2('night', 'pyro'), false);
+  const cfg = C.SILVER_FREE_V2.pyro;
+  assert.deepEqual([0, 3, 5, 6].map((t) => C.silverStageKey(cfg, t)), ['s1', 's2', 's3', 's4']);
+  const { files } = require('../scripts/build-public.js').listPublicFiles();
+  for (const n of ['s1', 's2', 's3', 's4']) assert.ok(files.includes(`assets/traveler/silver/pyro/${n}.webp`), n);
+  const lay = C.layoutFor('silver', true);
+  assert.equal(lay.light, true);
+  // 紋章は見出しの右・左の文字の列の上端（画像の楕円にかからない）
+  const SC = C.SILVER_CREST, W = C.SILVER_WINDOW;
+  const edgeAt = (y) => W.cx - W.rx * Math.sqrt(1 - Math.pow((y - W.cy) / W.ry, 2));
+  assert.ok(SC.x + 92 * SC.s < lay.text.x + lay.text.w);
+  assert.ok(SC.tx + SC.maxW < edgeAt(SC.y));
 });
