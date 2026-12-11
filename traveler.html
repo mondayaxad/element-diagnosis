@@ -294,6 +294,27 @@
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .themes button:hover, .elements button:hover { transform: none; }
   }
+
+  /* 第33回：紋章を押すと解放の状況（作成画面だけ。保存した PNG では押せない） */
+  .crest-tap { position: absolute; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%); }
+  .crest-tap:focus-visible { outline: 2px solid #e8eef2; outline-offset: 2px; }
+  .crest-sheet { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: #0f1a24; color: #e8eef2; }
+  .crest-sheet::backdrop { background: rgba(4,8,12,.6); }
+  .crest-sheet-in { padding: 20px 18px 16px; display: grid; gap: 14px; }
+  .cs-head { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; }
+  .cs-head img { width: 72px; height: 72px; }
+  .cs-kicker { margin: 0; font-size: 12px; letter-spacing: .12em; color: #9fb0bd; }
+  .crest-sheet h2 { margin: 2px 0 0; font-size: 21px; font-weight: 600; letter-spacing: .12em; font-family: "Noto Serif JP", serif; }
+  .cs-code { margin: 2px 0 0; font-size: 13px; letter-spacing: .2em; color: #9fb0bd; }
+  .cs-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .cs-stages li { display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; color: #9fb0bd; }
+  .cs-stages li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cs-stages li.on { background: rgba(232,238,242,.08); color: #e8eef2; }
+  .cs-stages li.own:not(.on) { color: #cfd9e0; }
+  .cs-stages li .tag { margin-left: 6px; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid rgba(232,238,242,.3); }
+  .cs-note { margin: 0; font-size: 13.5px; line-height: 1.8; color: #c5d0d8; }
+  .cs-actions { display: grid; gap: 8px; }
+  .cs-actions .btn { text-align: center; }
 </style>
 </head>
 <body>
@@ -332,7 +353,15 @@
     <div class="stage" id="stage">
       <canvas id="card" width="1600" height="900" role="img" aria-label="旅人の記録カードのプレビュー"></canvas>
       <div class="hint" id="dragHint">ドラッグで画像の位置を調整</div>
+      <button type="button" class="crest-tap" id="crestTap" aria-label="紋章と解放の状況を見る" hidden></button>
     </div>
+    <dialog class="crest-sheet" id="crestSheet" aria-labelledby="crestTitle">
+      <div class="crest-sheet-in">
+        <div class="cs-head"><img id="crestImg" alt="" width="72" height="72"><div><p class="cs-kicker" id="crestKicker"></p><h2 id="crestTitle"></h2><p class="cs-code" id="crestCode"></p></div></div>
+        <div id="crestBody"></div>
+        <form method="dialog"><button class="btn ghost block" value="close">閉じる</button></form>
+      </div>
+    </dialog>
     <div class="sample-note" id="sampleNote">
       <span>表示中の内容は見本です。あなたの情報に書き換えてください。</span>
       <button type="button" id="clearSample">見本を消して白紙から作る</button>
@@ -360,6 +389,7 @@
         <summary>Preview 限定：段階の比較見本</summary>
         <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
         <div class="chips" id="tiers"></div>
+        <div id="diagElRow"><div class="label">診断の元素（カードの元素と違う時は、形とタイプ名は診断のまま・背景と点灯は 1/4）</div><div class="chips" id="diagEls"></div></div>
       </details>
     </div>
 

@@ -756,6 +756,18 @@
 
   // 既存の段階（0/3/5/6）→ カードの 4 段階（1〜4）。購入権限の判定は従来のまま（ここは表示だけ）
   function cardStage(tier) { return tier >= 6 ? 4 : tier >= 5 ? 3 : tier >= 3 ? 2 : 1; }
+  // 第33回：紋章は「形＝診断の元素」「色＝カードの元素」「四方の菱形と背景＝解放段階」を別々に決める。
+  //   diag：{ code（ETI の正式コード）, tier（持っている段階 3/5/6） } または null（未診断）。
+  //   未診断：未明の星（plain）・タイプ名なし・1/4。診断済みでカードの元素が診断の元素と違う時は、
+  //   形とタイプ名は診断のまま、色はカードの元素、背景と点灯は 1/4（持っている段階は owned に残す）
+  var MARK_ELEMENTS = ['pyro', 'geo', 'hydro', 'dendro', 'cryo', 'anemo', 'electro'];
+  function crestState(cardKey, diag, data) {
+    var type = diag && data && data.TYPES && Object.prototype.hasOwnProperty.call(data.TYPES, diag.code) ? data.TYPES[diag.code] : null;
+    var owned = type ? (diag.tier === 5 || diag.tier === 6 ? diag.tier : 3) : 0;   // 診断済みは最低 2/4（tier 3）
+    var matched = !!type && type.element === cardKey;
+    return { type: type, shape: type ? type.element : 'plain', color: cardKey, markKey: type && MARK_ELEMENTS.indexOf(cardKey) >= 0 ? type.element + '-' + cardKey : 'plain', tier: matched ? owned : 0, owned: owned, matched: matched };
+  }
+  function markSrc(key) { return '/assets/traveler/marks/' + key + '.webp'; }
   function tierValue(map, tier, dflt) {
     if (!map) return dflt;
     for (var t = tier; t >= 0; t--) if (map[t] != null) return map[t];
@@ -911,12 +923,11 @@
       }
       ctx.stroke();
     }
-    // 元素アイコン
+    // 紋章（256px の素材の中に約 200px の図柄。白銀では同じ系統の濃い色に沈めて読ませる）
     if (imgReady(icon)) {
-      var dd = 60;
-      ctx.globalAlpha = 0.95;
-      ctx.drawImage(icon, cx - dd / 2 + 3, cy - dd / 2 - 1, dd, dd);
-      ctx.globalAlpha = 1;
+      var dd = 74, src = icon;
+      if (light) src = darkenMark(icon);
+      ctx.drawImage(src, cx - dd / 2, cy - dd / 2, dd, dd);
     }
     // 四方の四芒星（上下は縦長、左右は横長）
     for (var k = 0; k < 4; k++) {
@@ -924,6 +935,23 @@
       emblemStar(ctx, cx + Math.cos(ang[k]) * E.d, cy + Math.sin(ang[k]) * E.d, ang[k], sp[0], sp[1], sp[2], k < n, glowColor, light);
     }
     ctx.restore();
+  }
+  var darkCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function darkenMark(im) {
+    if (darkCache && darkCache.has(im)) return darkCache.get(im);
+    if (typeof document === 'undefined') return im;
+    var c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,34,44,.42)'; g.fillRect(0, 0, c.width, c.height);
+    if (darkCache) darkCache.set(im, c);
+    return c;
+  }
+  // 紋章を押せる範囲（カードの座標。Web の作成画面で紋章の上に押せる面を置くため）
+  function crestBox(state, data) {
+    var el = accentElement(state, data) || { key: 'anemo' };
+    if (silverV2(state.theme, el.key)) return { x: SILVER_CREST.x, y: SILVER_CREST.y, r: 100 * SILVER_CREST.s };
+    if (freeV2(state.theme, el.key)) return { x: EMBLEM.x, y: EMBLEM.y, r: 100 };
+    return null;
   }
   // 先端の鋭い四芒星。ang の方向（外向き）に L、内向きに Li、横に w だけ伸びる
   function emblemStar(ctx, x, y, ang, L, Li, w, lit, color, light) {
@@ -1189,20 +1217,23 @@
   function draw(ctx, state, assets, opts) {
     opts = opts || {};
     var data = opts.data;
-    var tier = TIERS.indexOf(opts.tier) >= 0 && opts.compare === true ? opts.tier : 0;
-    var report = { truncated: [], tier: tier, overflowY: false };
     var el = accentElement(state, data) || { key: 'anemo', color: '#3a8a60', ja: '風' };
+    // 診断と段階は、確かめた値（opts.verified）か Preview の比較見本（opts.compare）の時だけ受け取る。
+    //   それ以外（保存・共有の PNG を含む）は未診断として描く（未診断で上位の素材を出さない）
+    var diag = opts.diag && (opts.compare === true || opts.verified === true) ? opts.diag : null;
+    if (!diag && opts.compare === true && TIERS.indexOf(opts.tier) >= 2 && data) {
+      // 従来の比較見本（段階だけの指定）：カードの元素の類型で診断済みとして描く
+      for (var tc0 in data.TYPES) if (data.TYPES[tc0].element === el.key) { diag = { code: tc0, tier: opts.tier }; break; }
+    }
+    var crest = crestState(el.key, diag, data);
+    var tier = crest.tier;
+    var report = { truncated: [], tier: tier, overflowY: false, crest: { mark: crest.markKey, tier: tier, owned: crest.owned, matched: crest.matched, type: crest.type ? crest.type.code : '' } };
     var nv2 = freeV2(state.theme, el.key), sv2 = silverV2(state.theme, el.key);
     var v2 = nv2 || sv2;
     var pal = palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
     if (sv2) pal.light = true;
     var lay = layoutFor(state.theme, v2);
-    var type = null;
-    if (data && (ETI_SELF_SELECT || tier >= 3)) {
-      type = state.eti.show ? data.TYPES[state.eti.code] : null;
-      // 比較見本で類型が未設定なら、カードの元素の類型を見本として使う
-      if (!type && tier >= 3) { for (var tc in data.TYPES) if (data.TYPES[tc].element === el.key) { type = data.TYPES[tc]; break; } }
-    }
+    var type = crest.type;
     var typeEl = type ? data.ELEMENTS.filter(function (e) { return e.key === type.element; })[0] : null;
     var typeW = type ? data.WEAPONS.filter(function (w) { return w.key === type.weapon; })[0] : null;
     var hasPhoto = !!(assets && assets.photo && (assets.photo.naturalWidth || assets.photo.width));
@@ -1333,22 +1364,21 @@
     // v2：フレーム・右上の大型紋章（段階3以上は診断の紋章＝バッジに譲る）・MONDAY
     if (v2) {
       if (!sv2) freeFrame(ctx, pal, tier); // 白銀は外周の暗い枠を使わない
-      // 紋章の元素：無料版はカードのテーマ元素、診断連携後は診断の元素
-      var crestKey = tier >= 3 && type ? type.element : el.key;
+      // 紋章：形は診断の元素（未診断は未明の星）、色はカードの元素（49＋1 の素材）。菱形の点灯色もカードの元素
+      var crestKey = el.key;
       var crestEl = data ? data.ELEMENTS.filter(function (e) { return e.key === crestKey; })[0] : null;
       var crestTone = sv2 ? (crestEl ? crestEl.color : pal.base) : NIGHT_FREE_V2[crestKey] ? NIGHT_FREE_V2[crestKey].tone : crestEl ? crestEl.color : pal.base;
-      // 白銀：紋章の下の画像が暗い時は、紋章と称号を夜と同じ明るい描き方にする（明るい画像・画像なしは銀灰色）
-      var crestIcon = assets && assets.icons && assets.icons[crestKey];
+      var crestIcon = assets && assets.marks && assets.marks[crest.markKey];
       if (sv2) {
         // 白銀：見出しの右に縮めて置く（夜と同じ紋章・同じ点灯の決まり）
         var SC = SILVER_CREST;
         ctx.save(); ctx.translate(SC.x, SC.y); ctx.scale(SC.s, SC.s); ctx.translate(-EMBLEM.x, -EMBLEM.y);
         freeEmblem(ctx, crestIcon, pal, tier, crestTone);
         ctx.restore();
-        if (tier >= 3 && type) freeTitle(ctx, type, pal, SC);
+        if (type) freeTitle(ctx, type, pal, SC);
       } else {
         freeEmblem(ctx, crestIcon, pal, tier, crestTone);
-        if (tier >= 3 && type) freeTitle(ctx, type, pal);
+        if (type) freeTitle(ctx, type, pal);
       }
       freeBrand(ctx, pal, lay);
     }
@@ -1358,7 +1388,7 @@
     // 見本・比較の印
     var markSide = sv2 ? 'silver-v2' : state.theme;
     if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, markSide);
-    if (opts.compare === true && tier > 0) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
+    if (opts.compare === true && (tier > 0 || crest.type)) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
 
     ctx.restore();
     return report;
@@ -2076,7 +2106,7 @@
   }
 
   var API = {
-    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
+    W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS, crestState: crestState, crestBox: crestBox, markSrc: markSrc, MARK_ELEMENTS: MARK_ELEMENTS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,

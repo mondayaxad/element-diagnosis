@@ -509,7 +509,8 @@
     var el = p.cardElement || keyOf(p); if (!EL_BY[el]) el = 'anemo';
     var list = C.proofsFor(S, p.id === S.me ? S.me : viewerId(), p.id, recordsOf(p.id)).filter(function (x) { return x.kind === 'element' && (p.id !== S.me || x.public); });
     var rank = { diagnosed: 2, analyzed: 3, complete: 4 }, stage = 1;
-    list.forEach(function (x) { stage = Math.max(stage, rank[x.tier] || 1); });
+    // 第33回：カードの元素と同じ元素の診断だけが段階を上げる（違う元素のカードは 1/4。本人の段階は失われない）
+    list.forEach(function (x) { if ((EL_BY[el] || {}).ja === x.element || x.element === el) stage = Math.max(stage, rank[x.tier] || 1); });
     var silver = (p.design && p.design.theme) === 'silver';
     return asset(silver ? '/assets/traveler/silver/' + el + '/s' + stage + '.webp' : '/assets/traveler/night/' + el + '/bg.webp');
   }

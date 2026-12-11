@@ -169,7 +169,9 @@ test('作成画面：本番ドメインでは準備中だけを出して作成�
 
 test('段階の比較見本：opts.compare が無ければ上位の意匠を描かない。保存は常に段階0で描き直す', () => {
   const src = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
-  assert.match(src, /var tier = TIERS\.indexOf\(opts\.tier\) >= 0 && opts\.compare === true \? opts\.tier : 0;/);
+  // 第33回：段階は診断（比較見本 opts.compare か、確かめた値 opts.verified の時だけ）から決める
+  assert.match(src, /var diag = opts\.diag && \(opts\.compare === true \|\| opts\.verified === true\) \? opts\.diag : null;/);
+  assert.match(src, /var tier = crest\.tier;/);
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /C\.draw\(out\.getContext\('2d'\), state, assetsFor\(state\.theme\), \{ data: D, tier: 0 \}\)/);
   assert.match(st, /if \(tier > 0 \|\| !state\.name\) return;/);
@@ -310,8 +312,9 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   assert.equal(ly.find((l) => l.src === 't3').alpha[5], 0);
   assert.equal(ly.find((l) => l.src === 't5').alpha[6], 0);
   // 称号は 2/4 以降・実際の類型名から。紋章の元素は無料版＝テーマ元素、診断連携後＝診断の元素
-  assert.match(card, /if \(tier >= 3 && type\) freeTitle\(ctx, type, pal\)/);
-  assert.match(card, /var crestKey = tier >= 3 && type \? type\.element : el\.key;/);
+  // 第33回：診断済みならタイプ名を出す（カードの元素が違って 1/4 でも、形とタイプ名は診断のまま）
+  assert.match(card, /if \(type\) freeTitle\(ctx, type, pal\)/);
+  assert.match(card, /var crestIcon = assets && assets\.marks && assets\.marks\[crest\.markKey\];/);
   // 武器・国家・属性の羅列と ETI の段階ラベルは v2 のカードに出さない。旧の菱形バッジも使わない
   assert.match(card, /if \(type && !v2\) \{\n      colRows\[2\]\.push\(typeEl\.ja \+ ' × ' \+ typeW\.ja\);/);
   assert.match(card, /if \(tier >= 3 && type && !v2\) drawBadge\(/);
@@ -320,7 +323,7 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 編集画面の「好きな元素」はカードと同じ新しい元素アイコン
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /img\.src = '\/assets\/traveler\/icons\/' \+ e\.key \+ '\.webp'/);
   // 編集画面の比較見本は 1/4〜4/4 で表示する
-  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /label: '無料 1\/4'.*label: '完全解析 4\/4'/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /label: '未診断'.*label: '完全解析済み'/);
   // MONDAY は Cormorant の立体（ローマン）で描くため、読み込みに含める
   assert.match(fs.readFileSync(path.join(ROOT, 'traveler.html'), 'utf8'), /Cormorant\+Garamond:ital,wght@0,500;1,500;1,600/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8'), /500 16px "Cormorant Garamond"', 'MONDAY'/);

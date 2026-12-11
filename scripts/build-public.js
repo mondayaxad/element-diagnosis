@@ -111,6 +111,7 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/night/dendro', ext: '.webp' },       // 同・草（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/geo', ext: '.webp' },          // 同・岩（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/hydro', ext: '.webp' },        // 同・水（2026-12-10 依頼者提供）
+  { dir: 'assets/traveler/marks', ext: '.webp' },            // 旅人の記録の紋章：診断元素の形×カード元素の色 49 種＋未診断の「未明の星」（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/pyro', ext: '.webp' },       // 旅人の記録・白銀 v2 の炎（段階ごとの背景 s1〜s4。2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/hydro', ext: '.webp' },      // 同・水（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/electro', ext: '.webp' },    // 同・雷（2026-12-11 依頼者提供）
