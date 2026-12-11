@@ -14,12 +14,14 @@ const tinyJpeg = (kb) => 'data:image/jpeg;base64,' + Buffer.alloc(kb * 1024, 1).
 
 test('PG-01 見た目は限られたプリセットだけ。不正な値・他人のページは拒否', () => {
   let s = fresh();
-  assert.deepEqual(Object.keys(C.DESIGN_OPTIONS.theme), ['night', 'silver', 'pastel', 'element', 'dream', 'journey']); // 第15回：夢幻・旅情は追加テーマ（模擬販売）
-  let r = C.setDesign(s, 'B', 'B', { theme: 'pastel', font: 'gothic' });
-  assert.equal(r.ok, true); assert.equal(r.state.people.B.design.theme, 'pastel'); assert.equal(r.state.people.B.design.font, 'gothic');
+  // 第29回：テーマは夜紺・白銀・元素カラーの3つだけ。旧テーマは選べない（保存済みは読み込み時に置き換え）
+  assert.deepEqual(Object.keys(C.DESIGN_OPTIONS.theme), ['night', 'silver', 'element']);
+  let r = C.setDesign(s, 'B', 'B', { theme: 'silver', font: 'gothic' });
+  assert.equal(r.ok, true); assert.equal(r.state.people.B.design.theme, 'silver'); assert.equal(r.state.people.B.design.font, 'gothic');
   assert.equal(C.setDesign(s, 'B', 'B', { theme: 'neon' }).error, 'design');
-  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'pastel', cover: 'video' }).error, 'design');
-  assert.equal(C.setDesign(s, 'A', 'B', { theme: 'pastel' }).error, 'forbidden');
+  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'pastel' }).error, 'design');
+  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'silver', cover: 'video' }).error, 'design');
+  assert.equal(C.setDesign(s, 'A', 'B', { theme: 'silver' }).error, 'forbidden');
   // 保存データの不正値は既定に戻す
   assert.deepEqual(C.cleanDesign({ theme: 'x', align: 'left', css: 'body{}' }), Object.assign({}, C.DEFAULT_DESIGN, { align: 'left' }));
 });
@@ -77,13 +79,13 @@ test('PG-04 画像は端末で縮めた data URI だけ。1枚・合計・枚数
   assert.ok(n * (C.MEDIA_LIMITS.imageKB - 10) <= C.MEDIA_LIMITS.totalKB + 1);
 });
 
-test('PG-05 はじめ方は見た目と並びだけを当てはめ、書いた内容は消さない', () => {
+test('PG-05 はじめ方は並び（と表紙）だけを当てはめ、書いた内容は消さない。テーマは変えない（第29回）', () => {
   let s = fresh();
   const about = s.people.B.about;
   for (const k of ['game', 'oshi', 'creator']) {
     const r = C.applyStarter(s, 'B', 'B', k); assert.equal(r.ok, true, k);
     const p = r.state.people.B;
-    assert.deepEqual(p.design, Object.assign({}, C.DEFAULT_DESIGN, C.STARTERS[k].design));
+    assert.deepEqual(p.design, Object.assign({}, C.DEFAULT_DESIGN, { cover: C.STARTERS[k].design.cover }));
     assert.equal(p.about, about);
     for (const t of C.STARTERS[k].templates) assert.ok(Object.values(p.custom).some((b) => b.template === t), k + ':' + t);
   }

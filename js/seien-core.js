@@ -20,7 +20,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
@@ -79,6 +79,7 @@
       if (!q.weekday) q.weekday = q.hours;
       // 個人ページ（第1段階）：見た目・自由なブロック・画像の置き場
       q.design = cleanDesign(q.design);
+      q.cardElement = ELEMENT_THEME[q.cardElement] ? q.cardElement : '';   // 旅人カードのテーマ元素（元素カラーのテーマが参照）。未設定は好きな元素
       q.media = q.media && typeof q.media === 'object' ? q.media : {};
       q.custom = q.custom && typeof q.custom === 'object' ? q.custom : {};
       Object.keys(q.custom).forEach(function (cid) { if (!q.blocks.some(function (x) { return x.id === cid; })) q.blocks.push({ id: cid, show: true }); });
@@ -213,6 +214,7 @@
     if (p.agePublic && p.age && !p.minor && p.age !== '10代') out.age = p.age;
     if (p.genderPublic && p.gender) out.gender = p.gender;
     out.design = clone(p.design);
+    out.cardElement = p.cardElement || '';
     out.welcome = clone(p.welcome || {}); out.welcomeNote = p.welcomeNote || '';
     out.care = (p.care || []).slice(); out.careNote = p.careNote || ''; out.careTitle = p.careTitle || CARE_TITLES[0];
     out.battle = (p.battle || []).slice();
@@ -1255,7 +1257,7 @@
   //   ・動画は外部リンクだけ（埋め込み・外部読み込みはしない）。リンクは https だけ。
   // =====================================================================
   var DESIGN_OPTIONS = {
-    theme: { night: '夜紺', silver: '白銀', pastel: '淡色', element: '元素の色', dream: '夢幻', journey: '旅情' },
+    theme: { night: '夜紺', silver: '白銀', element: '元素カラー' },   // 2026-12-11：3 種類に集約（夜紺が標準）
     font: { mincho: '明朝', gothic: 'ゴシック', display: '欧文セリフ' },
     align: { center: '中央', left: '左' },
     frame: { line: '細線', ornament: '飾り枠', none: 'なし' },
@@ -1263,13 +1265,73 @@
     cover: { card: '旅人カード', portrait: 'プロフィール画像', banner: '好きな画像' },
   };
   var DEFAULT_DESIGN = { theme: 'night', font: 'mincho', align: 'center', frame: 'line', heading: 'line', cover: 'card' };
+  // 以前のテーマ（淡色・夢幻・旅情）は明るいテーマなので白銀として表示する。元の値は legacyTheme に残す（データは消さない）
+  var LEGACY_THEME = { pastel: 'silver', dream: 'silver', journey: 'silver' };
+  // 書体・見出し・枠・文字の配置は、通常の編集画面から外した（値は互換のため残すが、表示はテーマの決まりで自動）
+  var DESIGN_EDIT_KEYS = ['theme', 'cover'];
   function cleanDesign(d) {
     var out = {}, x = d && typeof d === 'object' ? d : {};
+    var legacy = LEGACY_THEME[x.theme] ? x.theme : (LEGACY_THEME[x.legacyTheme] ? x.legacyTheme : '');
     Object.keys(DEFAULT_DESIGN).forEach(function (k) { out[k] = DESIGN_OPTIONS[k][x[k]] ? x[k] : DEFAULT_DESIGN[k]; });
+    if (LEGACY_THEME[x.theme]) out.theme = LEGACY_THEME[x.theme];
+    if (legacy) out.legacyTheme = legacy;
     return out;
   }
+  // ---------- ページのテーマ（夜紺・白銀・元素カラー × 7 = 9 配色） ----------
+  //   元素カラーは「旅人カードのテーマ元素」に連動する（診断の元素・好きな元素とは別）。カードの画像は変えない
+  var EL_KEYS = ['anemo', 'geo', 'electro', 'dendro', 'hydro', 'pyro', 'cryo'];
+  // 暗い背景用（dark）と明るい背景用（light）を分ける。白銀に暗い背景用の淡い色をそのまま使わない
+  var ELEMENT_THEME = {
+    anemo: { ja: '風', tone: '翡翠・青緑', dark: '#a8d5c4', light: '#23705f' },
+    geo: { ja: '岩', tone: '琥珀・黄土', dark: '#dcc08a', light: '#7a5a1c' },
+    electro: { ja: '雷', tone: '藤・紫水晶', dark: '#bea9ea', light: '#6447a8' },
+    dendro: { ja: '草', tone: '若葉・セージ', dark: '#bfd498', light: '#4b6f1f' },
+    hydro: { ja: '水', tone: '蒼・サファイア', dark: '#9cbcea', light: '#2c5aa6' },
+    pyro: { ja: '炎', tone: '深紅・珊瑚', dark: '#e3a397', light: '#a8402f' },
+    cryo: { ja: '氷', tone: '氷青・銀青', dark: '#b9dfed', light: '#21708c' },
+  };
+  function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return null; var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgbHex(c) { return '#' + c.map(function (v) { return ('0' + Math.round(Math.max(0, Math.min(255, v))).toString(16)).slice(-2); }).join(''); }
+  function mixHex(a, b, t) { var x = hexRgb(a), y = hexRgb(b); if (!x || !y) return a; return rgbHex(x.map(function (v, i) { return v * t + y[i] * (1 - t); })); }   // a を t の割合で混ぜる
+  function rgba(h, al) { var c = hexRgb(h) || [214, 224, 232]; return 'rgba(' + c.join(',') + ',' + al + ')'; }
+  function luminance(h) { var c = hexRgb(h); if (!c) return 0; var f = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }
+  function contrast(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  // 9 配色の変数。画面のすべての部品（背景・見出し・本文・補足・枠・線・入力・ボタン・下のメニュー・シート）がここから色を取る
+  var PALETTES = {
+    night: { light: false, bg: '#0a0f15', bg2: '#0d141b', surface: '#101921', surface2: '#142029', surface3: '#1a2833', line: 'rgba(214,224,232,.13)', line2: 'rgba(214,224,232,.24)', line3: 'rgba(214,224,232,.38)',
+      silver: '#d9e1e7', text: '#e8edf1', sub: '#adb9c2', faint: '#8894a0', gold: '#cdb98a', on: '#0c141b', panel: 'rgba(16,25,33,.55)', icon: '#b9c7d2', ok: '#6cc196', heart: '#e9a3b7' },
+    silver: { light: true, bg: '#eef1f4', bg2: '#f4f6f8', surface: '#ffffff', surface2: '#f5f7f9', surface3: '#e3e8ec', line: 'rgba(27,35,42,.12)', line2: 'rgba(27,35,42,.22)', line3: 'rgba(27,35,42,.36)',
+      silver: '#28323a', text: '#1b232a', sub: '#46525c', faint: '#5d6973', gold: '#7a6232', on: '#ffffff', panel: 'rgba(255,255,255,.78)', icon: '#3d4a55', ok: '#2a7550', heart: '#ad3f61' },
+  };
+  EL_KEYS.forEach(function (k) {
+    var e = ELEMENT_THEME[k], c = e.dark, base = '#0a0f15';
+    // 元素の色を暗く落とした「地の色」を夜紺に混ぜる（明るさは夜紺に近いまま、色相だけ元素に寄せる）
+    var g = mixHex(c, '#05080b', 0.42);
+    PALETTES['element-' + k] = { light: false, el: k, bg: mixHex(g, base, 0.34), bg2: mixHex(g, '#0d141b', 0.38), surface: mixHex(g, '#101921', 0.4), surface2: mixHex(g, '#142029', 0.44), surface3: mixHex(g, '#1a2833', 0.5),
+      line: rgba(c, 0.2), line2: rgba(c, 0.32), line3: rgba(c, 0.48), silver: c, text: '#eef2f4', sub: mixHex(c, '#c3ccd3', 0.22), faint: mixHex(c, '#a6b1ba', 0.2), gold: '#d9c79a', on: mixHex(g, base, 0.34), panel: rgba(mixHex(g, '#101921', 0.4), 0.62), icon: c, ok: '#86d0a6', heart: '#efb0c0' };
+  });
+  function cardElementOf(p) { var k = p && p.cardElement; if (ELEMENT_THEME[k]) return k; k = p && (p.elementKey || ELEMENT_KEYS[p.element]); return ELEMENT_THEME[k] ? k : 'anemo'; }
+  function pageTheme(p, override) {
+    var th = override || (p && p.design && p.design.theme) || 'night';
+    if (LEGACY_THEME[th]) th = LEGACY_THEME[th];
+    if (!DESIGN_OPTIONS.theme[th]) th = 'night';
+    var el = cardElementOf(p), key = th === 'element' ? 'element-' + el : th;
+    return { theme: th, el: el, key: key, light: !!PALETTES[key].light, palette: PALETTES[key], elementName: ELEMENT_THEME[el].ja };
+  }
+  // 明るい配色では、元素の色を濃い方に置き換える（自由な色は墨色と混ぜて濃くする）
+  //   elKey を渡すのは、色が元素の表から来た時だけ（その元素の濃い色に置き換える）。自由な色は、白に対して 3:1 になるまで墨色と混ぜる
+  function accentFor(color, elKey, light) {
+    if (!light) return color;
+    if (ELEMENT_THEME[elKey]) return ELEMENT_THEME[elKey].light;
+    if (!hexRgb(color)) return PALETTES.silver.icon;
+    var c = color, t = 0.85;
+    while (contrast(c, '#ffffff') < 3 && t > 0.2) { c = mixHex(color, '#1b232a', t); t -= 0.1; }
+    return c;
+  }
   // 第15回：追加テーマ（買い切り・仮価格。Preview の模擬購入だけ）。夜紺・白銀・淡色・元素の色は無料のまま
-  var PREMIUM_THEMES = { dream: { ja: '夢幻', desc: '淡色・幻想', priceJPY: 300 }, journey: { ja: '旅情', desc: '自然・温かさ', priceJPY: 300 } };
+  //   2026-12-11：リリースでは有料テーマを出さない（仕組みだけ残す。将来、季節・記念・有料のテーマを完成したデザイン単位で足す）。
+  //   以前の模擬購入の記録（themePurchases）は消さない
+  var PREMIUM_THEMES = {};
   function themeOwned(state, id, theme) {
     if (!PREMIUM_THEMES[theme]) return true;
     return (state.themePurchases || []).some(function (x) { return x.buyer === id && x.theme === theme && x.status === 'paid'; });
@@ -1368,7 +1430,7 @@
   // はじめ方（初期テンプレート）：見た目と、並べるブロック。必須の項目は増やさない（空のブロックは公開ページに出さない）
   var STARTERS = {
     game: { ja: 'ゲームを楽しむ人', design: { theme: 'night', font: 'gothic', align: 'left', frame: 'line', heading: 'en', cover: 'card' }, sections: ['about', 'likes', 'journey', 'party', 'battle', 'welcome', 'eti'], templates: ['clips'] },   // 私について→私の旅（ゲーム情報・編成・戦闘スタイル）→交流→私の世界→私らしさ
-    oshi: { ja: '推し活をする人', design: { theme: 'pastel', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'welcome', 'likes'], templates: ['oshi', 'fandoms', 'dislikes'] },
+    oshi: { ja: '推し活をする人', design: { theme: 'silver', font: 'gothic', align: 'center', frame: 'ornament', heading: 'plain', cover: 'portrait' }, sections: ['about', 'welcome', 'likes'], templates: ['oshi', 'fandoms', 'dislikes'] },
     creator: { ja: '作品をつくる人', design: { theme: 'silver', font: 'display', align: 'left', frame: 'none', heading: 'en', cover: 'banner' }, sections: ['about', 'welcome', 'links'], templates: ['works', 'commission', 'pricing', 'clips'] },
   };
   var BLOCK_LIMITS = { blocks: 24, text: 800, title: 30, items: 10 };
@@ -1456,7 +1518,8 @@
   function applyStarter(state, actor, id, key) {
     var st = STARTERS[key];
     if (!st) return { state: state, ok: false, error: 'kind' };
-    var r = setDesign(state, actor, id, st.design);
+    // 第29回：はじめ方は「項目の並び」だけを当てはめる（テーマはテーマ選択の一か所で決める。重複させない）
+    var r = setDesign(state, actor, id, { cover: st.design.cover });
     if (!r.ok) return r;
     var s = r.state, p = s.people[id];
     st.templates.forEach(function (t) {
@@ -2099,6 +2162,7 @@
     if (Array.isArray(c.devices) && c.devices.length) out.platform = c.devices.slice(0, 3).join('・');
     if (VC_JA[c.vc]) out.vc = VC_JA[c.vc];
     if (Array.isArray(c.favorites) && EL_JA[c.favorites[0]]) out.element = EL_JA[c.favorites[0]];
+    if (EL_JA[c.accent]) out.cardElement = c.accent;   // カードのテーマ元素（ページの元素カラーが連動）
     return out;
   }
   function setShared(state, actor, id, patch) {
@@ -2113,6 +2177,7 @@
     ['hours', 'platform', 'vc'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
     if ('hours' in x) p.weekday = p.hours;
     if ('element' in x && ELEMENT_KEYS[x.element]) { p.element = x.element; p.elementKey = ELEMENT_KEYS[x.element]; }
+    if ('cardElement' in x && ELEMENT_THEME[x.cardElement]) p.cardElement = x.cardElement;
     p.cardVersion = (p.cardVersion | 0) + 1;   // 本番ではカード画像をこの版で描き直す（デモは同梱の画像のまま）
     if (p.published) p.publicVersion += 1;
     return { state: s, ok: true };
@@ -2320,7 +2385,7 @@
     block: block, unblock: unblock, mute: mute, isMuted: isMuted, reportAbuse: reportAbuse, reportsAbout: reportsAbout, adminAction: adminAction, setInviteOff: setInviteOff,
     awardBadge: awardBadge, badgesOf: badgesOf, titleOf: titleOf, setBadgeDisplay: setBadgeDisplay, cosmetic: cosmetic, ownsCosmetic: ownsCosmetic, buyCosmetic: buyCosmetic,
     canUseCosmetic: canUseCosmetic, equip: equip, unequip: unequip, drawsLeft: drawsLeft, pray: pray, exchangeShards: exchangeShards, eventPayload: eventPayload, etiOf: etiOf,
-    DESIGN_OPTIONS: DESIGN_OPTIONS, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
+    DESIGN_OPTIONS: DESIGN_OPTIONS, LEGACY_THEME: LEGACY_THEME, DESIGN_EDIT_KEYS: DESIGN_EDIT_KEYS, ELEMENT_THEME: ELEMENT_THEME, PALETTES: PALETTES, pageTheme: pageTheme, cardElementOf: cardElementOf, accentFor: accentFor, contrast: contrast, mixHex: mixHex, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,

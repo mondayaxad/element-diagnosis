@@ -125,18 +125,14 @@ test('R15-08 招待：ランダムな識別子・7日の期限・1日5件まで�
   assert.match(app, /crypto\.getRandomValues/);
 });
 
-test('R15-09 追加テーマ：持っていなければ設定できない。試着は自分の画面だけ。購入は二重にならない', () => {
+test('R15-09 追加テーマ：リリース時は販売しない。旧テーマは選べず、試着・購入の入口も出さない（仕組みは将来用に残す）', () => {
   let s = fresh();
-  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'dream' }).error, 'theme_locked');
+  assert.deepEqual(Object.keys(C.PREMIUM_THEMES), []);
+  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'dream' }).error, 'design');
   assert.equal(C.setDesign(s, 'B', 'B', { theme: 'silver' }).ok, true);
-  let r = C.themeStart(s, 'B', 'dream', 'o1'); s = r.state; assert.equal(r.purchase.amountJPY, 300);
-  assert.equal(C.themeStart(s, 'B', 'dream', 'o2').pending, true);
-  assert.equal(C.themeConfirm(s, r.purchase.id, 'e', 100).error, 'amount_mismatch');
-  s = C.themeConfirm(s, r.purchase.id, 'e', 300).state;
-  assert.equal(C.themeOwned(s, 'B', 'dream'), true); assert.equal(C.themeOwned(s, 'A', 'dream'), false);
-  assert.equal(C.setDesign(s, 'B', 'B', { theme: 'dream' }).ok, true);
+  assert.equal(C.themeStart(s, 'B', 'dream', 'o1').ok, false);
   const app = read('js/seien-app.js');
-  assert.match(app, /UI\.tryTheme/);
+  assert.doesNotMatch(app, /theme-buy|UI\.tryTheme/);
 });
 
 test('R15-10 始まりの星：公開開始から30日以内に参加した人だけ。1アカウント1回', () => {

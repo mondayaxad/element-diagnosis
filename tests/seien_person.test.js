@@ -67,10 +67,10 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   assert.match(app, /if \(a === 'journey' && !cardDone\) \{ cardDone = true; x \+= card; \}/);
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
   assert.match(app, /<div class="prm5">/);
-  // 公開ページの区切りに英語の見出しを出さない（本人が英語の見出しを選んだ時だけ小さく）
+  // 公開ページの区切りに英語の見出しを出さない（第29回：見出しの雰囲気は選べなくなったので、英語の小見出しは出さない）
   const css = read('assets/seien/seien.css');
   assert.match(css, /\.pf\.v6 \.area-h \.en \{ display: none; \}/);
-  assert.match(css, /\.pf\.v6\.hd-en \.area-h \.en \{ display: block;/);
+  assert.doesNotMatch(css, /\.hd-en/);
 });
 
 test('PE-06 戦闘スタイルは小さなタグ。編成はメインを先に、ほかは畳む。武器種の文字は出さない', () => {

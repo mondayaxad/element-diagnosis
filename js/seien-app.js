@@ -97,7 +97,8 @@
   function guest() { return !!S.guest && !REAL.user; }
   function keyOf(p) { return p.elementKey || C.ELEMENT_KEYS[p.element] || 'anemo'; }
   function accentOf(p) { return p.accent || (EL_BY[keyOf(p)] || {}).color || '#9fb4c2'; }
-  function pac(p) { return ' style="--pac:' + esc(accentOf(p)) + '"'; }
+  function litAccent(p) { return C.accentFor(accentOf(p), p.accent ? '' : keyOf(p), !!UI.pageLight); }
+  function pac(p) { return ' style="--pac:' + esc(litAccent(p)) + '"'; }
   function av(p, cls) { return '<span class="av' + (cls ? ' ' + cls : '') + '"' + pac(p) + '>' + (ELI[keyOf(p)] || '') + '</span>'; }
   function cardSrc(p) { var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
   function publicUrl(p) { return STANDALONE ? location.href.split('#')[0] + '#/p/' + p.slug : location.origin + '/t/' + p.slug; }
@@ -261,7 +262,7 @@
 
   // ---------- シート ----------
   function openSheet(html) { UI.sheet = html; paintSheet(); }
-  function closeSheet(silent) { UI.sheet = null; UI.draft = null; if (!silent) paintSheet(); else { var o = document.getElementById('sheet'); if (o) o.innerHTML = ''; } }
+  function closeSheet(silent) { UI.sheet = null; UI.draft = null; if (UI.themeDraft) { UI.themeDraft = ''; if (!silent) { rerenderKeep(); return; } } if (!silent) paintSheet(); else { var o = document.getElementById('sheet'); if (o) o.innerHTML = ''; } }
   function paintSheet() {
     var host = document.getElementById('sheet');
     if (!host) { host = document.createElement('div'); host.id = 'sheet'; document.body.appendChild(host); }
@@ -380,7 +381,7 @@
     h += '<div class="sec-label"><span class="en">YOUR CARD</span><span class="ja">旅人カード</span></div><a class="mini-card" href="#/card"><img src="' + esc(cardSrc(m)) + '" alt="' + esc(m.name) + 'の旅人カード"></a>' +
       (F('eti_individual') ? '<div class="mp-links"><a href="#/eticonsent">' + EMB.eti + 'ETI情報の提供</a><a href="#/plans">' + I.spark + '商品と購入</a><a href="#/collection">' + I.star + '証と装飾</a></div>' : '<div class="mp-links"><a href="#/eticonsent">' + EMB.eti + 'タイプの表示</a><a href="#/reports">' + I.book + 'ETI特性レポート</a></div>') +
       '<p class="faint center">記録・購入状態は見本データです（既存マイページは未変更）。</p></div>';
-    return { title: '', body: h, accent: accentOf(m) };
+    return { title: '', body: h, accent: litAccent(m) };
   };
   // 診断の記録（既存マイページの「あなたの記録」をそのまま置く場所。デモは見本データ）
   V.records = function () {
@@ -440,7 +441,7 @@
     }
     var m = me();
     var p = C.publicProfile(S, m.id, m.id, UI.previewAs || undefined) || C.publicProfile(Object.assign({}, S, { people: Object.assign({}, S.people, (function () { var o = {}; o[m.id] = Object.assign({}, m, { published: true }); return o; })()) }), m.id, m.id);
-    return { title: '公開ページ', back: '#/me', body: renderProfile(p, { own: true, edit: UI.edit && !UI.previewAs }), accent: accentOf(m) };
+    return { title: '公開ページ', back: '#/me', body: renderProfile(p, { own: true, edit: UI.edit && !UI.previewAs }), accent: litAccent(m) };
   };
 
   // 他の人のページ（公開プロフィール）
@@ -453,7 +454,7 @@
     track('profile_view', { source: viewer ? 'member' : 'guest' });
     if (viewer) { var vr = C.recordVisit(S, S.me, p.id); if (vr.state !== S && vr.ok && !vr.duplicate) { S = vr.state; save(); } }
     if (UI.viewed !== p.id) { UI.viewed = p.id; var pv2 = C.recordView(S, viewer, p.id); if (pv2.ok) { S = pv2.state; save(); } }   // 第12回：閲覧数（本人だけが見る集計。足あとは残さない）
-    return { title: '', back: '#/search', body: renderProfile(p, { own: false }), accent: accentOf(p) };
+    return { title: '', back: '#/search', body: renderProfile(p, { own: false }), accent: litAccent(p) };
   };
 
   // 第6回：人物から始まるページ。上部は「本人の画像・名前・ひとこと・自己紹介・好きなもの」だけ。
@@ -536,7 +537,7 @@
     if (o.own && P1 && o.home) {
       var VJ = { public: '他の人からの見え方', linked: '相互リンクからの見え方', connected: '旅の仲間からの見え方' };
       if (prev) h += '<div class="pf-bar prev"><span class="tag">' + I.eye + VJ[UI.previewAs] + '</span><span class="sp"></span><button class="mode" data-act="preview-cycle">切り替え</button><button class="btn small" data-act="preview-end">戻る</button></div>';
-      else if (o.edit) h += '<div class="pf-bar edit-bar"><b>編集中</b><span class="sp"></span><button class="tool" data-act="design-open">' + PALETTE + '<span>見た目</span></button><button class="tool" data-act="starter-open">' + I.layers + '<span>はじめ方</span></button><button class="btn small" data-act="edit-mode">完了</button></div>';
+      else if (o.edit) h += '<div class="pf-bar edit-bar"><b>編集中</b><span class="sp"></span><button class="tool" data-act="design-open">' + PALETTE + '<span>見た目</span></button><button class="tool" data-act="edit-menu">' + I.layers + '<span>項目</span></button><button class="btn small" data-act="edit-mode">完了</button></div>';
       else h += '<div class="pf-bar"><span class="mp-status' + (m.published ? ' on' : '') + '">' + (m.published ? '公開中' : '未公開') + '</span><span class="sp"></span><button class="icon-btn" data-act="preview-public" aria-label="他の人からの見え方">' + I.eye + '</button><button class="icon-btn" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="共有">' + I.share + '</button><button class="mode" data-act="edit-mode">' + I.edit + '編集</button></div>';
     } else if (o.own) {
       h += '<div class="pf-bar"><span class="label">マイページ</span>' + (UI.previewAs ? '<span class="tag">' + (UI.previewAs === 'public' ? '他の人からの見え方' : UI.previewAs === 'linked' ? '相互リンクからの見え方' : '仲間からの見え方') + '</span>' : '') +
@@ -1246,7 +1247,7 @@
     if (!self && (r.sellable || r.tier) && !r.withdrawn) h += (r.locked.detail.length || r.locked.deep.length ? '<div class="lk-list">' + lockRows(r.locked.detail.concat(r.locked.deep)) + '</div>' : '') + etiCta(p, r);
     h += '<p class="faint">傾向の説明です。医療・心理の診断や、採用・人柄の優劣を決めるものではありません。本人の希望は直接確認してください。転載・嫌がらせ・選別への利用は禁止です。</p>' +
       '<p class="faint">規則の版 ' + esc(r.ruleVersion || ETI.ruleVersion) + '・同じ診断からは同じ文章になります。</p></div>';
-    return { title: 'ETI情報', back: self ? '#/profile' : '#/p/' + slug, body: h, accent: accentOf(p) };
+    return { title: 'ETI情報', back: self ? '#/profile' : '#/p/' + slug, body: h, accent: litAccent(p) };
   };
 
   // 初回の連携と同意（購入のたびに本人へ確認はしない。ここで明確に選んでもらう）
@@ -1839,10 +1840,31 @@
   }
   function coverOf(p) { var c = p.design.cover; if (c === 'portrait' && !p.avatar) c = 'card'; if (c === 'banner' && !p.banner) c = 'card'; return c; }
   // 追加テーマは、明るい既存テーマ（淡色・白銀）の読みやすさの調整を受け継いで色だけ変える
-  var THEME_BASE = { dream: 'pastel', journey: 'silver' };
+  // 第29回：テーマは夜紺・白銀・元素カラーの3つ。配色はすべて C.PALETTES の変数で渡す（固定色を画面ごとに持たない）
+  //   書体・見出し・枠・文字の配置は選ばせず、テーマの決まりとして固定（名前と見出しは明朝、本文と操作はゴシック）
+  var PAL_VARS = ['bg', 'bg2', 'surface', 'surface2', 'surface3', 'line', 'line2', 'line3', 'silver', 'text', 'sub', 'faint', 'gold', 'on', 'panel', 'icon', 'ok', 'heart'];
+  function themeOf(p) { return C.pageTheme(p, p && p.id === S.me && UI.themeDraft ? UI.themeDraft : ''); }
+  function pageAccent(p, t) {
+    t = t || themeOf(p);
+    if (t.theme === 'element') return t.palette.silver;
+    return C.accentFor(accentOf(p), p.accent ? '' : keyOf(p), t.light);
+  }
+  function palVars(t) {
+    var pal = t.palette;
+    return PAL_VARS.map(function (k) { return '--' + k + ':' + pal[k]; }).join(';') + ';--tint:' + (t.light ? pal.text : '#ffffff') + ';--pg:linear-gradient(180deg,' + pal.bg2 + ',' + pal.bg + ')';
+  }
+  function applyPageTheme(p) {
+    var t = themeOf(p), de = document.documentElement, pal = t.palette;
+    PAL_VARS.forEach(function (k) { de.style.setProperty('--' + k, pal[k]); });
+    de.style.setProperty('--tint', t.light ? pal.text : '#ffffff');
+    de.style.setProperty('--ac', p ? pageAccent(p, t) : '#9fb4c2');
+    UI.pageLight = t.light; de.setAttribute('data-theme', t.key); de.style.colorScheme = t.light ? 'light' : 'dark';
+    var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', pal.bg);
+    return t;
+  }
   function themeAttr(p) {
-    var d = p.design, col = accentOf(p), th = UI.tryTheme && p.id === S.me ? UI.tryTheme : d.theme;
-    return (THEME_BASE[th] ? ' th-' + THEME_BASE[th] : '') + ' th-' + th + ' fn-' + d.font + ' al-' + d.align + ' fr-' + d.frame + ' hd-' + d.heading + ' cv-' + coverOf(p) + '" style="--pac:' + esc(col) + ';--el:' + esc((EL_BY[keyOf(p)] || {}).color || col);
+    var t = themeOf(p), col = pageAccent(p, t), el = t.light ? C.accentFor((EL_BY[keyOf(p)] || {}).color || col, keyOf(p), true) : ((EL_BY[keyOf(p)] || {}).color || col);
+    return ' th-' + t.theme + (t.light ? ' th-light' : '') + ' fn-mincho al-center fr-line hd-line cv-' + coverOf(p) + '" data-theme="' + t.key + '" style="' + palVars(t) + ';--pac:' + esc(col) + ';--el:' + esc(el);
   }
 
   // ---------- 傾向の指標（両極・5段階。数値は出さない） ----------
@@ -1929,24 +1951,52 @@
   function syncDraft() { var f = document.getElementById('blkForm'); if (f && UI.bdraft) Object.assign(UI.bdraft.d, readBlk(f)); }
 
   // ---------- 見た目・はじめ方 ----------
+  // 第29回：見た目の設定は「テーマ（3つ）」と「表紙」だけ。テーマは縮小見本で選び、選んだ時点でページに仮反映、「このテーマを適用」で保存。
+  //   閉じたら適用していない変更は破棄して元のテーマに戻す（画面にもそう書く）
+  function themeThumb(m, th, cur, direct) {
+    var t = C.pageTheme(m, th), pal = t.palette, ac = th === 'element' ? pal.silver : C.accentFor(accentOf(m), m.accent ? '' : keyOf(m), t.light);
+    var lab = C.DESIGN_OPTIONS.theme[th] + (th === 'element' ? '（' + t.elementName + '）' : '');
+    return '<button class="thm' + (cur === th ? ' on' : '') + '" data-act="' + (direct ? 'design" data-k="theme' : 'theme-pick') + '" data-v="' + th + '" aria-pressed="' + (cur === th) + '" aria-label="' + esc(lab) + '">' +
+      '<span class="thm-prev" style="background:linear-gradient(180deg,' + pal.bg2 + ',' + pal.bg + ');color:' + pal.text + ';border-color:' + pal.line2 + '">' +
+        '<i class="c" style="background:linear-gradient(135deg,' + pal.surface3 + ',' + pal.surface + ')"></i><i class="a" style="background:' + pal.surface2 + ';border-color:' + ac + '"></i>' +
+        '<b style="color:' + pal.text + '">' + esc(m.name) + '</b><i class="l" style="background:' + pal.sub + '"></i><i class="l s" style="background:' + pal.faint + '"></i>' +
+        '<i class="p" style="background:' + pal.surface + ';border-color:' + pal.line + '"><em style="background:' + ac + '"></em></i>' +
+        '<span class="ck" style="background:' + ac + ';color:' + pal.on + '">' + I.check + '</span></span>' +
+      '<span class="thm-n">' + esc(C.DESIGN_OPTIONS.theme[th]) + '</span><span class="thm-s">' + (th === 'element' ? 'カードの' + esc(t.elementName) + '元素' : th === 'night' ? '標準' : '明るい配色') + '</span></button>';
+  }
   function designSheet() {
-    var m = me(), d = m.design, O = C.DESIGN_OPTIONS;
-    var row = function (k, label) { return '<div class="dz"><p class="mini">' + label + '</p><div class="seg-chips">' + Object.keys(O[k]).map(function (v) {
-      var locked = k === 'theme' && !C.themeOwned(S, m.id, v);
-      return '<button class="chip' + (k === 'theme' ? ' sw sw-' + v : '') + '" data-act="' + (locked ? 'theme-try' : 'design') + '" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (locked ? UI.tryTheme === v : d[k] === v) + '">' + esc(O[k][v]) + (locked ? '<small class="th-price">' + yen(C.PREMIUM_THEMES[v].priceJPY) + '</small>' : '') + '</button>'; }).join('') + '</div></div>'; };
-    var tt = UI.tryTheme && C.PREMIUM_THEMES[UI.tryTheme];
-    var tryBox = tt ? '<div class="th-try"><p><b>試着中：' + esc(tt.ja) + '</b>（' + esc(tt.desc) + '）。ページに仮に当てています。まだ保存していません。</p><div class="row"><button class="btn line small" data-act="theme-try-end">元に戻す</button><button class="btn small" data-act="theme-buy" data-v="' + esc(UI.tryTheme) + '">' + yen(tt.priceJPY) + 'で使う</button></div><p class="faint">買い切り・仮の価格です（Preview のテスト決済のみ）。購入すると、すぐにページへ反映されます。</p></div>' : '';
-    openSheet('<h2 class="sheet-t">' + PALETTE + 'ページの見た目</h2><p class="faint">選んだものは、すぐにページへ反映されます。</p>' +
-      row('theme', 'テーマ') + tryBox + row('font', '書体') + row('heading', '見出しの雰囲気') + row('frame', '枠') + row('align', '文字の配置') + row('cover', '表紙') +
-      '<div class="dz"><p class="mini">表紙の画像</p><div class="row"><label class="btn line small upl">' + I.user + 'プロフィール画像' + (m.avatar ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="avatar" hidden></label><label class="btn line small upl">' + I.image + '好きな画像' + (m.banner ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="banner" hidden></label></div>' +
+    var m = me(), d = m.design, saved = C.pageTheme(m).theme, cur = UI.themeDraft || saved, et = C.pageTheme(m, 'element');
+    var dirty = cur !== saved;
+    openSheet('<h2 class="sheet-t">' + PALETTE + 'ページの見た目</h2>' +
+      '<div class="thm-row" role="group" aria-label="テーマ">' + Object.keys(C.DESIGN_OPTIONS.theme).map(function (th) { return themeThumb(m, th, cur); }).join('') + '</div>' +
+      '<p class="faint thm-note">' + (cur === 'element' ? '元素カラーは、旅人カードのテーマ元素（いまは' + esc(et.elementName) + '）に合わせて色が変わります。カードの画像は変わりません。' : '書体や配置はテーマに合わせて自動で整えます。') + '</p>' +
+      '<button class="btn block" data-act="theme-apply"' + (dirty ? '' : ' disabled') + '>' + (dirty ? 'このテーマを適用' : '適用中のテーマです') + '</button>' +
+      (dirty ? '<p class="faint thm-note">いまは見本としてページに当てています。適用せずに閉じると、元のテーマに戻ります。</p>' : '') +
+      '<div class="dz"><p class="mini">表紙</p><div class="seg-chips">' + Object.keys(C.DESIGN_OPTIONS.cover).map(function (v) {
+        return '<button class="chip" data-act="design" data-k="cover" data-v="' + v + '" aria-pressed="' + (d.cover === v) + '">' + esc(C.DESIGN_OPTIONS.cover[v]) + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><label class="btn line small upl">' + I.user + 'プロフィール画像' + (m.avatar ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="avatar" hidden></label><label class="btn line small upl">' + I.image + '好きな画像' + (m.banner ? '（設定済み）' : '') + '<input type="file" accept="image/*" data-mupload="banner" hidden></label></div>' +
       '<p class="faint">プロフィール画像は ' + C.MEDIA_LIMITS.avatarKB + 'KB、好きな画像は ' + C.MEDIA_LIMITS.bannerKB + 'KB まで（端末で縮めます）。画像がない間は、旅人カードを表紙にします。</p></div>' +
+      '<button class="btn line block" data-act="close-sheet">' + (dirty ? '適用せずに閉じる' : '閉じる') + '</button>');
+  }
+  // 第29回：編集できるものを5つの分類にまとめた入口（ページ上の各項目を直接押しても同じ画面が開く。設定は一か所ずつ）
+  var EDIT_GROUPS = [
+    ['基本情報', [['shared-edit', '', '名前・ひとこと'], ['ag-edit', '', '年代・性別'], ['sec-edit', 'about', '自己紹介'], ['hl-edit', '', '伝えたいこと3つ'], ['mood-edit', '', '今の気分']]],
+    ['見た目', [['design-open', '', 'テーマ・表紙'], ['ava-menu', '', '写真と背景'], ['starter-open', '', '項目の並び（はじめ方）']]],
+    ['私との付き合い方', [['welcome-edit', '', '交流の歓迎・距離の縮め方'], ['together-edit', '', '一緒に旅をするなら']]],
+    ['趣味・価値観', [['like-pick', '', '好きなもの'], ['sec-edit', 'values', '大切にしていること'], ['sec-edit', 'playstyle', '旅の楽しみ方']]],
+  ];
+  function editMenuSheet() {
+    openSheet('<h2 class="sheet-t">編集する項目</h2>' + EDIT_GROUPS.map(function (g) {
+      return '<div class="em-g"><p class="mini">' + esc(g[0]) + '</p><div class="em-list">' + g[1].map(function (x) {
+        return '<button class="em-i" data-act="' + x[0] + '"' + (x[1] ? ' data-sec="' + x[1] + '"' : '') + '><span>' + esc(x[2]) + '</span>' + I.chev + '</button>'; }).join('') + '</div></div>';
+    }).join('') + '<div class="em-g"><p class="mini">公開設定</p><div class="em-list"><a class="em-i" href="#/settings"><span>公開範囲・UID・ブロック</span>' + I.chev + '</a></div><p class="faint">公開範囲は見た目と分けて、設定画面だけで変えます。</p></div>' +
       '<button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
   function starterSheet() {
-    openSheet('<h2 class="sheet-t">はじめ方を選ぶ</h2><p class="faint">見た目とブロックの並びを当てはめます。書いた内容は消えません。あとから自由に変えられます。</p>' +
+    openSheet('<h2 class="sheet-t">はじめ方を選ぶ</h2><p class="faint">項目の並びを当てはめます（テーマは変わりません）。書いた内容は消えません。あとから自由に変えられます。</p>' +
       Object.keys(C.STARTERS).map(function (k) {
         var st = C.STARTERS[k];
-        return '<button class="starter th-' + st.design.theme + '" data-act="starter" data-k="' + k + '"><span class="st-prev"><i></i><i></i><i></i></span><span class="t"><b>' + esc(st.ja) + '</b><span>' + st.templates.map(function (t) { return esc(C.TEMPLATES[t].ja); }).join('・') + '</span></span>' + I.chev + '</button>';
+        return '<button class="starter th-' + C.pageTheme(me()).theme + '" data-act="starter" data-k="' + k + '"><span class="st-prev"><i></i><i></i><i></i></span><span class="t"><b>' + esc(st.ja) + '</b><span>' + st.templates.map(function (t) { return esc(C.TEMPLATES[t].ja); }).join('・') + '</span></span>' + I.chev + '</button>';
       }).join('') + '<button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
 
@@ -2126,7 +2176,7 @@
       '<span class="cg' + (rs.newCount ? ' hot' : '') + '"><b>' + rs.newCount + '</b><span>新着</span></span><span class="cg"><b>' + rs.hearts.length + '</b><span>届いたハート</span></span><span class="cg"><b>' + rs.stars.length + '</b><span>届いたスター</span></span><span class="cg"><b>' + rs.companions.length + '</b><span>旅の仲間</span></span></a></section>' +
       (F('badges') ? '<a class="more-link" href="#/collection">' + I.star + '証と装飾（第2段階の確認）' + I.chev + '</a>' : '') +
       '<p class="faint center">記録・購入状態・届いたリアクションは見本データです（既存マイページは未変更）。</p></div>';
-    return { title: '', body: h, accent: accentOf(m) };
+    return { title: '', body: h, accent: litAccent(m) };
   }
   // 診断履歴・購入済みレポート（必要な時に開く場所）
   V.history = function () {
@@ -2207,15 +2257,15 @@
         '<label class="field"><span>ひとこと <em>任意</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
         '<div class="meaning small">' + '<div><span class="mi s">' + I.starF + '</span><b>あなたからのスター</b><span>「仲良くしたい」という気持ちとして相手に届きます</span></div></div>';
     } else {
-      h += '<h1 class="ttl">見た目を選んで公開</h1><p class="faint">あとから「編集」で、ブロックを足したり、細かく変えたりできます。</p><div class="theme-pick">' +
-        Object.keys(C.DESIGN_OPTIONS.theme).filter(function (k) { return !C.PREMIUM_THEMES[k]; }).map(function (k) { return '<button type="button" class="tp th-' + k + '" data-act="design" data-k="theme" data-v="' + k + '" aria-pressed="' + (m.design.theme === k) + '"><span class="tp-prev"><i></i><i></i><i></i></span><b>' + esc(C.DESIGN_OPTIONS.theme[k]) + '</b></button>'; }).join('') + '</div>' +
+      h += '<h1 class="ttl">見た目を選んで公開</h1><p class="faint">あとから「編集」で、ブロックを足したり、細かく変えたりできます。</p><div class="theme-pick thm-row">' +
+        Object.keys(C.DESIGN_OPTIONS.theme).map(function (k) { return themeThumb(m, k, C.pageTheme(m).theme, true); }).join('') + '</div>' +
         '<p class="mini">表紙</p><div class="seg-chips">' + Object.keys(C.DESIGN_OPTIONS.cover).map(function (k) { return '<button type="button" class="chip" data-act="design" data-k="cover" data-v="' + k + '" aria-pressed="' + (m.design.cover === k) + '">' + esc(C.DESIGN_OPTIONS.cover[k]) + '</button>'; }).join('') + '</div>' +
         '<p class="faint">画像がない間は、旅人カードを表紙にします。</p>';
     }
     h += '<div class="setup-nav">' + (i ? '<button type="button" class="btn line" data-act="setup-back">戻る</button>' : '<a class="btn line" href="#/me">あとで</a>') +
       '<button class="btn" type="submit">' + (i === C.SETUP_STEPS.length - 1 ? '公開する' : '次へ') + '</button></div>' +
       (i === C.SETUP_STEPS.length - 1 ? '<button type="button" class="btn quiet block" data-act="setup-later">公開せずに保存</button>' : '') + '</form></div>';
-    return { title: 'プロフィールを作る', back: '#/me', body: h, accent: accentOf(m) };
+    return { title: 'プロフィールを作る', back: '#/me', body: h, accent: litAccent(m) };
   };
   function saveSetupStep(f) {
     var st = f.getAttribute('data-step'), r;
@@ -2310,7 +2360,7 @@
     var m = me(), p = ownProfile(m), edit = UI.edit && !UI.previewAs;
     var h = (!m.published && !UI.previewAs && !edit ? publishPanel(m) : '') + renderProfile(p, { own: true, edit: edit, home: true });
     if (!UI.previewAs && !edit) h += '<div class="own-foot"><a href="#/settings">' + I.gear + '公開の設定</a><a href="#/connect">' + I.users + 'つながり</a><a href="#/archive">' + I.book + '私の記録</a></div><p class="faint center own-note">記録・購入状態・届いたリアクションは見本データです。</p>';
-    return { title: '', body: '<div class="mine-wrap">' + h + '</div>', accent: accentOf(m) };
+    return { title: '', body: '<div class="mine-wrap">' + h + '</div>', accent: litAccent(m) };
   }
   // 共有はワンタップのメニュー（専用の画面へ移らない）
   function shareMenu() {
@@ -2402,7 +2452,7 @@
       '<div class="rediag"><p class="en">RE-DIAGNOSIS</p><p>今のあなたは、あの日と同じだろうか。</p>' + (STANDALONE ? '<button class="btn line block" data-act="rediag">もう一度診断する</button>' : '<a class="btn line block" href="/">もう一度診断する</a>') +
       '<p class="faint">新しい結果は別の記録として残ります。これまでの記録と購入済みのレポートは消えません。</p></div>' +
       '<p class="faint center">記録・購入状態は見本データです（実装時は既存の記録・購入状態を読みます）。</p></div>';
-    return { title: '', body: h, accent: accentOf(m) };
+    return { title: '', body: h, accent: litAccent(m) };
   };
   // ブロックの「⋯」メニュー（並べ替え・隠す・削除をまとめる）
   function blockMenu(i) {
@@ -2705,12 +2755,16 @@
     if (rkey !== UI.lastKey) { UI.previewAs = ''; UI.edit = false; UI.autoImpNow = UI.lastKey === undefined ? UI.autoImpNow : false; }
     UI.lastKey = rkey;
     syncBadges();
+    // 配色は画面を描く前に決める（ページの持ち主のテーマ。明るい配色なら元素の色も濃い方へ）
+    var owner = r.name === 'p' ? C.personBySlug(S, r.arg) : (guest() ? null : me());
+    if (owner && r.name === 'p' && !C.publicProfile(S, owner.id, guest() ? undefined : S.me)) owner = null;
+    applyPageTheme(owner);
     var gate = P2_ROUTES[r.name];
     var out = gate && !F(gate) ? phase2Gate() : V[r.name](r.arg);
     if (!out) return;
     var unread = 0;
     if (!guest()) { var ib = C.inbox(S, S.me); unread = ib.starsReceived.filter(function (x) { return !starSent(S.me, x.from); }).length + ib.invitesReceived.filter(function (i) { return !i.reply; }).length; }
-    document.documentElement.style.setProperty('--ac', out.accent || (guest() ? '#9fb4c2' : accentOf(me())));
+    if (out.accent) document.documentElement.style.setProperty('--ac', out.accent);
     var tab = TAB_OF[r.name];
     if (!F('search')) tab = TAB1[r.name] || '';
     var newRx = !guest() && F('reactions') && !F('interaction') && r.name !== 'connect' ? C.reactionSummary(S, S.me).newCount : 0;
@@ -2896,16 +2950,14 @@
       blockEditor(UI.bdraft.id); return;
     }
     else if (a === 'design-open') { designSheet(); return; }
-    else if (a === 'theme-try') { UI.tryTheme = el.getAttribute('data-v'); track('product_preview', { product: 'theme_' + UI.tryTheme, source: 'design' }); rerenderKeep(); designSheet(); return; }
-    else if (a === 'theme-try-end') { UI.tryTheme = ''; rerenderKeep(); designSheet(); return; }
-    else if (a === 'theme-buy') {
-      var tv = el.getAttribute('data-v'), op16 = opId(); r = commit(function (s) { return C.themeStart(s, s.me, tv, op16); });
-      if (!r.ok) { toast(errText(r.error)); return; }
-      track('checkout_started', { product: 'theme_' + tv, value_jpy: C.PREMIUM_THEMES[tv].priceJPY });
-      var tpid = r.purchase ? r.purchase.id : '';
-      if (tpid) { var rc = commit(function (s) { return C.themeConfirm(s, tpid, 'evt_' + tpid, C.PREMIUM_THEMES[tv].priceJPY); }); if (rc.ok) track('purchase_confirmed', { product: 'theme_' + tv, value_jpy: C.PREMIUM_THEMES[tv].priceJPY }); }
-      var pt16 = { theme: tv }; r = commit(function (s) { return C.setDesign(s, s.me, s.me, pt16); });
-      UI.tryTheme = ''; toast(r.ok ? '「' + C.PREMIUM_THEMES[tv].ja + '」を使えるようにしました（テスト決済）' : errText(r.error)); rerenderKeep(); designSheet(); return;
+    else if (a === 'edit-menu') { editMenuSheet(); return; }
+    else if (a === 'theme-pick') { var tp = el.getAttribute('data-v'); UI.themeDraft = tp === C.pageTheme(me()).theme ? '' : tp; rerenderKeep(); designSheet(); return; }
+    else if (a === 'theme-apply') {
+      var ta = UI.themeDraft; if (!ta) return;
+      r = commit(function (s) { return C.setDesign(s, s.me, s.me, { theme: ta }); });
+      UI.themeDraft = '';
+      if (!r.ok) { toast(errText(r.error)); rerenderKeep(); designSheet(); return; }
+      track('theme_changed', { mode: ta }); toast('「' + C.DESIGN_OPTIONS.theme[ta] + '」を適用しました'); rerenderKeep(); designSheet(); return;
     }
     else if (a === 'design') {
       var dk = el.getAttribute('data-k'), dv = el.getAttribute('data-v'), pt = {}; pt[dk] = dv;
@@ -3422,7 +3474,7 @@
       if (r2.ok) { closeSheet(true); rerenderKeep(); }
     }
   });
-  window.addEventListener('hashchange', function () { closeSheet(true); UI.tryTheme = ''; render(); });
+  window.addEventListener('hashchange', function () { closeSheet(true); UI.themeDraft = ''; render(); });
 
   // ---------- 起動 ----------
   root.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:120px"></div>';
