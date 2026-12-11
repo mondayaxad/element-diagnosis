@@ -24,6 +24,7 @@
   var ETI_SELF_SELECT = false;
   // 年齢：表示しない（初期）／年代／年代の前半・後半／年齢の直接入力。本人が掲載を選んだ時だけカードに出す
   var AGE_MODES = ['hidden', 'decade', 'half', 'exact'];
+  var BATTLE_IDS = ['burst', 'combo', 'reaction', 'balance', 'support', 'oshi', 'skill', 'abyss', 'roman', 'steady'], BATTLE_MAX = 4;
   var AGE_DECADES = ['10', '20', '30', '40', '50', '60'];
   var AGE_MIN = 12, AGE_MAX = 99;
   function ageText(s) {
@@ -91,7 +92,7 @@
   function defaultState() {
     return {
       v: 1, theme: 'night', accent: 'auto', sample: false,
-      name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
+      battle: [], name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
       favorites: [], tags: [],
@@ -145,6 +146,8 @@
     s.eti.code = data && data.TYPES && Object.prototype.hasOwnProperty.call(data.TYPES, e.code) ? e.code : '';
     if (!s.eti.code) s.eti.show = false;
     s.eti.keywords = e.keywords !== false;
+    // 2026-12-11：戦闘スタイル（任意・カードの画像には出さない。星縁の BATTLE_STYLES と同じ id）
+    if (Array.isArray(i.battle)) s.battle = BATTLE_IDS.filter(function (b) { return i.battle.indexOf(b) >= 0; }).slice(0, BATTLE_MAX);
     if (Array.isArray(i.favorites)) s.favorites = elKeys.filter(function (k) { return i.favorites.indexOf(k) >= 0; });
     if (Array.isArray(i.tags) && data) {
       var all = [];
@@ -2076,7 +2079,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

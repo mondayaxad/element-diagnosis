@@ -116,7 +116,7 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
   }
 
   // PNG の保存（実ファイル）
-  await page.evaluate(() => window.__travelerStudio.goStep(2));
+  await page.evaluate(() => window.__travelerStudio.goStep(4));
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#savePng')]);
   const buf = fs.readFileSync(await dl.path());
   const info = pngInfo(buf);
@@ -126,37 +126,43 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); };
   console.log(`PNG: ${info.w}×${info.h} ${(buf.length / 1024).toFixed(0)}KB chunks=${[...new Set(info.chunks)].join(',')}`);
   // 比較見本の表示中・名前が空は保存不可
   await page.evaluate(() => window.__travelerStudio.setTier(3));
-  await page.evaluate(() => window.__travelerStudio.goStep(2));
+  await page.evaluate(() => window.__travelerStudio.goStep(4));
   check(await page.isDisabled('#savePng'), '比較見本の表示中に保存できてしまう');
   await page.evaluate(() => window.__travelerStudio.setTier(0));
   await page.evaluate(() => window.__travelerStudio.set({ name: '' }));
-  await page.evaluate(() => window.__travelerStudio.goStep(2));
+  await page.evaluate(() => window.__travelerStudio.goStep(4));
   check(await page.isDisabled('#savePng'), 'ニックネームが空で保存できてしまう');
   check(!errs.length, `ページのエラー: ${errs.join(' / ')}`);
   await ctx.close();
 
-  // 画面幅・戻る操作
+  // 画面幅（1ページの4セクション。スマホは下に固定ボタン、PC は左に入力・右にプレビュー）
   for (const [label, opt] of [['390', devices['iPhone 13']], ['320', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }], ['1280', { viewport: { width: 1280, height: 800 } }]]) {
     const c2 = await browser.newContext(opt);
     const p = await c2.newPage();
     await p.goto(`${base}/traveler`, { waitUntil: 'networkidle' });
-    for (let s = 0; s < 5; s++) {
-      await p.evaluate((n) => window.__travelerStudio.goStep(n), s);
-      const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      check(ov <= 0, `${label}px 手順${s + 1}で横にはみ出す: ${ov}px`);
-      if (OUT) await p.screenshot({ path: path.join(OUT, `ui-${label}-step${s + 1}.png`) });
-      // 操作できる部品は高さ 44px 以上（トグル・スライダーは行全体が押せる高さで確かめる）
-      const small = await p.evaluate(() => [...document.querySelectorAll('.step.active button, .step.active a, .step.active input[type=range], .step.active label.switch, .nav button, .steps button, header a')]
-        .filter((e) => e.offsetParent).map((e) => ({ t: (e.textContent || e.id).trim().slice(0, 10), h: Math.round(e.getBoundingClientRect().height) })).filter((r) => r.h < 44));
-      check(!small.length, `${label}px 手順${s + 1}で 44px 未満の操作部品: ${JSON.stringify(small)}`);
-      check(await p.isHidden("#nextBtn") === (s === 2), `${label}px 手順${s + 1}の「次へ」の表示が誤り`);
+    await p.evaluate(() => { document.getElementById('secMore').open = true; });
+    const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(ov <= 0, `${label}px 横にはみ出す: ${ov}px`);
+    const order = await p.evaluate(() => [...document.querySelectorAll('.sec')].map((e) => e.id).join(','));
+    check(order === 'secDesign,secName,secBasic,secMore,secDone', `${label}px セクションの順番: ${order}`);
+    if (OUT) await p.screenshot({ path: path.join(OUT, `ui-${label}.png`), fullPage: true });
+    // 操作できる部品は高さ 44px 以上（トグル・スライダーは行全体が押せる高さで確かめる）
+    const small = await p.evaluate(() => [...document.querySelectorAll('.sec button, .sec a.btn, .sec input[type=range], .sec label.switch, .sec summary, #dockBtn, header a')]
+      .filter((e) => e.offsetParent && !e.closest('#compareBox')).map((e) => ({ t: (e.textContent || e.id).trim().slice(0, 10), h: Math.round(e.getBoundingClientRect().height) })).filter((r) => r.h < 44));
+    check(!small.length, `${label}px 44px 未満の操作部品: ${JSON.stringify(small)}`);
+    const dock = await p.isVisible('#dockBtn');
+    check(dock === (label !== '1280'), `${label}px 下の固定ボタンの表示が誤り`);
+    if (label === '1280') {
+      const lr = await p.evaluate(() => [document.querySelector('.panel').getBoundingClientRect().left, document.querySelector('.preview').getBoundingClientRect().left]);
+      check(lr[0] < lr[1], `PC で入力が左・プレビューが右になっていない: ${lr}`);
+    } else {
+      await p.click('#dockBtn'); await p.waitForTimeout(700);
+      check(await p.evaluate(() => document.getElementById('secDone').getBoundingClientRect().top < window.innerHeight), `${label}px 固定ボタンで完成へ進まない`);
     }
-    await p.evaluate(() => window.__travelerStudio.goStep(0));
     await p.fill('#name', 'テスト');
-    await p.click('#nextBtn');
-    await p.goBack();
-    const st = await p.evaluate(() => ({ step: document.querySelector('.step.active').dataset.panel, name: document.getElementById('name').value }));
-    check(st.step === '0' && st.name === 'テスト', `${label}px 戻る操作: ${JSON.stringify(st)}`);
+    await p.waitForTimeout(400);
+    await p.reload({ waitUntil: 'networkidle' });
+    check(await p.inputValue('#name') === 'テスト', `${label}px 再読み込みで入力が消える`);
     await c2.close();
   }
 

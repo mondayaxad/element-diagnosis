@@ -54,6 +54,7 @@ const EK = { '炎': 'pyro', '水': 'hydro', '氷': 'cryo', '雷': 'electro', '�
 const STAGES = ['diagnosed', 'analyzed', 'complete'];
 for (const list of Object.values(profiles.records || {})) for (const r of list) for (const t of STAGES) add(SeienCore.emblemPath(r.kind, r.element, t));
 for (const t of STAGES) add(SeienCore.emblemPath('element', '氷', t));
+for (const b of ['burst', 'combo', 'reaction', 'balance', 'support', 'oshi', 'skill', 'abyss', 'roman', 'steady']) add('/assets/seien/battle/' + b + '.png');   // 戦闘スタイルの紋章
 for (const w of ['sword', 'claymore', 'polearm', 'bow', 'catalyst']) { add('/assets/seien/pieces/' + w + '.webp'); add('/assets/seien/pieces/lead-' + w + '.webp'); }   // 編成の白銀の駒   // 証の説明（#/proofinfo）の見本
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

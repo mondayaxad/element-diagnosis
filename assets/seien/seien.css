@@ -1066,7 +1066,9 @@ button.setting { width: 100%; background: none; border: 0; border-top: 1px solid
 /* 戦闘スタイル */
 .bt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 8px; }
 .bt { position: relative; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; border-radius: 16px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); text-align: left; }
-.bt-art { display: grid; place-items: center; height: 92px; color: var(--bc); background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--bc) 16%, transparent), transparent 70%), color-mix(in srgb, var(--bc) 7%, #0b0f13); }
+.bt-art { display: grid; place-items: center; height: 92px; color: var(--bc); background: radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--bc) 14%, transparent), transparent 70%), color-mix(in srgb, var(--bc) 6%, var(--surface2)); }
+.bt-ic { display: block; width: 58px; height: 58px; background: var(--bc); -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; }
+.bt-grid.view .bt-ic { width: 44px; height: 44px; }
 .bt-art svg { width: 54px; height: 54px; }
 .bt-t { display: grid; gap: 3px; padding: 10px 12px 12px; }
 .bt-t b { font-size: 15px; }

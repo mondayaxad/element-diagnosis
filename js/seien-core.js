@@ -2035,17 +2035,18 @@
   }
   // 戦闘スタイル：本人のゲームの好み（心理診断の結果とは混ぜない）。複数選択・4つまで
   var BATTLE_STYLES = [
-    { id: 'burst', label: '一撃必殺', desc: '大きな一撃を叩き込む爽快感' },
-    { id: 'combo', label: '連撃・手数', desc: '途切れない攻撃とスピード感' },
-    { id: 'reaction', label: '元素反応', desc: '反応を組み合わせて戦う楽しさ' },
-    { id: 'balance', label: 'チームバランス', desc: '全員の役割を活かして戦う' },
-    { id: 'support', label: '支援・サポート', desc: '仲間の力を引き出す楽しさ' },
-    { id: 'oshi', label: '推しで戦う', desc: '強さよりも好きなキャラを大切に' },
-    { id: 'skill', label: '技術を極めたい', desc: '操作の上達そのものが楽しい' },
-    { id: 'abyss', label: '高難度攻略', desc: '手強い相手に挑むのが好き' },
-    { id: 'roman', label: 'ロマン火力', desc: '効率より、夢のある一撃' },
-    { id: 'steady', label: '安定重視', desc: '崩れにくい編成で着実に' },
+    { id: 'burst', label: '一撃必殺', desc: '大きな一撃を叩き込む爽快感', dark: '#D9947C', light: '#A34F38', colorName: '緋銅' },
+    { id: 'combo', label: '連撃・手数', desc: '途切れない攻撃とスピード感', dark: '#8CB9DC', light: '#356A98', colorName: '蒼銀' },
+    { id: 'reaction', label: '元素反応', desc: '反応を組み合わせて戦う楽しさ', dark: '#B29ADD', light: '#7352A7', colorName: '紫水晶' },
+    { id: 'balance', label: 'チームバランス', desc: '全員の役割を活かして戦う', dark: '#8FC5AD', light: '#39775E', colorName: '翡翠' },
+    { id: 'support', label: '支援・サポート', desc: '仲間の力を引き出す楽しさ', dark: '#CDC69A', light: '#807038', colorName: '淡金' },
+    { id: 'oshi', label: '推しで戦う', desc: '強さよりも好きなキャラを大切に', dark: '#D5A0BC', light: '#A1517B', colorName: '薔薇水晶' },
+    { id: 'skill', label: '技術を極めたい', desc: '操作の上達そのものが楽しい', dark: '#8ACAD2', light: '#307782', colorName: '青水晶' },
+    { id: 'abyss', label: '高難度攻略', desc: '手強い相手に挑むのが好き', dark: '#8D9CD6', light: '#505EAB', colorName: '菫青石' },
+    { id: 'roman', label: 'ロマン火力', desc: '効率より、夢のある一撃', dark: '#E6B36D', light: '#97601F', colorName: '琥珀' },
+    { id: 'steady', label: '安定重視', desc: '崩れにくい編成で着実に', dark: '#AABBC7', light: '#526674', colorName: '白銀' },
   ];
+  // 2026-12-11：紋章は assets/seien/battle/<id>.png（白の透過マスク）。色は dark＝夜紺・元素カラー用、light＝白銀用
   var BATTLE_MAX = 4;
   function battleById(id) { return BATTLE_STYLES.filter(function (b) { return b.id === id; })[0] || null; }
   function setBattle(state, actor, id, ids) {
@@ -2151,6 +2152,12 @@
     c.sample = false;
     return c;
   }
+  var CARD_GENDER = { female: '女性', male: '男性', other: 'そのほか' };
+  function cardAgeBand(a) {
+    if (!a || typeof a !== 'object' || a.mode === 'hidden') return '';
+    var d = a.mode === 'exact' ? Math.floor((parseInt(a.value, 10) || 0) / 10) * 10 : parseInt(a.decade, 10) || 0;
+    if (d < 10) return ''; if (d >= 50) return '50代以上'; return d + '代';
+  }
   function cardToProfile(card) {
     var c = card && typeof card === 'object' ? card : {}, out = {};
     if (c.sample === true) return out;   // 見本のカードは取り込まない
@@ -2163,6 +2170,11 @@
     if (VC_JA[c.vc]) out.vc = VC_JA[c.vc];
     if (Array.isArray(c.favorites) && EL_JA[c.favorites[0]]) out.element = EL_JA[c.favorites[0]];
     if (EL_JA[c.accent]) out.cardElement = c.accent;   // カードのテーマ元素（ページの元素カラーが連動）
+    // 第30回：カードで入れた冒険ランク・戦闘スタイル・年代・性別も引き継ぐ（年代・性別はページでは非公開のまま。公開は本人が星縁で選ぶ）
+    if (/^\d{1,2}$/.test(String(c.ar || '')) && +c.ar >= 1 && +c.ar <= 60) out.ar = String(+c.ar);
+    if (Array.isArray(c.battle) && c.battle.length) { var bt = c.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX); if (bt.length) out.battle = bt; }
+    var band = cardAgeBand(c.age); if (band) out.age = band;
+    if (CARD_GENDER[c.gender]) out.gender = CARD_GENDER[c.gender];
     return out;
   }
   function setShared(state, actor, id, patch) {
@@ -2178,6 +2190,10 @@
     if ('hours' in x) p.weekday = p.hours;
     if ('element' in x && ELEMENT_KEYS[x.element]) { p.element = x.element; p.elementKey = ELEMENT_KEYS[x.element]; }
     if ('cardElement' in x && ELEMENT_THEME[x.cardElement]) p.cardElement = x.cardElement;
+    if ('ar' in x) p.ar = cleanStr(x.ar, 30);
+    if ('battle' in x) p.battle = (Array.isArray(x.battle) ? x.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX);
+    if ('age' in x && (!x.age || AGE_BANDS.indexOf(x.age) >= 0)) { p.age = x.age || ''; if (!p.age || p.age === '10代' || p.minor) p.agePublic = false; }
+    if ('gender' in x && (!x.gender || GENDERS.indexOf(x.gender) >= 0)) { p.gender = x.gender || ''; if (!p.gender) p.genderPublic = false; }
     p.cardVersion = (p.cardVersion | 0) + 1;   // 本番ではカード画像をこの版で描き直す（デモは同梱の画像のまま）
     if (p.published) p.publicVersion += 1;
     return { state: s, ok: true };

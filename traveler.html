@@ -209,7 +209,7 @@
 
   @media (max-width: 1100px) and (min-width: 980px) { .studio { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); } }
   @media (max-width: 979px) {
-    .studio { grid-template-columns: 1fr; padding-top: 0; gap: 0; }
+    .studio { grid-template-columns: minmax(0, 1fr); padding-top: 0; gap: 0; }
     .preview { top: 0; z-index: 10; margin: 0 calc(-1 * clamp(14px, 3vw, 32px)); padding: 10px clamp(14px, 3vw, 32px) 10px; background: linear-gradient(180deg, var(--bg) 88%, rgba(11,20,28,0)); }
     .preview-meta { display: none; }
     .stage { border-radius: 3px; }
@@ -234,6 +234,58 @@
     .themes button span { padding: 8px 10px 10px; font-size: 13px; }
     .themes button span small { display: none; }
     .checklist li { grid-template-columns: 84px 1fr; }
+  }
+
+  /* ===== 2026-12-11：1ページの4セクション（PC は左に入力・右に固定プレビュー、スマホは上にプレビュー・下に固定ボタン） ===== */
+  .sec { display: block; padding: 26px clamp(16px, 2.2vw, 28px) 10px; border-top: 1px solid var(--line); }
+  .sec:first-child { border-top: 0; }
+  .sec .eyebrow { font-family: var(--en); font-style: normal; font-weight: 600; font-size: 12px; color: var(--accent); letter-spacing: .2em; margin-bottom: 4px; }
+  .sec h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: .1em; }
+  .sec .lead { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+  .sec.more { padding-bottom: 18px; }
+  .sec.more summary { list-style: none; cursor: pointer; display: grid; gap: 2px; padding: 14px 16px; border: 1px dashed var(--line2); border-radius: var(--r-m); min-height: var(--tap); position: relative; }
+  .sec.more summary::-webkit-details-marker { display: none; }
+  .sec.more summary::after { content: '+'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--accent); }
+  .sec.more[open] summary::after { content: '−'; }
+  .sec.more summary .h { font-size: 17px; font-weight: 600; letter-spacing: .08em; color: var(--fg); }
+  .sec.more summary .h .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .sec.more summary .s { font-size: 13px; color: var(--muted); }
+  .sec.more .more-in { padding-top: 20px; }
+  .el-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .elc { display: grid; justify-items: center; gap: 6px; min-height: 64px; padding: 4px 0; background: none; border: 0; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .elc i { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: box-shadow var(--t), transform var(--t) var(--ease); }
+  .elc.auto i { width: 26px; height: 26px; margin: 5px 0; opacity: .8; }
+  .elc[aria-checked="true"] { color: var(--fg); font-weight: 600; }
+  .elc[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--fg); }
+  .elc:hover i { transform: translateY(-1px); }
+  .elc:focus-visible { outline: none; } .elc:focus-visible i { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--accent); }
+  .themes { grid-template-columns: repeat(2, 1fr); }
+  .themes button[hidden] { display: none; }
+  .bt-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .btp { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 92px; padding: 10px 2px 8px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); color: var(--muted); font-size: 11.5px; line-height: 1.35; cursor: pointer; text-align: center; }
+  .btp i { display: block; width: 38px; height: 38px; background: var(--bc); opacity: .55; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; transition: opacity var(--t); }
+  .btp[aria-pressed="true"] { border-color: var(--bc, var(--accent)); color: var(--fg); background: rgba(255,255,255,.04); }
+  .btp[aria-pressed="true"] i { opacity: 1; }
+  .to-seien { margin: 22px 0 6px; padding: 16px; border: 1px solid var(--line2); border-radius: var(--r-m); background: rgba(127,196,176,.05); }
+  .to-seien .label { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .to-seien .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .dock { display: none; }
+  @media (min-width: 980px) {
+    .studio { grid-template-columns: minmax(400px, 1fr) minmax(0, 1.35fr); }
+    .studio > .panel { order: -1; }
+  }
+  @media (max-width: 979px) {
+    .preview { transition: padding .2s var(--ease); }
+    .preview .stage { transition: width .25s var(--ease); margin-left: auto; margin-right: auto; }
+    .preview.mini .stage { width: 58%; }
+    .preview.mini .sample-note { display: none; }
+    .dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(11,20,28,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); transition: transform .25s var(--ease); }
+    .dock.off { transform: translateY(110%); }
+    .studio { padding-bottom: 96px; }
+  }
+  @media (max-width: 640px) {
+    .el-colors { grid-template-columns: repeat(4, 1fr); row-gap: 8px; }
+    .bt-pick { grid-template-columns: repeat(3, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -289,20 +341,29 @@
   </section>
 
   <section class="panel" aria-label="カードの編集">
-    <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
-    <nav class="steps" id="steps" aria-label="作成の手順">
-      <button type="button" data-step="0"><span class="n">1</span>画像と名前</button>
-      <button type="button" data-step="1"><span class="n">2</span>好きなもの</button>
-      <button type="button" data-step="2"><span class="n">3</span>完成</button>
-      <button type="button" data-step="3" class="opt-step">デザイン</button>
-      <button type="button" data-step="4" class="opt-step">くわしく</button>
-    </nav>
+    <div class="sec" data-panel="0" id="secDesign">
+      <div class="eyebrow">SECTION 01</div>
+      <h2>カードのデザイン</h2>
+      <div class="field">
+        <div class="label">カードデザイン</div>
+        <div class="themes" id="themes"></div>
+      </div>
+      <div class="field">
+        <div class="label">カードの元素カラー</div>
+        <div class="el-colors" id="accents" role="radiogroup" aria-label="カードの元素カラー"></div>
+        <small class="note">選んだ瞬間にプレビューへ反映します。「自動」は好きな元素（一つ目）の色を使います。</small>
+      </div>
+      <details class="compare" id="compareBox" hidden>
+        <summary>Preview 限定：段階の比較見本</summary>
+        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
+        <div class="chips" id="tiers"></div>
+      </details>
+    </div>
 
-    <!-- 1 画像と名前 -->
-    <div class="step" data-panel="0">
-      <div class="eyebrow">1 / 3 · Start</div>
-      <h2>画像と名前</h2>
-      <p class="lead">名前だけで完成します。画像は任意で、なくても元素のデザインで美しく仕上がります。</p>
+    <div class="sec" data-panel="1" id="secName">
+      <div class="eyebrow">SECTION 02</div>
+      <h2>名前と画像</h2>
+      <p class="lead">必須は名前だけです。画像は任意で、あとから変えられます。</p>
       <div class="field">
         <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
         <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
@@ -329,11 +390,75 @@
       </div>
     </div>
 
-    <!-- 2 好きなもの -->
-    <div class="step" data-panel="1">
-      <div class="eyebrow">2 / 3 · Likes</div>
-      <h2>好きなもの</h2>
-      <p class="lead">当てはまるものをタップするだけ。どれも任意です。</p>
+    <div class="sec" data-panel="2" id="secBasic">
+      <div class="eyebrow">SECTION 03</div>
+      <h2>基本プロフィール</h2>
+      <p class="lead">どれも任意です。空欄の項目はカードに出ず、配置は自動で整います。年齢・性別・MBTI は、選んだ時だけ公開カードに載ります。MBTI は自己申告で、元素診断の結果とは別のものです。</p>
+      <div class="field">
+        <div class="label" id="ageLabel"><span>年齢<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
+        <div class="chips seg" id="ageDecade" role="radiogroup" aria-label="年代" style="margin-top:8px" hidden></div>
+        <div class="chips seg" id="ageHalf" role="radiogroup" aria-label="前半・後半" style="margin-top:8px" hidden></div>
+        <input type="number" id="ageValue" inputmode="numeric" min="12" max="99" placeholder="例：24" aria-label="年齢（12〜99）" style="margin-top:8px" hidden>
+      </div>
+      <div class="field">
+        <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="gender" role="radiogroup" aria-labelledby="genderLabel"></div>
+      </div>
+      <div class="field">
+        <label for="ar"><span>冒険ランク<span class="opt">任意・1〜60</span></span></label>
+        <input type="number" id="ar" inputmode="numeric" min="1" max="60" placeholder="例：60">
+      </div>
+      <div class="field">
+        <div class="label" id="mbtiLabel"><span>MBTI<span class="opt">任意・初期は表示しない・16タイプから選ぶ</span></span></div>
+        <div class="chips seg" id="mbtiShow" role="radiogroup" aria-labelledby="mbtiLabel"></div>
+        <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>推しキャラクター<span class="opt">3件まで・名前で検索</span></span><span class="count" id="oshiCount">0/3</span></div>
+        <div class="oshi-list" id="oshiList"></div>
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
+        <div class="elements" id="favorites"></div>
+      </div>
+      <div class="field">
+        <div class="label">活動時間</div>
+        <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="timeShow"> カードに表示する</label>
+        <div class="row">
+          <input type="time" id="timeStart" value="21:00" aria-label="開始">
+          <span class="tilde">〜</span>
+          <input type="time" id="timeEnd" value="00:00" aria-label="終了">
+        </div>
+        <small class="note" id="timePreview"></small>
+      </div>
+      <div class="field">
+        <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
+        <div class="chips" id="devices"></div>
+      </div>
+      <div class="field">
+        <div class="label" id="vcLabel"><span>ボイスチャット<span class="opt">任意</span></span></div>
+        <div class="chips" id="vc" role="radiogroup" aria-labelledby="vcLabel"></div>
+      </div>
+      <div class="field">
+        <label for="bio">一言<span class="count" id="bioCount">0/70</span></label>
+        <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
+      </div>
+    </div>
+
+    <details class="sec more" data-panel="3" id="secMore">
+      <summary><span class="eyebrow">SECTION 04</span><span class="h">もっと自分らしく<span class="opt">任意</span></span><span class="s">趣味や好きな遊び方を追加する</span></summary>
+      <div class="more-in">
+      <div class="field">
+        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
+        <div id="tagGroups"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>戦闘スタイル<span class="opt">任意・4つまで</span></span><span class="count" id="battleCount">0/4</span></div>
+        <div class="bt-pick" id="battle" role="group" aria-label="戦闘スタイル"></div>
+        <small class="note">カードの画像には出ません。星縁に登録すると、プロフィールの「戦い方のこだわり」に引き継がれます。</small>
+      </div>
       <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
       <div class="field" id="etiField" hidden>
         <div class="label">ETI（元素診断のタイプ）</div>
@@ -348,38 +473,14 @@
           <small class="note">ここでの選択は「自己選択」としてカードに明記されます。診断済みの結果との連携は今後の対応です。</small>
         </div>
       </div>
-      <div class="field">
-        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
-        <div id="tagGroups"></div>
       </div>
-      <div class="field">
-        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
-        <div class="elements" id="favorites"></div>
-      </div>
-      <div class="field">
-        <div class="label"><span>推し<span class="opt">3件まで</span></span><span class="count" id="oshiCount">0/3</span></div>
-        <div class="oshi-list" id="oshiList"></div>
-        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
-      </div>
-      <div class="field">
-        <label for="bio">ひとこと<span class="count" id="bioCount">0/70</span></label>
-        <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
-      </div>
-    </div>
+    </details>
 
-    <!-- 3 完成 -->
-    <div class="step" data-panel="2">
-      <div class="eyebrow">3 / 3 · Finish</div>
-      <h2>完成</h2>
-      <p class="lead">これで完成です。気になるところだけ、あとから整えられます。SNS への投稿は、あなたの操作でだけ行われます。</p>
+    <div class="sec done" data-panel="4" id="secDone">
+      <div class="eyebrow">FINISH</div>
+      <h2>完成・共有</h2>
+      <p class="lead">保存も共有も無料です。SNS への投稿は、あなたの操作でだけ行われます。</p>
       <ul class="checklist" id="checklist"></ul>
-      <div class="more-opt" id="moreOpt">
-        <div class="label">もっと整える<span class="opt">どれも任意</span></div>
-        <div class="btns">
-          <button type="button" class="btn" data-goto="3"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>デザインを変える</button>
-          <button type="button" class="btn" data-goto="4"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>冒険ランク・活動時間など</button>
-        </div>
-      </div>
       <div class="btns" style="flex-direction:column">
         <button type="button" class="btn primary block" id="xShare"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>X で共有</button>
         <div class="btns two">
@@ -434,83 +535,21 @@
       <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
     </div>
 
-    <!-- 任意 デザイン -->
-    <div class="step" data-panel="3">
-      <div class="eyebrow">任意 · Design</div>
-      <h2>デザイン</h2>
-      <p class="lead">はじめから整ったデザインになっています。変えたい時だけ選んでください。</p>
-      <div class="field">
-        <div class="label">テーマ</div>
-        <div class="themes" id="themes"></div>
+      <div class="to-seien" id="toSeien">
+        <div class="label">星縁に登録する<span class="opt">任意・あとからでも</span></div>
+        <p class="upg-note">カードの内容（名前・推し・好きなもの・冒険ランク・活動時間など）をそのまま引き継いで、自分だけのページを作れます。もう一度入力する必要はありません。</p>
+        <a class="btn block" id="seienLink" href="/seien#/setup"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>星縁でページを作る</a>
       </div>
-      <div class="field">
-        <div class="label">カードの色</div>
-        <div class="chips" id="accents"></div>
-        <small class="note">「自動」は、好きな元素（一つ目）の色を使います。</small>
-      </div>
-      <details class="compare" id="compareBox" hidden>
-        <summary>Preview 限定：段階の比較見本</summary>
-        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
-        <div class="chips" id="tiers"></div>
-      </details>
-    </div>
-
-    <!-- 任意 くわしく -->
-    <div class="step" data-panel="4">
-      <div class="eyebrow">任意 · Details</div>
-      <h2>くわしく</h2>
-      <p class="lead">どれも任意です。空欄の項目はカードに出ません。年齢と性別は初期設定では表示しません（掲載を選んだ時だけカードに出ます）。居住地・UID などは入力欄がありません。</p>
-      <div class="field">
-        <div class="label" id="ageLabel"><span>年齢<span class="opt">任意・初期は表示しない</span></span></div>
-        <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
-        <div class="chips seg" id="ageDecade" role="radiogroup" aria-label="年代" style="margin-top:8px" hidden></div>
-        <div class="chips seg" id="ageHalf" role="radiogroup" aria-label="前半・後半" style="margin-top:8px" hidden></div>
-        <input type="number" id="ageValue" inputmode="numeric" min="12" max="99" placeholder="例：24" aria-label="年齢（12〜99）" style="margin-top:8px" hidden>
-      </div>
-      <div class="field">
-        <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>
-        <div class="chips seg" id="gender" role="radiogroup" aria-labelledby="genderLabel"></div>
-      </div>
-      <div class="field">
-        <div class="label" id="mbtiLabel"><span>MBTI<span class="opt">任意・初期は表示しない・16タイプから選ぶ</span></span></div>
-        <div class="chips seg" id="mbtiShow" role="radiogroup" aria-labelledby="mbtiLabel"></div>
-        <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
-      </div>
-      <div class="field">
-        <label for="ar"><span>冒険ランク<span class="opt">任意・1〜60</span></span></label>
-        <input type="number" id="ar" inputmode="numeric" min="1" max="60" placeholder="例：60">
-      </div>
-      <div class="field">
-        <div class="label">活動時間</div>
-        <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="timeShow"> カードに表示する</label>
-        <div class="row">
-          <input type="time" id="timeStart" value="21:00" aria-label="開始">
-          <span class="tilde">〜</span>
-          <input type="time" id="timeEnd" value="00:00" aria-label="終了">
-        </div>
-        <small class="note" id="timePreview"></small>
-      </div>
-      <div class="field">
-        <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
-        <div class="chips" id="devices"></div>
-      </div>
-      <div class="field">
-        <div class="label" id="vcLabel"><span>ボイスチャット<span class="opt">任意</span></span></div>
-        <div class="chips" id="vc" role="radiogroup" aria-labelledby="vcLabel"></div>
-      </div>
-    </div>
-
-    <div class="nav">
-      <button type="button" class="btn ghost" id="prevBtn"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>戻る</button>
-      <button type="button" class="btn primary" id="nextBtn"><span id="nextLabel">次へ</span><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
     </div>
   </section>
+  <div class="dock" id="dock"><button type="button" class="btn primary block" id="dockBtn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>カードを保存・共有する</button></div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer class="foot"><a href="/terms">利用規約</a><a href="/privacy">プライバシーポリシー</a></footer>
 
 <script src="/js/traveler-data.js"></script>
 <script src="/js/traveler-card.js"></script>
+<script src="/js/seien-characters.js"></script>
 <script src="/js/traveler-studio.js"></script>
 </body>
 </html>

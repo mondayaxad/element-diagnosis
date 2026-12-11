@@ -76,7 +76,7 @@ const PUBLIC_FILES = [
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-pair.js',                                         // 同・二人の相性解析の計算（第15回）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
-  'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
+  'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', 'assets/seien/battle/burst.png', 'assets/seien/battle/combo.png', 'assets/seien/battle/reaction.png', 'assets/seien/battle/balance.png', 'assets/seien/battle/support.png', 'assets/seien/battle/oshi.png', 'assets/seien/battle/skill.png', 'assets/seien/battle/abyss.png', 'assets/seien/battle/roman.png', 'assets/seien/battle/steady.png', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
   'js/seien-app.js',                                          // 同・画面
   'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
@@ -345,6 +345,25 @@ function legalPlaceholderProblems(root = ROOT, env = process.env) {
   return problems;
 }
 
+// /assets/ は 7 日キャッシュ（vercel.json）。HTML から読む /assets/*.css・*.js には中身のハッシュを ?v= で付け、
+// 更新したのに古い CSS が当たる（新しい JS と組み合わさって崩れる）のを防ぐ。2026-12-11
+function stampAssetVersions(outDir, list) {
+  const crypto = require('crypto');
+  const set = new Set(list);
+  for (const f of list) {
+    if (!f.endsWith('.html')) continue;
+    const file = path.join(outDir, f);
+    const src = fs.readFileSync(file, 'utf8');
+    const out = src.replace(/((?:href|src)=")(\/assets\/[^"?#]+\.(?:css|js))(")/g, (m, a, ref, z) => {
+      const rel = ref.slice(1);
+      if (!set.has(rel)) return m;
+      const h = crypto.createHash('sha256').update(fs.readFileSync(path.join(outDir, rel))).digest('hex').slice(0, 10);
+      return a + ref + '?v=' + h + z;
+    });
+    if (out !== src) fs.writeFileSync(file, out);
+  }
+}
+
 function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env } = {}) {
   const { files: list, problems } = listPublicFiles(root, files, dirs);
   if (files === PUBLIC_FILES) problems.push(...legalPlaceholderProblems(root, env));
@@ -355,6 +374,7 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(path.join(root, f), dest);
   }
+  stampAssetVersions(outDir, list);
   const v = verifyDist(outDir, { root, expected: list });
   return { ...v, problems: [...problems, ...v.problems], copied: list };
 }

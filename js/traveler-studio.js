@@ -248,11 +248,26 @@
   })();
 
   function syncThemes() {
-    document.querySelectorAll('#themes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)); });
+    document.querySelectorAll('#themes button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme));
+      if (b.dataset.theme === 'edge') b.hidden = state.theme !== 'edge';   // 2026-12-11：選べるのは夜・白銀の2つ（EDGE を使っている人だけ表示を残す）
+    });
   }
+  // カードの元素カラー：7元素の色の丸（暗い画面で見分けやすい淡い色）。「自動」は好きな元素の一つ目
+  var EL_SWATCH = { anemo: '#8ec9b8', geo: '#d4b46e', pyro: '#d68b7c', hydro: '#7f9fd6', electro: '#ad98cd', dendro: '#a8c47e', cryo: '#a6d3e3' };
   function syncAccents() {
-    var items = [{ key: 'auto', label: '自動' }].concat(D.ELEMENTS.map(function (e) { return { key: e.key, label: e.ja }; }));
-    chipButtons($('accents'), items, function (it) { return state.accent === it.key; }, function (it) { update(function (st) { st.accent = it.key; }, true); });
+    var box = $('accents');
+    if (!box.children.length) {
+      [{ key: 'auto', ja: '自動' }].concat(D.ELEMENTS).forEach(function (e) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.accent = e.key;
+        b.className = 'elc' + (e.key === 'auto' ? ' auto' : '');
+        b.innerHTML = '<i style="background:' + (EL_SWATCH[e.key] || 'conic-gradient(#8ec9b8,#d4b46e,#d68b7c,#7f9fd6,#ad98cd,#a8c47e,#a6d3e3,#8ec9b8)') + '"></i><span>' + e.ja + '</span>';
+        b.addEventListener('click', function () { update(function (st) { st.accent = e.key; }, true); });
+        box.append(b);
+      });
+    }
+    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.accent === state.accent)); });
   }
   function syncTiers() {
     var items = [{ t: 0, label: '無料 1/4' }, { t: 3, label: '診断連携 2/4' }, { t: 5, label: '解析 3/4' }, { t: 6, label: '完全解析 4/4' }];
@@ -263,6 +278,27 @@
     });
   }
   $('compareBox').hidden = false; // 本番では上で return 済み（ここへ来るのは Preview・ローカルだけ）
+
+  // 戦闘スタイル（任意・カードの画像には出さない。星縁のプロフィールへ引き継ぐ）。紋章は星縁と同じ素材
+  var BATTLE = [['burst', '一撃必殺', '#D9947C'], ['combo', '連撃・手数', '#8CB9DC'], ['reaction', '元素反応', '#B29ADD'], ['balance', 'チームバランス', '#8FC5AD'], ['support', '支援・サポート', '#CDC69A'],
+    ['oshi', '推しで戦う', '#D5A0BC'], ['skill', '技術を極めたい', '#8ACAD2'], ['abyss', '高難度攻略', '#8D9CD6'], ['roman', 'ロマン火力', '#E6B36D'], ['steady', '安定重視', '#AABBC7']];
+  function syncBattle() {
+    var box = $('battle'), max = C.BATTLE_MAX || 4;
+    if (!box.children.length) {
+      BATTLE.forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.battle = x[0]; b.className = 'btp'; b.style.setProperty('--bc', x[2]);
+        b.innerHTML = '<i style="-webkit-mask-image:url(/assets/seien/battle/' + x[0] + '.png);mask-image:url(/assets/seien/battle/' + x[0] + '.png)"></i><span>' + x[1] + '</span>';
+        b.addEventListener('click', function () {
+          var on = state.battle.indexOf(x[0]) >= 0;
+          if (!on && state.battle.length >= max) { toast('戦闘スタイルは' + max + 'つまでです'); return; }
+          update(function (st) { st.battle = on ? st.battle.filter(function (v) { return v !== x[0]; }) : st.battle.concat([x[0]]); }, true);
+        });
+        box.append(b);
+      });
+    }
+    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(state.battle.indexOf(b.dataset.battle) >= 0)); });
+    $('battleCount').textContent = state.battle.length + '/' + max;
+  }
 
   // 推し
   function syncOshi() {
@@ -281,6 +317,7 @@
       var inp = document.createElement('input');
       inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = i === 0 ? '例：旅の仲間' : '推し ' + (i + 1);
       inp.dataset.oshi = String(i);
+      if ($('charList')) inp.setAttribute('list', 'charList');
       inp.setAttribute('aria-label', '推し ' + (i + 1));
       inp.addEventListener('input', function () { onOshiInput(); });
       row.append(inp);
@@ -483,8 +520,8 @@
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags();
-    if (step === DONE) syncChecklist();
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncBattle();
+    syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var tt = tier === 0 && owned ? 'テスト購入（模擬）· 解析 3/4' : tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
@@ -509,7 +546,7 @@
     pickEl = pickWp = null;
     $('oshiList').replaceChildren();
     persist(); sync(); schedule();
-    goStep(2);
+    goStep(1);
     setTimeout(function () { $('name').focus(); }, 50);
   });
   $('resetAll').addEventListener('click', function () {
@@ -599,42 +636,44 @@
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
 
-  // ---------- 手順（戻る操作で入力を保ったまま前の手順へ） ----------
-  // 必須の3段階（画像と名前 → 好きなもの → 完成）と、完成のあとで開ける任意の2つ（デザイン・くわしく）
-  var STEP_NAMES = ['start', 'self', 'done', 'design', 'basic'];
-  var DONE = 2;
+  // ---------- 1ページの4セクション（2026-12-11：手順に分けず、上から順に選ぶだけで完成する） ----------
+  //   01 カードのデザイン → 02 名前と画像 → 03 基本プロフィール → 04 もっと自分らしく（任意・閉じておく）→ 完成・共有
+  //   goStep(n) は該当のセクションへ移動するだけ（すべてのセクションは常に表示）
+  var STEP_NAMES = ['design', 'name', 'basic', 'more', 'done'];
+  var DONE = 4;
   function goStep(n, fromHistory) {
-    n = Math.max(0, Math.min(4, n));
-    var changed = n !== step;
+    n = Math.max(0, Math.min(DONE, n));
+    var first = step < 0;
     step = n;
-    document.querySelectorAll('.step').forEach(function (p) { p.classList.toggle('active', +p.dataset.panel === n); });
-    document.querySelectorAll('#steps button').forEach(function (b) {
-      var k = +b.dataset.step;
-      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      b.classList.toggle('done', k < Math.min(n, DONE + 1) && k <= DONE);
-    });
-    $('prevBtn').disabled = n === 0;
-    $('nextBtn').hidden = n === DONE;
-    $('nextLabel').textContent = n === 1 ? '完成へ' : n > DONE ? '完成に戻る' : '次へ';
-    $('progressBar').style.width = (n >= DONE ? 100 : Math.round((n + 1) * 100 / 3)) + '%';
-    if (n === DONE) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); track('traveler_card_complete', { theme: state.theme }); }
-    if (changed && !fromHistory) {
-      try { history.pushState({ travelerStep: n }, '', '#' + STEP_NAMES[n]); } catch (e) { /* なし */ }
-    }
-    if (changed && window.matchMedia('(max-width: 979px)').matches) {
-      var panel = document.querySelector('.panel');
-      var top = panel.getBoundingClientRect().top + window.scrollY - document.querySelector('.preview').offsetHeight;
-      if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' in window ? 'instant' : 'auto' });
+    var sec = document.querySelector('.sec[data-panel="' + n + '"]');
+    if (n === 3 && sec) sec.open = true;
+    if (n === DONE) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); }
+    if (!first && sec && !fromHistory) {
+      var off = window.matchMedia('(max-width: 979px)').matches ? document.querySelector('.preview').offsetHeight + 8 : 16;
+      window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + window.scrollY - off), behavior: 'instant' in window ? 'instant' : 'auto' });
     }
   }
-  $('steps').addEventListener('click', function (e) { var b = e.target.closest('button[data-step]'); if (b) goStep(+b.dataset.step); });
-  $('prevBtn').addEventListener('click', function () { if (step > 0) history.back(); });
-  $('nextBtn').addEventListener('click', function () { goStep(step > DONE ? DONE : step + 1); });
-  document.querySelectorAll('[data-goto]').forEach(function (b) { b.addEventListener('click', function () { goStep(+b.dataset.goto); }); });
-  window.addEventListener('popstate', function (e) {
-    var n = e.state && typeof e.state.travelerStep === 'number' ? e.state.travelerStep : STEP_NAMES.indexOf(location.hash.slice(1));
-    goStep(n < 0 ? 0 : n, true);
+  var doneSeen = false;
+  $('dockBtn').addEventListener('click', function () {
+    goStep(DONE);
+    if (!doneSeen) { doneSeen = true; track('traveler_card_complete', { theme: state.theme }); }
   });
+  // スマホ：下へ進んだらプレビューを小さく（入力の場所を広く）。完成・共有の欄が見えたら下の固定ボタンを隠す
+  (function () {
+    var pv = document.querySelector('.preview'), dock = $('dock'), done = $('secDone'), ticking = false;
+    function onScroll() {
+      ticking = false;
+      var mobile = window.matchMedia('(max-width: 979px)').matches;
+      pv.classList.toggle('mini', mobile && window.scrollY > 280);
+      var r = done.getBoundingClientRect();
+      var seen = r.top < window.innerHeight - 40;
+      dock.classList.toggle('off', seen);
+      if (seen && !doneSeen) { doneSeen = true; syncChecklist(); track('traveler_card_complete', { theme: state.theme }); }
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    window.addEventListener('resize', onScroll);
+    setTimeout(onScroll, 0);
+  })();
 
   // ---------- 保存・共有 ----------
   function canShareFiles() {
@@ -774,10 +813,18 @@
       $('backText').textContent = 'マイページへ';
     }
   } catch (e) { /* 戻る先はトップのまま */ }
+  // キャラクター名の候補（推しの入力。自由入力もできる）
+  if (window.SeienCharacters && !$('charList')) {
+    var dl = document.createElement('datalist'); dl.id = 'charList';
+    window.SeienCharacters.forEach(function (r) { var o = document.createElement('option'); o.value = r[0]; dl.append(o); });
+    document.body.append(dl);
+    document.querySelectorAll('#oshiList input').forEach(function (i) { i.setAttribute('list', 'charList'); });
+  }
+  // 星縁から来た時はページの編集へ戻す（カードの内容は星縁が端末から読み取って引き継ぐ）
   var initial = STEP_NAMES.indexOf(location.hash.slice(1));
-  try { history.replaceState({ travelerStep: initial < 0 ? 0 : initial }, '', location.hash || '#start'); } catch (e) { /* なし */ }
   step = -1;
   goStep(initial < 0 ? 0 : initial, true);
+  if (initial > 0) setTimeout(function () { step = 0; goStep(initial); }, 60);
   sync();
   render();
   track('traveler_studio_start', { theme: state.theme });

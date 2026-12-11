@@ -2601,19 +2601,12 @@
   }
 
   // ---------- 戦闘スタイル（本人の好み。診断とは別） ----------
-  var BATTLE_ART = {
-    burst: ['#c98b72', '<path d="M12 2.5 13.6 9l6.4-2.4L15.4 12l4.6 5.4-6.4-2.4L12 21.5 10.4 15 4 17.4 8.6 12 4 6.6 10.4 9z"/>'],
-    combo: ['#86a9c4', '<path d="M5 19 13 5M9 19 17 5M13 19 21 5" stroke-width="2.2" fill="none"/>'],
-    reaction: ['#a99ad1', '<ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(45 12 12)" fill="none" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-45 12 12)" fill="none" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2"/>'],
-    balance: ['#9fc3ae', '<path d="M12 5 19 12 12 19 5 12z" fill="none" stroke-width="1.6"/><circle cx="12" cy="5" r="2.4"/><circle cx="19" cy="12" r="2.4"/><circle cx="12" cy="19" r="2.4"/><circle cx="5" cy="12" r="2.4"/>'],
-    support: ['#c9c896', '<path d="M12 3 19.5 6v6c0 4.5-3.2 7.6-7.5 9-4.3-1.4-7.5-4.5-7.5-9V6z" opacity=".45"/><path d="M10.5 8h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>'],
-    oshi: ['#b9a3cf', '<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 6.8a4.5 4.5 0 0 1 8 2.7C20 15 12 20 12 20z"/>'],
-    skill: ['#8fb7c9', '<circle cx="12" cy="12" r="8" fill="none" stroke-width="1.6"/><circle cx="12" cy="12" r="4" fill="none" stroke-width="1.6"/><circle cx="12" cy="12" r="1.4"/>'],
-    abyss: ['#7f8fc4', '<path d="M12 3 21 20H3z" fill="none" stroke-width="1.7"/><path d="M12 9.5 16.5 18h-9z"/>'],
-    roman: ['#d0a46e', '<path d="M12 3.5 14 10h6.5l-5.2 3.9 2 6.6L12 16.5 6.7 20.5l2-6.6L3.5 10H10z"/><circle cx="12" cy="12" r="10" fill="none" stroke-width=".8" opacity=".5"/>'],
-    steady: ['#9fb4c2', '<rect x="5" y="5" width="14" height="14" rx="2.5" fill="none" stroke-width="1.7"/><rect x="9" y="9" width="6" height="6" rx="1"/>'],
-  };
-  function battleArt(id) { var a = BATTLE_ART[id] || BATTLE_ART.steady; return '<span class="bt-art" style="--bc:' + a[0] + '"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round">' + a[1] + '</svg></span>'; }
+  // 2026-12-11：戦闘スタイルの紋章（提供素材を透過マスクにして、配色ごとの色で塗る。夜紺・元素カラーは dark、白銀は light）
+  function battleColor(b) { return UI.pageLight ? b.light : b.dark; }
+  function battleArt(id) {
+    var b = C.battleById(id) || C.battleById('steady'), src = asset('/assets/seien/battle/' + b.id + '.png');
+    return '<span class="bt-art" style="--bc:' + battleColor(b) + '"><i class="bt-ic" style="-webkit-mask-image:url(' + src + ');mask-image:url(' + src + ')" aria-hidden="true"></i></span>';
+  }
   function battleCard(b, on, act) {
     return '<' + (act ? 'button type="button" data-act="' + act + '" data-v="' + b.id + '" aria-pressed="' + !!on + '"' : 'div') + ' class="bt' + (on ? ' on' : '') + '">' + battleArt(b.id) + '<span class="bt-t"><b>' + esc(b.label) + '</b><span>' + esc(b.desc) + '</span></span>' + (act ? '<i class="bt-ck">' + ICHECK + '</i>' : '') + '</' + (act ? 'button' : 'div') + '>';
   }
