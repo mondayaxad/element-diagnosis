@@ -268,6 +268,9 @@
   .btp[aria-pressed="true"] i { opacity: 1; }
   .to-seien { margin: 22px 0 6px; padding: 16px; border: 1px solid var(--line2); border-radius: var(--r-m); background: rgba(127,196,176,.05); }
   .to-seien .label { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .check-row { display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap); margin: 4px 0 12px; font-size: 13.5px; cursor: pointer; }
+  .check-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .check-row small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; line-height: 1.6; }
   .to-seien .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
   .dock { display: none; }
   @media (min-width: 980px) {
@@ -538,6 +541,7 @@
       <div class="to-seien" id="toSeien">
         <div class="label">星縁に登録する<span class="opt">任意・あとからでも</span></div>
         <p class="upg-note">カードの内容（名前・推し・好きなもの・冒険ランク・活動時間など）をそのまま引き継いで、自分だけのページを作れます。もう一度入力する必要はありません。</p>
+        <label class="check-row" id="seienAvaRow" hidden><input type="checkbox" id="seienAva" checked><span>カードの画像を、星縁のプロフィール画像にも使う<small>押した時だけ、この端末の中で星縁へ渡します。あとから個別に変えられます。</small></span></label>
         <a class="btn block" id="seienLink" href="/seien#/setup"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>星縁でページを作る</a>
       </div>
     </div>

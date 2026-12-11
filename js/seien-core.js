@@ -20,7 +20,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
@@ -215,6 +215,7 @@
     if (p.genderPublic && p.gender) out.gender = p.gender;
     out.design = clone(p.design);
     out.cardElement = p.cardElement || '';
+    out.mbti = p.mbti || '';
     out.welcome = clone(p.welcome || {}); out.welcomeNote = p.welcomeNote || '';
     out.care = (p.care || []).slice(); out.careNote = p.careNote || ''; out.careTitle = p.careTitle || CARE_TITLES[0];
     out.battle = (p.battle || []).slice();
@@ -1930,9 +1931,10 @@
     return { open: open, later: later, notes: notes };
   }
   // 公開ページの5つの領域（ブロックの並びは本人のまま。見出しだけ領域ごとに出す）
-  var AREAS = { about: '私について', journey: '私の旅', welcome: '私との付き合い方', world: '私の世界', self: '私らしさ' };
+  // 第31回：並びは「私との付き合い方 → 診断から分かる私 → 原神での私 → 好きなもの・価値観 → 私の世界」。基本プロフィールと旅人カードは名前のすぐ下に別に出す
+  var AREAS = { about: '好きなもの・価値観', journey: '原神での私', welcome: '私との付き合い方', world: '私の世界', self: '診断から分かる私' };
   var AREA_OF = { about: 'about', likes: 'about', values: 'about', journey: 'journey', playstyle: 'journey', party: 'journey', battle: 'journey', welcome: 'welcome', gallery: 'world', works: 'world', links: 'world', eti: 'self', diagnosis: 'self' };
-  var AREA_ORDER = ['about', 'journey', 'welcome', 'world', 'self'];
+  var AREA_ORDER = ['welcome', 'self', 'journey', 'about', 'world'];
   var AREA_OF_TYPE = { image: 'world', gallery: 'world', links: 'world', video: 'world', commission: 'world' };
   var AREA_OF_TEMPLATE = { oshi: 'about', fandoms: 'about', favorite: 'about', policy: 'welcome', dislikes: 'welcome', party: 'journey', clips: 'world', works: 'world', commission: 'world', pricing: 'world' };
   // 自由ブロックは、ひな形→種類→直前のブロックの領域、の順で決める（交流・私らしさは自由ブロックを吸い込まない）
@@ -2175,6 +2177,9 @@
     if (Array.isArray(c.battle) && c.battle.length) { var bt = c.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX); if (bt.length) out.battle = bt; }
     var band = cardAgeBand(c.age); if (band) out.age = band;
     if (CARD_GENDER[c.gender]) out.gender = CARD_GENDER[c.gender];
+    // 第31回：MBTI（自己申告。元素診断とは別）と、カードのデザイン（夜→夜紺・白銀→白銀）をページの初期テーマに
+    if (/^[EI][SN][TF][JP]$/.test(String(c.mbti || ''))) out.mbti = c.mbti;
+    if (typeof c.theme === 'string' && c.theme) out.pageTheme = c.theme === 'silver' ? 'silver' : 'night';
     return out;
   }
   function setShared(state, actor, id, patch) {
@@ -2191,6 +2196,8 @@
     if ('element' in x && ELEMENT_KEYS[x.element]) { p.element = x.element; p.elementKey = ELEMENT_KEYS[x.element]; }
     if ('cardElement' in x && ELEMENT_THEME[x.cardElement]) p.cardElement = x.cardElement;
     if ('ar' in x) p.ar = cleanStr(x.ar, 30);
+    if ('mbti' in x) p.mbti = /^[EI][SN][TF][JP]$/.test(String(x.mbti || '')) ? x.mbti : '';
+    if ('pageTheme' in x && (x.pageTheme === 'night' || x.pageTheme === 'silver')) { p.design = p.design || {}; p.design.theme = x.pageTheme; }
     if ('battle' in x) p.battle = (Array.isArray(x.battle) ? x.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX);
     if ('age' in x && (!x.age || AGE_BANDS.indexOf(x.age) >= 0)) { p.age = x.age || ''; if (!p.age || p.age === '10代' || p.minor) p.agePublic = false; }
     if ('gender' in x && (!x.gender || GENDERS.indexOf(x.gender) >= 0)) { p.gender = x.gender || ''; if (!p.gender) p.genderPublic = false; }

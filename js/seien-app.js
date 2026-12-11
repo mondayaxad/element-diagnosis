@@ -496,6 +496,43 @@
     var body = '<i class="' + (md.key === 'rest' ? 'off' : '') + '"></i><span class="k">今の気分</span><b>' + esc(C.MOODS[md.key]) + '</b>' + (md.note ? '<span class="n">' + esc(md.note) + '</span>' : '');
     return own && o.home ? '<button class="mood-line" data-act="mood-edit" aria-label="今の気分を変える">' + body + '</button>' : '<p class="mood-line">' + body + '</p>';
   }
+  // 第31回：名前の下の「旅人のプロフィール」。カードから引き継いだ基本情報を、入っている物だけ並べる（空なら出さない）
+  function basicProfile(p, o) {
+    var vc = String(p.vc || '').replace(/^VC\s*/, '');
+    var rows = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['推し', (p.oshi || []).slice(0, 3).join('・')], ['活動時間', p.hours || ''], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['好きな元素', p.element || ''], ['ボイスチャット', vc], ['MBTI', p.mbti || '']].filter(function (r) { return r[1]; });
+    if (!rows.length) return o.own && o.edit && o.home ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '基本プロフィールを入れる</button>' : '';
+    var tag = o.own && o.edit && o.home ? 'button class="basic-pf as-btn" data-act="shared-edit" aria-label="基本プロフィールを直す"' : 'section class="basic-pf"';
+    return '<' + tag + '><h2>旅人のプロフィール</h2><dl>' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></' + tag.split(' ')[0] + '>';
+  }
+  // 第31回：表紙の画像がない間は、旅人カードの背景（カードのデザイン×テーマ元素×解放段階）を表紙に使う
+  function cardCover(p) {
+    var el = p.cardElement || keyOf(p); if (!EL_BY[el]) el = 'anemo';
+    var list = C.proofsFor(S, p.id === S.me ? S.me : viewerId(), p.id, recordsOf(p.id)).filter(function (x) { return x.kind === 'element' && (p.id !== S.me || x.public); });
+    var rank = { diagnosed: 2, analyzed: 3, complete: 4 }, stage = 1;
+    list.forEach(function (x) { stage = Math.max(stage, rank[x.tier] || 1); });
+    var silver = (p.design && p.design.theme) === 'silver';
+    return asset(silver ? '/assets/traveler/silver/' + el + '/s' + stage + '.webp' : '/assets/traveler/night/' + el + '/bg.webp');
+  }
+  // 第31回：本人だけに見える「あなたの星縁を育てる」。完成率で急かさず、次にできることを並べるだけ（公開ページには出さない）
+  function growGuide(m) {
+    var recs = recordsOf(m.id) || [], hasK = function (k) { return recs.some(function (r) { return (r.kind === 'jagan' ? 'jagan' : 'element') === k; }); };
+    var steps = [
+      ['プロフィールカードを作成', true, ''], ['星縁に登録する', true, ''],
+      ['私との付き合い方を設定する', C.welcomeIsSet(m), 'welcome-edit'],
+      ['好きなものを追加する', !!(m.likes && m.likes.length), 'like-pick'],
+      ['元素診断と連携する', hasK('element'), 'link:/'],
+      ['邪眼診断と連携する', hasK('jagan'), 'link:#/archive'],
+    ];
+    var left = steps.filter(function (s) { return !s[1]; }).length;
+    var h = '<div class="grow"><b class="grow-h">' + I.spark + (left ? 'あなたの星縁を育てる' : 'もっと自分らしいプロフィールに') + '</b><p class="faint">' + (left ? 'あなたのことを、少しずつ伝えていきましょう。' : 'あなたの好きなものや、人との付き合い方を追加してみませんか？') + '</p>';
+    if (left) h += '<ul class="grow-list">' + steps.map(function (s) {
+      var lab = (s[1] ? '<i class="ok" aria-label="済み">' + I.check + '</i>' : '<i></i>') + '<span>' + esc(s[0]) + '</span>';
+      if (s[1] || !s[2]) return '<li class="' + (s[1] ? 'done' : '') + '">' + lab + '</li>';
+      if (s[2].indexOf('link:') === 0) return '<li><a href="' + esc(s[2].slice(5)) + '">' + lab + I.chev + '</a></li>';
+      return '<li><button data-act="' + s[2] + '">' + lab + I.chev + '</button></li>';
+    }).join('') + '</ul>';
+    return h + '<button class="btn line block" data-act="add-start">プロフィールを充実させる' + I.plus + '</button><p class="faint mini-note">この案内はあなたにだけ表示されています。</p></div>';
+  }
   function heroHtml(p, o, has, rx) {
     var edit = o.edit && o.home, mine = guest() || p.id === S.me ? [] : me().likes;
     var hl = heroHighlights(p, o);
@@ -506,17 +543,19 @@
     var paras = has.about && p.about ? String(p.about).split(/\n{2,}|\n/).filter(function (x) { return x.trim(); }) : [];
     var ag = [p.age, p.gender].filter(Boolean).join('・'), sp = p.spot || null;
     var fc = has.welcome && p.closeness && p.closeness.length ? p.closeness[0] : '';
-    var top = p.banner || (sp && sp.photo ? sp.photo.src : '');
+    var top = p.banner || (sp && sp.photo ? sp.photo.src : ''), cbg = top ? '' : cardCover(p);
     var dg = p.diagnosis && p.diagnosis.label ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
     var h = '<header class="pf-hero v8">' +
-      (top ? '<figure class="pf-top"><img src="' + esc(asset(top)) + '" alt="' + esc(!p.banner && sp.photo.caption ? sp.photo.caption : '') + '"></figure>' : (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
+      (top ? '<figure class="pf-top"><img src="' + esc(asset(top)) + '" alt="' + esc(!p.banner && sp.photo.caption ? sp.photo.caption : '') + '"></figure>' :
+        cbg ? (edit ? '<button class="pf-top card-bg" data-act="ava-menu" aria-label="背景を選ぶ"><img src="' + esc(cbg) + '" alt=""><span class="pf-top-chg">' + I.image + '背景を選ぶ</span></button>' : '<figure class="pf-top card-bg"><img src="' + esc(cbg) + '" alt=""></figure>') :
+        (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
       '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (ag ? '<span class="pf-ag">' + esc(ag) + '</span>' : '') + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + dg + '</div>' + share + '</div>' +
       (p.headline ? '<p class="pf-hl">' + esc(p.headline) + '</p>' : '') +
       (sp && sp.quote && !paras.length ? '<p class="pf-quote">' + esc(sp.quote) + '</p>' : '') +
       (paras.length ? '<div class="hero-about">' + paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
-      heroMood(p, o) + hl +
+      basicProfile(p, o) + heroMood(p, o) + hl +
       (chips.length ? '<div class="chips hero-chips">' + chips.join('') + '</div>' : '') +
       (ws || fc ? '<p class="hero-wel">' + esc(ws) + (fc ? '<span class="fc">' + esc(fc) + '</span>' : '') + '</p>' : '') +
       (rx || '') + heroLinks(p, has.links);
@@ -556,24 +595,23 @@
     // 5つの領域：ブロックの並びは本人のまま。領域が変わる所で、まだ出していない領域の見出しを出す
     var raw = o.edit ? m.blocks.map(function (b) { return { id: b.id, show: b.show }; }) : p.blocks.map(function (id) { return { id: id, show: true }; });
     var order = C.groupByArea(raw, p.custom).filter(function (b) { return b.show; });
-    var shown = 0, body = '', area = 'about', seen = { about: true }, card = cardFigure(p, o), cardDone = !card;
+    // 第31回：名前の下に「旅人のプロフィール」→（伝えたいこと3つは名前の欄）→「旅人の記録」（カード）。その後に5つの領域。空の領域は見出しも出さない
+    var shown = 0, body = '', area = '', seen = {}, card = cardFigure(p, o);
+    if (card) h += '<section class="pf-record"><h2 class="area-h" data-area="record"><span class="en">RECORD</span>旅人の記録</h2>' + card + '</section>';
     var openArea = function (a) {
-      var x = '';
-      if (!seen[a]) { seen[a] = true; x += '<h2 class="area-h" data-area="' + a + '">' + '<span class="en">' + (SEC_EN_AREA[a] || '') + '</span>' + esc(C.AREAS[a]) + '</h2>'; }
-      if (a === 'journey' && !cardDone) { cardDone = true; x += card; }
-      return x;
+      if (seen[a]) return '';
+      seen[a] = true; return '<h2 class="area-h" data-area="' + a + '">' + '<span class="en">' + (SEC_EN_AREA[a] || '') + '</span>' + esc(C.AREAS[a]) + '</h2>';
     };
     order.forEach(function (b, k) {
       var first = b.area !== area;
       var x = blockHtml({ id: b.id, show: true }, p, o, b.idx, raw.length, first);
       if (!x) return;
-      if (b.area !== area) { if (!cardDone && b.area !== 'journey') body += openArea('journey'); body += openArea(b.area); area = b.area; }
+      if (b.area !== area) { body += openArea(b.area); area = b.area; }
       shown++; body += x;
     });
-    if (!cardDone) body += openArea('journey');
     h += '<div class="pf-blocks">' + (o.edit ? '<button class="ins" data-act="add-sec" data-after="-1" aria-label="先頭にブロックを追加">' + I.plus + '</button>' : '') + body + '</div>';
     if (o.edit) h += '<button class="add-sec" data-act="add-sec">' + I.plus + 'ブロックを追加</button>';
-    else if (owner && P1 && o.home) h += '<button class="add-sec soft" data-act="add-start">' + I.plus + 'ページに項目を足す</button>';
+    else if (owner && P1 && o.home) h += growGuide(m);
     else if (!shown && !paraOf(p)) h += '<p class="faint">まだブロックがありません。</p>';
     if (!o.own && p.hidden.length && F('interaction')) h += '<div class="locked-note">' + I.lock + '<span>旅の仲間になると見られる項目：' + p.hidden.map(function (k) { return esc(FIELD_LABEL[k] || k); }).join('・') + '</span></div>';
     if (!o.own && !p.diagnosis && !seen.self) h += '<div class="pf-understand"><a href="#/compat/' + esc(p.slug) + '" data-auth>' + EMB.others + '<span><b>共通点と関わり方を見る</b><span>好きなもの・遊び方から、もう少し知る</span></span>' + I.chev + '</a></div>';
@@ -587,7 +625,7 @@
     return '<div class="own-stats" aria-label="このページの反応（あなただけに見えています）"><span><b>' + st.views + '</b>ページ閲覧</span><span><b>' + st.hearts + '</b>共感</span><span><b>' + st.stars + '</b>仲良くしたい</span><em>あなただけに見えています</em></div>';
   }
   function paraOf(p) { return !!(p.about || p.headline); }
-  var SEC_EN_AREA = { journey: 'JOURNEY', welcome: 'SOCIAL', world: 'WORLD', self: 'NATURE' };
+  var SEC_EN_AREA = { about: 'FAVORITES', journey: 'JOURNEY', welcome: 'SOCIAL', world: 'WORLD', self: 'NATURE' };
   var AREA_SKIP_TITLE = { journey: 1, welcome: 1, eti: 1 };   // 領域の見出しと同じ名前のブロックは、小見出しを省く
   function linkIcon(kind) { return ({ x: I.xMark, youtube: I.play, twitch: I.broadcast, instagram: I.camera, hoyolab: I.layers, blog: I.book })[kind] || I.globe; }
   // 他の人のページ：あなたとの共通点と、控えめな交流の操作（常時固定はしない）
@@ -627,7 +665,8 @@
         if (key && p.hidden.indexOf(key) >= 0) return '<div class="locked"><dt>' + lab + '</dt><dd>' + I.lock + '</dd></div>';
         return '';
       };
-      var rows = row('冒険ランク', p.ar, 'ar') + row('プレイ環境', p.platform) + row('活動時間', p.hours ? String(p.hours) + (rhythm(p.hours) ? '（' + rhythm(p.hours) + '）' : '') : '') + row('サーバー', p.server) + row('世界ランク', p.worldLevel) + row('プレイ歴', p.since) + row('平日', p.weekday !== p.hours ? p.weekday : '') + row('休日', p.holiday);
+      // 第31回：冒険ランク・プレイ環境・活動時間は名前の下の「旅人のプロフィール」に出す（ここでは鍵付きの時だけ）
+      var rows = (p.ar ? '' : row('冒険ランク', '', 'ar')) + row('サーバー', p.server) + row('世界ランク', p.worldLevel) + row('プレイ歴', p.since) + row('平日', p.weekday !== p.hours ? p.weekday : '') + row('休日', p.holiday);
       var u = typeof uidRow === 'function' && o ? uidRow(p, o) : '';
       return rows || u ? '<dl class="kv">' + rows + '</dl>' + u : '';
     },
@@ -2234,7 +2273,11 @@
     if (st === 'basic' && !UI.cardTried) {
       UI.cardTried = true;
       var card = travelerCardData(), patch = card ? C.cardToProfile(card) : {};
-      if (Object.keys(patch).length && !m.likes.length) { commit(function (s) { return C.setShared(s, s.me, s.me, patch); }); track('card_imported', { source: 'setup' }); UI.imported = Object.keys(patch); m = me(); }
+      if (Object.keys(patch).length && !m.likes.length) {
+        commit(function (s) { return C.setShared(s, s.me, s.me, patch); }); takeCardAvatar(); track('card_imported', { source: 'setup' }); UI.imported = Object.keys(patch); m = me();
+        // 第31回：カードから来た人は、手順を踏まずに「もうできている自分のページ」へ（公開は本人が確認してから）
+        if (patch.name && !m.setupDone) { UI.autoImp = S.me; UI.autoImpNow = true; setTimeout(function () { go('#/me'); }); return null; }
+      }
     }
     var h = '<div class="page setup"' + pac(m) + '><div class="steps">' + C.SETUP_STEPS.map(function (k, n) { return '<span class="' + (n < i ? 'done' : n === i ? 'cur' : '') + '"><i>' + (n + 1) + '</i>' + SETUP_JA[k] + '</span>'; }).join('') + '</div>' +
       '<form id="setupForm" data-step="' + st + '">';
@@ -2280,6 +2323,7 @@
     return r;
   }
   // 旅人カードと共通の情報（カードの画面から直す）
+  var MBTI = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
   function sharedEditor() {
     var m = me();
     openSheet('<form id="sharedForm"><h2 class="sheet-t">' + I.card + '共通の情報</h2><p class="faint">旅人カードと公開ページの両方に使われます。ここで直すと、両方に反映されます。</p>' +
@@ -2288,7 +2332,10 @@
       '<label class="field"><span>推し <em>読点で区切る</em></span><input name="oshi" value="' + esc(m.oshi.join('、')) + '"></label>' +
       '<div class="field"><span>好きなもの</span><button type="button" class="lp-open" data-act="like-pick">' + lg('heart') + '<span><b>' + (m.likes.length ? m.likes.length + '個選択中' : 'タップで選ぶ') + '</b><span>' + esc(m.likes.slice(0, 4).join('・')) + '</span></span>' + I.chev + '</button></div>' +
       '<div class="row"><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '"></label><label class="field"><span>遊ぶ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '"></label></div>' +
-      '<label class="field"><span>VC</span><input name="vc" maxlength="30" value="' + esc(m.vc) + '"></label>' +
+      '<div class="row"><label class="field"><span>VC</span><input name="vc" maxlength="30" value="' + esc(m.vc) + '"></label><label class="field"><span>冒険ランク</span><input name="ar" inputmode="numeric" maxlength="2" value="' + esc(m.ar || '') + '" placeholder="1〜60"></label></div>' +
+      '<div class="row"><label class="field"><span>好きな元素</span><select name="element"><option value="">選ばない</option>' + EL.map(function (e) { return '<option' + (m.element === e.ja ? ' selected' : '') + '>' + e.ja + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>MBTI <em>自己申告・任意</em></span><select name="mbti"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (m.mbti === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label></div>' +
+      '<p class="faint">MBTI は自己申告です。元素診断の結果とは別のものです。</p>' +
       '<p class="faint">本番では、保存するとカードの画像も描き直します（デモは同梱の画像のまま）。</p>' +
       '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
   }
@@ -2343,18 +2390,22 @@
     Object.keys(patch).forEach(function (k) { var cur = m[k]; if (Array.isArray(cur) ? cur.length : cur) delete patch[k]; });
     if (!Object.keys(patch).length || (!patch.name && !m.name)) return;
     var r = commit(function (s) { return C.setShared(s, s.me, s.me, patch); });
-    if (r.ok) { UI.autoImpNow = true; track('card_imported', { source: 'auto' }); }
+    if (r.ok) { takeCardAvatar(); UI.autoImpNow = true; track('card_imported', { source: 'auto' }); }
   }
+  // 第31回：カード作成画面で本人が「プロフィール画像にも使う」を選んだ時だけ、渡された画像をアイコンにする（受け取ったらすぐ消す。設定済みのアイコンは変えない）
+  function takeCardAvatar() {
+    var KEY = 'ed_traveler_card_avatar_v1', v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY); } catch (e) { return; }
+    if (!v || typeof v.src !== 'string' || !/^data:image\/jpeg;base64,/.test(v.src) || Date.now() - (+v.at || 0) > 30 * 60 * 1000 || me().avatar) return;
+    commit(function (s) { return C.addMedia(s, s.me, s.me, v.src, 'avatar'); });
+  }
+  // 第31回：カードから来た人は、もうページができている。上には小さく「公開する」だけ（好きなもの・付き合い方は下の「育てる」案内から、選んだ時だけ）
   function publishPanel(m) {
-    var w = m.welcome || {};
-    return '<div class="pub-panel"' + pac(m) + '><p class="mini">' + I.spark + (UI.autoImpNow ? '旅人カードから、あなたのページを作りました' : 'あなたのページができています') + '</p>' +
-      '<h2>まだ公開していません</h2><p class="faint">カードの名前・ひとこと・推し・好きなこと・活動時間を使っています。直したい所は「編集」から、その場で書き足せます。</p>' +
-      '<button class="lp-open" data-act="like-pick">' + lg('heart') + '<span><b>好きなものを選ぶ</b><span>' + (m.likes.length ? m.likes.slice(0, 4).map(esc).join('・') + (m.likes.length > 4 ? ' ほか' : '') : 'タップするだけ・任意') + '</span></span>' + I.chev + '</button>' +
-      '<p class="mini">関わり方（任意。押すと「歓迎」になります）</p><div class="chips">' + Object.keys(WEL_SHORT).map(function (k) {
-        var on = w[k] === 'yes'; return '<button class="chip' + (on ? ' on' : '') + '" data-act="wel-quick" data-k="' + k + '" aria-pressed="' + on + '">' + esc(WEL_SHORT[k]) + '</button>';
-      }).join('') + '</div><button class="link-s" data-act="welcome-edit">タメ口・同担・苦手なことなども選ぶ</button>' +
-      '<button class="btn block" data-act="publish-now">' + I.globe + '確認して公開する</button><p class="faint center">選ばない項目は「歓迎」と表示しません。公開後に X へ共有できます。</p></div>';
+    return '<div class="pub-panel slim"' + pac(m) + '><p class="mini">' + I.spark + (UI.autoImpNow ? '旅人カードから、あなたのページを作りました' : 'あなたのページができています') + '</p>' +
+      '<p class="faint">カードに入れた名前・ひとこと・推し・冒険ランク・活動時間などを使っています。自己紹介や付き合い方は、あなたが選ぶまで空のまま。年代・性別はページに出していません。</p>' +
+      '<button class="btn block" data-act="publish-now">' + I.globe + '確認して公開する</button></div>';
   }
+
   function meProfile() {
     autoImportCard();
     var m = me(), p = ownProfile(m), edit = UI.edit && !UI.previewAs;
@@ -3439,7 +3490,8 @@
       var rw = commit(function (s) { var r0 = C.setInteraction(s, s.me, s.me, readInteraction(f)); if (!r0.ok) return r0; return C.setCloseness(r0.state, s.me, s.me, cl, f.elements.cnote.value); });
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
-      var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value }); });
+      var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value, ar: /^\d{1,2}$/.test(f.elements.ar.value) ? f.elements.ar.value : '', mbti: f.elements.mbti.value }); });
+      if (rsh.ok && f.elements.element.value) rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { element: f.elements.element.value }); });
       if (rsh.ok) cardWriteBack();
       toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'setupForm') {

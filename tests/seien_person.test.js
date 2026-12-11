@@ -11,10 +11,11 @@ const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('PE-01 5つの領域：私について・私の旅・交流について・私の世界・私らしさ。領域の中は本人の並びのまま', () => {
-  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['私について', '私の旅', '私との付き合い方', '私の世界', '私らしさ']);
+  // 第31回：並びを「付き合い方 → 診断から分かる私 → 原神での私 → 好きなもの・価値観 → 私の世界」に変更
+  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['私との付き合い方', '診断から分かる私', '原神での私', '好きなもの・価値観', '私の世界']);
   const g = C.groupByArea(['eti', 'gallery', 'welcome', 'battle', 'journey', 'party', 'likes', 'about'].map((id) => ({ id })), {});
-  assert.deepEqual(g.map((x) => x.id), ['likes', 'about', 'battle', 'journey', 'party', 'welcome', 'gallery', 'eti']);
-  assert.deepEqual(g.map((x) => x.area), ['about', 'about', 'journey', 'journey', 'journey', 'welcome', 'world', 'self']);
+  assert.deepEqual(g.map((x) => x.id), ['welcome', 'eti', 'battle', 'journey', 'party', 'likes', 'about', 'gallery']);
+  assert.deepEqual(g.map((x) => x.area), ['welcome', 'self', 'journey', 'journey', 'journey', 'about', 'about', 'world']);
   // 自由ブロック：ひな形→種類→直前の領域。交流・私らしさは吸い込まない
   assert.equal(C.areaOf('c1', { type: 'text', template: 'dislikes' }, 'about'), 'welcome');
   assert.equal(C.areaOf('c1', { type: 'gallery' }, 'about'), 'world');
@@ -31,7 +32,7 @@ test('PE-02 見本の並び：ひよりの「苦手なこと」は交流につ�
   assert.ok(area('S9').includes('c7:welcome'));
   assert.ok(area('S9').includes('c8:world'));
   assert.ok(area('S10').every((x) => !/^c\d:welcome/.test(x)));
-  assert.deepEqual(area('B').slice(0, 3), ['about:about', 'likes:about', 'values:about']);
+  assert.deepEqual(area('B').slice(0, 3), ['welcome:welcome', 'eti:self', 'diagnosis:self']);   // 第31回の並び
 });
 
 test('PE-03 質問から自己紹介：すべて任意。選んだ答えだけを定型文で2つの段落にする（外部AIなし）', () => {
@@ -63,8 +64,8 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   assert.match(hero, /hero-about/); assert.match(hero, /hero-chips/);
   const rs = app.slice(app.indexOf('function reactStrip('), app.indexOf('// スターに添える理由'));
   assert.match(rs, /class="rx-mini"/); assert.match(rs, /data-act="' \+ act\('heart'\)/); assert.match(rs, /act\('star'\)/); assert.match(rs, /act\('x-contact'\)/);
-  // 旅人カードは「私の旅」の中へ。傾向とレポートは「見る」を押した先
-  assert.match(app, /if \(a === 'journey' && !cardDone\) \{ cardDone = true; x \+= card; \}/);
+  // 第31回：旅人カードは名前の欄のすぐ後の「旅人の記録」へ（名前の欄そのものには入れない）。傾向とレポートは「見る」を押した先
+  assert.match(app, /if \(card\) h \+= '<section class="pf-record">/);
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
   assert.match(app, /<div class="prm5">/);
   // 公開ページの区切りに英語の見出しを出さない（第29回：見出しの雰囲気は選べなくなったので、英語の小見出しは出さない）

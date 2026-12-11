@@ -362,7 +362,7 @@ select.vis { width: auto !important; font-size: 12px !important; padding: 4px 8p
 .sheet-actions { position: sticky; bottom: -18px; background: var(--surface); padding: 12px 0 4px; margin-bottom: 0; }
 .calm { text-align: center; padding: 6px 0 4px; }
 .calm .kicker { margin-top: 6px; }
-.toast { position: fixed; left: 50%; top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 70; background: #17242f; border: 1px solid var(--line3); color: var(--text); padding: 11px 16px; border-radius: 10px; font-size: 13.5px; max-width: calc(100vw - 32px); box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: up .25s var(--ease); }
+.toast { position: fixed; left: 50%; top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 70; background: var(--text); border: 1px solid var(--line3); color: var(--bg); padding: 11px 16px; border-radius: 10px; font-size: 13.5px; max-width: calc(100vw - 32px); box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: up .25s var(--ease); }
 
 /* ---------- 下のメニュー ---------- */
 nav.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -1706,3 +1706,39 @@ button.pf-top.empty { aspect-ratio: 16 / 5; }
 .em-i:first-child { border-top: 0; }
 .em-i svg { width: 16px; height: 16px; color: var(--faint); }
 .em-i:active { background: var(--surface2); }
+
+/* ===== 第31回：登録直後から成り立つマイページ（旅人のプロフィール・カード背景の表紙・旅人の記録・育てる案内） ===== */
+.pf-top.card-bg { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+button.pf-top.card-bg { cursor: pointer; }
+.pf-top.card-bg img { aspect-ratio: 16 / 6; border-radius: 14px; }
+.pf-top-chg { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line2); color: var(--text); font-size: 12.5px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pf-top-chg svg { width: 15px; height: 15px; }
+.basic-pf { display: block; width: 100%; margin: 16px 0 6px; padding: 14px 16px 6px; border-radius: var(--r); background: var(--surface2); border: 1px solid var(--line); text-align: left; font: inherit; color: inherit; }
+button.basic-pf { cursor: pointer; }
+button.basic-pf:hover { border-color: var(--line2); }
+.basic-pf h2 { margin: 0 0 10px; font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: .04em; }
+.basic-pf dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
+.basic-pf dl > div { min-width: 0; padding-bottom: 8px; }
+.basic-pf dt { font-size: 12px; color: var(--faint); }
+.basic-pf dd { margin: 2px 0 0; font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 340px) { .basic-pf dl { gap: 8px 12px; } .basic-pf dd { font-size: 14px; } }
+.pf-record { margin: 18px 0 6px; }
+.pf-record .area-h { margin-top: 6px; }
+.grow { margin: 22px 0 8px; padding: 16px; border: 1px dashed var(--line2); border-radius: var(--r); }
+.grow-h { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text); }
+.grow-h svg { width: 17px; height: 17px; color: var(--ac); }
+.grow > .faint { margin: 6px 0 10px; }
+.grow-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.grow-list li { border-top: 1px solid var(--line); }
+.grow-list li:first-child { border-top: 0; }
+.grow-list li > span, .grow-list li > a, .grow-list li > button, .grow-list li:not(:has(a, button)) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; }
+.grow-list li.done { color: var(--faint); cursor: default; }
+.grow-list li.done span { color: var(--faint); }
+.grow-list i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line3); }
+.grow-list i.ok { background: var(--ac); border-color: var(--ac); color: var(--on); }
+.grow-list i svg { width: 14px; height: 14px; }
+.grow-list a > span, .grow-list button > span { flex: 1; }
+.grow-list a > svg:last-child, .grow-list button > svg:last-child { width: 16px; height: 16px; color: var(--faint); }
+.grow .btn svg { width: 16px; height: 16px; margin-left: 6px; }
+.grow .mini-note { margin: 8px 0 0; font-size: 12px; text-align: center; }
+.pub-panel.slim { padding: 12px 16px; } .pub-panel.slim .faint { margin: 4px 0 10px; font-size: 12.5px; }

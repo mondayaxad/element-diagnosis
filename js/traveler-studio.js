@@ -150,6 +150,20 @@
   // 星縁のマイページへ渡す縮小画像（カードの内容が変わったら描き直したものを置く）。
   // 画像（写真）を選んでいる時は保存しない：画像はメモリ内だけという約束を守る（その時は星縁側に何も出さない）
   var PREVIEW_KEY = 'ed_traveler_card_preview_v1', previewTimer = 0;
+  // 第31回：星縁へ進む時だけ、本人が選べばカードの画像を小さな正方形にして渡す（端末内の受け渡し。星縁が受け取ったらすぐ消す）
+  var AVATAR_HANDOFF_KEY = 'ed_traveler_card_avatar_v1';
+  function handoffAvatar() {
+    try {
+      localStorage.removeItem(AVATAR_HANDOFF_KEY);
+      if (!photo || !$('seienAva').checked) return;
+      var w = photo.width, h = photo.height, z = Math.max(1, state.image.zoom || 1), side = Math.min(w, h) / z;
+      var x = Math.min(Math.max(0, (state.image.cx || 0.5) * w - side / 2), w - side), y = Math.min(Math.max(0, (state.image.cy || 0.5) * h - side / 2), h - side);
+      var c = document.createElement('canvas'); c.width = c.height = 320; var g = c.getContext('2d');
+      if (state.image.flip) { g.translate(320, 0); g.scale(-1, 1); }
+      g.drawImage(photo, x, y, side, side, 0, 0, 320, 320);
+      localStorage.setItem(AVATAR_HANDOFF_KEY, JSON.stringify({ at: Date.now(), src: c.toDataURL('image/jpeg', 0.82) }));
+    } catch (e) { /* 渡せなくても登録は続けられる */ }
+  }
   function schedulePreview() {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(function () {
@@ -520,7 +534,7 @@
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncBattle();
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncBattle(); $('seienAvaRow').hidden = !photo;
     syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var tt = tier === 0 && owned ? 'テスト購入（模擬）· 解析 3/4' : tier > 0 ? 'Preview 比較見本 · ' + ['', '', '', '診断連携 2/4', '', '解析 3/4', '完全解析 4/4'][tier] : '無料版';
@@ -654,6 +668,7 @@
     }
   }
   var doneSeen = false;
+  $('seienLink').addEventListener('click', handoffAvatar);
   $('dockBtn').addEventListener('click', function () {
     goStep(DONE);
     if (!doneSeen) { doneSeen = true; track('traveler_card_complete', { theme: state.theme }); }
