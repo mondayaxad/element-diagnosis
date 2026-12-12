@@ -174,7 +174,7 @@ test('段階の比較見本：opts.compare が無ければ上位の意匠を描�
   const src = fs.readFileSync(path.join(ROOT, 'js/traveler-card.js'), 'utf8');
   // 第33回：段階は診断（比較見本 opts.compare か、確かめた値 opts.verified の時だけ）から決める
   assert.match(src, /var diag = opts\.diag && \(opts\.compare === true \|\| opts\.verified === true\) \? opts\.diag : null;/);
-  assert.match(src, /var tier = crest\.tier;/);
+  assert.match(src, /var tier = crest\.tier, litTier = crest\.lit;/);   // 第36回：点灯は本人の段階（lit）、背景は上限（tier）
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /C\.draw\(out\.getContext\('2d'\), state, assetsFor\(state\.theme\), \{ data: D, tier: 0 \}\)/);
   assert.match(st, /if \(tier > 0 \|\| !state\.name\) return;/);

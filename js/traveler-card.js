@@ -99,7 +99,7 @@
       battle: [], name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
-      favorites: [], tags: [], play: [],
+      favorites: [], tags: [], play: [], playDerived: [],
       image: { zoom: 1, cx: 0.5, cy: 0.5, flip: false },
     };
   }
@@ -165,6 +165,8 @@
       var game = (data.TAG_GROUPS.filter(function (g) { return g.key === 'game'; })[0] || { tags: [] }).tags, al2 = data.TAG_ALIAS || {};
       s.play = i.play.map(function (t) { return al2[t] || t; }).filter(function (t, n, a) { return game.indexOf(t) >= 0 && a.indexOf(t) === n; }).slice(0, L.play || 3);
     }
+    // 第36回：遊び方から自動で加えたタグ（外す時は、自動で加えたものだけ外す。自分で選んだタグは残す）
+    s.playDerived = Array.isArray(i.playDerived) ? i.playDerived.filter(function (t, n, a) { return s.tags.indexOf(t) >= 0 && a.indexOf(t) === n; }) : [];
     var im = i.image && typeof i.image === 'object' ? i.image : {};
     var num = function (v, lo, hi, d) { v = +v; return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     s.image = { zoom: num(im.zoom, 1, 4, 1), cx: num(im.cx, 0, 1, 0.5), cy: num(im.cy, 0, 1, 0.5), flip: im.flip === true };
@@ -781,9 +783,20 @@
   var MARK_ELEMENTS = ['pyro', 'geo', 'hydro', 'dendro', 'cryo', 'anemo', 'electro'];
   function crestState(cardKey, diag, data) {
     var type = diag && data && data.TYPES && Object.prototype.hasOwnProperty.call(data.TYPES, diag.code) ? data.TYPES[diag.code] : null;
+    if (!type && diag && diag.bg && typeof diag.bg === 'object') {
+      // 未診断でも購入特典の背景は使える（紋章はプレーン・点灯1）
+      var bt = TIERS.indexOf(diag.bg[cardKey]) >= 0 ? diag.bg[cardKey] : 0;
+      if (TIERS.indexOf(diag.want) >= 0 && diag.want <= bt) bt = diag.want;
+      return { type: null, shape: 'plain', color: cardKey, markKey: 'plain', tier: bt, owned: 0, lit: 0, matched: false };
+    }
     var owned = type ? (diag.tier === 5 || diag.tier === 6 ? diag.tier : 3) : 0;   // 診断済みは最低 2/4（tier 3）
     var matched = !!type && type.element === cardKey;
-    return { type: type, shape: type ? type.element : 'plain', color: cardKey, markKey: type && MARK_ELEMENTS.indexOf(cardKey) >= 0 ? type.element + '-' + cardKey : 'plain', tier: matched ? owned : 0, owned: owned, matched: matched };
+    // 第36回：点灯数（lit）は常に本人の段階。背景の段階（tier）は元素ごとの上限（diag.bg＝{元素:段階tier}）から。
+    //   上限が渡されない時は従来どおり「同じ元素なら本人の段階・違えば1/4」。未診断は本人段階 1/4（点灯1）
+    var bgMap = diag && diag.bg && typeof diag.bg === 'object' ? diag.bg : null;
+    var bgTier = bgMap ? (TIERS.indexOf(bgMap[cardKey]) >= 0 ? bgMap[cardKey] : 0) : matched ? owned : 0;
+    if (bgMap && diag && TIERS.indexOf(diag.want) >= 0 && diag.want <= bgTier) bgTier = diag.want;
+    return { type: type, shape: type ? type.element : 'plain', color: cardKey, markKey: type && MARK_ELEMENTS.indexOf(cardKey) >= 0 ? type.element + '-' + cardKey : 'plain', tier: bgTier, owned: owned, lit: bgMap ? owned : (matched ? owned : 0), matched: matched };
   }
   function markSrc(key) { return '/assets/traveler/marks/' + key + '.webp'; }
   function tierValue(map, tier, dflt) {
@@ -1244,8 +1257,8 @@
       for (var tc0 in data.TYPES) if (data.TYPES[tc0].element === el.key) { diag = { code: tc0, tier: opts.tier }; break; }
     }
     var crest = crestState(el.key, diag, data);
-    var tier = crest.tier;
-    var report = { truncated: [], tier: tier, overflowY: false, crest: { mark: crest.markKey, tier: tier, owned: crest.owned, matched: crest.matched, type: crest.type ? crest.type.code : '' } };
+    var tier = crest.tier, litTier = crest.lit;
+    var report = { truncated: [], tier: tier, overflowY: false, crest: { mark: crest.markKey, tier: tier, owned: crest.owned, lit: litTier, matched: crest.matched, type: crest.type ? crest.type.code : '' } };
     var nv2 = freeV2(state.theme, el.key), sv2 = silverV2(state.theme, el.key);
     var v2 = nv2 || sv2;
     var pal = palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
@@ -1391,11 +1404,11 @@
         // 白銀：見出しの右に縮めて置く（夜と同じ紋章・同じ点灯の決まり）
         var SC = SILVER_CREST;
         ctx.save(); ctx.translate(SC.x, SC.y); ctx.scale(SC.s, SC.s); ctx.translate(-EMBLEM.x, -EMBLEM.y);
-        freeEmblem(ctx, crestIcon, pal, tier, crestTone);
+        freeEmblem(ctx, crestIcon, pal, litTier, crestTone);
         ctx.restore();
         if (type) freeTitle(ctx, type, pal, SC);
       } else {
-        freeEmblem(ctx, crestIcon, pal, tier, crestTone);
+        freeEmblem(ctx, crestIcon, pal, litTier, crestTone);
         if (type) freeTitle(ctx, type, pal);
       }
       freeBrand(ctx, pal, lay);

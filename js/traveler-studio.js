@@ -37,11 +37,24 @@
   // Preview の比較見本：診断の元素（'' はカードと同じ）
   var diagEl = '';
   function typeOf(elKey) { for (var c in D.TYPES) if (D.TYPES[c].element === elKey) return c; return ''; }
-  function cardKey() { var e = C.accentElement(state, D); return e ? e.key : 'anemo'; }
+  // 第36回：星縁 Preview の購入特典（同じ端末の localStorage だけ）。形と名前は本人の診断、点灯は本人の段階、背景は元素ごとの上限まで
+  //   試着（?try=氷:3）は画面の表示だけ。保存・PNG には使わない
+  var UNLOCK_KEY = 'ed_traveler_unlock_v1', unlock = null, tryOn = null;
+  try { var u0 = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null'); if (u0 && u0.src === 'seien-preview' && u0.bg && typeof u0.bg === 'object') unlock = u0; } catch (e) { unlock = null; }
+  try { var tq = String(new URLSearchParams(location.search).get('try') || '').split(':'); if (C.MARK_ELEMENTS.indexOf(tq[0]) >= 0) tryOn = { el: tq[0], tier: tq[1] === '4' ? 6 : 5 }; } catch (e) { tryOn = null; }
+  function viewState() { return tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; }
+  function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
+  function unlockDiag(extra) {
+    var bg = Object.assign({}, unlock ? unlock.bg : {}), base = unlock || { code: '', ownTier: 0, want: {} };
+    if (extra) bg[extra.el] = Math.max(bg[extra.el] | 0, extra.tier);
+    return { code: base.code || '', tier: base.ownTier | 0, bg: bg, want: extra ? undefined : (base.want || {})[cardKey()] };
+  }
   // 表示に使う診断（模擬）。本番では比較見本もテスト購入も無いので、常に未診断（null）
   function shownDiag() {
     if (tier > 0) return { code: typeOf(diagEl || cardKey()), tier: tier };
+    if (tryOn) return unlockDiag(tryOn);
     if (owned) return { code: typeOf(ownedEl || cardKey()), tier: owned };
+    if (unlock) return unlockDiag(null);
     return null;
   }
   var photo = null; // 端末内で縮小し直した canvas（EXIF を含まない）
@@ -162,7 +175,8 @@
   function render() {
     needMark(currentMarkKey()); needMark('plain');
     var dg = shownDiag();
-    lastReport = C.draw(ctx, state, assetsFor(state.theme), { data: D, diag: dg, compare: !!dg });
+    var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
+    lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true } : { data: D, diag: dg, compare: !!dg });
     placeCrestTap();
     if (upgOpenNow) drawUpgrade();
     canvas.dataset.truncated = lastReport.truncated.join(',');
@@ -560,7 +574,12 @@
     chipButtons($('play'), game.map(function (t) { return { key: t, label: t }; }), function (it) { return state.play.indexOf(it.key) >= 0; }, function (it) {
       var on = state.play.indexOf(it.key) >= 0;
       if (!on && state.play.length >= max) { toast('原神で好きなことは' + max + 'つまでです（選んだものはそのままです）'); return; }
-      update(function (st) { st.play = on ? st.play.filter(function (v) { return v !== it.key; }) : st.play.concat([it.key]); });
+      update(function (st) {
+        st.play = on ? st.play.filter(function (v) { return v !== it.key; }) : st.play.concat([it.key]);
+        st.playDerived = st.playDerived || [];
+        if (!on && st.tags.indexOf(it.key) < 0 && st.tags.length < L.tags) { st.tags.push(it.key); st.playDerived.push(it.key); }   // 第36回：カードの #タグ にも自動で加える
+        else if (on && st.playDerived.indexOf(it.key) >= 0) { st.tags = st.tags.filter(function (v) { return v !== it.key; }); st.playDerived = st.playDerived.filter(function (v) { return v !== it.key; }); }
+      });
     });
     $('playCount').textContent = state.play.length + '/' + max;
     // 朝型・夜型は活動時間の欄で（カードのタグ6件に数える）
@@ -643,6 +662,8 @@
     syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var cs = C.crestState(cardKey(), shownDiag(), D), stg = ['1/4', '', '', '2/4', '', '3/4', '4/4'];
+    if (tryOn && tier === 0) { $('statusText').textContent = '試着中：' + elJa(tryOn.el) + 'の背景 ' + (tryOn.tier === 6 ? '4/4' : '3/4') + '・自分のETI ' + stg[cs.owned] + '（保存されません）'; return; }
+    if (unlock && tier === 0 && !owned) { $('statusText').textContent = elJa(cardKey()) + 'の背景 ' + stg[cs.tier] + '・自分のETI ' + (cs.type ? stg[cs.owned] : '1/4（未診断）') + (cs.type ? ' · ' + cs.type.name : '') + ' · ' + C.THEME_LABEL[state.theme]; return; }
     var tt = (tier === 0 && owned ? 'テスト購入（模擬）' : tier > 0 ? 'Preview 比較見本' : '未診断') + (cs.type ? ' · ' + cs.type.name + ' · 表示 ' + stg[cs.tier] + (cs.matched ? '' : '（本人は ' + stg[cs.owned] + '）') : ' · 1/4');
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
@@ -811,7 +832,9 @@
       // 保存用は描き直してから（プレビューと同じ描画・比較見本は描かない）
       var out = document.createElement('canvas'); out.width = C.W; out.height = C.H;
       out.setAttribute('lang', 'ja'); // ctx.lang の無いブラウザでも、プレビューと同じ言語で文字を組む
-      C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
+      // 第36回：星縁 Preview の特典があれば、その権利で描く（試着・比較見本・テスト購入は使わない）
+      if (unlock) C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, diag: unlockDiag(null), verified: true });
+      else C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
     }); });
@@ -933,6 +956,10 @@
       $('backLink').href = '/seien#/me';
       $('backText').textContent = '星縁へ';
     }
+    var qs36 = new URLSearchParams(location.search), back36 = qs36.get('back') || '';
+    if (/^\/seien(\.html)?#\/[a-z]+(\/[A-Za-z0-9_-]*)?$/.test(back36)) { $('backLink').href = back36; $('backText').textContent = tryOn ? '試着をやめて戻る' : '星縁へ'; }
+    var bg36 = qs36.get('bg');   // 星縁で「この背景を使う」を選んだ時だけ、カードの色をその元素にする（購入だけでは付け替えない）
+    if (bg36 && C.MARK_ELEMENTS.indexOf(bg36) >= 0 && !tryOn) update(function (st) { st.accent = bg36; }, true);
     if (new URLSearchParams(location.search).get('from') === 'mypage') {
       $('backLink').href = '/mypage';
       $('backText').textContent = 'マイページへ';

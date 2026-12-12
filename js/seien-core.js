@@ -38,6 +38,9 @@
     (seed.stars || []).forEach(function (t) { if (st.people[t.from] && st.people[t.to]) st.starTransfers.push({ id: 'star_s' + (st.seq + 1), from: t.from, to: t.to, kind: st.starTransfers.some(function (x) { return x.from === t.to && x.to === t.from; }) ? 'reply' : 'new', day: 'seed', at: (st.seq = (st.seq | 0) + 1) }); });
     (seed.seen || []).forEach(function (id) { st.reactSeen[id] = st.seq; });
     st.views = {};
+    ensureCommerce(st);
+    // 見本の協力者（透）：共有の確認を済ませた状態（架空）
+    if (st.people.S6 && (opts || {}).store) { var r0 = setShareConsent(st, opts.store, 'S6', 'S6', 'shared_basic', true, { confirmed: true, terms: SHARE_TERMS_VERSION, day: 'seed' }); if (r0.ok) st = r0.state; }
     Object.keys(seed.views || {}).forEach(function (id) { if (st.people[id]) st.views[id] = { n: Math.max(0, seed.views[id] | 0), by: {} }; });   // 見本の閲覧数（デモ用の架空の数）
     return st;
   }
@@ -543,7 +546,7 @@
     s.hearts.push({ from: from, to: to, day: d, at: (s.seq = (s.seq | 0) + 1) });
     return { state: s, ok: true, left: s.heartDailyLimit - heartsSentToday(s, from, d) };
   }
-  function starSent(state, from, to) { return state.starTransfers.some(function (t) { return t.from === from && t.to === to; }); }
+  function starSent(state, from, to) { var d = dissolveAt(state, from, to); return state.starTransfers.some(function (t) { return t.from === from && t.to === to && (t.at | 0) > d; }); }   // 第36回：仲間を解除した後は、解除前のスターで再成立しない
   function isMutual(state, a, b) { return starSent(state, a, b) && starSent(state, b, a) && !blockedEither(state, a, b); }
   // 新規スターは残高から1つ引く。相手から先に届いているスターへの返信は無料。同じ相手へ二度送っても消費しない
   // 第1段階：スターは無料（1日の上限つき。返信は上限に数えない）。第2段階の確認時だけ、従来の残高制（消さずに残す）
@@ -674,7 +677,7 @@
     if (top === 'nature' && sc.why.nature === 'diff') line = '考え方の違いが、お互いの視点を広げてくれるかもしれません。' + (ls.length > 1 ? ls.slice(1).join('や') + 'には共通点があります。' : '');
     var chips = sc.chips.slice();
     if (chips.indexOf('夜に活動') >= 0) chips = chips.filter(function (c) { return c !== '夜型'; });
-    return { headline: head, line: line, chips: chips.slice(0, 3) };
+    return { headline: head, line: line, chips: chips.slice(0, 2) };   // 第36回：共通タグは最大二つ
   }
   // 今日の一人を返す。同じ日に一度決めたら state.dailyPicks に保存して変えない（相手がブロック等で対象外になった時だけ取り下げる）
   function dailyPick(state, store, me, day) {
@@ -682,7 +685,11 @@
     var d = day || tokyoDay(), cur = state.dailyPicks && state.dailyPicks[me];
     if (cur && cur.day === d) {
       if (cur.id && !pickEligible(state, me, cur.id)) { var s0 = clone(state); s0.dailyPicks[me] = Object.assign({}, cur, { id: '', dropped: true }); return { state: s0, pick: null }; }
-      return { state: state, pick: cur.id ? cur : null };
+      if (!cur.id) return { state: state, pick: null, empty: true, dropped: !!cur.dropped };   // 失効・候補なしは同日に補充しない
+      // 第36回：紹介理由は表示の時に判定し直す（公開が変わった時に古い理由を出さない。根拠がなければ性格の近さを作らない）
+      var sc0 = pickScore(state, store, me, cur.id);
+      var fresh0 = sc0 ? pickReason(sc0) : { headline: '今日の星縁', line: '', chips: [] };
+      return { state: state, pick: Object.assign({}, cur, fresh0) };
     }
     var recent = cur && cur.recent ? cur.recent.slice(-6) : [];
     if (cur && cur.id) recent.push(cur.id);
@@ -694,8 +701,8 @@
     var s = clone(state); s.dailyPicks = Object.assign({}, s.dailyPicks);
     var rec = { day: d, id: chosen ? chosen.id : '', recent: recent };
     if (chosen) Object.assign(rec, pickReason(chosen));
-    s.dailyPicks[me] = rec;
-    return { state: s, pick: chosen ? rec : null };
+    s.dailyPicks[me] = rec;   // 候補なしも当日分として保存する（同日に再抽選しない）
+    return { state: s, pick: chosen ? rec : null, empty: !chosen };
   }
   function setRecommend(state, actor, id, on) {
     if (actor !== id || !state.people[id]) return { state: state, ok: false, error: 'forbidden' };
@@ -2565,6 +2572,350 @@
     return { name: name, params: out };
   }
 
+  // ======================================================================
+  // 第36回：相手が共有した解析（shared_basic / shared_full）と背景・注文・納品（Preview 専用アダプター）
+  //   本番のサーバーが無い間、同じ規則をここに置く（画面と API は同じ関数を使う）。実決済・実DBには繋がない。
+  //   既存の自己解析・完全解析（self_insight / self_complete）、ETI特性レポート、旧 eti_insight / eti_deep の権利は変えない。
+  // ======================================================================
+  var SHARE_TERMS_VERSION = 'SEIEN-SHARE-0.1';
+  // 価格はテスト仮説（確定価格ではない）。0 は「未設定＝新規販売しない」
+  var SHARED_PRODUCTS = {
+    shared_basic: { ja: '共有された通常解析', short: '通常解析', priceJPY: 1000, priceNote: '仮（テスト仮説の税込価格）', bgStage: 3, flag: 'shared_basic', chapters: 'detail' },
+    shared_full: { ja: '共有された完全解析', short: '完全解析', priceJPY: 0, priceNote: '未設定（差額の決まりが決まるまで販売しない）', bgStage: 4, flag: 'shared_full', chapters: 'deep' },
+  };
+  // サーバーのフラグ（Preview の初期値）。新商品を止めても、既存のETI販売・既購入者の再読・入金照合は止めない
+  var FLAG_KEYS = ['connections', 'shared_basic', 'shared_full', 'pair_paid', 'pilot_allowlist', 'checkout_enabled'];
+  var FLAG_DEFAULTS = { connections: true, shared_basic: true, shared_full: false, pair_paid: false, pilot_allowlist: true, checkout_enabled: true };
+  var PILOT_DEFAULT = ['S6'];   // 見本の協力者（透）。架空の人物
+  var RECONCILE_MIN = 15;
+  function ensureCommerce(state) {
+    var s = state;
+    if (!s.flags) s.flags = Object.assign({}, FLAG_DEFAULTS);
+    FLAG_KEYS.forEach(function (k) { if (typeof s.flags[k] !== 'boolean') s.flags[k] = FLAG_DEFAULTS[k]; });
+    if (!Array.isArray(s.pilot)) s.pilot = PILOT_DEFAULT.slice();
+    ['orders', 'paymentEvents', 'outbox', 'reportAccess', 'bgGrants', 'shareEvents', 'dissolved', 'metricsLog', 'purchaseFeedback'].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
+    if (!s.shareConsents) s.shareConsents = {};
+    if (!s.editions) s.editions = {};
+    if (!s.emergencyStop) s.emergencyStop = {};
+    if (!s.bgChoice) s.bgChoice = {};
+    if (!s.benefitSeen) s.benefitSeen = {};
+    if (!s.seenRows) s.seenRows = {};
+    return s;
+  }
+  function flagOn(state, key) { var f = (state && state.flags) || FLAG_DEFAULTS; return typeof f[key] === 'boolean' ? f[key] : !!FLAG_DEFAULTS[key]; }
+  function setFlag(state, actor, key, on) {
+    if (FLAG_KEYS.indexOf(key) < 0) return { state: state, ok: false, error: 'flag' };
+    if (actor !== 'admin') return { state: state, ok: false, error: 'forbidden' };
+    var s = ensureCommerce(clone(state)); s.flags[key] = !!on; return { state: s, ok: true };
+  }
+  function diagElementOf(state, id) { var p = state.people[id], c = p && p.diagnosis && p.diagnosis.typeCode; return c ? TYPE_ELEMENT[c.slice(0, 2)] || '' : ''; }
+  // 承認済みの版（本文は不変。内容のハッシュで識別）。store は本文の置き場（本番はサーバーだけ）
+  function textHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  function editionOf(store, subject, product) {
+    var rec = store && store.people ? store.people[subject] : null, pr = SHARED_PRODUCTS[product];
+    if (!rec || !pr || !Array.isArray(rec.detail) || !rec.detail.length) return null;
+    var ch = product === 'shared_full' ? rec.detail.concat(rec.deep || []) : rec.detail;
+    var body = JSON.stringify(ch);
+    return { subject: subject, product: product, version: rec.ruleVersion || 'v1', hash: textHash(body), element: TYPE_ELEMENT[String(rec.typeCode || '').slice(0, 2)] || '', typeCode: rec.typeCode || '' };
+  }
+  function shareConsentOf(state, subject, product) { var c = (state.shareConsents || {})[subject]; return c && c[product] ? c[product] : null; }
+  // 本人の確認：「この内容で共有して保存」の時だけ有効にする（通常の保存・離脱・自動保存・移行では有効にしない）
+  function setShareConsent(state, store, actor, subject, product, on, opts) {
+    if (actor !== subject) return { state: state, ok: false, error: 'forbidden' };
+    if (!SHARED_PRODUCTS[product]) return { state: state, ok: false, error: 'product' };
+    var s = ensureCommerce(clone(state)), o = opts || {}, e = etiOf(s, subject);
+    s.shareConsents[subject] = Object.assign({}, s.shareConsents[subject]);
+    var cur = s.shareConsents[subject][product];
+    if (on) {
+      if (o.confirmed !== true) return { state: state, ok: false, error: 'needs_confirm' };
+      if (o.terms !== SHARE_TERMS_VERSION) return { state: state, ok: false, error: 'terms_version' };
+      if (e.source !== 'diagnosis') return { state: state, ok: false, error: 'no_diagnosis' };
+      if (e.adult !== true) return { state: state, ok: false, error: 'age' };
+      var ed = editionOf(store, subject, product);
+      if (!ed) return { state: state, ok: false, error: 'no_edition' };
+      s.shareConsents[subject][product] = { status: 'on', version: ed.version, hash: ed.hash, terms: SHARE_TERMS_VERSION, at: (s.seq = (s.seq | 0) + 1), day: o.day || tokyoDay() };
+    } else {
+      s.shareConsents[subject][product] = { status: 'off', version: cur ? cur.version : '', hash: cur ? cur.hash : '', terms: cur ? cur.terms : '', at: (s.seq = (s.seq | 0) + 1), day: o.day || tokyoDay(), declined: !cur };
+      // 未決済の注文は失効（入金済みは影響なし）
+      s.orders.forEach(function (x) { if (x.subject === subject && x.product === product && x.status === 'pending') { x.status = 'expired'; x.reason = 'consent_revoked'; } });
+    }
+    s.shareEvents.push({ who: subject, product: product, on: !!on, terms: SHARE_TERMS_VERSION, seq: s.seq });
+    return { state: s, ok: true, consent: s.shareConsents[subject][product] };
+  }
+  // 共有の確認が必要か（再診断・章の追加＝版が変わった時は確認し直す。完全版から通常版へ許可を広げない）
+  function shareNeedsReview(state, store, subject, product) {
+    var c = shareConsentOf(state, subject, product), ed = editionOf(store, subject, product);
+    if (!c || c.status !== 'on') return false;
+    return !ed || ed.hash !== c.hash || c.terms !== SHARE_TERMS_VERSION;
+  }
+  function isAdultVerified(state, id) { var p = state.people[id]; return !!p && (etiOf(state, id).adult === true || !!(state.ageVerified || {})[id]) && !p.minor && p.age !== '10代'; }
+  // デモの年齢確認（本番は登録時の確認。自己申告の「20歳以上」はここに使わない）
+  function demoVerifyAge(state, actor) { if (!state.people[actor]) return { state: state, ok: false, error: 'not_found' }; var s = clone(state); s.ageVerified = Object.assign({}, s.ageVerified); s.ageVerified[actor] = true; return { state: s, ok: true }; }
+  function ownedShared(state, buyer, subject, product) {
+    return (state.reportAccess || []).filter(function (a) { return a.buyer === buyer && a.subject === subject && a.product === product && a.status === 'active'; })[0] || null;
+  }
+  // 見積：unavailable / login / eligible / pending / owned / withdrawn。価格・既得権・追加背景・許可を一か所で決める
+  function offerQuote(state, store, buyer, subject, product, records) {
+    var s = state, pr = SHARED_PRODUCTS[product], P = s.people[subject];
+    var out = { product: product, status: 'unavailable', reason: '', name: pr ? pr.ja : '', subject: subject };
+    if (!pr || !P) { out.reason = 'not_found'; return out; }
+    var own = buyer ? ownedShared(s, buyer, subject, product) : null;
+    if (own) { out.status = 'owned'; out.access = own; out.bg = { element: own.element, stage: pr.bgStage, granted: true }; return out; }
+    if (buyer && blockedEither(s, buyer, subject)) { out.reason = 'blocked'; return out; }
+    if (!P.published || P.suspended) { out.reason = 'unpublished'; return out; }
+    if ((s.emergencyStop || {})[subject]) { out.reason = 'stopped'; return out; }
+    if (!flagOn(s, pr.flag) || !flagOn(s, 'connections')) { out.reason = 'flag'; return out; }
+    if (flagOn(s, 'pilot_allowlist') && (s.pilot || []).indexOf(subject) < 0) { out.reason = 'not_pilot'; return out; }
+    var c = shareConsentOf(s, subject, product), ed = editionOf(store, subject, product);
+    if (!c || c.status !== 'on') { out.reason = c && c.status === 'off' && !c.declined ? 'withdrawn' : 'no_consent'; if (out.reason === 'withdrawn') out.status = 'withdrawn'; return out; }
+    if (!ed || ed.hash !== c.hash || c.terms !== SHARE_TERMS_VERSION) { out.reason = 'needs_review'; return out; }
+    if (!(pr.priceJPY > 0)) { out.reason = 'no_price'; return out; }
+    if (!isAdultVerified(s, subject)) { out.reason = 'age_subject'; return out; }
+    out.priceJPY = pr.priceJPY; out.priceNote = pr.priceNote; out.taxIncluded = true; out.edition = ed;
+    var caps = bgCaps(s, buyer || '', records || null);   // 本人の診断元素の段階も含めて「解放済み」を判定する
+    out.bg = { element: ed.element, stage: pr.bgStage, granted: false, already: (caps[ed.element] || 1) >= pr.bgStage };
+    if (!buyer || !s.people[buyer]) { out.status = 'login'; return out; }
+    if (buyer === subject) { out.status = 'unavailable'; out.reason = 'self'; return out; }
+    if (s.people[buyer].suspended) { out.reason = 'buyer_suspended'; return out; }
+    if (!isAdultVerified(s, buyer)) { out.reason = 'age_buyer'; return out; }   // 先行販売は成人確認済みの購入者だけ（未成年・年齢不明は別途承認まで）
+    var pend = (s.orders || []).filter(function (x) { return x.buyer === buyer && x.subject === subject && x.product === product && x.status === 'pending'; })[0];
+    if (pend) { out.status = 'pending'; out.order = pend; return out; }
+    if (!flagOn(s, 'checkout_enabled')) { out.reason = 'checkout_off'; return out; }
+    out.status = 'eligible';
+    out.chapters = (product === 'shared_full' ? store.chapters.detail.concat(store.chapters.deep) : store.chapters.detail).map(function (x) { return x.title; });
+    return out;
+  }
+  // 注文：同じ人・同じ商品の進行中注文があれば同じ注文を返す（再タップ・連打で増やさない）。金額はサーバーの見積から
+  function createOrder(state, store, buyer, subject, product, idemKey) {
+    var s = ensureCommerce(clone(state));
+    var dup = idemKey && s.orders.filter(function (x) { return x.idem === idemKey; })[0];
+    if (dup) return { state: state, ok: true, order: dup, duplicate: true };
+    var q = offerQuote(s, store, buyer, subject, product);
+    if (q.status === 'pending') return { state: state, ok: true, order: q.order, duplicate: true };
+    if (q.status !== 'eligible') return { state: state, ok: false, error: q.status === 'owned' ? 'owned' : q.reason || q.status };
+    var o = { id: nextId(s, 'ord_'), buyer: buyer, subject: subject, product: product, edition: q.edition.version, hash: q.edition.hash, element: q.edition.element, amountJPY: q.priceJPY, currency: 'JPY', env: 'test', status: 'pending', idem: idemKey || '', createdSeq: s.seq, createdMin: (state.clockMin | 0) };
+    s.orders.push(o);
+    return { state: s, ok: true, order: o };
+  }
+  // 検証済みの支払通知（Preview はテスト用の通知だけ）。重複・逆順・金額不一致・撤回競合をここで止める。本文権限と背景付与は同じ処理で確定
+  function paymentEvent(state, store, ev) {
+    var s = ensureCommerce(clone(state)), e = ev || {};
+    if (!e.id) return { state: state, ok: false, error: 'event_id' };
+    if (s.paymentEvents.some(function (x) { return x.id === e.id; })) return { state: state, ok: true, duplicate: true };
+    s.paymentEvents.push({ id: e.id, type: e.type, order: e.order, amountJPY: e.amountJPY, currency: e.currency, env: e.env, seq: (s.seq = (s.seq | 0) + 1) });
+    var o = s.orders.filter(function (x) { return x.id === e.order; })[0];
+    if (!o) { s.outbox.push({ kind: 'alert', reason: 'unknown_order', event: e.id, tries: 0 }); return { state: s, ok: false, error: 'not_found' }; }
+    if (e.env !== o.env) return { state: s, ok: false, error: 'env' };
+    if (e.type === 'refunded') return refundOrder(s, o.id, 'payment_refunded');
+    if (e.type !== 'paid') return { state: s, ok: true, ignored: true };
+    if (e.amountJPY !== o.amountJPY || e.currency !== o.currency) { o.flag = 'amount_mismatch'; s.outbox.push({ kind: 'alert', reason: 'amount_mismatch', order: o.id, tries: 0 }); return { state: s, ok: false, error: 'amount_mismatch' }; }
+    if (o.status === 'fulfilled' || o.status === 'paid') return { state: s, ok: true, duplicate: true, order: o };
+    if (o.status === 'refunded') return { state: s, ok: false, error: 'refunded' };
+    // 入金の前に共有が止まった・失効した注文：納品せず返金の要対応へ
+    if (o.status === 'expired' || o.status === 'canceled') { o.status = 'refund_due'; o.reason = o.reason || 'expired_before_paid'; s.outbox.push({ kind: 'alert', reason: 'paid_after_expiry', order: o.id, tries: 0 }); return { state: s, ok: false, error: 'refund_due' }; }
+    o.status = 'paid'; o.paidMin = (state.clockMin | 0);
+    var r = fulfillOrder(s, store, o.id);
+    return { state: r.state, ok: r.ok, order: r.order, error: r.error };
+  }
+  // 納品（本文の権利＋背景の付与＋計測用の出力）。一つの処理で確定し、二重に付与しない
+  function fulfillOrder(state, store, orderId) {
+    var s = ensureCommerce(state === undefined ? state : state), o = s.orders.filter(function (x) { return x.id === orderId; })[0];
+    if (!o) return { state: state, ok: false, error: 'not_found' };
+    if (o.status === 'fulfilled') return { state: s, ok: true, duplicate: true, order: o };
+    if (o.status !== 'paid') return { state: s, ok: false, error: o.status };
+    if (s.reportAccess.some(function (a) { return a.order === o.id; })) { o.status = 'fulfilled'; return { state: s, ok: true, duplicate: true, order: o }; }
+    var rec = store && store.people ? store.people[o.subject] : null, ed = editionOf(store, o.subject, o.product);
+    if (!rec || !ed) { s.outbox.push({ kind: 'deliver', order: o.id, tries: 1, error: 'edition_missing' }); return { state: s, ok: false, error: 'edition_missing', order: o }; }
+    // 購入時の版の本文を保存（承認済み本文は不変。最新版で代用しない）
+    var key = o.subject + ':' + o.product + ':' + o.hash;
+    if (!s.editions[key]) {
+      if (ed.hash !== o.hash) { s.outbox.push({ kind: 'deliver', order: o.id, tries: 1, error: 'edition_changed' }); return { state: s, ok: false, error: 'edition_changed', order: o }; }
+      s.editions[key] = { chapters: clone(o.product === 'shared_full' ? rec.detail.concat(rec.deep || []) : rec.detail), version: ed.version };
+    }
+    s.reportAccess.push({ id: 'acc_' + o.id, order: o.id, buyer: o.buyer, subject: o.subject, product: o.product, edition: o.hash, element: o.element, status: 'active' });
+    s.bgGrants.push({ id: 'bg_' + o.id, order: o.id, buyer: o.buyer, element: o.element, stage: SHARED_PRODUCTS[o.product].bgStage, status: 'active' });
+    o.status = 'fulfilled';
+    s.outbox.push({ kind: 'metric', name: 'fulfilled', order: o.id, done: true });
+    return { state: s, ok: true, order: o };
+  }
+  // 返金：その注文だけを無効にする（他の注文由来の背景は残る）。共有の停止と返金は別
+  function refundOrder(state, orderId, reason) {
+    var s = ensureCommerce(state), o = s.orders.filter(function (x) { return x.id === orderId; })[0];
+    if (!o) return { state: state, ok: false, error: 'not_found' };
+    if (o.status === 'refunded') return { state: s, ok: true, duplicate: true, order: o };
+    o.status = 'refunded'; o.reason = reason || 'refund';
+    s.reportAccess.forEach(function (a) { if (a.order === o.id) a.status = 'refunded'; });
+    s.bgGrants.forEach(function (g) { if (g.order === o.id) g.status = 'refunded'; });
+    return { state: s, ok: true, order: o };
+  }
+  function adminRefund(state, actor, orderId) { if (actor !== 'admin') return { state: state, ok: false, error: 'forbidden' }; return refundOrder(ensureCommerce(clone(state)), orderId, 'admin'); }
+  // 照合（5分ごとの想定）：入金済み未納品を納品し直す。15分超過・金額不一致・権限の片落ちは要対応の一覧へ。何度実行しても再課金しない
+  function reconcile(state, store, nowMin) {
+    var s = ensureCommerce(clone(state)), fixed = [], alerts = [];
+    s.orders.forEach(function (o) {
+      if (o.status === 'paid') { var r = fulfillOrder(s, store, o.id); if (r.ok) fixed.push(o.id); else if ((nowMin | 0) - (o.paidMin | 0) > RECONCILE_MIN) alerts.push({ order: o.id, reason: 'undelivered_' + (r.error || '') }); }
+      if (o.flag === 'amount_mismatch') alerts.push({ order: o.id, reason: 'amount_mismatch' });
+      if (o.status === 'refund_due') alerts.push({ order: o.id, reason: 'refund_due' });
+      if (o.status === 'fulfilled') {
+        var a = s.reportAccess.some(function (x) { return x.order === o.id; }), g = s.bgGrants.some(function (x) { return x.order === o.id; });
+        if (a !== g) alerts.push({ order: o.id, reason: 'partial_grant' });
+      }
+    });
+    return { state: s, ok: true, fixed: fixed, alerts: alerts };
+  }
+  // 本文の閲覧：取得のたびに権限と緊急停止を確かめる。共有OFFは新規販売の停止だけ（購入済みの版は読める）。
+  //   ブロック・非公開・退会・緊急停止は閲覧も止める。購入時の版が無ければ最新版で代用しない
+  function readShared(state, store, viewer, subject, product) {
+    var acc = viewer ? ownedShared(state, viewer, subject, product) : null, P = state.people[subject];
+    if (!acc) return { ok: false, error: 'not_owned' };
+    if (!P || P.deleted) return { ok: false, error: 'gone', stopped: true };
+    if (blockedEither(state, viewer, subject)) return { ok: false, error: 'blocked', stopped: true };
+    if (!P.published || P.suspended) return { ok: false, error: 'unpublished', stopped: true };
+    if ((state.emergencyStop || {})[subject]) return { ok: false, error: 'stopped', stopped: true };
+    var ed = (state.editions || {})[subject + ':' + product + ':' + acc.edition];
+    if (!ed) return { ok: false, error: 'edition_missing' };
+    return { ok: true, chapters: clone(ed.chapters), version: ed.version, element: acc.element, product: product };
+  }
+  // 無料見本：購入前に閲覧資格を満たす会員だけ（ゲストは架空の一般見本まで）。本文の短い一段落だけ
+  function sharedSample(state, store, viewer, subject) {
+    var q = offerQuote(state, store, viewer, subject, 'shared_basic');
+    if (!viewer || q.status === 'login') return { ok: true, generic: true, text: '初めてのマルチでは、先にやることが一つ決まっていると参加しやすい傾向があります。', note: '架空の見本です。ログインすると、この人が確認した見本を読めます。' };
+    if (q.status !== 'eligible' && q.status !== 'pending' && q.status !== 'owned' && q.reason !== 'age_buyer' && q.reason !== 'checkout_off') return { ok: false, error: q.reason || q.status };   // 年齢確認前・決済停止中でも見本は読める（購入だけ止める）
+    // 一つの意味が完結する短い一文（「心地よい交流」の章の最初の文）。残りの章は名前と、何が分かるかだけ
+    var rec = store.people[subject], ch = rec.detail.filter(function (c) { return c.id === 'comfort'; })[0] || rec.detail[rec.detail.length - 1];
+    var line = ch && ch.lines && ch.lines[0] ? ch.lines[0].text : '';
+    var locked = store.chapters.detail.filter(function (c) { return !ch || c.id !== ch.id; }).slice(0, 3).map(function (c) { return { title: c.title, desc: c.desc || '' }; });
+    return { ok: true, generic: false, text: line, from: ch ? ch.title : '', locked: locked, chapterCount: store.chapters.detail.length };
+  }
+  // 本人の段階：未診断1・診断済み2・自己通常解析3・自己完全解析4（records は本人の診断記録）
+  function ownStage(records) {
+    var best = 1;
+    (records || []).forEach(function (r) { if (!r || r.kind === 'jagan') return; var t = proofTier(r); best = Math.max(best, t === 'complete' ? 4 : t === 'analyzed' ? 3 : 2); });
+    return best;
+  }
+  function ownElement(records) { var r = (records || []).filter(function (x) { return x && x.kind !== 'jagan'; })[0]; return r ? (ELEMENT_KEYS[r.element] || r.element || '') : ''; }
+  // 元素ごとの背景の上限：全員1 ／ 本人の診断元素は本人段階 ／ 有効な購入特典の最大値
+  function bgCaps(state, me, records) {
+    var out = { pyro: 1, hydro: 1, anemo: 1, electro: 1, dendro: 1, cryo: 1, geo: 1 };
+    if (records) { var el = ownElement(records); if (out[el]) out[el] = Math.max(out[el], ownStage(records)); }
+    (state.bgGrants || []).forEach(function (g) { if (g.buyer === me && g.status === 'active' && out[g.element]) out[g.element] = Math.max(out[g.element], g.stage); });
+    return out;
+  }
+  // カードの表示：形と名前は本人の結果。点灯数は常に本人段階。背景の段階は上限以下で本人が選ぶ（購入で勝手に装着しない）
+  function cardUnlock(state, me, records, cardElement, wantStage) {
+    var caps = bgCaps(state, me, records), cap = caps[cardElement] || 1, choice = ((state.bgChoice || {})[me] || {})[cardElement];
+    var want = wantStage || choice || cap;
+    return { ownStage: ownStage(records), ownElement: ownElement(records), cardElement: cardElement, bgCap: cap, bgStage: Math.max(1, Math.min(cap, want | 0 || cap)), caps: caps };
+  }
+  function setBgChoice(state, actor, me, records, element, stage) {
+    if (actor !== me) return { state: state, ok: false, error: 'forbidden' };
+    var cap = bgCaps(state, me, records)[element];
+    if (!cap) return { state: state, ok: false, error: 'element' };
+    if (!(stage >= 1 && stage <= cap)) return { state: state, ok: false, error: 'over_cap' };
+    var s = ensureCommerce(clone(state)); s.bgChoice[me] = Object.assign({}, s.bgChoice[me]); s.bgChoice[me][element] = stage | 0;
+    return { state: s, ok: true };
+  }
+  // 私の記録：購入した相手の解析（先頭）。未利用の特典の案内は一度だけ
+  function sharedLibrary(state, me) {
+    return (state.reportAccess || []).filter(function (a) { return a.buyer === me; }).map(function (a) {
+      var p = state.people[a.subject] || {};
+      return { subject: a.subject, name: p.name || '', slug: p.slug || '', product: a.product, element: a.element, status: a.status, stage: SHARED_PRODUCTS[a.product].bgStage };
+    });
+  }
+  function unusedBenefit(state, me, records) {
+    var seen = (state.benefitSeen || {})[me] || [], ch = (state.bgChoice || {})[me] || {};
+    var g = (state.bgGrants || []).filter(function (x) { return x.buyer === me && x.status === 'active' && seen.indexOf(x.id) < 0 && !ch[x.element]; })[0];
+    return g ? { id: g.id, element: g.element, stage: g.stage } : null;
+  }
+  function markBenefitSeen(state, me, id) { var s = ensureCommerce(clone(state)); s.benefitSeen[me] = ((s.benefitSeen[me] || []).concat([id])).filter(function (x, i, a) { return a.indexOf(x) === i; }); return { state: s, ok: true }; }
+  function setPurchaseFeedback(state, me, orderId, reason, helpful) {
+    var REASONS = ['know', 'background', 'both', 'other'];
+    if (reason && REASONS.indexOf(reason) < 0) return { state: state, ok: false, error: 'reason' };
+    var s = ensureCommerce(clone(state)), o = s.orders.filter(function (x) { return x.id === orderId && x.buyer === me; })[0];
+    if (!o) return { state: state, ok: false, error: 'not_found' };
+    s.purchaseFeedback = s.purchaseFeedback.filter(function (f) { return f.order !== orderId; }).concat([{ order: orderId, product: o.product, reason: reason || '', helpful: typeof helpful === 'boolean' ? helpful : null }]);
+    return { state: s, ok: true };   // 相手には通知しない
+  }
+  function setEmergencyStop(state, actor, subject, on) { if (actor !== 'admin') return { state: state, ok: false, error: 'forbidden' }; var s = ensureCommerce(clone(state)); s.emergencyStop[subject] = !!on; return { state: s, ok: true }; }
+
+  // ---------- 第36回：つながり ----------
+  // 実際に表示した受信行だけ既読にする（ページを開いた瞬間の一括既読はしない）
+  function markRowsSeen(state, me, rows) {
+    var s = ensureCommerce(clone(state)), cur = Object.assign({}, s.seenRows[me]);
+    (rows || []).forEach(function (r) { if (r && r.kind && r.id) cur[r.kind + ':' + r.id] = true; });
+    s.seenRows[me] = cur; return { state: s, ok: true };
+  }
+  function rowSeen(state, me, kind, id) { var r = (state.seenRows || {})[me]; return !!(r && r[kind + ':' + id]); }
+  // 件数：仲間＝今の相互の人数、届いた＝有効な送り主の人数（未読数とは別に数える）
+  function connCounts(state, me) {
+    var comp = companionsOf(state, me), sin = reactionLog(state, me, 'star', 'in'), hin = reactionLog(state, me, 'heart', 'in');
+    var uniq = function (l) { return l.map(function (x) { return x.id; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); };
+    var stars = uniq(sin.filter(function (x) { return !x.mutual; })), hearts = uniq(hin);
+    return { companions: comp.length, stars: stars.length, hearts: hearts.length,
+      unreadStars: stars.filter(function (id) { return !rowSeen(state, me, 'star', id); }).length, unreadHearts: hearts.filter(function (id) { return !rowSeen(state, me, 'heart', id); }).length };
+  }
+  // 仲間の解除：以前の相互スターでは再成立しない（解除後に二人とも送り直した時だけ）
+  function dissolveAt(state, a, b) { var t = 0; (state.dissolved || []).forEach(function (d) { if ((d.a === a && d.b === b) || (d.a === b && d.b === a)) t = Math.max(t, d.at); }); return t; }
+  function dissolveCompanion(state, me, other) {
+    if (!state.people[me] || !state.people[other] || me === other) return { state: state, ok: false, error: 'not_found' };
+    if (!isMutual(state, me, other)) return { state: state, ok: false, error: 'not_companion' };
+    var s = ensureCommerce(clone(state)); s.dissolved.push({ a: me, b: other, at: (s.seq = (s.seq | 0) + 1) });
+    return { state: s, ok: true };
+  }
+  // 話す：許可された連絡先だけ。DM不可なら DM の導線は出さない。連絡手段がなければ話題だけ
+  var TALK_LINES = {
+    'ゲーム内撮影': '今週どこかで、30分くらい景色を撮りに行きませんか？', '世界探索': '今度、まだ行っていない場所を一緒に探索しませんか？',
+    'ボス戦・腕試し': '今度、ボス戦を一緒に回りませんか？', 'のんびりマルチ': '今度、のんびりマルチしませんか？', 'キャラ育成・厳選': '今度、素材集めを一緒にやりませんか？',
+    'ストーリー鑑賞': '最近のストーリー、どこが好きでしたか？', '世界観考察': '最近気になっている考察、聞かせてください。', '塵歌壺づくり': '塵歌壺、見せ合いませんか？', '推し活': '推しの好きなところ、聞かせてください。',
+  };
+  function talkPlan(state, me, other) {
+    var A = state.people[me], B = publicProfile(state, other, me);
+    if (!A || !B) return { ok: false, error: 'not_found' };
+    var common = playOf(A).filter(function (x) { return playOf(B).indexOf(x) >= 0; });
+    var pick = common[0] || playOf(B)[0] || '';
+    var line = TALK_LINES[pick] || '今度、一緒に遊びませんか？';
+    var w = (state.people[other].welcome) || {}, x = xHandleOf(B);
+    var dm = w.dm === 'yes' || (w.dm === 'later' && isMutual(state, me, other));   // 「仲良くなってから」は旅の仲間になってから
+    return { ok: true, line: line, topic: pick, common: common.slice(0, 2), contact: x ? (dm ? 'dm' : 'x') : 'none', handle: x, dmNote: w.dm === 'no' ? 'DMは控えてほしい、とのことです。' : '' };
+  }
+  // 今週の遊び方（P0 は今の気分の欄を使う）。7日で表示だけ終える。本人が出し直せる
+  var WEEKLY_DAYS = 7;
+  function padDay(d) { var x = String(d || '').split('-'); return x.length === 3 ? x[0] + '-' + ('0' + x[1]).slice(-2) + '-' + ('0' + x[2]).slice(-2) : ''; }
+  function moodActive(p, day) { if (!p || !p.mood || !p.mood.key) return false; var md = padDay(p.mood.day); if (!md || md === 'seed') return true; return addDays(md, WEEKLY_DAYS) > padDay(day || tokyoDay()); }
+
+  // ---------- 第36回：計測（外部へは名前・相手ID・本文・回答・診断値・URL・決済IDを送らない） ----------
+  var R36_EVENTS = ['card_created', 'png_saved', 'share_intent', 'link_copied', 'shared_visit', 'visitor_card_created', 'daily_pick_shown', 'pick_empty', 'pick_profile_open', 'reaction_sent', 'mutual_created', 'talk_open', 'weekly_updated', 'consent_preview', 'consent_saved', 'consent_revoked', 'eligible_profile_view', 'offer_visible', 'sample_open', 'try_on', 'checkout_start', 'paid', 'fulfilled', 'refund', 'report_open', 'report_reopen', 'background_applied', 'unlocked_png_saved', 'purchase_reason', 'helpful', 'pair_interest'];
+  var SERVER_ONLY_EVENTS = ['paid', 'fulfilled', 'refund'];   // 画面からは送らない（サーバーで確定）
+  // 内部の記録（日次集計用）。who は内部IDのまま（外部へは出さない）
+  function logMetric(state, name, who, params, day, test) {
+    if (R36_EVENTS.indexOf(name) < 0) return { state: state, ok: false, error: 'event' };
+    var s = ensureCommerce(clone(state)), p = {};
+    Object.keys(params || {}).forEach(function (k) { if (['entry', 'product', 'env', 'variant', 'bg_added', 'value_jpy'].indexOf(k) >= 0) p[k] = params[k]; });
+    s.metricsLog.push({ name: name, who: who || '', day: day || tokyoDay(), p: p, test: !!test });
+    return { state: s, ok: true };
+  }
+  // 日次集計：前日・直近7日・28日。再実行は同日分を上書き。ゼロ件（count 0）と計測失敗（failed）を区別
+  function aggregateDaily(state, day) {
+    var log = (state.metricsLog || []).filter(function (e) { return !e.test; });
+    if (!Array.isArray(state.metricsLog)) return { ok: false, failed: true };
+    var win = function (n) { var from = addDays(day, -n); return log.filter(function (e) { return e.day > from && e.day <= day; }); };
+    var count = function (list, name) { var u = {}; list.forEach(function (e) { if (e.name === name) u[e.who + ':' + e.day + ':' + JSON.stringify(e.p.product || '')] = 1; }); return Object.keys(u).length; };
+    var out = { day: day, windows: {} };
+    [1, 7, 28].forEach(function (n) {
+      var l = win(n), cards = count(l, 'card_created');
+      var paidOrders = (state.orders || []).filter(function (o) { return o.env !== 'test' && (o.status === 'fulfilled'); });
+      out.windows[n] = { events: l.length, cards: cards, offer_visible: count(l, 'offer_visible'), sample_open: count(l, 'sample_open'), checkout_start: count(l, 'checkout_start'), daily_pick_shown: count(l, 'daily_pick_shown'), pick_empty: count(l, 'pick_empty'),
+        revenue_jpy: paidOrders.reduce(function (a, o) { return a + o.amountJPY; }, 0), revenuePer100Cards: cards ? Math.round(paidOrders.reduce(function (a, o) { return a + o.amountJPY; }, 0) * 100 / cards) : null };
+    });
+    out.testOrdersExcluded = (state.orders || []).filter(function (o) { return o.env === 'test'; }).length;
+    return { ok: true, report: out };
+  }
+  function aggregateCsv(rep) {
+    var rows = [['window', 'events', 'cards', 'offer_visible', 'sample_open', 'checkout_start', 'daily_pick_shown', 'pick_empty', 'revenue_jpy', 'revenue_per_100_cards']];
+    [1, 7, 28].forEach(function (n) { var w = rep.windows[n]; rows.push([n + 'd', w.events, w.cards, w.offer_visible, w.sample_open, w.checkout_start, w.daily_pick_shown, w.pick_empty, w.revenue_jpy, w.revenuePer100Cards === null ? '対象なし' : w.revenuePer100Cards]); });
+    return rows.map(function (r) { return r.join(','); }).join('\n');
+  }
+
   return {
     VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, LIMITS: LIMITS, dataUriBytes: dataUriBytes, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
@@ -2583,6 +2934,7 @@
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
+    SHARE_TERMS_VERSION: SHARE_TERMS_VERSION, SHARED_PRODUCTS: SHARED_PRODUCTS, FLAG_KEYS: FLAG_KEYS, FLAG_DEFAULTS: FLAG_DEFAULTS, ensureCommerce: ensureCommerce, flagOn: flagOn, setFlag: setFlag, diagElementOf: diagElementOf, editionOf: editionOf, shareConsentOf: shareConsentOf, setShareConsent: setShareConsent, shareNeedsReview: shareNeedsReview, isAdultVerified: isAdultVerified, demoVerifyAge: demoVerifyAge, ownedShared: ownedShared, offerQuote: offerQuote, createOrder: createOrder, paymentEvent: paymentEvent, fulfillOrder: fulfillOrder, adminRefund: adminRefund, reconcile: reconcile, readShared: readShared, sharedSample: sharedSample, ownStage: ownStage, ownElement: ownElement, bgCaps: bgCaps, cardUnlock: cardUnlock, setBgChoice: setBgChoice, sharedLibrary: sharedLibrary, unusedBenefit: unusedBenefit, markBenefitSeen: markBenefitSeen, setPurchaseFeedback: setPurchaseFeedback, setEmergencyStop: setEmergencyStop, markRowsSeen: markRowsSeen, rowSeen: rowSeen, connCounts: connCounts, dissolveCompanion: dissolveCompanion, dissolveAt: dissolveAt, talkPlan: talkPlan, TALK_LINES: TALK_LINES, WEEKLY_DAYS: WEEKLY_DAYS, moodActive: moodActive, R36_EVENTS: R36_EVENTS, SERVER_ONLY_EVENTS: SERVER_ONLY_EVENTS, logMetric: logMetric, aggregateDaily: aggregateDaily, aggregateCsv: aggregateCsv,
     reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
