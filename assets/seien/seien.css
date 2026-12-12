@@ -1892,3 +1892,50 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
 .pr-near.f { border-color: var(--gold); }
 .pr-row:has(.pr-near) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .pair-note { margin: 12px 0 4px; }
+
+/* 第38回：ショップ・共通の購入画面・各画面の購入入口 */
+.shop-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 10px 0 16px; }
+.shop-tabs a { text-align: center; font-size: 13px; min-width: 0; }
+.shop-item { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.shop-item.sel { border-left: 2px solid var(--ac); padding-left: 12px; }
+.shop-item .si-h { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--text); min-width: 0; }
+.shop-item .si-h + .faint, .shop-item > .faint { margin: 0; }
+.shop-item .btn { margin: 0; }
+.shop-past, .sh-past { margin: 8px 0 4px; }
+.shop-past > summary, .sh-past > summary { cursor: pointer; color: var(--sub); font-size: 13.5px; min-height: 44px; display: flex; align-items: center; }
+.shop-who { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; font-weight: 600; }
+.shop-find { display: flex; gap: 8px; margin: 10px 0 14px; }
+.shop-find input { flex: 1; min-width: 0; }
+.shop-el { margin: 6px 0 12px; }
+.shop-el .chip.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }
+.type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.type-pick { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: var(--r-sm); color: var(--text); text-decoration: none; min-height: 44px; font-size: 13.5px; }
+.type-pick.on { border-color: var(--ac); }
+.type-pick em { font-style: normal; color: var(--faint); font-size: 11.5px; }
+.page.buy .facts { grid-template-columns: 7em 1fr; }
+.page.buy .total { font-size: 22px; font-weight: 600; letter-spacing: .02em; margin: 14px 0 4px; color: var(--text); }
+.page.buy .price { color: var(--gold); }
+.sh-offer-box { margin: 16px 0 6px; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); display: grid; gap: 8px; }
+.sh-offer-box .sob-h { margin: 0; font-size: 14px; font-weight: 600; }
+.sh-offer-box .btn { margin: 0; }
+.sh-offer-box .sob-sample { font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line2); min-height: 32px; display: inline-flex; align-items: center; }
+.sh-past-row { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.top-buy { margin: 10px 0 16px; }
+.own-offer, .upsell { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--line2); border-radius: var(--r); display: grid; gap: 8px; }
+.own-offer .btn, .upsell .btn { margin: 0; }
+.login-buy { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--ac); border-radius: var(--r); display: grid; gap: 4px; }
+.pr-scene { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); }
+.pr-scene h3 { margin: 0 0 6px; font-size: 15px; }
+.pr-scene .k { margin: 10px 0 2px; font-size: 12px; color: var(--faint); }
+.pr-scene p { margin: 0; }
+.pr-scene .talk { color: var(--text); padding-left: 10px; border-left: 2px solid var(--line2); }
+.jump.buy-cta { border-color: color-mix(in srgb, var(--gold) 55%, var(--line2)); }
+@media (max-width: 360px) { .shop-tabs a { font-size: 12px; padding-left: 2px; padding-right: 2px; } .type-grid { grid-template-columns: 1fr; } .page.buy .facts { grid-template-columns: 1fr; } }
+.shop-tabs { border-bottom: 1px solid var(--line); }
+.shop-tabs a { display: flex; align-items: center; justify-content: center; min-height: 44px; color: var(--faint); text-decoration: none; border-bottom: 2px solid transparent; }
+.shop-tabs a.on { color: var(--text); border-bottom-color: var(--ac); font-weight: 600; }
+.shop-item .si-h { flex-wrap: wrap; }
+.shop-item .si-h b { font-family: inherit; font-size: 14.5px; letter-spacing: 0; }
+.shop-item .si-h span { font-size: 12px; font-weight: 500; color: var(--sub); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 8px; }
+.shop-item.now { padding-top: 4px; }
+.pr-scene p { font-size: 14px; line-height: 1.75; }

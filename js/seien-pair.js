@@ -128,5 +128,49 @@
       method: '相性指標（診断傾向の近さ）は、二人の回答傾向の距離から算出した独自の指標です。各カテゴリは「100 − 各軸の差の二乗平均の平方根」、総合は 気質・性格 40% ＋ 行動スタイル 30% ＋ 価値観 30%。完全に一致すると100、全軸が反対だと0です。高いほど良い関係という意味ではなく、違いは補い合える可能性として読んでください。重みは暫定の仮説で、関係の成功を予測する妥当性は検証していません。気質・性格は Big Five のうち4軸を使い、情緒の揺れやすさは使っていません。' };
   }
 
-  return { CALC_VERSION: CALC_VERSION, SUPPORTED: SUPPORTED, PRICE_JPY: PRICE_JPY, WEIGHTS: WEIGHTS, CATS: CATS, AXIS: AXIS, validate: validate, scores: scores, build: build };
+  // 第38回：相性詳細レポート（場面別）。各場面は「参考にした傾向／起こり得る小さな違い／取れる行動／会話例」。
+  //   数値は出さず、傾向の向きだけを言葉にする。根拠の軸が足りない場面は省く。関係の優劣や相手の本心は断定しない。
+  var SCENES = [
+    { id: 'plan', ja: '遊ぶ予定を決める', axes: ['C', 'E'],
+      diff: function (a, b, A, B) { return a.C === b.C ? '' : (a.C === 'hi' ? A : B) + 'さんは予定を早めに決めたい側、' + (a.C === 'hi' ? B : A) + 'さんはその日の気分で誘いたい側かもしれません。'; },
+      act: function (a, b) { return a.C === b.C ? (a.C === 'hi' ? '週の初めに候補日を二つ出しておくと、二人とも落ち着いて準備できます。' : '「今夜いける？」と気軽に誘い合う形が合いそうです。断っても気にしない約束をしておくと続きます。') : '候補日を二つ用意しておき、それとは別に「当日に空いたら声をかける」枠を分けておきます。'; },
+      talk: function (a, b) { return a.C === b.C && a.C !== 'hi' ? '「今夜少しだけ遊べたらうれしい。無理なら気にしないで」' : '「来週は水曜と土曜ならどっちがいい？　当日ふと空いた時も声かけるね」'; } },
+    { id: 'contact', ja: '連絡・VC', axes: ['E', 'REL'],
+      diff: function (a, b, A, B) { return a.E === b.E ? '' : (a.E === 'hi' ? A : B) + 'さんは話しながら遊ぶのが楽しく、' + (a.E === 'hi' ? B : A) + 'さんは静かに集中したい時があるかもしれません。'; },
+      act: function (a, b) { return a.E === b.E ? (a.E === 'hi' ? 'VC をつなぎっぱなしにしても疲れにくい二人です。終わりの時間だけ決めておきましょう。' : 'テキストでのやり取りを基本にし、VC は話したい日だけにすると気楽です。') : '最初はテキストで始め、「今日は VC にする？」と毎回軽く確認します。'; },
+      talk: function () { return '「今日は VC つなぐ？　テキストだけでも大丈夫だよ」'; } },
+    { id: 'role', ja: 'マルチでの役割', axes: ['AGY', 'ROL'],
+      diff: function (a, b, A, B) { return a.AGY === b.AGY ? (a.AGY === 'hi' ? '二人とも行き先を決めたくなるので、決める人が重なるかもしれません。' : '二人とも相手に合わせがちで、行き先がなかなか決まらないことがあります。') : (a.AGY === 'hi' ? A : B) + 'さんが行き先を決め、' + (a.AGY === 'hi' ? B : A) + 'さんが合わせる形に自然となりやすいです。'; },
+      act: function (a, b) { return a.AGY === b.AGY ? '「今日はどっちが決める？」と交代制にします。回復役・火力役など、役割だけ最初に決めると動きやすくなります。' : '決める側が一言「この順で回っていい？」と聞くと、合わせる側も意見を出しやすくなります。'; },
+      talk: function () { return '「今日はわたしが行き先決めてもいい？　次は任せるね」'; } },
+    { id: 'disagree', ja: '意見が違ったとき', axes: ['A', 'AUT'],
+      diff: function (a, b, A, B) { return a.A === b.A ? '' : (a.A === 'lo' ? A : B) + 'さんは率直に伝え、' + (a.A === 'lo' ? B : A) + 'さんは相手に合わせて言葉を選ぶ傾向があります。言い方の温度に差が出るかもしれません。'; },
+      act: function (a, b) { return a.AUT === b.AUT && a.AUT === 'hi' ? '「ここは自分で決めたい」範囲を先に伝え合い、それ以外は相談して決めます。' : '率直な言葉にも気づかいの言葉にも悪気はない、と最初に話しておくと安心です。'; },
+      talk: function () { return '「思ったことははっきり言うタイプなんだけど、きつかったら言ってね」'; } },
+    { id: 'review', ja: '遊んだ後の振り返り', axes: ['REF', 'BE'],
+      diff: function (a, b, A, B) { return a.REF === b.REF ? '' : (a.REF === 'hi' ? A : B) + 'さんは後でじっくり振り返りたく、' + (a.REF === 'hi' ? B : A) + 'さんは次に進みたい側かもしれません。'; },
+      act: function (a, b) { return a.REF === b.REF && a.REF === 'hi' ? '遊んだ後に一言だけ感想を送り合うと、次の予定が立てやすくなります。' : '「楽しかった」を一言伝えるだけで十分です。長い振り返りは、したい時だけで構いません。'; },
+      talk: function () { return '「今日のボス戦楽しかった。また行こうね」'; } },
+  ];
+  function axisLean(rec, k) {
+    var cat = { E: 'personality', O: 'personality', C: 'personality', A: 'personality', AGY: 'style', REL: 'style', ROL: 'style', REF: 'style', AUT: 'style' }[k] || 'values';
+    var v = rec && rec.scores && rec.scores[cat] ? rec.scores[cat][k] : undefined;
+    return num(v) ? (v >= 50 ? 'hi' : 'lo') : '';
+  }
+  function buildDetail(nameA, recA, nameB, recB) {
+    var va = validate(recA), vb = validate(recB);
+    if (!va.ok || !vb.ok) return { ok: false, error: !va.ok ? va.error : vb.error };
+    var scenes = [];
+    SCENES.forEach(function (sc) {
+      var a = {}, b = {}, ok = true;
+      sc.axes.forEach(function (k) { a[k] = axisLean(recA, k); b[k] = axisLean(recB, k); if (!a[k] || !b[k]) ok = false; });
+      if (!ok) return;   // 根拠が足りない場面は省く
+      var basis = sc.axes.filter(function (k) { return AXIS[k] && AXIS[k].lo; }).map(function (k) { return AXIS[k].ja + '：' + nameA + 'さんは「' + (a[k] === 'hi' ? AXIS[k].hi : AXIS[k].lo) + '」、' + nameB + 'さんは「' + (b[k] === 'hi' ? AXIS[k].hi : AXIS[k].lo) + '」寄り'; });
+      if (sc.axes.indexOf('BE') >= 0) basis.push('二人の価値観のうち「' + AXIS.BE.ja + '」の傾向');
+      scenes.push({ id: sc.id, title: sc.ja, basis: basis, diff: sc.diff(a, b, nameA, nameB) || '大きな違いは見られません。感覚が近い分、遠慮して言い出しにくくなることがあります。', act: sc.act(a, b), talk: sc.talk(a, b) });
+    });
+    return { ok: true, scenes: scenes, note: '傾向の向きから考えた例です。相手の本心や関係の良し悪しを決めるものではありません。迷ったら相手に直接聞いてみてください。' };
+  }
+
+  return { CALC_VERSION: CALC_VERSION, SUPPORTED: SUPPORTED, PRICE_JPY: PRICE_JPY, WEIGHTS: WEIGHTS, CATS: CATS, AXIS: AXIS, validate: validate, scores: scores, build: build, buildDetail: buildDetail, SCENES: SCENES.map(function (x) { return x.id; }) };
 });

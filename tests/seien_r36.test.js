@@ -26,7 +26,7 @@ test('T01 協力者（透・S6）だけが先行販売の対象。初期の共�
   const s = fresh();
   assert.equal(C.shareConsentOf(s, 'S6', 'shared_basic').status, 'on');
   assert.equal(C.shareConsentOf(s, 'B', 'shared_basic'), null);
-  assert.deepEqual(C.FLAG_DEFAULTS, { connections: true, shared_basic: true, shared_full: false, pair_paid: false, pilot_allowlist: true, checkout_enabled: true });
+  assert.deepEqual(C.FLAG_DEFAULTS, { connections: true, shared_basic: true, shared_full: false, pair_paid: false, pair_detail: false, pilot_allowlist: true, checkout_enabled: true, past_bg: true, shop: true });   // 第38回：相性詳細・過去記録の背景・ショップを追加
   assert.equal(C.offerQuote(s, ETI, 'N', 'B', 'shared_basic').reason, 'not_pilot');
   assert.equal(C.offerQuote(s, ETI, 'N', 'S6', 'shared_full').reason, 'flag', '完全版はフラグで止める');
 });

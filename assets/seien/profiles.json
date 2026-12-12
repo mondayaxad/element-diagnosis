@@ -1817,6 +1817,35 @@
     ],
     "insight": true,
     "nation": "モンド"
+   },
+   {
+    "id": "r0",
+    "date": "2026-07-20",
+    "kind": "eti",
+    "code": "CRBW",
+    "label": "凍眼者",
+    "element": "氷",
+    "parts": [
+     "氷",
+     "弓",
+     "凍眼者"
+    ],
+    "insight": false
+   },
+   {
+    "id": "r00",
+    "date": "2026-03-01",
+    "kind": "eti",
+    "code": "PYSW",
+    "label": "殉愛者",
+    "element": "炎",
+    "parts": [
+     "炎",
+     "片手剣",
+     "殉愛者"
+    ],
+    "insight": false,
+    "noText": true
    }
   ],
   "B": [
@@ -2028,6 +2057,34 @@
     "insight": true,
     "complete": true,
     "nation": "ナドクライ"
+   },
+   {
+    "id": "s6p",
+    "date": "2026-08-14",
+    "kind": "eti",
+    "code": "ANBW",
+    "label": "追風者",
+    "element": "風",
+    "parts": [
+     "風",
+     "弓",
+     "追風者"
+    ],
+    "insight": true
+   },
+   {
+    "id": "s6q",
+    "date": "2026-05-03",
+    "kind": "eti",
+    "code": "GECT",
+    "label": "礎識者",
+    "element": "岩",
+    "parts": [
+     "岩",
+     "法器",
+     "礎識者"
+    ],
+    "insight": true
    }
   ],
   "S7": [
