@@ -268,6 +268,10 @@
   .btp i { display: block; width: 38px; height: 38px; background: var(--bc); opacity: .55; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; transition: opacity var(--t); }
   .btp[aria-pressed="true"] { border-color: var(--bc, var(--accent)); color: var(--fg); background: rgba(255,255,255,.04); }
   .btp[aria-pressed="true"] i { opacity: 1; }
+  /* 第37回：選択は枠・チェック・色で。長い名前は2行まで */
+  .btp { position: relative; }
+  .btp span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .btp[aria-pressed="true"]::after { content: ""; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--bc, var(--accent)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
   .to-seien { margin: 22px 0 6px; padding: 16px; border: 1px solid var(--line2); border-radius: var(--r-m); background: rgba(127,196,176,.05); }
   .to-seien .label { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
   .check-row { display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap); margin: 4px 0 12px; font-size: 13.5px; cursor: pointer; }
@@ -467,6 +471,12 @@
         <div class="elements" id="favorites"></div>
       </div>
       <div class="field">
+        <div class="label"><span>戦闘スタイル<span class="opt">任意・3つまで</span></span><span class="count" id="battleCount">0/3</span></div>
+        <p class="note warn-note" id="battleOver" hidden>前に4つ選んでいます。残したい3つになるよう、1つ外してください（カードには先頭の3つが出ます）。</p>
+        <div class="bt-pick" id="battle" role="group" aria-label="戦闘スタイル"></div>
+        <small class="note">カードには紋章付きで載ります（プロフィールタグの6件とは別枠）。星縁では「戦い方のこだわり」に引き継がれます。</small>
+      </div>
+      <div class="field">
         <div class="label">活動時間</div>
         <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="timeShow"> カードに表示する</label>
         <div class="row">
@@ -497,12 +507,6 @@
       <div class="field">
         <div class="label"><span>プロフィールタグ<span class="opt">最大6件（戦闘スタイルとは別枠）</span></span><span class="count" id="tagCount">0/6</span></div>
         <div id="tagGroups"></div>
-      </div>
-      <div class="field">
-        <div class="label"><span>戦闘スタイル<span class="opt">任意・3つまで</span></span><span class="count" id="battleCount">0/3</span></div>
-        <p class="note warn-note" id="battleOver" hidden>前に4つ選んでいます。残したい3つになるよう、1つ外してください（カードには先頭の3つが出ます）。</p>
-        <div class="bt-pick" id="battle" role="group" aria-label="戦闘スタイル"></div>
-        <small class="note">カードには紋章付きで載ります（プロフィールタグの6件とは別枠）。星縁では「戦い方のこだわり」に引き継がれます。</small>
       </div>
       <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
       <div class="field" id="etiField" hidden>

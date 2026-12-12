@@ -9,7 +9,10 @@ const demo = require('../assets/seien/demo.json');
 const profiles = require('../assets/seien/profiles.json');
 const store = require('../assets/seien/pair-demo.json');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
+const fresh0 = () => C.initialState(demo, { sessionId: 't', profiles });
+// 第37回：相性解析は「旅の仲間（相互スター）」＋販売フラグ pair_paid が ON の時だけ。以下の購入・閲覧の確認は、B と S6 を仲間・販売 ON にして行う
+const mutual = (s, a, b) => { const t = s.starTransfers; const at = (s.seq = (s.seq | 0) + 1); if (!t.some((x) => x.from === a && x.to === b)) t.push({ from: a, to: b, at }); if (!t.some((x) => x.from === b && x.to === a)) t.push({ from: b, to: a, at: at + 1 }); s.seq = at + 1; return s; };
+const fresh = () => { const s = C.ensureCommerce(fresh0()); s.flags.pair_paid = true; return mutual(s, 'B', 'S6'); };
 
 function rec(v, over) {
   const sc = { personality: {}, style: {}, values: {} };
@@ -48,19 +51,30 @@ test('R15-03 検証：欠損・NaN・範囲外・古い版・自己申告は計�
   assert.equal(P.validate(rec(50, { source: 'self' })).ok, false);
 });
 
-test('R15-04 同意：双方が許可した時だけ購入できる。未成年・ブロック・自分は不可。取り消しも記録する', () => {
+test('R15-04 第37回：旅の仲間になったら購入できる（相手ごとの許可は使わない）。販売OFF・仲間でない・本人の停止・未成年・自分は不可', () => {
   let s = fresh();
   assert.equal(C.pairEligible(s, store, 'B', 'S6').ok, true);
-  const hiyori = Object.keys(store.people).find((k) => k !== 'B' && k !== 'S6' && k !== 'A' && k !== 'S9' && s.people[k] && s.people[k].published && !s.people[k].minor);
-  if (hiyori) assert.match(C.pairEligible(s, store, 'B', hiyori).reason, /allow|no_diag/);
+  // 相手ごとの許可を外しても、仲間なら購入できる
+  assert.equal(C.pairEligible(C.setPairAllow(s, 'S6', 'B', false).state, store, 'B', 'S6').ok, true);
+  // 販売 OFF（初期値）では購入できない
+  assert.equal(C.pairEligible(fresh0(), store, 'B', 'S6').reason, 'pair_off');
+  // 仲間になる前（片側だけのスター・ハートだけ）は不可
+  const one = C.ensureCommerce(fresh0()); one.flags.pair_paid = true; one.starTransfers = one.starTransfers.filter((t) => !((t.from === 'S6' && t.to === 'B') || (t.from === 'B' && t.to === 'S6')));
+  one.starTransfers.push({ from: 'B', to: 'S6', at: 999 });
+  assert.equal(C.pairEligible(one, store, 'B', 'S6').reason, 'not_companion');
+  // 解除した後は不可
+  assert.equal(C.pairEligible(C.dissolveCompanion(s, 'B', 'S6').state, store, 'B', 'S6').reason, 'not_companion');
+  // 本人の設定で止める
+  assert.equal(C.pairEligible(C.setPairOptOut(s, 'S6', true).state, store, 'B', 'S6').reason, 'subject_opt_out');
+  assert.equal(C.pairEligible(C.setPairOptOut(s, 'B', true).state, store, 'B', 'S6').reason, 'self_opt_out');
   assert.equal(C.pairEligible(s, store, 'B', 'B').reason, 'not_found');
   assert.equal(C.pairEligible(s, store, '', 'S6').reason, 'login');
-  let r = C.setPairAllow(s, 'S6', 'B', false); s = r.state;
-  assert.equal(C.pairEligible(s, store, 'B', 'S6').reason, 'subject_allow');
-  assert.equal(s.consentEvents.slice(-1)[0].kind, 'pair_detail');
   const m = fresh(); m.people.S6.minor = true;
-  assert.equal(C.setPairAllow(m, 'S6', 'B', true).error, 'minor');
   assert.equal(C.pairEligible(m, store, 'B', 'S6').reason, 'minor');
+  // 確定の時にも確かめ直す：注文後に解除したら納品しない
+  let t = fresh(); const r = C.pairStart(t, store, 'B', 'S6', 'o'); t = C.dissolveCompanion(r.state, 'B', 'S6').state;
+  const c = C.pairConfirm(t, r.purchase.id, 'e', 1000);
+  assert.equal(c.error, 'not_eligible'); assert.equal(c.purchase.status, 'refund_due');
 });
 
 test('R15-05 購入：二重に作らない・確定は同じ通知を1回だけ・金額の食い違いと取消後の確定は拒否', () => {
@@ -86,14 +100,14 @@ function bought() {
   s = C.pairConfirm(s, r.purchase.id, 'e', 1000).state; return { s, id: r.purchase.id };
 }
 
-test('R15-06 読む：相手は双方が「相手も読める」を選んだ時だけ。許可の取り消し・非公開・ブロック・診断の更新で止まる', () => {
+test('R15-06 読む：相手は双方が「相手も読める」を選んだ時だけ。非公開・ブロック・診断の更新で止まる（第37回：仲間の解除・販売停止では止めない＝実売前に確定）', () => {
   let { s, id } = bought();
   assert.equal(C.pairRead(s, store, 'S6', id).error, 'forbidden');
   assert.equal(C.pairRead(s, store, 'A', id).error, 'forbidden');
   s = C.pairSetShare(s, 'B', id, true).state; assert.equal(C.pairRead(s, store, 'S6', id).error, 'forbidden');
   s = C.pairSetShare(s, 'S6', id, true).state; assert.equal(C.pairRead(s, store, 'S6', id).ok, true);
   assert.equal(C.pairReportsOf(s, 'S6').length, 1);
-  assert.equal(C.pairRead(C.setPairAllow(s, 'S6', 'B', false).state, store, 'B', id).error, 'withdrawn');
+  assert.equal(C.pairRead(C.dissolveCompanion(s, 'B', 'S6').state, store, 'B', id).ok, true);
   const u = JSON.parse(JSON.stringify(s)); u.people.S6.published = false; assert.equal(C.pairRead(u, store, 'B', id).error, 'withdrawn');
   const st2 = JSON.parse(JSON.stringify(store)); st2.people.S6.recordId = 'dr_new';
   assert.equal(C.pairRead(s, st2, 'B', id).error, 'record_changed');

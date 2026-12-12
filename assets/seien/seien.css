@@ -203,7 +203,7 @@ dl.facts dd { margin: 0; }
 .linkrow .t { flex: 1; min-width: 0; }
 .linkrow .t b { display: block; font-size: 14.5px; font-weight: 500; }
 .linkrow .t span { display: block; font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.common { margin: 18px 0 0; padding: 14px 0 4px; }
+div.common { margin: 18px 0 0; padding: 14px 0 4px; }   /* 第37回：.chip.common に当たらないよう要素を限定 */
 .common .lbl, .disclosed .lbl { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .08em; color: var(--gold); margin-bottom: 10px; }
 .common .lbl svg, .disclosed .lbl svg { width: 15px; height: 15px; }
 .disclosed { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line2); border-radius: var(--r); }
@@ -1881,3 +1881,14 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
 .comp-acts .lnk { font-size: 12px; color: var(--sub); }
 .cc-new { display: block; font-style: normal; font-size: 10px; color: var(--ac); margin-top: 2px; }
 .ts-acts { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+/* 第37回：旅の記憶は代表写真1枚 */
+.cb-gal.one { grid-template-columns: minmax(0, 1fr); }
+.cb-gal.one img { aspect-ratio: 4 / 3; }
+.cb-gal.one + .cb-gal-body { margin-top: 10px; }
+.cover-pick { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sub); white-space: nowrap; }
+/* 第37回：相性解析は軸ごとの近さで（個別の値は出さない） */
+.pr-near { justify-self: end; font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line2); color: var(--sub); white-space: nowrap; }
+.pr-near.n { border-color: var(--ac); color: var(--text); }
+.pr-near.f { border-color: var(--gold); }
+.pr-row:has(.pr-near) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.pair-note { margin: 12px 0 4px; }

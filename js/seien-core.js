@@ -405,19 +405,32 @@
     return { state: s, ok: true };
   }
   // 購入できるか。理由は画面の案内に使う（診断へ招く・許可の設定へ・相手の許可待ち）
-  function pairEligible(state, store, buyer, subject) {
-    var L = pairLib(), A = state.people[buyer], B = state.people[subject];
+  // 第37回：相手ごとの許可は使わない。「旅の仲間」（今有効な相互スター・解除後は不成立）であること＋販売フラグ pair_paid で決める。
+  //   本人が設定で「旅の仲間との相性解析」を止めていれば新規購入は不可。opts.forRead は購入済みの読み返し（フラグ・仲間の解除では止めない。実売前に確定）
+  function pairOptedOut(state, id) { return !!((state.pairOptOut || {})[id]); }
+  function setPairOptOut(state, actor, off) {
+    if (!state.people[actor]) return { state: state, ok: false, error: 'not_found' };
+    var s = clone(state); s.pairOptOut = Object.assign({}, s.pairOptOut); if (off) s.pairOptOut[actor] = true; else delete s.pairOptOut[actor];
+    return { state: s, ok: true };
+  }
+  function pairFlagOn(state) { var f = state.flags; return f && typeof f.pair_paid === 'boolean' ? f.pair_paid : FLAG_DEFAULTS.pair_paid; }
+  function pairEligible(state, store, buyer, subject, opts) {
+    var L = pairLib(), A = state.people[buyer], B = state.people[subject], forRead = !!(opts && opts.forRead);
     if (!buyer || !A) return { ok: false, reason: 'login' };
     if (!B || buyer === subject) return { ok: false, reason: 'not_found' };
     if (!B.published || B.suspended || A.suspended) return { ok: false, reason: 'unpublished' };
     if (blockedEither(state, buyer, subject)) return { ok: false, reason: 'blocked' };
     if (A.minor || B.minor) return { ok: false, reason: 'minor' };
+    if (!forRead) {
+      if (!pairFlagOn(state)) return { ok: false, reason: 'pair_off' };
+      if (!isMutual(state, buyer, subject)) return { ok: false, reason: 'not_companion' };
+      if (pairOptedOut(state, buyer)) return { ok: false, reason: 'self_opt_out' };
+      if (pairOptedOut(state, subject)) return { ok: false, reason: 'subject_opt_out' };
+    }
     var ra = store && store.people ? store.people[buyer] : null, rb = store && store.people ? store.people[subject] : null;
     var va = L && ra ? L.validate(ra) : { ok: false, error: 'missing' }, vb = L && rb ? L.validate(rb) : { ok: false, error: 'missing' };
     if (etiOf(state, buyer).source !== 'diagnosis' || !va.ok) return { ok: false, reason: va.error === 'old_version' ? 'self_old' : 'self_no_diag' };
     if (etiOf(state, subject).source !== 'diagnosis' || !vb.ok) return { ok: false, reason: vb.error === 'old_version' ? 'subject_old' : 'subject_no_diag' };
-    if (!pairAllowed(state, buyer, subject)) return { ok: false, reason: 'self_allow' };
-    if (!pairAllowed(state, subject, buyer)) return { ok: false, reason: 'subject_allow' };
     return { ok: true, recA: ra, recB: rb };
   }
   function pairPaid(state, buyer, subject) {
@@ -433,8 +446,8 @@
     return { ok: true, owned: owned ? owned.id : '', buyer: state.people[buyer].name, subject: state.people[subject].name,
       dates: { buyer: e.recA.diagnosedAt, subject: e.recB.diagnosedAt }, types: { buyer: e.recA.typeName, subject: e.recB.typeName },
       chapters: PAIR_CHAPTERS.slice(), totalJPY: PAIR_PRICE_JPY, taxIncluded: true, calcVersion: L.CALC_VERSION,
-      reread: '購入後は「購入済みレポート」からいつでも読み返せます（お二人の許可が続いている間）。',
-      withdraw: '相手が許可を取り消す・ページを非公開にする・退会すると、その時点で読めなくなります。返金と再計算の扱いは運営の確認後に決めます（Preview では未確定）。',
+      reread: '購入後は「購入済みレポート」から読み返せます。旅の仲間を解除した後の読み返しの扱いは、実際の販売の前に確定してここに記載します（Preview では読み返せます）。',
+      withdraw: 'ブロック・ページの非公開・退会の時は、その時点で読めなくなります。返金と再計算の扱いは運営の確認後に決めます（Preview では未確定）。',
       excludes: '生回答・内部データ・相手が許可していない項目は含みません。タイプに共通の解説（500円）とは別の商品です。' };
   }
   function pairStart(state, store, buyer, subject, opId) {
@@ -455,6 +468,13 @@
   }
   // 決済の確定通知（検証済みとして渡される。本番は Webhook）。同じ通知は1回だけ。金額の食い違いは拒否
   function pairConfirm(state, purchaseId, eventId, amountJPY) {
+    var p0 = (state.pairPurchases || []).filter(function (x) { return x.id === purchaseId; })[0];
+    // 第37回：確定の時にも、旅の仲間・販売フラグ・本人の停止を確かめ直す（解除後・販売停止後は納品せず返金の要対応）
+    if (p0 && p0.status === 'pending' && (!pairFlagOn(state) || !isMutual(state, p0.buyer, p0.subject) || pairOptedOut(state, p0.buyer) || pairOptedOut(state, p0.subject))) {
+      var s0 = clone(state), q0 = s0.pairPurchases.filter(function (x) { return x.id === purchaseId; })[0]; q0.status = 'refund_due';
+      if (eventId) { s0.processedEvents = (s0.processedEvents || []).concat([eventId]); }
+      return { state: s0, ok: false, error: 'not_eligible', purchase: q0 };
+    }
     var s = clone(state);
     s.processedEvents = s.processedEvents || [];
     if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
@@ -481,7 +501,7 @@
     var mine = p.buyer === viewer, theirs = p.subject === viewer && pairShared(state, p);
     if (!mine && !theirs) return { ok: false, error: 'forbidden' };
     if (p.status !== 'paid') return { ok: false, error: p.status === 'pending' ? 'pending' : 'not_paid' };
-    var e = pairEligible(state, store, p.buyer, p.subject);
+    var e = pairEligible(state, store, p.buyer, p.subject, { forRead: true });
     if (!e.ok) return { ok: false, error: 'withdrawn', reason: e.reason };
     if (e.recA.recordId !== p.recA || e.recB.recordId !== p.recB) return { ok: false, error: 'record_changed' };
     var A = state.people[p.buyer], B = state.people[p.subject], cf = commonFor(state, p.buyer, p.subject);
@@ -1595,7 +1615,7 @@
       case 'text': return { type: type, title: t, body: multiline(x.body, BLOCK_LIMITS.text) };
       case 'heading': return { type: type, text: cleanStr(x.text, 30), sub: cleanStr(x.sub, 40) };
       case 'image': return { type: type, media: mediaRef(p, x.media), caption: cleanStr(x.caption, 40), size: { wide: 1, half: 1, round: 1 }[x.size] ? x.size : 'wide' };
-      case 'gallery': return { type: type, title: t, body: cleanStr(x.body, 200), layout: { grid: 1, row: 1, mosaic: 1, wide: 1, pair: 1, trio: 1 }[x.layout] ? x.layout : 'grid', items: arr(x.items, 6).map(function (it) { return { media: mediaRef(p, it && it.media), caption: cleanStr(it && it.caption, 30) }; }).filter(function (it) { return it.media; }) };
+      case 'gallery': return { type: type, title: t, body: cleanStr(x.body, 200), layout: { grid: 1, row: 1, mosaic: 1, wide: 1, pair: 1, trio: 1 }[x.layout] ? x.layout : 'grid', items: arr(x.items, 6).map(function (it) { return { media: mediaRef(p, it && it.media), caption: cleanStr(it && it.caption, 30) }; }).filter(function (it) { return it.media; }), cover: Math.max(0, x.cover | 0) };   // 第37回：公開面は代表写真1枚（cover）。既存の写真は残す
       case 'links': return { type: type, title: t, style: x.style === 'buttons' ? 'buttons' : 'list', items: arr(x.items, 8).map(function (it) { return { label: cleanStr(it && it.label, 30), url: cleanUrl(it && it.url) }; }).filter(function (it) { return it.label && it.url; }) };
       case 'video': return { type: type, title: t, items: arr(x.items, 4).map(function (it) { var u = cleanUrl(it && it.url); return { label: cleanStr(it && it.label, 40), url: u, platform: videoPlatform(u) || 'リンク' }; }).filter(function (it) { return it.url; }) };
       case 'divider': return { type: type, style: { line: 1, star: 1, space: 1 }[x.style] ? x.style : 'star' };
@@ -2932,7 +2952,7 @@
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
-    PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
+    PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, setPairOptOut: setPairOptOut, pairOptedOut: pairOptedOut, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
     SHARE_TERMS_VERSION: SHARE_TERMS_VERSION, SHARED_PRODUCTS: SHARED_PRODUCTS, FLAG_KEYS: FLAG_KEYS, FLAG_DEFAULTS: FLAG_DEFAULTS, ensureCommerce: ensureCommerce, flagOn: flagOn, setFlag: setFlag, diagElementOf: diagElementOf, editionOf: editionOf, shareConsentOf: shareConsentOf, setShareConsent: setShareConsent, shareNeedsReview: shareNeedsReview, isAdultVerified: isAdultVerified, demoVerifyAge: demoVerifyAge, ownedShared: ownedShared, offerQuote: offerQuote, createOrder: createOrder, paymentEvent: paymentEvent, fulfillOrder: fulfillOrder, adminRefund: adminRefund, reconcile: reconcile, readShared: readShared, sharedSample: sharedSample, ownStage: ownStage, ownElement: ownElement, bgCaps: bgCaps, cardUnlock: cardUnlock, setBgChoice: setBgChoice, sharedLibrary: sharedLibrary, unusedBenefit: unusedBenefit, markBenefitSeen: markBenefitSeen, setPurchaseFeedback: setPurchaseFeedback, setEmergencyStop: setEmergencyStop, markRowsSeen: markRowsSeen, rowSeen: rowSeen, connCounts: connCounts, dissolveCompanion: dissolveCompanion, dissolveAt: dissolveAt, talkPlan: talkPlan, TALK_LINES: TALK_LINES, WEEKLY_DAYS: WEEKLY_DAYS, moodActive: moodActive, R36_EVENTS: R36_EVENTS, SERVER_ONLY_EVENTS: SERVER_ONLY_EVENTS, logMetric: logMetric, aggregateDaily: aggregateDaily, aggregateCsv: aggregateCsv,
     reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,

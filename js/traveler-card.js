@@ -107,11 +107,12 @@
   function sampleState() {
     var s = defaultState();
     s.sample = true;
-    s.name = 'Aster'; s.gender = 'hidden'; s.oshi = ['旅の仲間']; s.ar = '60';
+    // 第37回：見本でも任意の項目（推しキャラ・タグ・原神で好きなこと・戦闘スタイル）は空。例は入力欄のプレースホルダーで示す
+    s.name = 'Aster'; s.gender = 'hidden'; s.oshi = []; s.ar = '60';
     s.timeShow = true; s.timeStart = '21:00'; s.timeEnd = '00:00';
     s.devices = ['PC', 'iOS']; s.vc = 'ok'; s.bio = '気軽に一緒に旅を。';
     s.eti = { show: true, code: 'ANSW', keywords: true };
-    s.favorites = ['anemo']; s.tags = ['世界探索', '推しを極める', '読書', 'カフェ巡り']; s.play = ['世界探索', 'ゲーム内撮影']; s.battle = ['reaction', 'combo'];
+    s.favorites = ['anemo']; s.tags = []; s.play = []; s.battle = [];
     // 見本の人物画像（仮素材）の焦点：顔と肩を大きく（docs/traveler/ASSETS.md の推奨トリミング）
     return s;
   }

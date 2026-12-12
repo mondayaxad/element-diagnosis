@@ -153,10 +153,10 @@ test('SL-13 画面：人気の数字を大きく見せない（タブは点だ�
   assert.doesNotMatch(read('js/traveler-card.js'), /\buid\b/i);
 });
 
-test('SL-14 カード作成は1ページの4セクション（デザイン → 名前と画像 → 基本プロフィール → もっと自分らしく〔任意・畳む〕）と完成', () => {
+test('SL-14 カード作成は1ページの4セクション（デザイン → 名前と画像 → 基本プロフィール → もっと自分らしく〔任意・畳む〕）と完成。第37回：戦闘スタイルは好きな元素の直後', () => {
   const html = read('traveler.html'); const js = read('js/traveler-studio.js');
   assert.match(js, /STEP_NAMES = \['design', 'name', 'basic', 'more', 'done'\]/);
-  const order = ['data-panel="0"', 'id="themes"', 'id="accents"', 'data-panel="1"', 'id="name"', 'id="drop"', 'data-panel="2"', 'id="gender"', 'id="ar"', 'id="mbti"', 'id="oshiList"', 'id="favorites"', 'id="vc"', 'id="bio"', 'data-panel="3"', 'id="tagGroups"', 'id="battle"', 'data-panel="4"', 'id="savePng"', 'id="seienLink"'];
+  const order = ['data-panel="0"', 'id="themes"', 'id="accents"', 'data-panel="1"', 'id="name"', 'id="drop"', 'data-panel="2"', 'id="gender"', 'id="ar"', 'id="mbti"', 'id="oshiList"', 'id="favorites"', 'id="battle"', 'id="vc"', 'id="bio"', 'data-panel="3"', 'id="tagGroups"', 'data-panel="4"', 'id="savePng"', 'id="seienLink"'];
   let at = -1; for (const k of order) { const i = html.indexOf(k); assert.ok(i > at, k); at = i; }
   assert.match(html, /<details class="sec more" data-panel="3"/);   // 任意は畳んでおく
   assert.match(html, /id="dockBtn"/); assert.doesNotMatch(html, /id="nextBtn"/);
