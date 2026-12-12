@@ -93,6 +93,8 @@
   .field .count { font-family: var(--jp); font-weight: 400; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .field .count.over { color: var(--danger); }
   .field small.note { display: block; margin-top: 8px; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .field .warn-note { margin: 0 0 10px; padding: 8px 12px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-s); color: var(--warn); font-size: 13px; line-height: 1.7; }
+  .field .warn-note[hidden] { display: none; }
   input[type=text], input[type=number], input[type=time], select, textarea { width: 100%; min-height: 48px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-s); padding: 10px 14px; font-size: 16px; color: var(--fg); transition: border-color var(--t), box-shadow var(--t); }
   input::placeholder, textarea::placeholder { color: #6f818b; }
   textarea { resize: vertical; min-height: 88px; line-height: 1.65; }
@@ -273,15 +275,18 @@
   .check-row small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; line-height: 1.6; }
   .to-seien .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
   .dock { display: none; }
+  .mini-pv { display: none; }
   @media (min-width: 980px) {
     .studio { grid-template-columns: minmax(400px, 1fr) minmax(0, 1.35fr); }
     .studio > .panel { order: -1; }
   }
   @media (max-width: 979px) {
-    .preview { transition: padding .2s var(--ease); }
-    .preview .stage { transition: width .25s var(--ease); margin-left: auto; margin-right: auto; }
-    .preview.mini .stage { width: 58%; }
-    .preview.mini .sample-note { display: none; }
+    /* 第35回：プレビューを縮めると高さが変わってスクロール位置が戻り、大小が繰り返されていた。
+       大きいプレビューは流れの中に置き、下へ進んだら別の小さな写しを上に重ねる（ページの高さは変えない） */
+    .preview { position: relative; top: auto; }
+    .mini-pv { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 15; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); box-shadow: 0 10px 24px -12px rgba(0,0,0,.7); cursor: pointer; transform: translateY(-110%); transition: transform .22s var(--ease); }
+    .mini-pv.on { transform: none; }
+    .mini-pv canvas { display: block; width: 58%; max-width: 420px; height: auto; aspect-ratio: 16 / 9; margin: 0 auto; border-radius: 3px; box-shadow: 0 14px 30px -14px rgba(0,0,0,.7), 0 0 0 1px var(--line); }
     .dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(11,20,28,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); transition: transform .25s var(--ease); }
     .dock.off { transform: translateY(110%); }
     .studio { padding-bottom: 96px; }
@@ -349,6 +354,7 @@
 </main>
 
 <main id="studio" class="studio" hidden>
+  <button type="button" class="mini-pv" id="miniPv" aria-label="カードのプレビューへ戻る" tabindex="-1"><canvas id="miniCanvas" width="640" height="360"></canvas></button>
   <section class="preview" aria-label="カードのプレビュー">
     <div class="stage" id="stage">
       <canvas id="card" width="1600" height="900" role="img" aria-label="旅人の記録カードのプレビュー"></canvas>
@@ -428,7 +434,7 @@
       <h2>基本プロフィール</h2>
       <p class="lead">どれも任意です。空欄の項目はカードに出ず、配置は自動で整います。年齢・性別・MBTI は、選んだ時だけ公開カードに載ります。MBTI は自己申告で、元素診断の結果とは別のものです。</p>
       <div class="field">
-        <div class="label" id="ageLabel"><span>年齢<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="label" id="ageLabel"><span>年齢の表示<span class="opt">任意・初期は表示しない</span></span></div>
         <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
         <div class="chips seg" id="ageDecade" role="radiogroup" aria-label="年代" style="margin-top:8px" hidden></div>
         <div class="chips seg" id="ageHalf" role="radiogroup" aria-label="前半・後半" style="margin-top:8px" hidden></div>
@@ -448,9 +454,13 @@
         <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
       </div>
       <div class="field">
-        <div class="label"><span>推しキャラクター<span class="opt">3件まで・名前で検索</span></span><span class="count" id="oshiCount">0/3</span></div>
+        <div class="label"><span>推しキャラ<span class="opt">3件まで・名前で検索</span></span><span class="count" id="oshiCount">0/3</span></div>
         <div class="oshi-list" id="oshiList"></div>
         <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>原神で好きなこと<span class="opt">任意・最大3つ</span></span><span class="count" id="playCount">0/3</span></div>
+        <div class="chips" id="play" role="group" aria-label="原神で好きなこと"></div>
       </div>
       <div class="field">
         <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
@@ -465,6 +475,7 @@
           <input type="time" id="timeEnd" value="00:00" aria-label="終了">
         </div>
         <small class="note" id="timePreview"></small>
+        <div class="chips" id="timeTags" role="group" aria-label="朝型・夜型（タグとしてカードに載ります）" style="margin-top:8px"></div>
       </div>
       <div class="field">
         <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
@@ -484,13 +495,14 @@
       <summary><span class="eyebrow">SECTION 04</span><span class="h">もっと自分らしく<span class="opt">任意</span></span><span class="s">趣味や好きな遊び方を追加する</span></summary>
       <div class="more-in">
       <div class="field">
-        <div class="label"><span>プロフィールタグ<span class="opt">6分類から自由に・最大6件</span></span><span class="count" id="tagCount">0/6</span></div>
+        <div class="label"><span>プロフィールタグ<span class="opt">最大6件（戦闘スタイルとは別枠）</span></span><span class="count" id="tagCount">0/6</span></div>
         <div id="tagGroups"></div>
       </div>
       <div class="field">
-        <div class="label"><span>戦闘スタイル<span class="opt">任意・4つまで</span></span><span class="count" id="battleCount">0/4</span></div>
+        <div class="label"><span>戦闘スタイル<span class="opt">任意・3つまで</span></span><span class="count" id="battleCount">0/3</span></div>
+        <p class="note warn-note" id="battleOver" hidden>前に4つ選んでいます。残したい3つになるよう、1つ外してください（カードには先頭の3つが出ます）。</p>
         <div class="bt-pick" id="battle" role="group" aria-label="戦闘スタイル"></div>
-        <small class="note">カードの画像には出ません。星縁に登録すると、プロフィールの「戦い方のこだわり」に引き継がれます。</small>
+        <small class="note">カードには紋章付きで載ります（プロフィールタグの6件とは別枠）。星縁では「戦い方のこだわり」に引き継がれます。</small>
       </div>
       <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
       <div class="field" id="etiField" hidden>

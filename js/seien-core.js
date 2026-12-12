@@ -20,7 +20,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti', 'play'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
@@ -87,7 +87,8 @@
       // 交流について（第1段階の標準セクション）：自己紹介の次。未設定は「歓迎」と見なさない
       q.welcome = cleanWelcome(q.welcome); q.welcomeNote = cleanStr(q.welcomeNote, WELCOME_NOTE_MAX);
       q.care = cleanCare(q.care); q.careNote = q.careNote || ''; q.careTitle = CARE_TITLES.indexOf(q.careTitle) >= 0 ? q.careTitle : CARE_TITLES[0];
-      q.battle = (Array.isArray(q.battle) ? q.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX);
+      q.battle = (Array.isArray(q.battle) ? q.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP);
+      q.likes = cleanLikes(q.likes); if (Array.isArray(q.play)) q.play = cleanPlay(q.play); else delete q.play;   // 第35回：古い名前は新しい名前に（同じ意味のものだけ）
       q.parties = (Array.isArray(q.parties) ? q.parties : []).map(cleanParty).filter(Boolean).slice(0, PARTY_MAX); q.partyMain = q.partyMain | 0;
       q.uidVis = UID_VIS[q.uidVis] ? q.uidVis : 'self'; q.ageConfirmed = q.ageConfirmed === true;
       q.spot = cleanSpot(q.spot); q.avatarPos = cleanPos(q.avatarPos);
@@ -788,6 +789,7 @@
     ['published', 'listed', 'compatibilityConsent', 'agePublic', 'genderPublic', 'recommend'].forEach(function (k) {
       if (typeof f[k] === 'boolean' && p[k] !== f[k]) { p[k] = f[k]; if (k !== 'listed' && k !== 'compatibilityConsent' && k !== 'recommend') changedPublic = true; }
     });
+    if (f.recommend === true && typeof f.listed !== 'boolean') p.listed = true;   // 第35回：「今日の星縁で紹介される」を本人が有効にしたら、紹介の対象にも載せる
     ['bio', 'reason', 'featured'].forEach(function (k) {
       if (typeof f[k] === 'string') { var v = f[k].slice(0, k === 'bio' ? 140 : 80); if (k === 'featured' && p.likes.indexOf(v) < 0) return; if (p[k] !== v) { p[k] = v; changedPublic = true; } }
     });
@@ -1800,7 +1802,8 @@
     return { state: s, ok: true };
   }
   // 第7回：年代・性別は、本人が「ページに出す」を選んだ時だけ公開プロフィールに載せる（カードの画像・年齢確認とは別）
-  var AGE_BANDS = ['10代', '20代', '30代', '40代', '50代以上'], GENDERS = ['女性', '男性', 'そのほか'];
+  // 第35回：「20歳以上」は自己申告の表記（年齢確認・交流の参加判定は ageConfirmed など既存の確認状態を使う）
+  var AGE_BANDS = ['10代', '20歳以上', '20代', '30代', '40代', '50代以上'], GENDERS = ['女性', '男性', 'そのほか'];
   function setAgeGender(state, actor, id, x) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     var s = clone(state), p = s.people[id];
@@ -2002,23 +2005,44 @@
   var LIKES_MAX = 20;
   // 好みカード：カテゴリ別に約80種。i はアイコンの種類（画面側で描く。公式の画像・アイコンは使わない）
   var LIKE_CATALOG = [
-    { key: 'play', label: '原神の楽しみ方', items: [['探索が好き', 'compass'], ['戦闘が好き', 'swords'], ['写真撮影', 'camera'], ['考察・ストーリー', 'book'], ['推し活', 'heart'], ['塵歌壺', 'home'], ['高難度攻略', 'trophy'], ['マルチプレイ', 'users'], ['育成・厳選', 'spark'], ['収集・図鑑', 'layers'], ['イベント全力', 'star'], ['景色を眺める', 'mountain']] },
+    { key: 'play', label: '原神で好きなこと', items: [['世界探索', 'compass'], ['ゲーム内撮影', 'camera'], ['ストーリー鑑賞', 'book'], ['世界観考察', 'layers'], ['キャラ育成・厳選', 'spark'], ['ボス戦・腕試し', 'trophy'], ['のんびりマルチ', 'users'], ['塵歌壺づくり', 'home'], ['推し活', 'heart']] },
     { key: 'traveler', label: '旅人としての価値観', items: [['のんびり勢', 'cup'], ['キャラ愛重視', 'spark'], ['火力研究', 'bars'], ['完凸を目指す', 'gem'], ['無課金・微課金', 'leaf'], ['初心者サポート', 'shield'], ['デイリーはこつこつ', 'clock'], ['効率重視', 'bars'], ['ロマン重視', 'star'], ['エンジョイ勢', 'smile'], ['自分のペース', 'leaf']] },
     { key: 'oshi', label: '推し活', items: [['同担と語りたい', 'chat'], ['グッズ集め', 'gift'], ['二次創作が好き', 'pen'], ['推しの誕生日を祝う', 'cake'], ['イベント・コラボに行く', 'ticket'], ['推しの育成を極める', 'gem'], ['コスプレ', 'mask'], ['考察を語りたい', 'book']] },
     { key: 'mind', label: '性格', items: [['聞き上手', 'ear'], ['話し好き', 'chat'], ['人見知り', 'leaf'], ['マイペース', 'cup'], ['好奇心旺盛', 'compass'], ['慎重派', 'shield'], ['直感派', 'spark'], ['凝り性', 'gem'], ['褒め上手', 'heart'], ['計画派', 'clock'], ['負けず嫌い', 'trophy'], ['ゆるめ', 'smile']] },
     { key: 'life', label: '生活', items: [['夜型', 'moon'], ['朝型', 'sun'], ['猫好き', 'paw'], ['犬好き', 'paw'], ['インドア派', 'home'], ['アウトドア派', 'mountain'], ['スキマ時間に遊ぶ', 'clock'], ['長時間まったり', 'cup'], ['週末にゆっくり', 'sun'], ['平日の夜に遊ぶ', 'moon']] },
-    { key: 'hobby', label: 'ゲーム以外の好きなもの', items: [['音楽', 'music'], ['イラスト', 'palette'], ['読書', 'book'], ['カフェ巡り', 'cup'], ['アニメ', 'film'], ['写真', 'camera'], ['他のゲーム', 'gamepad'], ['旅行', 'mountain'], ['映画', 'film'], ['漫画', 'book'], ['料理', 'cake'], ['甘いもの', 'cake'], ['手芸', 'pen'], ['散歩', 'leaf'], ['配信を見る', 'play'], ['ライブ・フェス', 'ticket']] },
-    { key: 'create', label: '創作・発信', items: [['イラストを描く', 'palette'], ['小説を書く', 'pen'], ['動画をつくる', 'film'], ['配信している', 'mic'], ['攻略をまとめる', 'layers'], ['スクショ加工', 'camera'], ['音楽をつくる', 'music']] },
+    { key: 'hobby', label: 'ゲーム以外の趣味', items: [['読書', 'book'], ['映画・アニメ', 'film'], ['音楽', 'music'], ['写真', 'camera'], ['カフェ巡り', 'cup'], ['料理', 'cake'], ['旅行', 'mountain'], ['散歩', 'leaf'], ['漫画', 'book'], ['他のゲーム', 'gamepad'], ['甘いもの', 'cake'], ['配信を見る', 'play'], ['ライブ・フェス', 'ticket']] },
+    { key: 'create', label: '創作・活動', items: [['イラスト', 'palette'], ['文章', 'pen'], ['動画編集', 'film'], ['配信', 'mic'], ['音楽制作', 'music'], ['攻略をまとめる', 'layers'], ['スクショ加工', 'camera']] },
+    { key: 'relate', label: '私との付き合い方', items: [['少人数だと話しやすい', 'users'], ['まずは聞き役', 'ear'], ['自分のペースで仲良くなりたい', 'leaf'], ['一緒に達成したい', 'trophy']] },
     { key: 'values', label: '交流で大切にしたいこと', items: [['誠実第一', 'shield'], ['仲間思い', 'users'], ['自由が好き', 'compass'], ['コツコツ型', 'clock'], ['挑戦したい', 'trophy'], ['ほどよい距離感', 'leaf'], ['少人数が好き', 'users'], ['にぎやかなのが好き', 'smile']] },
   ];
+  // 第35回：同じ意味の古い名前は新しい名前で表示・保存する（意味が分かれるもの＝「考察・ストーリー」「マルチプレイ」「イラスト（趣味）」などは本人の言葉のまま残す）
+  var LIKE_ALIAS = { '探索が好き': '世界探索', '写真撮影': 'ゲーム内撮影', '育成・厳選': 'キャラ育成・厳選', '塵歌壺': '塵歌壺づくり', '高難度攻略': 'ボス戦・腕試し', '螺旋挑戦': 'ボス戦・腕試し', '高難度挑戦': 'ボス戦・腕試し',
+    'イラストを描く': 'イラスト', '小説を書く': '文章', '動画をつくる': '動画編集', '配信している': '配信', '音楽をつくる': '音楽制作' };
+  // 一覧からは外したが、保存されている人がいる名前のアイコン（表示だけ）
+  var LIKE_LEGACY_ICON = { '戦闘が好き': 'swords', '考察・ストーリー': 'book', 'マルチプレイ': 'users', '収集・図鑑': 'layers', 'イベント全力': 'star', '景色を眺める': 'mountain', 'アニメ': 'film', '映画': 'film', '手芸': 'pen' };
+  function likeName(v) { return LIKE_ALIAS[v] || v; }
   function likeIcon(label) {
+    label = likeName(label);
     for (var i = 0; i < LIKE_CATALOG.length; i++) for (var j = 0; j < LIKE_CATALOG[i].items.length; j++) if (LIKE_CATALOG[i].items[j][0] === label) return LIKE_CATALOG[i].items[j][1];
-    return '';
+    return LIKE_LEGACY_ICON[label] || '';
   }
   function cleanLikes(arr) {
     var out = [];
-    (Array.isArray(arr) ? arr : []).forEach(function (v) { var t = cleanStr(v, 20); if (t && out.indexOf(t) < 0) out.push(t); });
+    (Array.isArray(arr) ? arr : []).forEach(function (v) { var t = likeName(cleanStr(v, 20)); if (t && out.indexOf(t) < 0) out.push(t); });
     return out.slice(0, LIKES_MAX);
+  }
+  // 第35回：「原神で好きなこと」（推しキャラのすぐ下。任意・3つまで）。まだ選んでいない人は、好きなものの中の原神の項目を表示に使う（データは書き換えない）
+  var PLAY_MAX = 3;
+  var GAME_LIKES = LIKE_CATALOG[0].items.map(function (x) { return x[0]; });
+  function cleanPlay(arr) {
+    var out = [];
+    (Array.isArray(arr) ? arr : []).forEach(function (v) { var t = likeName(cleanStr(v, 20)); if (GAME_LIKES.indexOf(t) >= 0 && out.indexOf(t) < 0) out.push(t); });
+    return out.slice(0, PLAY_MAX);
+  }
+  function playOf(p) {
+    if (!p) return [];
+    if (Array.isArray(p.play)) return cleanPlay(p.play);
+    return cleanPlay((p.likes || []).filter(function (l) { return GAME_LIKES.indexOf(likeName(l)) >= 0; }));
   }
 
   // 関わり方：項目ごとに選択肢が違う。未設定は表示しない（「歓迎」とみなさない）
@@ -2069,7 +2093,8 @@
   // 第31回：並びは「私との付き合い方 → 診断から分かる私 → 原神での私 → 好きなもの・価値観 → 私の世界」。基本プロフィールと旅人カードは名前のすぐ下に別に出す
   var AREAS = { about: '好きなもの・価値観', journey: '原神での私', welcome: '私との付き合い方', world: '私の世界', self: '診断から分かる私' };
   var AREA_OF = { about: 'about', likes: 'about', values: 'about', journey: 'journey', playstyle: 'journey', party: 'journey', battle: 'journey', welcome: 'welcome', gallery: 'world', works: 'world', links: 'world', eti: 'self', diagnosis: 'self' };
-  var AREA_ORDER = ['welcome', 'self', 'journey', 'about', 'world'];
+  // 第35回：原神での私 → 私との付き合い方 → 診断から分かる私 → 好きなもの・価値観 → 私の世界（ブロックの並びは領域の中で本人のまま）
+  var AREA_ORDER = ['journey', 'welcome', 'self', 'about', 'world'];
   var AREA_OF_TYPE = { image: 'world', gallery: 'world', links: 'world', video: 'world', commission: 'world' };
   var AREA_OF_TEMPLATE = { oshi: 'about', fandoms: 'about', favorite: 'about', policy: 'welcome', dislikes: 'welcome', party: 'journey', clips: 'world', works: 'world', commission: 'world', pricing: 'world' };
   // 自由ブロックは、ひな形→種類→直前のブロックの領域、の順で決める（交流・私らしさは自由ブロックを吸い込まない）
@@ -2184,7 +2209,8 @@
     { id: 'steady', label: '安定重視', desc: '崩れにくい編成で着実に', dark: '#AABBC7', light: '#526674', colorName: '白銀' },
   ];
   // 2026-12-11：紋章は assets/seien/battle/<id>.png（白の透過マスク）。色は dark＝夜紺・元素カラー用、light＝白銀用
-  var BATTLE_MAX = 4;
+  // 第35回：新しく選べるのは3つまで。前に4つ保存した人のデータは消さず（BATTLE_KEEP）、次に直す時に3つへ選び直してもらう
+  var BATTLE_MAX = 3, BATTLE_KEEP = 4;
   function battleById(id) { return BATTLE_STYLES.filter(function (b) { return b.id === id; })[0] || null; }
   function setBattle(state, actor, id, ids) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
@@ -2269,11 +2295,12 @@
   }
 
   // 旅人カードと公開ページの共通情報（同じことを二度入力させない）。カード作成画面（js/traveler-card.js の状態）から取り込む
-  var SHARED_FIELDS = ['name', 'headline', 'oshi', 'likes', 'hours', 'platform', 'vc', 'element'];
+  var SHARED_FIELDS = ['name', 'headline', 'oshi', 'play', 'likes', 'hours', 'platform', 'vc', 'element'];
   var VC_JA = { ok: 'VC 可', sometimes: 'VC 時々', listen: 'VC 聞き専', ng: 'VC なし' };
   var EL_JA = { pyro: '炎', hydro: '水', cryo: '氷', electro: '雷', anemo: '風', geo: '岩', dendro: '草' };
   // 旅人カードのタグを、好みカードの名前にそろえる（同じ意味のものだけ。ほかは本人の言葉のまま）
-  var CARD_TAG_ALIAS = { '探索好き': '探索が好き', '探索派': '探索が好き', '育成派': '育成・厳選', '螺旋挑戦': '高難度攻略', '景色を撮る': '写真撮影', 'ストーリー重視': '考察・ストーリー', 'まったり協力': 'マルチプレイ', '推しを極める': '推しの育成を極める', '甘いもの好き': '甘いもの', '料理好き': '料理' };
+  // 第35回：「螺旋挑戦」「高難度挑戦」は原神で好きなことの「ボス戦・腕試し」へ（戦闘スタイルの「高難度攻略」には変えない）
+  var CARD_TAG_ALIAS = { '探索好き': '世界探索', '探索派': '世界探索', '育成派': 'キャラ育成・厳選', '螺旋挑戦': 'ボス戦・腕試し', '高難度挑戦': 'ボス戦・腕試し', '景色を撮る': 'ゲーム内撮影', 'ストーリー重視': 'ストーリー鑑賞', 'まったり協力': 'のんびりマルチ', '推しを極める': '推しの育成を極める', '甘いもの好き': '甘いもの', '料理好き': '料理', '映画': '映画・アニメ' };
   // 逆向き：ページで直した共通の情報を、旅人カードの入力にも返す（名前・ひとこと・推し・タグ）。
   //   タグはカードで選べるものだけ（同じ意味の好みカードは元のタグ名に戻す）。カードの描画・デザインには触れない
   function profileToCard(p, card, tagList) {
@@ -2281,6 +2308,8 @@
     if (p.name) c.name = cleanStr(p.name, 24);
     if (p.headline !== undefined) c.bio = cleanStr(p.headline, 70);
     if (Array.isArray(p.oshi)) c.oshi = p.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 3);
+    if (Array.isArray(p.play)) c.play = cleanPlay(p.play);
+    if (Array.isArray(p.battle)) c.battle = p.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP);
     if (Array.isArray(p.likes)) {
       var back = {}; Object.keys(CARD_TAG_ALIAS).forEach(function (k) { if (all.indexOf(k) >= 0 && !back[CARD_TAG_ALIAS[k]]) back[CARD_TAG_ALIAS[k]] = k; });
       var tags = []; p.likes.forEach(function (l) { var t = all.indexOf(l) >= 0 ? l : back[l]; if (t && tags.indexOf(t) < 0) tags.push(t); });
@@ -2293,6 +2322,7 @@
   function cardAgeBand(a) {
     if (!a || typeof a !== 'object' || a.mode === 'hidden') return '';
     var d = a.mode === 'exact' ? Math.floor((parseInt(a.value, 10) || 0) / 10) * 10 : parseInt(a.decade, 10) || 0;
+    if (a.mode === 'adult') return '20歳以上';
     if (d < 10) return ''; if (d >= 50) return '50代以上'; return d + '代';
   }
   function cardToProfile(card) {
@@ -2301,6 +2331,7 @@
     if (c.name) out.name = cleanStr(c.name, 24);
     if (c.bio) out.headline = cleanStr(String(c.bio).split('\n')[0], 40);
     if (Array.isArray(c.oshi) && c.oshi.length) out.oshi = c.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    if (Array.isArray(c.play) && c.play.length) out.play = cleanPlay(c.play);
     if (Array.isArray(c.tags) && c.tags.length) out.likes = cleanLikes(c.tags.map(function (v) { v = cleanStr(v, 20); return CARD_TAG_ALIAS[v] || v; }));
     if (c.timeShow && /^\d{1,2}:\d{2}$/.test(c.timeStart || '') && /^\d{1,2}:\d{2}$/.test(c.timeEnd || '')) out.hours = c.timeStart + '–' + c.timeEnd;
     if (Array.isArray(c.devices) && c.devices.length) out.platform = c.devices.slice(0, 3).join('・');
@@ -2309,7 +2340,7 @@
     if (EL_JA[c.accent]) out.cardElement = c.accent;   // カードのテーマ元素（ページの元素カラーが連動）
     // 第30回：カードで入れた冒険ランク・戦闘スタイル・年代・性別も引き継ぐ（年代・性別はページでは非公開のまま。公開は本人が星縁で選ぶ）
     if (/^\d{1,2}$/.test(String(c.ar || '')) && +c.ar >= 1 && +c.ar <= 60) out.ar = String(+c.ar);
-    if (Array.isArray(c.battle) && c.battle.length) { var bt = c.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX); if (bt.length) out.battle = bt; }
+    if (Array.isArray(c.battle) && c.battle.length) { var bt = c.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP); if (bt.length) out.battle = bt; }
     var band = cardAgeBand(c.age); if (band) out.age = band;
     if (CARD_GENDER[c.gender]) out.gender = CARD_GENDER[c.gender];
     // 第31回：MBTI（自己申告。元素診断とは別）と、カードのデザイン（夜→夜紺・白銀→白銀）をページの初期テーマに
@@ -2326,6 +2357,7 @@
     if ('headline' in x) p.headline = cleanStr(x.headline, 40);
     if ('oshi' in x) p.oshi = (Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
     if ('likes' in x) p.likes = cleanLikes(x.likes);
+    if ('play' in x) p.play = cleanPlay(x.play);
     ['hours', 'platform', 'vc'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
     if ('hours' in x) p.weekday = p.hours;
     if ('element' in x && ELEMENT_KEYS[x.element]) { p.element = x.element; p.elementKey = ELEMENT_KEYS[x.element]; }
@@ -2333,7 +2365,7 @@
     if ('ar' in x) p.ar = cleanStr(x.ar, 30);
     if ('mbti' in x) p.mbti = /^[EI][SN][TF][JP]$/.test(String(x.mbti || '')) ? x.mbti : '';
     if ('pageTheme' in x && (x.pageTheme === 'night' || x.pageTheme === 'silver')) { p.design = p.design || {}; p.design.theme = x.pageTheme; }
-    if ('battle' in x) p.battle = (Array.isArray(x.battle) ? x.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_MAX);
+    if ('battle' in x) p.battle = (Array.isArray(x.battle) ? x.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP);
     if ('age' in x && (!x.age || AGE_BANDS.indexOf(x.age) >= 0)) { p.age = x.age || ''; if (!p.age || p.age === '10代' || p.minor) p.agePublic = false; }
     if ('gender' in x && (!x.gender || GENDERS.indexOf(x.gender) >= 0)) { p.gender = x.gender || ''; if (!p.gender) p.genderPublic = false; }
     p.cardVersion = (p.cardVersion | 0) + 1;   // 本番ではカード画像をこの版で描き直す（デモは同梱の画像のまま）
@@ -2342,11 +2374,13 @@
   }
   // 初回作成：4段階のどこまで済んだか。最後に公開して完了（作り込みは後から）
   var SETUP_STEPS = ['basic', 'likes', 'welcome', 'design'];
-  function completeSetup(state, actor, id) {
+  // 第35回：opts.skipSocial＝交流の設定を「あとで設定する」にした人。ページは公開できるが「今日の星縁」には載せない（本人があとで有効にする）
+  function completeSetup(state, actor, id, opts) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     var s = clone(state), p = s.people[id];
     if (!p) return { state: state, ok: false, error: 'not_found' };
     if (!p.name) return { state: state, ok: false, error: 'name' };
+    if (opts && opts.skipSocial === true && !p.setupDone) p.recommend = false;
     p.setupDone = true; var first = !p.published; p.published = true; p.publicVersion += 1;
     if (first && !p.joinedAt) p.joinedAt = tokyoDay();
     return { state: s, ok: true, first: first };
@@ -2549,7 +2583,7 @@
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
-    reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
+    reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,
     typeReportOwned: typeReportOwned, typeReportOffer: typeReportOffer, typeReportStart: typeReportStart, typeReportConfirm: typeReportConfirm, typeReportCancel: typeReportCancel,

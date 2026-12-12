@@ -23,13 +23,17 @@
   // テスター版：ETI の自己選択は使わない（無料版のカード・確認一覧・投稿文に出さない。段階3以上の比較見本だけ類型を使う）
   var ETI_SELF_SELECT = false;
   // 年齢：表示しない（初期）／年代／年代の前半・後半／年齢の直接入力。本人が掲載を選んだ時だけカードに出す
-  var AGE_MODES = ['hidden', 'decade', 'half', 'exact'];
-  var BATTLE_IDS = ['burst', 'combo', 'reaction', 'balance', 'support', 'oshi', 'skill', 'abyss', 'roman', 'steady'], BATTLE_MAX = 4;
+  var AGE_MODES = ['hidden', 'adult', 'decade', 'half', 'exact'];   // 第35回：adult＝「20歳以上」（自己申告の表記）
+  var BATTLE_IDS = ['burst', 'combo', 'reaction', 'balance', 'support', 'oshi', 'skill', 'abyss', 'roman', 'steady'], BATTLE_MAX = 3, BATTLE_KEEP = 4;
+  // 第35回：カードの紋章付きチップ（星縁の BATTLE_STYLES と同じ名前・色。dark＝夜、light＝白銀）。前に4つ保存した人は消さず、カードには先頭3つ
+  var BATTLE_INFO = { burst: ['一撃必殺', '#D9947C', '#A4543A'], combo: ['連撃・手数', '#8CB9DC', '#3D6F96'], reaction: ['元素反応', '#B29ADD', '#6E55A3'], balance: ['チームバランス', '#8FC5AD', '#3F7C63'], support: ['支援・サポート', '#CDC69A', '#7A7238'],
+    oshi: ['推しで戦う', '#D5A0BC', '#A1517B'], skill: ['技術を極めたい', '#8ACAD2', '#307782'], abyss: ['高難度攻略', '#8D9CD6', '#505EAB'], roman: ['ロマン火力', '#E6B36D', '#97601F'], steady: ['安定重視', '#AABBC7', '#526674'] };
   var AGE_DECADES = ['10', '20', '30', '40', '50', '60'];
   var AGE_MIN = 12, AGE_MAX = 99;
   function ageText(s) {
     if (!s || !s.age) return '';
     var a = s.age;
+    if (a.mode === 'adult') return '20歳以上';
     if (a.mode === 'decade') return a.decade + '代';
     if (a.mode === 'half') return a.decade + '代' + (a.half === 'late' ? '後半' : '前半');
     if (a.mode === 'exact' && a.value) return a.value + '歳';
@@ -95,7 +99,7 @@
       battle: [], name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
-      favorites: [], tags: [],
+      favorites: [], tags: [], play: [],
       image: { zoom: 1, cx: 0.5, cy: 0.5, flip: false },
     };
   }
@@ -107,7 +111,7 @@
     s.timeShow = true; s.timeStart = '21:00'; s.timeEnd = '00:00';
     s.devices = ['PC', 'iOS']; s.vc = 'ok'; s.bio = '気軽に一緒に旅を。';
     s.eti = { show: true, code: 'ANSW', keywords: true };
-    s.favorites = ['anemo']; s.tags = ['探索好き', '推しを極める', '読書', 'カフェ巡り'];
+    s.favorites = ['anemo']; s.tags = ['世界探索', '推しを極める', '読書', 'カフェ巡り']; s.play = ['世界探索', 'ゲーム内撮影']; s.battle = ['reaction', 'combo'];
     // 見本の人物画像（仮素材）の焦点：顔と肩を大きく（docs/traveler/ASSETS.md の推奨トリミング）
     return s;
   }
@@ -147,13 +151,19 @@
     if (!s.eti.code) s.eti.show = false;
     s.eti.keywords = e.keywords !== false;
     // 2026-12-11：戦闘スタイル（任意・カードの画像には出さない。星縁の BATTLE_STYLES と同じ id）
-    if (Array.isArray(i.battle)) s.battle = BATTLE_IDS.filter(function (b) { return i.battle.indexOf(b) >= 0; }).slice(0, BATTLE_MAX);
+    if (Array.isArray(i.battle)) s.battle = i.battle.filter(function (b, n) { return BATTLE_IDS.indexOf(b) >= 0 && i.battle.indexOf(b) === n; }).slice(0, BATTLE_KEEP);
     if (Array.isArray(i.favorites)) s.favorites = elKeys.filter(function (k) { return i.favorites.indexOf(k) >= 0; });
     if (Array.isArray(i.tags) && data) {
-      var all = [];
+      // 第35回：古いタグは同じ意味の新しい名前に（「螺旋挑戦」→「ボス戦・腕試し」など）。一覧から外したものも保存済みなら残す
+      var all = (data.TIME_TAGS || []).concat(data.LEGACY_TAGS || []), alias = data.TAG_ALIAS || {};
       data.TAG_GROUPS.forEach(function (g) { g.tags.forEach(function (t) { all.push(t); }); });
       var seen = {};
-      s.tags = i.tags.filter(function (t) { if (all.indexOf(t) < 0 || seen[t]) return false; seen[t] = 1; return true; }).slice(0, L.tags);
+      s.tags = i.tags.map(function (t) { return alias[t] || t; }).filter(function (t) { if (all.indexOf(t) < 0 || seen[t]) return false; seen[t] = 1; return true; }).slice(0, L.tags);
+    }
+    // 第35回：原神で好きなこと（推しキャラの下・3つまで）。カードの画像には出さず、タグの候補と星縁のページに使う
+    if (Array.isArray(i.play) && data) {
+      var game = (data.TAG_GROUPS.filter(function (g) { return g.key === 'game'; })[0] || { tags: [] }).tags, al2 = data.TAG_ALIAS || {};
+      s.play = i.play.map(function (t) { return al2[t] || t; }).filter(function (t, n, a) { return game.indexOf(t) >= 0 && a.indexOf(t) === n; }).slice(0, L.play || 3);
     }
     var im = i.image && typeof i.image === 'object' ? i.image : {};
     var num = function (v, lo, hi, d) { v = +v; return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -193,6 +203,7 @@
       out.push(['好きな元素', data.ELEMENTS.filter(function (e) { return state.favorites.indexOf(e.key) >= 0; }).map(function (e) { return e.ja; }).join('・')]);
     }
     if (state.tags.length) out.push(['タグ', state.tags.map(function (t) { return '#' + t; }).join(' ')]);
+    if (state.battle && state.battle.length) out.push(['戦闘スタイル', state.battle.slice(0, BATTLE_MAX).map(function (b) { return BATTLE_INFO[b][0]; }).join('・')]);
     if (state.bio) out.push(['ひとこと', state.bio]);
     return out;
   }
@@ -267,6 +278,13 @@
     while (size > minSize && measure(ctx, text, ff) > maxW) { size -= 1; ff.size = size; }
     if (measure(ctx, text, ff) <= maxW) return { lines: [text], font: ff, truncated: false };
     var g = graphemes(text);
+    // 第35回：タグの並びは、タグの切れ目でだけ折り返す（「#」だけが行末に残らないように）
+    if (f.sep && text.indexOf(f.sep) > 0) {
+      var parts = text.split(f.sep), tl = [], tc = '', fits = true;
+      parts.forEach(function (pt) { var nx3 = tc ? tc + f.sep + pt : pt; if (measure(ctx, nx3, ff) > maxW && tc) { tl.push(tc); tc = pt; } else tc = nx3; if (measure(ctx, tc, ff) > maxW) fits = false; });
+      if (tc) tl.push(tc);
+      if (fits && tl.length <= (maxLines || 1)) return { lines: tl, font: ff, truncated: false };
+    }
     // 欧文（空白を含む）は単語の切れ目で折り返す。一語が一行に入らない時だけ文字で切る
     if (/^[\x20-\x7e]+$/.test(text) && /\s/.test(text.trim())) {
       var words = text.trim().split(/\s+/), wl = [], wc = '', ok = true;
@@ -1292,12 +1310,12 @@
     var plan = null;
     for (var sc = 1; sc >= 0.7; sc -= 0.05) {
       plan = state.theme === 'night' || sv2
-        ? planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal)
+        ? planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal, assets)
         : planText(ctx, state, data, type, typeEl, typeW, tx, tw, badgeW, sc, tier, pal);
       // v2：縦に入っても、情報の列が「…」で切れるなら一段縮める（3/6 は類型の列が増えて横が詰まる）
       if (plan.bottom <= bottomLimit && !(v2 && plan.truncated.length)) break;
     }
-    if (plan.bottom > bottomLimit) report.overflowY = true;
+    if (plan.bottom > bottomLimit) { report.overflowY = true; report.over = Math.round(plan.bottom - bottomLimit); }
     plan.ops.forEach(function (op) { op(); });
     plan.truncated.forEach(function (t) { report.truncated.push(t); });
 
@@ -1518,7 +1536,7 @@
   }
 
   // 夜の文字組み。左端は分割線に沿って斜めに揃え（lay.slant）、右端は lay.right。sc で全体を縮める
-  function planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal) {
+  function planNight(ctx, state, data, type, typeEl, typeW, lay, badgeW, sc, tier, pal, assets) {
     var ops = [], truncated = [];
     var S = function (n) { return Math.round(n * sc); };
     var X = lay.slant, R = lay.right, v2 = !!lay.v2;
@@ -1849,10 +1867,41 @@
     if (state.tags.length) {
       var tx2 = X(y);
       var tagText = state.tags.map(function (t) { return '#' + t; }).join('　 ');
-      var tf = fit(ctx, tagText, { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06 }, R - tx2, S(20), 2);
+      var tf = fit(ctx, tagText, { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06, sep: '　 ' }, R - tx2, S(20), 2);
       if (tf.truncated) truncated.push('tags');
       (function (yy, f, xx) { ops.push(function () { drawLines(ctx, f, xx, yy, f.font.size * 1.45, pal.muted); }); })(y + tf.font.size, tf, tx2);
       y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.45 + S(24);
+    }
+    // 第35回：戦闘スタイルは通常タグとは別枠（3つまで）。紋章付きの細い枠のチップを一列に
+    var bts = (state.battle || []).filter(function (b) { return BATTLE_INFO[b]; }).slice(0, BATTLE_MAX);
+    if (bts.length) {
+      (function () {
+        var bx = X(y + S(20)), avail = R - bx, size = S(v2 ? 21 : 24), ic = Math.round(size * 1.25), pad = Math.round(size * 0.62), gap = Math.round(size * 0.55), hgt = Math.round(size * 2.05);
+        var font = { style: 'normal', weight: '500', family: JP, size: size, track: 0.06 };
+        var widths = function (f) { return bts.map(function (b) { return pad + ic + Math.round(f.size * 0.4) + measure(ctx, BATTLE_INFO[b][0], f) + pad; }); };
+        var ws = widths(font), total = function () { return ws.reduce(function (a, w) { return a + w; }, 0) + gap * (ws.length - 1); };
+        while (total() > avail && font.size > S(16)) { font = Object.assign({}, font, { size: font.size - 1 }); ws = widths(font); }
+        if (total() > avail) truncated.push('battle');
+        var yy = y, xx = bx;
+        ops.push(function () {
+          var x0 = xx;
+          bts.forEach(function (b, n) {
+            var info = BATTLE_INFO[b], col = pal.light ? info[2] : info[1], w = ws[n];
+            if (x0 + w > R + 1) return;
+            ctx.save();
+            ctx.globalAlpha = pal.light ? 0.85 : 0.75; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, S(1.4));
+            roundRectPath(ctx, x0 + 0.5, yy + 0.5, w - 1, hgt - 1, hgt / 2); ctx.stroke();
+            ctx.globalAlpha = pal.light ? 0.07 : 0.1; ctx.fillStyle = col; ctx.fill();
+            ctx.restore();
+            var img = assets && assets.battle && assets.battle[b], tint = img && imgReady(img) ? tintCached(img, col) : null;
+            if (tint) ctx.drawImage(tint, x0 + pad, yy + (hgt - ic) / 2, ic, ic);
+            else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + pad + ic / 2, yy + hgt / 2, ic * 0.22, 0, Math.PI * 2); ctx.fill(); }
+            drawLines(ctx, { lines: [info[0]], font: font }, x0 + pad + ic + Math.round(font.size * 0.4), yy + hgt / 2 + font.size * 0.36, 0, pal.light ? '#2f3a42' : '#dfe7ec');
+            x0 += w + gap;
+          });
+        });
+        y += hgt + S(8);   // 最後の列なので下の余白は小さく
+      })();
     }
     var textBottom = y;
     // ひとこと（下端に固定。全幅の細い罫線と、分割線と同じ傾きの斜線）
@@ -2076,6 +2125,16 @@
 
   // 記章の灰色版（Safari の Canvas は filter が使えないため、画素で作る）
   // 単色のアイコンを、形はそのままで別の色に塗り替える（夜の未点灯の元素）
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, h / 2, w / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  var tintCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function tintCached(img, color) {
+    if (!tintCache) return tintIcon(img, color);
+    var m = tintCache.get(img); if (!m) { m = {}; tintCache.set(img, m); }
+    return m[color] || (m[color] = tintIcon(img, color));
+  }
   function tintIcon(img, color) {
     if (typeof document === 'undefined' || !img) return null;
     var c = document.createElement('canvas');
@@ -2109,7 +2168,7 @@
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS, crestState: crestState, crestBox: crestBox, markSrc: markSrc, MARK_ELEMENTS: MARK_ELEMENTS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
-    BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
+    BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, BATTLE_INFO: BATTLE_INFO, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

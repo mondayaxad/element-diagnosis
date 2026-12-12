@@ -16,7 +16,7 @@ test('SL-01 好みカードはカテゴリ別に60〜100種類。名前の重複
   assert.ok(C.LIKE_CATALOG.length >= 6);
   assert.equal(new Set(all).size, all.length);
   for (const g of C.LIKE_CATALOG) for (const [label] of g.items) assert.ok(C.likeIcon(label), label);
-  ['原神の楽しみ方', '旅人としての価値観', 'ゲーム以外の好きなもの'].forEach((t) => assert.ok(C.LIKE_CATALOG.some((g) => g.label === t), t));
+  ['原神で好きなこと', '旅人としての価値観', 'ゲーム以外の趣味', '創作・活動', '私との付き合い方'].forEach((t) => assert.ok(C.LIKE_CATALOG.some((g) => g.label === t), t));
 });
 
 test('SL-02 好きなものは20個まで。カタログにない本人の言葉も残る', () => {
@@ -25,12 +25,12 @@ test('SL-02 好きなものは20個まで。カタログにない本人の言葉
   let r = C.setShared(s, 'B', 'B', { likes: many.concat(['ねこ']) }); assert.equal(r.ok, true);
   assert.equal(r.state.people.B.likes.length, C.LIKES_MAX);
   r = C.setShared(s, 'B', 'B', { likes: ['探索が好き', '雪の街を歩く'] });
-  assert.deepEqual(r.state.people.B.likes, ['探索が好き', '雪の街を歩く']);
+  assert.deepEqual(r.state.people.B.likes, ['世界探索', '雪の街を歩く']);   // 第35回：同じ意味の古い名前は新しい名前に
 });
 
 test('SL-03 カードのタグは同じ意味の好みカードにそろえる（重複はまとめる）', () => {
-  const p = C.cardToProfile({ name: 'A', tags: ['探索好き', '探索派', '景色を撮る', '猫好き', '推しを極める'] });
-  assert.deepEqual(p.likes, ['探索が好き', '写真撮影', '猫好き', '推しの育成を極める']);
+  const p = C.cardToProfile({ name: 'A', tags: ['探索好き', '探索派', '景色を撮る', '猫好き', '推しを極める', '螺旋挑戦'] });
+  assert.deepEqual(p.likes, ['世界探索', 'ゲーム内撮影', '猫好き', '推しの育成を極める', 'ボス戦・腕試し']);   // 第35回：螺旋挑戦は戦闘スタイルの「高難度攻略」にしない
 });
 
 test('SL-04 関わり方は選択式だけ。選択肢にない値・本人以外は受け付けない', () => {

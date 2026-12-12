@@ -11,11 +11,11 @@ const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('PE-01 5つの領域：私について・私の旅・交流について・私の世界・私らしさ。領域の中は本人の並びのまま', () => {
-  // 第31回：並びを「付き合い方 → 診断から分かる私 → 原神での私 → 好きなもの・価値観 → 私の世界」に変更
-  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['私との付き合い方', '診断から分かる私', '原神での私', '好きなもの・価値観', '私の世界']);
+  // 第35回：並びを「原神での私 → 付き合い方 → 診断から分かる私 → 好きなもの・価値観 → 私の世界」に変更
+  assert.deepEqual(C.AREA_ORDER.map((a) => C.AREAS[a]), ['原神での私', '私との付き合い方', '診断から分かる私', '好きなもの・価値観', '私の世界']);
   const g = C.groupByArea(['eti', 'gallery', 'welcome', 'battle', 'journey', 'party', 'likes', 'about'].map((id) => ({ id })), {});
-  assert.deepEqual(g.map((x) => x.id), ['welcome', 'eti', 'battle', 'journey', 'party', 'likes', 'about', 'gallery']);
-  assert.deepEqual(g.map((x) => x.area), ['welcome', 'self', 'journey', 'journey', 'journey', 'about', 'about', 'world']);
+  assert.deepEqual(g.map((x) => x.id), ['battle', 'journey', 'party', 'welcome', 'eti', 'likes', 'about', 'gallery']);
+  assert.deepEqual(g.map((x) => x.area), ['journey', 'journey', 'journey', 'welcome', 'self', 'about', 'about', 'world']);
   // 自由ブロック：ひな形→種類→直前の領域。交流・私らしさは吸い込まない
   assert.equal(C.areaOf('c1', { type: 'text', template: 'dislikes' }, 'about'), 'welcome');
   assert.equal(C.areaOf('c1', { type: 'gallery' }, 'about'), 'world');
@@ -32,7 +32,8 @@ test('PE-02 見本の並び：ひよりの「苦手なこと」は交流につ�
   assert.ok(area('S9').includes('c7:welcome'));
   assert.ok(area('S9').includes('c8:world'));
   assert.ok(area('S10').every((x) => !/^c\d:welcome/.test(x)));
-  assert.deepEqual(area('B').slice(0, 3), ['welcome:welcome', 'eti:self', 'diagnosis:self']);   // 第31回の並び
+  assert.deepEqual(area('B').slice(0, 1), ['journey:journey']);   // 第35回の並び（原神での私が先頭）
+  assert.ok(area('B').indexOf('welcome:welcome') < area('B').indexOf('eti:self'));
 });
 
 test('PE-03 質問から自己紹介：すべて任意。選んだ答えだけを定型文で2つの段落にする（外部AIなし）', () => {
@@ -61,11 +62,11 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   const app = read('js/seien-app.js');
   const hero = app.slice(app.indexOf('function heroHtml('), app.indexOf('function cardFigure('));
   assert.doesNotMatch(hero, /cardSrc|proofsStrip|selfProofs|paramsHtml|typeReportBlock|eti-buy|tr-buy/);
-  assert.match(hero, /hero-about/); assert.match(hero, /hero-chips/);
+  assert.match(hero, /hero-about/); assert.match(hero, /heroJumps\(p, o\)/); assert.doesNotMatch(hero, /hero-chips|basicProfile/);   // 第35回：好きなものは下の欄で一度だけ
   const rs = app.slice(app.indexOf('function reactStrip('), app.indexOf('// スターに添える理由'));
   assert.match(rs, /class="rx-mini"/); assert.match(rs, /data-act="' \+ act\('heart'\)/); assert.match(rs, /act\('star'\)/); assert.match(rs, /act\('x-contact'\)/);
-  // 第31回：旅人カードは名前の欄のすぐ後の「旅人の記録」へ（名前の欄そのものには入れない）。傾向とレポートは「見る」を押した先
-  assert.match(app, /if \(card\) h \+= '<section class="pf-record">/);
+  // 第35回：旅人カードは領域のあとの「旅人の記録」へ。名前の欄から飛べる。傾向とレポートは「見る」を押した先
+  assert.match(app, /if \(card\) h \+= '<section class="pf-record" id="pf-record">/);
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
   assert.match(app, /<div class="prm5">/);
   // 公開ページの区切りに英語の見出しを出さない（第29回：見出しの雰囲気は選べなくなったので、英語の小見出しは出さない）
@@ -77,7 +78,7 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
 test('PE-06 戦闘スタイルは小さなタグ。編成はメインを先に、ほかは畳む。武器種の文字は出さない', () => {
   const app = read('js/seien-app.js');
   const bt = app.slice(app.indexOf('  SEC.battle = function'), app.indexOf('  SEC.party = function'));
-  assert.match(bt, /chips bt-tags/); assert.doesNotMatch(bt, /battleCard\(/);
+  assert.match(bt, /bt-chips/); assert.match(bt, /battleArt\(b\.id\)/); assert.doesNotMatch(bt, /battleCard\(/);   // 第35回：紋章と名前の小さなチップ
   const pt = app.slice(app.indexOf('  SEC.party = function'), app.indexOf('  SEC.likes = function'));
   assert.match(pt, /b\.x\.main \? 1 : 0/); assert.match(pt, /<details class="more-parties">/);
   const mt = app.slice(app.indexOf('function memberTile('), app.indexOf('function partyHtml('));

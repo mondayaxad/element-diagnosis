@@ -105,6 +105,9 @@
     if (!markWaits[key]) markWaits[key] = loadImage(C.markSrc(key), function (im) { marks[key] = im; });
     return markWaits[key];
   }
+  // 第35回：戦闘スタイルの紋章（カードのチップに使う。星縁と同じ素材）
+  var battleImgs = {};
+  var battleReady = Promise.all(C.BATTLE_IDS.map(function (b) { return loadImage('/assets/seien/battle/' + b + '.png', function (im) { battleImgs[b] = im; }); }));
   function currentMarkKey() { return C.crestState(cardKey(), shownDiag(), D).markKey; }
   var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
     NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); }),
@@ -153,7 +156,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night', silver = theme === 'silver';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks };
+    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
   }
   var lastReport = null;
   function render() {
@@ -167,6 +170,13 @@
     renderThumbs();
     ensureFonts();
     schedulePreview();
+    copyMini();
+  }
+  // スマホで下へ進んだ時に上に重ねる小さな写し（見えている時だけ描き写す）
+  function copyMini() {
+    var m = $('miniPv'); if (!m || !m.classList.contains('on')) return;
+    var mc = $('miniCanvas'), g = mc.getContext('2d');
+    g.clearRect(0, 0, mc.width, mc.height); g.drawImage(canvas, 0, 0, mc.width, mc.height);
   }
   // 星縁のマイページへ渡す縮小画像（カードの内容が変わったら描き直したものを置く）。
   // 画像（写真）を選んでいる時は保存しない：画像はメモリ内だけという約束を守る（その時は星縁側に何も出さない）
@@ -242,7 +252,7 @@
   }
   // 保存の前に、字体と見本の人物画像の読み込みを待つ（プレビューと同じ見た目で保存するため）
   function whenReady() {
-    var waits = [samplePhotoReady, nightBgReady, iconsReady, v2Ready, silverReady, needMark('plain'), needMark(currentMarkKey()), ensureFonts() || Promise.resolve()];
+    var waits = [samplePhotoReady, nightBgReady, iconsReady, v2Ready, silverReady, battleReady, needMark('plain'), needMark(currentMarkKey()), ensureFonts() || Promise.resolve()];
     if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
     return Promise.all(waits).catch(function () { /* 読めない物があっても保存は続ける */ });
   }
@@ -369,14 +379,14 @@
   var BATTLE = [['burst', '一撃必殺', '#D9947C'], ['combo', '連撃・手数', '#8CB9DC'], ['reaction', '元素反応', '#B29ADD'], ['balance', 'チームバランス', '#8FC5AD'], ['support', '支援・サポート', '#CDC69A'],
     ['oshi', '推しで戦う', '#D5A0BC'], ['skill', '技術を極めたい', '#8ACAD2'], ['abyss', '高難度攻略', '#8D9CD6'], ['roman', 'ロマン火力', '#E6B36D'], ['steady', '安定重視', '#AABBC7']];
   function syncBattle() {
-    var box = $('battle'), max = C.BATTLE_MAX || 4;
+    var box = $('battle'), max = C.BATTLE_MAX || 3;
     if (!box.children.length) {
       BATTLE.forEach(function (x) {
         var b = document.createElement('button'); b.type = 'button'; b.dataset.battle = x[0]; b.className = 'btp'; b.style.setProperty('--bc', x[2]);
         b.innerHTML = '<i style="-webkit-mask-image:url(/assets/seien/battle/' + x[0] + '.png);mask-image:url(/assets/seien/battle/' + x[0] + '.png)"></i><span>' + x[1] + '</span>';
         b.addEventListener('click', function () {
           var on = state.battle.indexOf(x[0]) >= 0;
-          if (!on && state.battle.length >= max) { toast('戦闘スタイルは' + max + 'つまでです'); return; }
+          if (!on && state.battle.length >= max) { toast('戦闘スタイルは' + max + 'つまでです（選んだものはそのままです）'); return; }
           update(function (st) { st.battle = on ? st.battle.filter(function (v) { return v !== x[0]; }) : st.battle.concat([x[0]]); }, true);
         });
         box.append(b);
@@ -384,6 +394,8 @@
     }
     box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(state.battle.indexOf(b.dataset.battle) >= 0)); });
     $('battleCount').textContent = state.battle.length + '/' + max;
+    // 前に4つ選んだ人：消さずに残し、3つまで減らしてもらう（カードには先頭3つ）
+    $('battleOver').hidden = state.battle.length <= max;
   }
 
   // 推し
@@ -472,7 +484,7 @@
     radioChips($('gender'), [{ key: 'hidden', label: '表示しない' }, { key: 'female', label: '女性' }, { key: 'male', label: '男性' }, { key: 'other', label: 'その他' }], state.gender,
       function (k) { update(function (st) { st.gender = k; }); });
     var age = state.age;
-    radioChips($('ageMode'), [{ key: 'hidden', label: '表示しない' }, { key: 'decade', label: '年代' }, { key: 'half', label: '前半・後半' }, { key: 'exact', label: '年齢を入力' }], age.mode,
+    radioChips($('ageMode'), [{ key: 'hidden', label: '表示しない' }, { key: 'adult', label: '20歳以上' }, { key: 'decade', label: '年代' }, { key: 'half', label: '前半・後半' }, { key: 'exact', label: '年齢を入力' }], age.mode,
       function (k) { update(function (st) { st.age.mode = k; }); });
     radioChips($('ageDecade'), C.AGE_DECADES.map(function (d) { return { key: d, label: d + '代' }; }), age.decade,
       function (k) { update(function (st) { st.age.decade = k; }); });
@@ -542,10 +554,31 @@
     box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(state.favorites.indexOf(b.dataset.el) >= 0)); });
   }
 
+  // 第35回：原神で好きなこと（推しキャラの下・任意・3つまで）。4つ目は選択を保ったまま案内
+  function syncPlay() {
+    var max = L.play || 3, game = D.TAG_GROUPS.filter(function (g) { return g.key === 'game'; })[0].tags;
+    chipButtons($('play'), game.map(function (t) { return { key: t, label: t }; }), function (it) { return state.play.indexOf(it.key) >= 0; }, function (it) {
+      var on = state.play.indexOf(it.key) >= 0;
+      if (!on && state.play.length >= max) { toast('原神で好きなことは' + max + 'つまでです（選んだものはそのままです）'); return; }
+      update(function (st) { st.play = on ? st.play.filter(function (v) { return v !== it.key; }) : st.play.concat([it.key]); });
+    });
+    $('playCount').textContent = state.play.length + '/' + max;
+    // 朝型・夜型は活動時間の欄で（カードのタグ6件に数える）
+    chipButtons($('timeTags'), (D.TIME_TAGS || []).map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
+      update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); else toast('タグは' + L.tags + '件までです'); });
+    });
+  }
   function syncTags() {
     var box = $('tagGroups');
     box.replaceChildren();
-    D.TAG_GROUPS.forEach(function (g) {
+    // 入力済みの「原神で好きなこと」を先頭に（カードに載せるかは本人が選ぶ）
+    var groups = D.TAG_GROUPS.slice();
+    if (state.play.length) groups.unshift({ key: 'entered', label: '入力済みから選ぶ', tags: state.play.slice() });
+    // 一覧から外した古いタグを保存している人は、ここで外せるように
+    var known = []; D.TAG_GROUPS.forEach(function (g) { known = known.concat(g.tags); }); known = known.concat(D.TIME_TAGS || []);
+    var legacy = state.tags.filter(function (t) { return known.indexOf(t) < 0; });
+    if (legacy.length) groups.push({ key: 'legacy', label: '前に選んだタグ', tags: legacy });
+    groups.forEach(function (g) {
       var wrap = document.createElement('div'); wrap.className = 'tag-group';
       var h = document.createElement('div'); h.className = 'g'; h.textContent = g.label;
       var chips = document.createElement('div'); chips.className = 'chips';
@@ -606,7 +639,7 @@
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncBattle(); $('seienAvaRow').hidden = !photo;
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
     syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var cs = C.crestState(cardKey(), shownDiag(), D), stg = ['1/4', '', '', '2/4', '', '3/4', '4/4'];
@@ -748,11 +781,14 @@
   });
   // スマホ：下へ進んだらプレビューを小さく（入力の場所を広く）。完成・共有の欄が見えたら下の固定ボタンを隠す
   (function () {
-    var pv = document.querySelector('.preview'), dock = $('dock'), done = $('secDone'), ticking = false;
+    var pv = document.querySelector('.preview'), mini = $('miniPv'), dock = $('dock'), done = $('secDone'), ticking = false;
+    mini.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
     function onScroll() {
       ticking = false;
       var mobile = window.matchMedia('(max-width: 979px)').matches;
-      pv.classList.toggle('mini', mobile && window.scrollY > 280);
+      var pr = pv.querySelector('.stage').getBoundingClientRect();
+      var miniOn = mobile && pr.bottom < 40;
+      if (miniOn !== mini.classList.contains('on')) { mini.classList.toggle('on', miniOn); if (miniOn) copyMini(); }
       var r = done.getBoundingClientRect();
       var seen = r.top < window.innerHeight - 40;
       dock.classList.toggle('off', seen);

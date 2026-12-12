@@ -83,7 +83,7 @@ test('R12-07 プロフィール画像のトリミング：拡大・縮小、左�
 
 test('R12-08 長いページは折り畳む：好きなもの6つ・ギャラリー3枚の先は「もっと見る」', () => {
   const app = read('js/seien-app.js');
-  assert.match(app, /allLk\.length > 6/); assert.match(app, /p\.gallery\.length > 3/);
+  assert.match(app, /rest\.length > 6/); assert.match(app, /p\.gallery\.length > 3/);
   assert.equal(C.VALUES_SHOW_MAX, 3);
 });
 

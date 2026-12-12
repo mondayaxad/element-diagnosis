@@ -28,10 +28,10 @@ test('R30-02 戦闘スタイル10種は新しい形のアイコン（白の透�
   assert.doesNotMatch(app, /BATTLE_ART\s*=/);
 });
 
-test('R30-03 カードの戦闘スタイルは星縁と同じ10種・上限4つ', () => {
+test('R30-03 カードの戦闘スタイルは星縁と同じ10種・上限（第35回で3つ。保存済みの4つは残す）', () => {
   assert.deepEqual(T.BATTLE_IDS, C.BATTLE_STYLES.map((b) => b.id));
-  assert.equal(T.BATTLE_MAX, C.BATTLE_MAX);
-  assert.deepEqual(T.normalizeState({ battle: ['combo', 'x', 'burst'] }).battle, ['burst', 'combo']);
+  assert.equal(T.BATTLE_MAX, C.BATTLE_MAX); assert.equal(C.BATTLE_MAX, 3); assert.equal(T.BATTLE_KEEP, C.BATTLE_KEEP);
+  assert.deepEqual(T.normalizeState({ battle: ['combo', 'x', 'burst', 'combo'] }).battle, ['combo', 'burst']);   // 第35回：選んだ順を保つ・重複なし
 });
 
 test('R30-04 カードの冒険ランク・戦闘スタイル・年代・性別は星縁へ引き継ぐ。年代・性別はページでは非公開のまま', () => {

@@ -51,12 +51,15 @@ test('正式データ：js/traveler-data.js が生成スクリプトの結果と
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-traveler-data.mjs'), '--check'], { stdio: 'pipe' });
 });
 
-test('タグ：6分類（心理・グルメ・価値観・趣味・生活・ゲーム）、お酒の分類なし、重複なし', () => {
-  assert.deepEqual(D.TAG_GROUPS.map((g) => g.label), ['心理', 'グルメ', '価値観', '趣味', '生活', 'ゲーム']);
-  const all = D.TAG_GROUPS.flatMap((g) => g.tags);
+test('タグ：入力先ごとの分類（第35回）、お酒の分類なし、重複なし', () => {
+  assert.deepEqual(D.TAG_GROUPS.map((g) => g.label), ['原神で好きなこと', 'ゲーム以外の趣味', '創作・活動', '私との付き合い方', '心理', '価値観', 'グルメ', '生活']);
+  const all = D.TAG_GROUPS.flatMap((g) => g.tags).concat(D.TIME_TAGS);
   assert.equal(new Set(all).size, all.length);
   assert.ok(!all.some((t) => /酒|ビール|ワイン/.test(t)));
-  assert.ok(all.includes('探索好き') && all.includes('推しを極める'));
+  assert.ok(all.includes('世界探索') && all.includes('推しを極める') && all.includes('ボス戦・腕試し'));
+  assert.ok(!all.includes('螺旋挑戦') && !all.includes('高難度挑戦'));
+  // 古い名前は同じ意味の新しい名前へ（どれも一覧にある名前）
+  for (const v of Object.values(D.TAG_ALIAS)) assert.ok(all.includes(v), v);
 });
 
 test('入力の整形：上限で切る・未知の値を捨てる・初期の性別は表示しない', () => {

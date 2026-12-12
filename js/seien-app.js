@@ -496,13 +496,26 @@
     var body = '<i class="' + (md.key === 'rest' ? 'off' : '') + '"></i><span class="k">今の気分</span><b>' + esc(C.MOODS[md.key]) + '</b>' + (md.note ? '<span class="n">' + esc(md.note) + '</span>' : '');
     return own && o.home ? '<button class="mood-line" data-act="mood-edit" aria-label="今の気分を変える">' + body + '</button>' : '<p class="mood-line">' + body + '</p>';
   }
-  // 第31回：名前の下の「旅人のプロフィール」。カードから引き継いだ基本情報を、入っている物だけ並べる（空なら出さない）
-  function basicProfile(p, o) {
-    var vc = String(p.vc || '').replace(/^VC\s*/, '');
-    var rows = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['推し', (p.oshi || []).slice(0, 3).join('・')], ['活動時間', p.hours || ''], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['好きな元素', p.element || ''], ['ボイスチャット', vc], ['MBTI', p.mbti || '']].filter(function (r) { return r[1]; });
-    if (!rows.length) return o.own && o.edit && o.home ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '基本プロフィールを入れる</button>' : '';
-    var tag = o.own && o.edit && o.home ? 'button class="basic-pf as-btn" data-act="shared-edit" aria-label="基本プロフィールを直す"' : 'section class="basic-pf"';
-    return '<' + tag + '><h2>旅人のプロフィール</h2><dl>' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></' + tag.split(' ')[0] + '>';
+  // 第35回：「旅人のプロフィール」は「原神での私」の先頭にまとめる。推しキャラ → 原神で好きなこと → 基本情報（一行ずつ小さく）。
+  //   VC は「私との付き合い方」で決めてある時はそちらだけに出す（二重に出さない）。空の項目は出さない
+  function journeyHead(p, o) {
+    var vc = String(p.vc || '').replace(/^VC\s*/, ''), wel = (p.welcome || {}).vc;
+    var tt = (p.likes || []).filter(function (l) { return l === '朝型' || l === '夜型'; });   // 第35回：朝型・夜型は活動時間の欄に
+    var basics = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['活動時間', [p.hours || ''].concat(tt).filter(Boolean).join('・')], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['VC', wel ? '' : vc], ['好きな元素', p.element || '']].filter(function (r) { return r[1]; });
+    var oshi = (p.oshi || []).slice(0, 8), play = C.playOf(p), ed = o.own && o.edit && o.home;
+    if (!basics.length && !oshi.length && !play.length) return ed ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '推しキャラ・原神で好きなことを入れる</button>' : '';
+    var h = '';
+    if (oshi.length) h += '<div class="jh-row"><p class="jh-k">推しキャラ</p><div class="chips jh-oshi">' + oshi.map(function (x) { return '<span class="chip oshi">' + esc(x) + '</span>'; }).join('') + '</div></div>';
+    if (play.length) h += '<div class="jh-row"><p class="jh-k">原神で好きなこと</p><div class="chips">' + play.map(function (l) { return likeChip(l, guest() || p.id === S.me ? [] : me().likes); }).join('') + '</div></div>';
+    if (basics.length) h += '<dl class="jh-basic">' + basics.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
+    return ed ? '<button class="journey-head as-btn" data-act="shared-edit" aria-label="推しキャラ・原神で好きなこと・基本情報を直す">' + h + '</button>' : '<div class="journey-head">' + h + '</div>';
+  }
+  // 名前の欄から「旅人の記録」と「作品・リンク」へ（ある時だけ）
+  function heroJumps(p, o) {
+    var j = [];
+    if (cardFigure(p, o)) j.push('<a class="jump" href="#pf-record" data-act="jump" data-to="pf-record">' + I.card + '旅人の記録</a>');
+    if ((p.works || []).length || (p.links || []).length) j.push('<a class="jump" href="#pf-works" data-act="jump" data-to="pf-works">' + I.layers + '作品・リンク</a>');
+    return j.length ? '<div class="hero-jumps">' + j.join('') + '</div>' : '';
   }
   // 第31回：表紙の画像がない間は、旅人カードの背景（カードのデザイン×テーマ元素×解放段階）を表紙に使う
   function cardCover(p) {
@@ -537,13 +550,9 @@
   function heroHtml(p, o, has, rx) {
     var edit = o.edit && o.home, mine = guest() || p.id === S.me ? [] : me().likes;
     var hl = heroHighlights(p, o);
-    var allLk = hl ? [] : (has.likes ? p.likes : []), lk = allLk.slice(0, 6);
-    var chips = lk.map(function (l) { return likeChip(l, mine); });
-    if (allLk.length > 6) chips.push('<details class="more-likes"><summary>もっと見る（' + (allLk.length - 6) + '）</summary>' + allLk.slice(6).map(function (l) { return likeChip(l, mine); }).join('') + '</details>');   // 第12回：代表6つ＋もっと見る
-    var ws = has.welcome ? C.welcomeSummary(p).short : '';
+    // 第35回：好きなもの・交流の一行は下の領域で一度だけ出す（名前の欄は、名前・画像・一言を主役に）
     var paras = has.about && p.about ? String(p.about).split(/\n{2,}|\n/).filter(function (x) { return x.trim(); }) : [];
-    var ag = [p.age, p.gender].filter(Boolean).join('・'), sp = p.spot || null;
-    var fc = has.welcome && p.closeness && p.closeness.length ? p.closeness[0] : '';
+    var ag = [p.age, p.gender, p.mbti].filter(Boolean).join('・'), sp = p.spot || null;
     var top = p.banner || (sp && sp.photo ? sp.photo.src : ''), cbg = top ? '' : cardCover(p);
     var dg = p.diagnosis && p.diagnosis.label ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
@@ -556,11 +565,9 @@
       (p.headline ? '<p class="pf-hl">' + esc(p.headline) + '</p>' : '') +
       (sp && sp.quote && !paras.length ? '<p class="pf-quote">' + esc(sp.quote) + '</p>' : '') +
       (paras.length ? '<div class="hero-about">' + paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
-      basicProfile(p, o) + heroMood(p, o) + hl +
-      (chips.length ? '<div class="chips hero-chips">' + chips.join('') + '</div>' : '') +
-      (ws || fc ? '<p class="hero-wel">' + esc(ws) + (fc ? '<span class="fc">' + esc(fc) + '</span>' : '') + '</p>' : '') +
+      heroMood(p, o) + hl + heroJumps(p, o) +
       (rx || '') + heroLinks(p, has.links);
-    if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年代・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
+    if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年齢・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
     return h + '</header>';
   }
   function cardFigure(p, o) {
@@ -597,12 +604,13 @@
     var raw = o.edit ? m.blocks.map(function (b) { return { id: b.id, show: b.show }; }) : p.blocks.map(function (id) { return { id: id, show: true }; });
     var order = C.groupByArea(raw, p.custom).filter(function (b) { return b.show; });
     // 第31回：名前の下に「旅人のプロフィール」→（伝えたいこと3つは名前の欄）→「旅人の記録」（カード）。その後に5つの領域。空の領域は見出しも出さない
-    var shown = 0, body = '', area = '', seen = {}, card = cardFigure(p, o);
-    if (card) h += '<section class="pf-record"><h2 class="area-h" data-area="record"><span class="en">RECORD</span>旅人の記録</h2>' + card + '</section>';
+    // 第35回：「原神での私」から始め、旅人の記録（カード）は領域のあと。名前の欄から飛べる
+    var shown = 0, body = '', area = '', seen = {}, card = cardFigure(p, o), jh = journeyHead(p, o);
     var openArea = function (a) {
       if (seen[a]) return '';
       seen[a] = true; return '<h2 class="area-h" data-area="' + a + '">' + '<span class="en">' + (SEC_EN_AREA[a] || '') + '</span>' + esc(C.AREAS[a]) + '</h2>';
     };
+    if (jh) { body += openArea('journey') + jh; area = 'journey'; shown++; }
     order.forEach(function (b, k) {
       var first = b.area !== area;
       var x = blockHtml({ id: b.id, show: true }, p, o, b.idx, raw.length, first);
@@ -611,6 +619,7 @@
       shown++; body += x;
     });
     h += '<div class="pf-blocks">' + (o.edit ? '<button class="ins" data-act="add-sec" data-after="-1" aria-label="先頭にブロックを追加">' + I.plus + '</button>' : '') + body + '</div>';
+    if (card) h += '<section class="pf-record" id="pf-record"><h2 class="area-h" data-area="record"><span class="en">RECORD</span>旅人の記録</h2>' + card + '</section>';
     if (o.edit) h += '<button class="add-sec" data-act="add-sec">' + I.plus + 'ブロックを追加</button>';
     else if (owner && P1 && o.home) h += growGuide(m);
     else if (!shown && !paraOf(p)) h += '<p class="faint">まだブロックがありません。</p>';
@@ -679,10 +688,11 @@
         (p.lookingFor.length ? '<p class="mini">どんな仲間と出会いたい？</p><div class="chips">' + p.lookingFor.map(function (t) { return '<span class="chip' + (mine.indexOf(t) >= 0 ? ' common' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '') ;
     },
     likes: function (p) {
-      var mine = guest() || p.id === S.me ? [] : me().likes;
-      return '<div class="featured"><p class="eyebrow-s">いちばん好きなこと</p><b>' + esc(p.featured) + '</b><p>' + esc(p.reason) + '</p></div>' +
-        '<div class="chips">' + p.likes.map(function (l) { return '<a class="chip' + (mine.indexOf(l) >= 0 ? ' common' : '') + '" href="#/like/' + encodeURIComponent(l) + '">' + esc(l) + '</a>'; }).join('') + '</div>' +
-        (p.oshi.length ? '<p class="mini">推し・好きなもの</p>' + chipList(p.oshi) : '');
+      var mine = guest() || p.id === S.me ? [] : me().likes, pl = C.playOf(p);
+      var rest = p.likes.filter(function (l) { return pl.indexOf(C.likeName(l)) < 0 && l !== '朝型' && l !== '夜型'; });   // 第35回：「原神で好きなこと」に出したものは重ねない。推しキャラは「原神での私」へ
+      return (p.featured ? '<div class="featured"><p class="eyebrow-s">いちばん好きなこと</p><b>' + esc(p.featured) + '</b><p>' + esc(p.reason) + '</p></div>' : '') +
+        // 第12回：代表6つ＋もっと見る（第35回で名前の欄から、この欄へ移した）
+        (rest.length ? '<div class="chips">' + rest.slice(0, 6).map(function (l) { return likeChip(C.likeName(l), mine); }).join('') + (rest.length > 6 ? '<details class="more-likes"><summary>もっと見る（' + (rest.length - 6) + '）</summary>' + rest.slice(6).map(function (l) { return likeChip(C.likeName(l), mine); }).join('') + '</details>' : '') + '</div>' : '');
     },
     values: function (p) {
       var vs = p.values.filter(function (v) { return v.a && v.show !== false; });
@@ -695,8 +705,8 @@
       return '<div class="gallery">' + p.gallery.slice(0, 3).map(fig).join('') + '</div>' +   // 第12回：代表3枚＋もっと見る（最大6枚）
         (p.gallery.length > 3 ? '<details class="more-gal"><summary>もっと見る（' + (p.gallery.length - 3) + '）</summary><div class="gallery">' + p.gallery.slice(3).map(fig).join('') + '</div></details>' : '') + (p.sample ? '<p class="faint">見本の画像です。</p>' : '');
     },
-    works: function (p) { return linksHost(p) === 'works' ? worksAndLinks(p) : ''; },
-    links: function (p) { return worksAndLinks(p); },
+    works: function (p) { var w = linksHost(p) === 'works' ? worksAndLinks(p) : ''; return w ? '<span id="pf-works"></span>' + w : ''; },
+    links: function (p) { var w = worksAndLinks(p); return w ? '<span id="pf-works"></span>' + w : ''; },   // 空なら見出しごと出さない
   };
 
   // 第11回：作品とリンクは一つの欄に。作品（大きく）→ リンク（一行）の順
@@ -1715,9 +1725,9 @@
     var m = me(), minor = m.minor || m.age === '10代';
     var opt = function (list, v) { return '<option value="">未設定</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
     var line = [m.agePublic && m.age && !minor ? m.age : '', m.genderPublic && m.gender ? m.gender : ''].filter(Boolean).join('・');
-    openSheet('<h2 class="sheet-t">年代・性別</h2><p class="faint">どちらも任意です。片方だけでも保存できます。旅人カードの画像とは別の設定です。</p>' +
-      '<label class="field"><span>年代</span><select data-ag="age">' + opt(C.AGE_BANDS, m.age) + '</select></label>' +
-      '<label class="chk"><input type="checkbox" data-ag="agePublic"' + (m.agePublic && !minor ? ' checked' : '') + (minor || !m.age ? ' disabled' : '') + '> 年代をページに出す</label>' + (minor ? '<p class="faint">10代の方は、年代をページに出せません。</p>' : '') +
+    openSheet('<h2 class="sheet-t">年齢の表示・性別</h2><p class="faint">どちらも任意です。片方だけでも保存できます。旅人カードの画像とは別の設定です。「20歳以上」は自己申告の表記で、年齢の確認とは別です。</p>' +
+      '<label class="field"><span>年齢の表示（任意）</span><select data-ag="age">' + opt(C.AGE_BANDS, m.age) + '</select></label>' +
+      '<label class="chk"><input type="checkbox" data-ag="agePublic"' + (m.agePublic && !minor ? ' checked' : '') + (minor || !m.age ? ' disabled' : '') + '> 年齢の表示をページに出す</label>' + (minor ? '<p class="faint">10代の方は、年齢をページに出せません。</p>' : '') +
       '<label class="field"><span>性別</span><select data-ag="gender">' + opt(C.GENDERS, m.gender) + '</select></label>' +
       '<label class="chk"><input type="checkbox" data-ag="genderPublic"' + (m.genderPublic ? ' checked' : '') + (!m.gender ? ' disabled' : '') + '> 性別をページに出す</label>' +
       '<p class="mini">他の人からの見え方</p><p class="ag-prev">@' + esc(m.handle) + (line ? '<span class="pf-ag">' + esc(line) + '</span>' : '<span class="faint">（年代・性別は出ません）</span>') + '</p>' +
@@ -1873,7 +1883,7 @@
     var body2 = SEC[b.id] ? SEC[b.id](p, o) : '';
     if (!body2 && !o.edit) return '';
     var title = PROF.options.blocks[b.id] || b.id;
-    if (b.id === 'likes') title = p.featured && p.oshi.length ? '推し・いちばん好きなこと' : p.oshi.length ? '推し' : 'いちばん好きなこと';
+    if (b.id === 'likes') title = p.featured ? 'いちばん好きなこと・好きなもの' : '好きなもの';   // 第35回：推しキャラは「原神での私」へ移した
     var areaName = Object.keys(C.AREAS).some(function (k) { return C.AREAS[k] === title; });
     var head = !o.edit && ((first && AREA_SKIP_TITLE[b.id]) || areaName) ? '' : headHtml('', title, tools);   // 第12回：領域の見出しと同じ名前の小見出しは出さない
     return '<section class="sec s-' + b.id + '" data-sec-id="' + b.id + '">' + head + (body2 || '<p class="faint">まだ書かれていません。「編集」から追加できます。</p>') + '</section>' + ins;
@@ -2020,7 +2030,7 @@
   }
   // 第29回：編集できるものを5つの分類にまとめた入口（ページ上の各項目を直接押しても同じ画面が開く。設定は一か所ずつ）
   var EDIT_GROUPS = [
-    ['基本情報', [['shared-edit', '', '名前・ひとこと'], ['ag-edit', '', '年代・性別'], ['sec-edit', 'about', '自己紹介'], ['hl-edit', '', '伝えたいこと3つ'], ['mood-edit', '', '今の気分']]],
+    ['基本情報', [['shared-edit', '', '名前・ひとこと'], ['ag-edit', '', '年齢の表示・性別'], ['sec-edit', 'about', '自己紹介'], ['hl-edit', '', '伝えたいこと3つ'], ['mood-edit', '', '今の気分']]],
     ['見た目', [['design-open', '', 'テーマ・表紙'], ['ava-menu', '', '写真と背景'], ['starter-open', '', '項目の並び（はじめ方）']]],
     ['私との付き合い方', [['welcome-edit', '', '交流の歓迎・距離の縮め方'], ['together-edit', '', '一緒に旅をするなら']]],
     ['趣味・価値観', [['like-pick', '', '好きなもの'], ['sec-edit', 'values', '大切にしていること'], ['sec-edit', 'playstyle', '旅の楽しみ方']]],
@@ -2324,8 +2334,8 @@
   }
   function likeChoices(m) {
     var all = {}; Object.keys(S.people).forEach(function (k) { (S.people[k].likes || []).forEach(function (l) { all[l] = (all[l] | 0) + 1; }); });
-    var top = Object.keys(all).sort(function (a, b) { return all[b] - all[a]; }).slice(0, 14);
-    (m.likes || []).forEach(function (l) { if (top.indexOf(l) < 0) top.unshift(l); });
+    var top = Object.keys(all).filter(function (l) { return C.GAME_LIKES.indexOf(C.likeName(l)) < 0; }).sort(function (a, b) { return all[b] - all[a]; }).slice(0, 14);   // 原神で好きなことは別の欄
+    (m.likes || []).forEach(function (l) { if (top.indexOf(l) < 0 && C.GAME_LIKES.indexOf(C.likeName(l)) < 0) top.unshift(l); });
     return top;
   }
   V.setup = function (step) {
@@ -2351,8 +2361,9 @@
     } else if (st === 'likes') {
       var ch = likeChoices(m), o = m.oshi.concat(['', '', '']).slice(0, 3);
       h += '<h1 class="ttl">好きなもの</h1><p class="faint">全部書かなくて大丈夫です。あとから増やせます。</p>' +
-        '<p class="mini">推し（3つまで）</p><div class="oshi-in">' + o.map(function (v, n) { return '<input name="oshi" maxlength="20" value="' + esc(v) + '" placeholder="推し ' + (n + 1) + '">'; }).join('') + '</div>' +
-        '<p class="mini">好きなこと・趣味（8つまで）</p>' + multi('likes', ch, m.likes) +
+        '<p class="mini">推しキャラ（3つまで）</p><div class="oshi-in">' + o.map(function (v, n) { return '<input name="oshi" maxlength="20" value="' + esc(v) + '" placeholder="推し ' + (n + 1) + '">'; }).join('') + '</div>' +
+        '<p class="mini">原神で好きなこと（任意・' + C.PLAY_MAX + 'つまで）</p>' + multi('play', C.GAME_LIKES, C.playOf(m)) +
+        '<p class="mini">ゲーム以外の好きなこと・趣味</p>' + multi('likes', ch, m.likes) +
         '<div class="row"><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '" placeholder="21:00–23:00"></label><label class="field"><span>遊ぶ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '" placeholder="PC・iOS"></label></div>' +
         '<label class="field"><span>自由に書く <em>任意・400字まで</em></span><textarea name="about" rows="3" maxlength="400" placeholder="好きなものへの思いなど、ひとことでも。">' + esc(m.about) + '</textarea></label>';
     } else if (st === 'welcome') {
@@ -2360,7 +2371,9 @@
       h += '<h1 class="ttl">どんな関わり方が心地よいですか</h1><p class="faint">話しかける人の不安を減らすための表示です。選ばない項目は「歓迎」と表示しません。</p>' +
         C.WELCOME_KEYS.map(function (k) { return '<div class="dz"><p class="mini">' + esc(C.WELCOME_DEF[k]) + '</p><div class="seg-chips">' + Object.keys(C.WELCOME_OPTS[k].opts).concat(['']).map(function (v) { return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.welcomeLabel(k, v)) : '選ばない') + '</button>'; }).join('') + '</div></div>'; }).join('') +
         '<label class="field"><span>ひとこと <em>任意</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
-        '<div class="meaning small">' + '<div><span class="mi s">' + I.starF + '</span><b>あなたからのスター</b><span>「仲良くしたい」という気持ちとして相手に届きます</span></div></div>';
+        '<div class="meaning small">' + '<div><span class="mi s">' + I.starF + '</span><b>あなたからのスター</b><span>「仲良くしたい」という気持ちとして相手に届きます</span></div></div>' +
+        // 第35回：作品やリンクを見せたいだけの人は、交流の設定をあとにできる（未設定のまま。今日の星縁には載らない）
+        '<button type="button" class="btn quiet block setup-skip" data-act="setup-skip"><b>あとで設定する</b><span>作品・リンクのページとして使う人も、ここは空のままで大丈夫です。今日の星縁には、あとで設定から載せられます。</span></button>';
     } else {
       h += '<h1 class="ttl">見た目を選んで公開</h1><p class="faint">あとから「編集」で、ブロックを足したり、細かく変えたりできます。</p><div class="theme-pick thm-row">' +
         Object.keys(C.DESIGN_OPTIONS.theme).map(function (k) { return themeThumb(m, k, C.pageTheme(m).theme, true); }).join('') + '</div>' +
@@ -2378,8 +2391,12 @@
     else if (st === 'likes') {
       var likes = Array.prototype.map.call(f.querySelectorAll('[data-multi="likes"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
       var oshi = Array.prototype.map.call(f.querySelectorAll('input[name="oshi"]'), function (x) { return x.value; });
-      r = commit(function (s) { var a = C.setShared(s, s.me, s.me, { likes: likes, oshi: oshi, hours: f.elements.hours.value, platform: f.elements.platform.value }); return a.ok ? C.setProfile(a.state, s.me, s.me, { about: f.elements.about.value }, PROF.options) : a; });
-    } else if (st === 'welcome') r = commit(function (s) { return C.setWelcome(s, s.me, s.me, readWel(f), f.elements.note.value); });
+      var play = Array.prototype.map.call(f.querySelectorAll('[data-multi="play"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      // 好きなものの欄に出ていない選択（原神で好きなことなど）は消さない
+      var shownL = Array.prototype.map.call(f.querySelectorAll('[data-multi="likes"]'), function (b) { return b.getAttribute('data-v'); });
+      likes = likes.concat((me().likes || []).filter(function (l) { return shownL.indexOf(l) < 0; }));
+      r = commit(function (s) { var a = C.setShared(s, s.me, s.me, { likes: likes, play: play, oshi: oshi, hours: f.elements.hours.value, platform: f.elements.platform.value }); return a.ok ? C.setProfile(a.state, s.me, s.me, { about: f.elements.about.value }, PROF.options) : a; });
+    } else if (st === 'welcome') { UI.skipSocial = false; r = commit(function (s) { return C.setWelcome(s, s.me, s.me, readWel(f), f.elements.note.value); }); }
     else r = { ok: true };
     if (r.ok) track('setup_step', { mode: st });
     return r;
@@ -2391,7 +2408,8 @@
     openSheet('<form id="sharedForm"><h2 class="sheet-t">' + I.card + '共通の情報</h2><p class="faint">旅人カードと公開ページの両方に使われます。ここで直すと、両方に反映されます。</p>' +
       '<label class="field"><span>名前</span><input name="name" maxlength="24" value="' + esc(m.name) + '"></label>' +
       '<label class="field"><span>ひとこと</span><input name="headline" maxlength="40" value="' + esc(m.headline) + '"></label>' +
-      '<label class="field"><span>推し <em>読点で区切る</em></span><input name="oshi" value="' + esc(m.oshi.join('、')) + '"></label>' +
+      '<label class="field"><span>推しキャラ <em>読点で区切る</em></span><input name="oshi" value="' + esc(m.oshi.join('、')) + '"></label>' +
+      '<div class="field"><span>原神で好きなこと <em>任意・' + C.PLAY_MAX + 'つまで</em></span><div class="seg-chips" id="playPick">' + C.GAME_LIKES.map(function (l) { var on = C.playOf(m).indexOf(l) >= 0; return '<button type="button" class="chip" data-act="play-tap" data-v="' + esc(l) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; }).join('') + '</div></div>' +
       '<div class="field"><span>好きなもの</span><button type="button" class="lp-open" data-act="like-pick">' + lg('heart') + '<span><b>' + (m.likes.length ? m.likes.length + '個選択中' : 'タップで選ぶ') + '</b><span>' + esc(m.likes.slice(0, 4).join('・')) + '</span></span>' + I.chev + '</button></div>' +
       '<div class="row"><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '"></label><label class="field"><span>遊ぶ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '"></label></div>' +
       '<div class="row"><label class="field"><span>VC</span><input name="vc" maxlength="30" value="' + esc(m.vc) + '"></label><label class="field"><span>冒険ランク</span><input name="ar" inputmode="numeric" maxlength="2" value="' + esc(m.ar || '') + '" placeholder="1〜60"></label></div>' +
@@ -2630,8 +2648,8 @@
     var cat = {}; C.LIKE_CATALOG.forEach(function (g) { g.items.forEach(function (it) { cat[it[0]] = 1; }); });
     var own = UI.likeDraft.filter(function (l) { return !cat[l]; });
     var card = function (label, ic) { var on = UI.likeDraft.indexOf(label) >= 0; return '<button type="button" class="lk' + (on ? ' on' : '') + '" data-act="like-tap" data-v="' + esc(label) + '" aria-pressed="' + on + '">' + lg(ic) + '<span>' + esc(label) + '</span></button>'; };
-    openSheet('<div class="like-pick"><div class="lp-head"><h2 class="sheet-t">あなたの好きなもの</h2><span class="lp-count" id="lpCount">' + UI.likeDraft.length + '個選択中</span></div><p class="faint">当てはまるカードをタップするだけ。旅人カードと公開ページの両方に使われます。</p>' +
-      C.LIKE_CATALOG.map(function (g, gi) {
+    openSheet('<div class="like-pick"><div class="lp-head"><h2 class="sheet-t">あなたの好きなもの</h2><span class="lp-count" id="lpCount">' + UI.likeDraft.length + '個選択中</span></div><p class="faint">当てはまるカードをタップするだけ。旅人カードと公開ページの両方に使われます。原神で好きなこと（3つまで）は「原神での私」から選べます。</p>' +
+      C.LIKE_CATALOG.filter(function (g) { return g.key !== 'play'; }).map(function (g, gi) {
         var n = g.items.filter(function (it) { return UI.likeDraft.indexOf(it[0]) >= 0; }).length;
         return '<details class="lp-group"' + (gi < 2 || n ? ' open' : '') + '><summary>' + esc(g.label) + '<em>' + g.items.length + '</em></summary><div class="lk-grid">' + g.items.map(function (it) { return card(it[0], it[1]); }).join('') + '</div></details>';
       }).join('') +
@@ -2725,7 +2743,8 @@
   }
   function battlePicker() {
     var cur = me().battle || [];
-    openSheet('<div class="bt-pick"><h2 class="sheet-t">戦闘スタイル</h2><p class="faint">好きな戦い方を選んでください（' + C.BATTLE_MAX + 'つまで）。心理診断ではなく、あなたの好みとして表示します。</p><div class="bt-grid">' +
+    openSheet('<div class="bt-pick"><h2 class="sheet-t">戦闘スタイル</h2><p class="faint">好きな戦い方を選んでください（' + C.BATTLE_MAX + 'つまで）。心理診断ではなく、あなたの好みとして表示します。</p>' +
+      (cur.length > C.BATTLE_MAX ? '<p class="notice">' + I.info + '<span>前に' + cur.length + 'つ選んでいます。残したい' + C.BATTLE_MAX + 'つになるよう外してから「決める」を押してください。「やめる」なら今のままです。</span></p>' : '') + '<div class="bt-grid">' +
       C.BATTLE_STYLES.map(function (b) { return battleCard(b, cur.indexOf(b.id) >= 0, 'bt-tap'); }).join('') + '</div>' +
       '<div class="row sheet-actions sticky"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button type="button" class="btn" data-act="bt-save">決める</button></div></div>');
   }
@@ -2822,7 +2841,8 @@
     // 大きなカードではなく、小さなタグとして編成の下に添える
     var list = (p.battle || []).map(C.battleById).filter(Boolean);
     if (!list.length) return o.own && o.edit && !UI.previewAs ? '<button class="cb-empty" data-act="battle-pick">' + lg('swords') + '好きな戦い方を選ぶ（任意）</button>' : '';
-    return '<div class="chips bt-tags">' + list.map(function (b) { return '<span class="chip soft">' + esc(b.label) + '</span>'; }).join('') + '</div>';
+    // 第35回：選ぶ画面と同じ紋章と名前を並べる（前に4つ選んだ人も消さずに出す）
+    return '<div class="bt-chips">' + list.map(function (b) { return '<span class="bt-chip">' + battleArt(b.id) + '<b>' + esc(b.label) + '</b></span>'; }).join('') + '</div>';
   };
   SEC.party = function (p, o) {
     var own = o.own && !UI.previewAs, ed = own && o.edit, list = (p.parties || []).map(function (x, i) { return { x: x, i: i }; });
@@ -2833,10 +2853,10 @@
     return first + (rest.length ? (ed ? rest.map(function (y) { return partyHtml(y.x, y.i, ed); }).join('') : '<details class="more-parties"><summary>ほかの編成（' + rest.length + '）</summary>' + rest.map(function (y) { return partyHtml(y.x, y.i, false); }).join('') + '</details>') : '') +
       (ed && (me().parties || []).length < C.PARTY_MAX ? '<button class="add-sec soft small" data-act="party-edit">' + I.plus + '編成を追加</button>' : '');
   };
+  var SEC_BASE_LIKES = SEC.likes;
   SEC.likes = function (p, o) {
-    // 好きなもののタグはページ上部。ここには「いちばん好きなこと」と推しだけ
-    var h = (p.featured ? '<div class="featured"><b>' + esc(p.featured) + '</b>' + (p.reason ? '<p>' + esc(p.reason) + '</p>' : '') + '</div>' : '') +
-      (p.oshi.length ? '<div class="chips">' + p.oshi.map(function (t) { return '<span class="chip oshi">' + esc(t) + '</span>'; }).join('') + '</div>' : '');
+    // 第35回：推しキャラ・原神で好きなことは「原神での私」へ。ここはゲーム以外の好きなもの（代表6つ＋もっと見る）
+    var h = SEC_BASE_LIKES(p);
     if (!h && o.own && !UI.previewAs && o.edit) return '<button class="cb-empty" data-act="like-pick">' + lg('heart') + '好きなものをタップで選ぶ</button>';
     return h;
   };
@@ -3043,6 +3063,7 @@
     else if (a === 'welcome-edit') { interactionEditor(); return; }
     else if (a === 'shared-edit') { sharedEditor(); return; }
     else if (a === 'setup-back') { var si = C.SETUP_STEPS.indexOf(UI.setupStep); UI.setupStep = C.SETUP_STEPS[Math.max(0, si - 1)]; render(); return; }
+    else if (a === 'setup-skip') { UI.skipSocial = true; UI.setupStep = 'design'; track('setup_step', { mode: 'welcome_skipped' }); render(); return; }
     else if (a === 'setup-later') { toast('保存しました。マイページからいつでも公開できます。'); go('#/me'); return; }
     else if (a === 'add-sec') { addBlockSheet(el.hasAttribute('data-after') ? +el.getAttribute('data-after') : null); return; }
     else if (a === 'ext-link') {
@@ -3155,6 +3176,12 @@
       cardWriteBack(); track('block_added', { kind: 'likes', source: 'picker' }); closeSheet(true); toast(lk.length ? '好きなものを' + lk.length + '個のせました' : '保存しました'); rerenderKeep(); return;
     }
     else if (a === 'battle-pick') { if (needAuth('#/me')) return; battlePicker(); return; }
+    else if (a === 'play-tap') {
+      var pon = el.getAttribute('aria-pressed') !== 'true';
+      if (pon && document.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]').length >= C.PLAY_MAX) { toast('原神で好きなことは' + C.PLAY_MAX + 'つまでです（選んだものはそのままです）'); return; }
+      el.setAttribute('aria-pressed', String(pon)); return;
+    }
+    else if (a === 'jump') { e.preventDefault(); var jt = document.getElementById(el.getAttribute('data-to')); if (jt) jt.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     else if (a === 'bt-tap') {
       var bon = el.getAttribute('aria-pressed') !== 'true';
       if (bon && document.querySelectorAll('.bt-pick .bt[aria-pressed="true"]').length >= C.BATTLE_MAX) { toast(C.BATTLE_MAX + 'つまで選べます'); return; }
@@ -3162,8 +3189,10 @@
     }
     else if (a === 'bt-save') {
       var ids = Array.prototype.map.call(document.querySelectorAll('.bt-pick .bt[aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      if (ids.length > C.BATTLE_MAX) { toast('残したい' + C.BATTLE_MAX + 'つを選んでください'); return; }
       r = commit(function (s) { return C.setBattle(s, s.me, s.me, ids); });
       if (!r.ok) { toast(errText(r.error)); return; }
+      cardWriteBack();
       track('block_added', { kind: 'battle', source: 'picker' }); closeSheet(true); toast('保存しました'); rerenderKeep(); return;
     }
     else if (a === 'pslot') { UI.pk = +el.getAttribute('data-k'); partyRefresh(); var q = document.getElementById('cpQ'); if (q) q.scrollIntoView({ block: 'center' }); return; }
@@ -3431,7 +3460,9 @@
     var uv = t.closest('[data-uidvis]'); if (uv && !uv.disabled) { var uf = document.getElementById('uidForm'); if (uf) UI.uidDraft = uf.elements.uid.value; UI.uidVis = uv.getAttribute('data-uidvis'); uidEditor(); var uf2 = document.getElementById('uidForm'); if (uf2 && UI.uidDraft != null) uf2.elements.uid.value = UI.uidDraft; return; }
     var iq = t.closest('[data-iq]');
     if (iq) { var qid = iq.getAttribute('data-iq'), was = iq.getAttribute('aria-pressed') === 'true', fm = iq.closest('form'); Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + qid + '"]'), function (b) { b.setAttribute('aria-pressed', 'false'); }); if (!was) iq.setAttribute('aria-pressed', 'true'); fm.elements['iq_' + qid].value = was ? '' : iq.getAttribute('data-v'); return; }
-    var mu = t.closest('[data-multi]'); if (mu) { mu.setAttribute('aria-pressed', mu.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
+    var mu = t.closest('[data-multi]');
+    if (mu && mu.getAttribute('data-multi') === 'play' && mu.getAttribute('aria-pressed') !== 'true' && document.querySelectorAll('[data-multi="play"][aria-pressed="true"]').length >= C.PLAY_MAX) { toast('原神で好きなことは' + C.PLAY_MAX + 'つまでです（選んだものはそのままです）'); return; }
+    if (mu) { mu.setAttribute('aria-pressed', mu.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
     var tz = t.closest('[data-tap]');
     if (tz && !t.closest('a[href], button, input, textarea, select, label, [data-act], .proofs')) { var pen = tz.querySelector('.sec-pen'); if (pen) { pen.click(); return; } }
     var a = t.closest('[data-act]');
@@ -3566,7 +3597,8 @@
       var rw = commit(function (s) { var r0 = C.setInteraction(s, s.me, s.me, readInteraction(f)); if (!r0.ok) return r0; return C.setCloseness(r0.state, s.me, s.me, cl, f.elements.cnote.value); });
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
-      var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value, ar: /^\d{1,2}$/.test(f.elements.ar.value) ? f.elements.ar.value : '', mbti: f.elements.mbti.value }); });
+      var playSel = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), play: playSel, hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value, ar: /^\d{1,2}$/.test(f.elements.ar.value) ? f.elements.ar.value : '', mbti: f.elements.mbti.value }); });
       if (rsh.ok && f.elements.element.value) rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { element: f.elements.element.value }); });
       if (rsh.ok) cardWriteBack();
       toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
@@ -3575,7 +3607,7 @@
       if (!rsu.ok) { toast(errText(rsu.error)); return; }
       var sn = C.SETUP_STEPS.indexOf(f.getAttribute('data-step'));
       if (sn < C.SETUP_STEPS.length - 1) { UI.setupStep = C.SETUP_STEPS[sn + 1]; render(); return; }
-      var rdone = commit(function (s) { return C.completeSetup(s, s.me, s.me); });
+      var rdone = commit(function (s) { return C.completeSetup(s, s.me, s.me, { skipSocial: !!UI.skipSocial }); });
       if (!rdone.ok) { toast(errText(rdone.error)); return; }
       track('setup_done', {}); if (rdone.first) track('profile_published', { source: 'setup' });
       UI.setupStep = ''; toast('公開しました。ブロックはページの「編集」から、いつでも足せます。'); go('#/profile');

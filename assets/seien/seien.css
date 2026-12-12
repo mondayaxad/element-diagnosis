@@ -1805,3 +1805,28 @@ button.basic-pf:hover { border-color: var(--line2); }
 .conn-limit { margin-top: 4px; }
 @media (min-width: 720px) { .comp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ts-date, .conn-counts .cc b { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+
+/* ===== 第35回：「原神での私」の先頭（推しキャラ → 原神で好きなこと → 基本情報）・名前の欄からの移動・戦い方のこだわり ===== */
+.journey-head { display: block; width: 100%; margin: 2px 0 14px; padding: 0; background: none; border: 0; text-align: left; font: inherit; color: inherit; }
+button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; width: calc(100% + 24px); border-radius: var(--r); border: 1px dashed var(--line2); }
+.jh-row { margin: 0 0 12px; }
+.jh-k { margin: 0 0 6px; font-size: 12.5px; color: var(--faint); letter-spacing: .04em; }
+.jh-oshi .chip.oshi { font-size: 15px; font-weight: 600; color: var(--text); }
+.jh-basic { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.jh-basic > div { display: flex; gap: 6px; align-items: baseline; padding-right: 14px; margin-right: 14px; border-right: 1px solid var(--line); }
+.jh-basic > div:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.jh-basic dt { color: var(--faint); font-size: 12px; }
+.jh-basic dd { margin: 0; color: var(--text); font-variant-numeric: lining-nums; }
+.hero-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.hero-jumps .jump { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line2); color: var(--muted); font-size: 13px; text-decoration: none; }
+.hero-jumps .jump svg { width: 15px; height: 15px; }
+.hero-jumps .jump:hover { color: var(--text); border-color: var(--accent); }
+.bt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bt-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px 0 4px; border-radius: 99px; border: 1px solid var(--line2); background: var(--surface2); font-size: 13.5px; }
+.bt-chip .bt-art { width: 30px; height: 30px; border-radius: 50%; }
+.bt-chip .bt-ic { width: 20px; height: 20px; }
+.bt-chip b { font-weight: 500; color: var(--text); }
+.btn.setup-skip { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; padding: 10px 18px; text-align: center; text-decoration: none; }
+.btn.setup-skip b { text-decoration: underline; }
+.btn.setup-skip span { display: block; font-size: 12px; font-weight: 400; color: var(--faint); line-height: 1.6; text-decoration: none; }
+.bt-pick .notice { margin: 0 0 12px; }

@@ -32,13 +32,13 @@ test('R31-02 本人の意思に関わるものは空のまま：自己紹介・�
 });
 
 test('R31-03 並び：名前の欄（旅人のプロフィール）→ 旅人の記録（カード）→ 付き合い方 → 診断から分かる私 → 原神での私 → 好きなもの・価値観 → 私の世界', () => {
-  assert.deepEqual(C.AREA_ORDER, ['welcome', 'self', 'journey', 'about', 'world']);
+  // 第35回で並びを変更（tests/seien_r35.test.js）：基本情報は「原神での私」の先頭、カードは領域のあと
+  assert.deepEqual(C.AREA_ORDER, ['journey', 'welcome', 'self', 'about', 'world']);
   const app = read('js/seien-app.js');
-  assert.match(app, /function basicProfile\(p, o\)/);
-  assert.match(app, /basicProfile\(p, o\) \+ heroMood\(p, o\) \+ hl/);
+  assert.match(app, /function journeyHead\(p, o\)/);
   assert.match(app, /旅人の記録<\/h2>' \+ card/);
   // 空なら出さない
-  assert.match(app, /\]\.filter\(function \(r\) \{ return r\[1\]; \}\);\n    if \(!rows\.length\)/);
+  assert.match(app, /\]\.filter\(function \(r\) \{ return r\[1\]; \}\);\n    var oshi/);
 });
 
 test('R31-04 表紙の画像がない間は、カードの背景（デザイン×テーマ元素×段階）を使う', () => {

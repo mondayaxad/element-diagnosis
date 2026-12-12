@@ -34,18 +34,26 @@ const WEAPONS = [
 ];
 
 // 自己表現用のタグ（6分類・横断で最大6件。検索・相性には使わない。SNS 用のハッシュタグとは別）。提案値。
+// 第35回：入力先ごとに整理（原神で好きなこと・ゲーム以外の趣味・創作・活動・私との付き合い方が先）。
+//   「螺旋挑戦」「高難度挑戦」は「ボス戦・腕試し」へ。朝型・夜型は活動時間の欄（TIME_TAGS）。
+//   古い名前は TAG_ALIAS で同じ意味の新しい名前に、一覧から外したが保存済みのものは LEGACY_TAGS で残す
 const TAG_GROUPS = [
-  { key: 'mind', label: '心理', tags: ['探索好き', '聞き上手', '人見知り', 'マイペース', '好奇心旺盛', '慎重派', '直感派', '凝り性'] },
-  { key: 'gourmet', label: 'グルメ', tags: ['カフェ巡り', '甘いもの好き', '料理好き', '辛党', 'ラーメン好き', 'パン好き'] },
+  { key: 'game', label: '原神で好きなこと', tags: ['世界探索', 'ゲーム内撮影', 'ストーリー鑑賞', '世界観考察', 'キャラ育成・厳選', 'ボス戦・腕試し', 'のんびりマルチ', '塵歌壺づくり', '推し活'] },
+  { key: 'hobby', label: 'ゲーム以外の趣味', tags: ['読書', '映画・アニメ', '音楽', '写真', 'カフェ巡り', '料理', '旅行', '散歩'] },
+  { key: 'create', label: '創作・活動', tags: ['イラスト', '文章', '動画編集', '配信', '音楽制作'] },
+  { key: 'relate', label: '私との付き合い方', tags: ['少人数だと話しやすい', 'まずは聞き役', '自分のペースで仲良くなりたい', '一緒に達成したい'] },
+  { key: 'mind', label: '心理', tags: ['聞き上手', '人見知り', 'マイペース', '好奇心旺盛', '慎重派', '直感派', '凝り性'] },
   { key: 'values', label: '価値観', tags: ['推しを極める', '誠実第一', '自由が好き', '仲間思い', 'コツコツ型', '挑戦したい'] },
-  { key: 'hobby', label: '趣味', tags: ['読書', 'イラスト', '音楽', '写真', '映画', '旅行', '手芸', '散歩'] },
-  { key: 'life', label: '生活', tags: ['夜型', '朝型', '猫好き', '犬好き', 'インドア派', 'アウトドア派'] },
-  { key: 'game', label: 'ゲーム', tags: ['探索派', '育成派', '螺旋挑戦', '景色を撮る', 'ストーリー重視', 'まったり協力'] },
+  { key: 'gourmet', label: 'グルメ', tags: ['甘いもの好き', '辛党', 'ラーメン好き', 'パン好き'] },
+  { key: 'life', label: '生活', tags: ['猫好き', '犬好き', 'インドア派', 'アウトドア派'] },
 ];
+const TIME_TAGS = ['朝型', '夜型'];
+const TAG_ALIAS = { '探索好き': '世界探索', '探索派': '世界探索', '育成派': 'キャラ育成・厳選', '螺旋挑戦': 'ボス戦・腕試し', '高難度挑戦': 'ボス戦・腕試し', '景色を撮る': 'ゲーム内撮影', 'ストーリー重視': 'ストーリー鑑賞', 'まったり協力': 'のんびりマルチ', '料理好き': '料理', '映画': '映画・アニメ' };
+const LEGACY_TAGS = ['手芸'];
 
 // 入力の上限（仕様書の提案値。要確認事項として報告済み。変える時はここだけを直す）
 const LIMITS = {
-  name: 24, oshi: 3, oshiItem: 16, bio: 70, tags: 6, arMin: 1, arMax: 60, imageMB: 20,
+  name: 24, oshi: 3, oshiItem: 16, bio: 70, tags: 6, play: 3, battle: 3, arMin: 1, arMax: 60, imageMB: 20,
   cardW: 1600, cardH: 900,
 };
 
@@ -82,7 +90,7 @@ export function buildData() {
       TYPES[code] = { code, element: e.key, weapon: w.key, name, keywords: kw[code] };
     }
   }
-  return { ELEMENTS, WEAPONS, TYPES, TAG_GROUPS, LIMITS };
+  return { ELEMENTS, WEAPONS, TYPES, TAG_GROUPS, TIME_TAGS, TAG_ALIAS, LEGACY_TAGS, LIMITS };
 }
 
 export function render(data) {
