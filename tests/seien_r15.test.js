@@ -119,10 +119,10 @@ test('R15-07 レポート：章立て・共通点と違い・算出方法。生�
   const { s, id } = bought();
   const r = C.pairRead(s, store, 'B', id);
   const rep = r.report;
-  // 第39回：通常版は14章（購入時の版で固定）
+  // 第39回：通常版（第40回で18章）（購入時の版で固定）
   assert.equal(r.v2, true);
   assert.ok(rep.scores.total >= 0 && rep.scores.total <= 100);
-  assert.equal(rep.chapters.length, 14);
+  assert.equal(rep.chapters.length, 18);
   const js = JSON.stringify(r);
   assert.doesNotMatch(js, /answers|rawAnswers/);
 });

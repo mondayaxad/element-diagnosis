@@ -1995,12 +1995,12 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
 .p2-attrs { display: grid; gap: 6px; margin: 4px 0 8px; }
 .p2-attrs div { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; font-size: 14px; }
 .p2-attrs span { font-size: 11px; color: var(--faint); letter-spacing: .1em; }
-.p2-mirror { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; }
-.p2-mirror th, .p2-mirror td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 500; }
-.p2-mirror thead th { font-size: 11.5px; }
-.p2-mirror td { width: 34%; white-space: nowrap; }
-.p2-mirror td i { display: inline-block; height: 4px; width: calc(var(--w) * .45); background: var(--c); border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.p2-mirror td.na { color: var(--faint); }
+.p2-mir { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; }
+.p2-mir th, .p2-mir td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 500; }
+.p2-mir thead th { font-size: 11.5px; }
+.p2-mir td { width: 34%; white-space: nowrap; }
+.p2-mir td i { display: inline-block; height: 4px; width: calc(var(--w) * .45); background: var(--c); border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.p2-mir td.na { color: var(--faint); }
 .p2-concl { margin: 4px 0 12px; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); background: color-mix(in srgb, var(--ac) 8%, transparent); }
 .p2-concl span { font-size: 11.5px; color: var(--faint); }
 .p2-concl b { display: block; font-family: var(--serif); font-size: 19px; line-height: 1.55; margin: 6px 0; }
@@ -2052,18 +2052,18 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
 }
 /* PDF：14章を14ページに。紙面は A5 縦、背景つき */
 @media print {
-  @page { size: 148mm 210mm; margin: 0; }
+  @page { size: 182mm 257mm; margin: 0; }
   html, body { background: #0b1520 !important; }
   body * { visibility: hidden; }
   .p2, .p2 * { visibility: visible; }
-  .p2 { position: absolute; left: 0; top: 0; width: 148mm; margin: 0; gap: 0; display: block; }
-  .p2-page { width: 148mm; height: 209mm; box-sizing: border-box; border: 0; border-radius: 0; padding: 12mm 11mm 10mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .p2 { position: absolute; left: 0; top: 0; width: 182mm; margin: 0; gap: 0; display: block; }
+  .p2-page { width: 182mm; min-height: 256mm; height: auto; box-sizing: border-box; border: 0; border-radius: 0; padding: 12mm 11mm 10mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .p2-page > footer { margin-top: auto; }
-  .p2-page { padding: 9mm 9mm 7mm; overflow: hidden; }
+  .p2-page { padding: 9mm 9mm 7mm; }
   .p2-page > header { margin-bottom: 3mm; padding-bottom: 2mm; }
   .p2-page > footer { padding-top: 2mm; }
   .p2-page:last-child { page-break-after: auto; break-after: auto; }
-  .p2-page p, .p2-call p { font-size: 8.6pt !important; line-height: 1.6 !important; margin: 3px 0; }
+  .p2-page p, .p2-call p { font-size: 9.2pt !important; line-height: 1.65 !important; margin: 3px 0; }
   .p2-title { font-size: 14.5pt; margin-bottom: 3mm; }
   .p2-h { font-size: 9pt; margin-top: 3mm; }
   .p2-call { margin: 3mm 0 1mm; padding: 2mm 3mm; }
@@ -2071,8 +2071,8 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
   .p2-svg { max-width: 66mm; }
   .p2-total svg { width: 40mm; height: 40mm; }
   .p2-donuts svg { max-width: 22mm; }
-  .p2-mirror { font-size: 8.4pt; }
-  .p2-mirror th, .p2-mirror td { padding: 1.2mm 1mm; }
+  .p2-mir { font-size: 8.4pt; }
+  .p2-mir th, .p2-mir td { padding: 1.2mm 1mm; }
   .p2-table { font-size: 8.4pt; }
   .p2-table th, .p2-table td { padding: 1.5mm 2mm; line-height: 1.5; }
   .p2-concl { padding: 3mm; margin-bottom: 2mm; }
@@ -2082,4 +2082,55 @@ button.journey-head { cursor: pointer; padding: 10px 12px; margin-left: -12px; w
   .p2-line { margin: 2mm 0; }
   .p2-line .say { padding: 2mm 3mm; }
   .p2-note { font-size: 7.4pt !important; }
+}
+
+/* 第40回：完成版の部品（部の見出し・三つの事実・読み方・他己理解・合図・ある夜・距離・根拠） */
+.p2-part { font-size: 10.5px !important; letter-spacing: .22em; color: var(--gold); margin: 0 0 4px !important; }
+.p2-ref { font-size: 11px !important; color: var(--faint); margin: 2px 0 8px !important; line-height: 1.6 !important; }
+.p2-ref span { display: inline-block; font-size: 10px; letter-spacing: .12em; border: 1px solid var(--line2); border-radius: 3px; padding: 0 4px; margin-right: 6px; }
+.p2-ref i { font-style: normal; font-variant-numeric: tabular-nums; }
+.p2-ref i.a { color: var(--ca); } .p2-ref i.b { color: var(--cb); }
+.p2-facts, .p2-guide, .p2-traits { margin: 12px 0; }
+.p2-facts > span, .p2-guide > span, .p2-traits > span { display: block; font-size: 11px; letter-spacing: .16em; color: var(--gold); margin-bottom: 6px; }
+.p2-facts ol { list-style: none; margin: 0; padding: 0; counter-reset: f; }
+.p2-facts li { counter-increment: f; display: grid; grid-template-columns: 22px 1fr; column-gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.p2-facts li::before { content: counter(f); grid-row: span 2; font-family: var(--serif); font-size: 18px; color: var(--faint); line-height: 1.2; }
+.p2-facts b { font-size: 14px; font-weight: 600; line-height: 1.6; }
+.p2-facts em { font-style: normal; font-size: 11.5px; color: var(--sub); }
+.p2-guide p { font-size: 12.5px !important; margin: 3px 0 !important; color: var(--sub); }
+.p2-guide em { font-style: normal; font-family: var(--serif); color: var(--gold); display: inline-block; width: 30px; }
+.p2-traits p { display: grid; grid-template-columns: 18px 1fr auto; align-items: baseline; gap: 6px; font-size: 13.5px !important; margin: 0 !important; padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.6 !important; }
+.p2-traits i { font-style: normal; font-weight: 700; }
+.p2-traits .g i { color: #7fcf9a; } .p2-traits .w i { color: #e8b26a; }
+.p2-traits small { font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+.p2-peaks { margin: 4px 0 10px; }
+.p2-pk-h { font-size: 10.5px !important; letter-spacing: .3em; color: var(--faint); margin: 8px 0 2px !important; }
+.p2-pk { display: grid; grid-template-columns: 70px 1fr 26px; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 0; }
+.p2-pk .bar { position: relative; height: 6px; background: var(--line); border-radius: 3px; }
+.p2-pk .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; opacity: .9; }
+.p2-pk .bar u, .p2-legend u.tick { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--c); transform: translateX(-1px); }
+.p2-legend u.tick { position: relative; display: inline-block; top: 1px; height: 10px; margin-right: 4px; }
+.p2-pk b { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.p2-bidcols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 10px; }
+.p2-bidcols > div { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.p2-bidcols .hd { display: flex; align-items: center; gap: 5px; font-size: 11.5px !important; color: var(--sub); margin: 0 0 4px !important; }
+.p2-bidcols b { display: block; font-size: 13px; line-height: 1.5; margin-top: 6px; }
+.p2-bidcols p { font-size: 12px !important; line-height: 1.65 !important; margin: 2px 0 !important; color: var(--sub); }
+.p2-tl, .p2-road { list-style: none; padding: 0; margin: 4px 0 10px; position: relative; }
+.p2-tl::before, .p2-road::before { content: ""; position: absolute; left: 44px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
+.p2-tl li, .p2-road li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 6px 0; position: relative; }
+.p2-tl li::after, .p2-road li::after { content: ""; position: absolute; left: 41px; top: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.p2-tl .t, .p2-road .h { font-size: 11px; color: var(--gold); text-align: right; padding-right: 6px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.p2-tl b, .p2-road b { display: block; font-size: 13.5px; }
+.p2-tl p, .p2-road p { font-size: 12.5px !important; line-height: 1.6 !important; margin: 2px 0 !important; color: var(--sub); }
+.p2-tl p i { margin-right: 3px; vertical-align: 1px; }
+.p2-tl p em { font-style: normal; color: var(--text); margin-right: 6px; font-size: 11.5px; }
+.p2-road .h { font-size: 10px; }
+@media (max-width: 360px) { .p2-bidcols { grid-template-columns: 1fr; } .p2-pk { grid-template-columns: 62px 1fr 24px; } }
+@media print {
+  .p2-facts b, .p2-traits p, .p2-tl b, .p2-road b, .p2-bidcols b { font-size: 8.8pt !important; }
+  .p2-tl p, .p2-road p, .p2-bidcols p, .p2-guide p { font-size: 7.8pt !important; line-height: 1.5 !important; }
+  .p2-tl li, .p2-road li { padding: 1.2mm 0; }
+  .p2-ref { font-size: 7pt !important; margin-bottom: 1.5mm !important; }
+  .p2-facts li, .p2-traits p { padding: 1.2mm 0; }
 }
