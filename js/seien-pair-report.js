@@ -682,6 +682,32 @@
       ], evidence: [] },
     ];
 
+    // ---- 第44回：文字を減らし、根拠の数値を図で見せる ----
+    var first = function (t) { var m = /^[^。]*。/.exec(t || ''); return m ? m[0] : (t || ''); };
+    // 気質・行動・価値観：読みどころは「近い・違う」の二枚のカード（小さな二点比較つき）。本文は一文
+    ['bigfive', 'style', 'values'].forEach(function (id) {
+      var hs = byId[id].blocks.filter(function (bk) { return bk.kind === 'h'; });
+      hs.forEach(function (bk, i) { bk.kind = 'insight'; bk.tag = i === 0 ? '近いところ' : '違うところ'; bk.text = first(bk.text); });
+    });
+    // 補い合う・すれ違う：二つの見出しも一文に
+    byId.complement.blocks.forEach(function (bk) { if (bk.kind === 'h') { bk.kind = 'insight'; bk.tag = /すれ違/.test(bk.title) ? 'すれ違うところ' : '補い合うところ'; bk.text = first(bk.text); } });
+    // 相手という人：本文は一文ずつ
+    partner.blocks.forEach(function (bk) { if (bk.kind === 'h' && /^気質/.test(bk.title)) bk.text = first(bk.text); });   // 価値観の段は「優先度は相対的に低め」まで残す
+    // キャラクター：説明を短く
+    byId.mirror.blocks = byId.mirror.blocks.map(function (bk) {
+      if (bk.kind === 'h' && /友達になりたい/.test(bk.title)) return { kind: 'callout', title: bk.title, text: '「自分に近いのは？」の次に「友達になりたいのは？」と聞くと、相手が友達に求めるものが見えてきます。', evidence: [] };
+      if (bk.kind === 'h') return Object.assign({}, bk, { text: (/^[^。]*。[^。]*。/.exec(bk.text) || [bk.text])[0] });
+      if (bk.kind === 'callout') return null;
+      return bk;
+    }).filter(Boolean);
+    if (mc.ok) byId.mirror.note = '二人の上位候補を合わせた' + mc.rows.length + '人を比べています。診断で似ている人は、本人の推しとは別のものです。';
+    // 反応の見方：本文は一文
+    byId.response.blocks = byId.response.blocks.filter(function (bk) { return bk.kind !== 'p'; }).map(function (bk) { if (bk.kind === 'h') bk.text = /^返信の長さより/.test(bk.title) ? '希望を聞き返す・別日を提案するなど、実際に見えた行動を手がかりに。反応が短くても、関心がないとは限りません。' : first(bk.text); return bk; });
+    // 読後のまとめ：近さ・違い・共通の価値観を、数値の図で一枚に
+    var keyRow = function (k, label) { var x = r(k); return { key: k, ja: x.ja, a: x.a, b: x.b, label: label }; };
+    byId.decision.blocks.push({ kind: 'closing', title: 'この二人の要点', items: [keyRow(top.key, '二人とも大切に'), keyRow(tn.key, '近いところ'), keyRow(tf2.key, '違うところ')],
+      text: '違いは、役割を分ける手がかりにもなります。', evidence: ev('value:' + top.key, KEY(tn.key), KEY(tf2.key)) });
+
     // 根拠の数値（「熟考 38・76」）を本文の下に出すため、キーを値に引く
     var refOf = function (k) { var m = /^(axis|value):(\w+)$/.exec(k); if (!m || !AXIS[m[2]]) return null; var x = r(m[2]); return { key: m[2], ja: x.ja, a: x.a, b: x.b }; };
     // 根拠キーの整合（存在しない軸を指していないか）

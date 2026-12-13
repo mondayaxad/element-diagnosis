@@ -1356,11 +1356,23 @@
   // 相性解析（14章・第42回）の描画。図はSVG、説明はHTMLテキスト。凡例：あなた＝実線・丸、相手＝破線・ひし形 ----
   function p2Color(ja) { var e = EL.filter(function (x) { return x.ja === ja; })[0]; return e ? e.color : '#9fb4c2'; }
   function p2Txt(s) { return esc(s || '').replace(/\n/g, '<br>'); }
+  var P2_ID = 0;   // 第44回：SVG のグラデーションの id
+  // 第44回：「」の中の言葉に色をつけ、本文に緩急を出す
+  function p2Hl(s) { return esc(s || '').replace(/「([^「」]{1,18})」/g, '「<em class="q">$1</em>」').replace(/\n/g, '<br>'); }
+  // 第44回：根拠の二点比較（小）。丸＝あなた、ひし形＝相手。間はグラデーション
+  function p2Mini(r) {
+    if (!r) return '';
+    var id = 'p2m' + (++P2_ID), x0 = 10, x1 = 230, sx = function (v) { return x0 + (x1 - x0) * v / 100; }, lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b), aLo = r.a <= r.b;
+    return '<svg class="p2-mini" viewBox="0 0 240 34" role="img" aria-label="' + esc(r.ja + ' ' + r.a + '・' + r.b) + '"><defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + sx(lo) + '" x2="' + sx(hi) + '" y1="0" y2="0"><stop offset="0" style="stop-color:' + (aLo ? 'var(--ca)' : 'var(--cb)') + '"/><stop offset="1" style="stop-color:' + (aLo ? 'var(--cb)' : 'var(--ca)') + '"/></linearGradient></defs>' +
+      '<line x1="' + x0 + '" y1="22" x2="' + x1 + '" y2="22" class="tr"/><line x1="' + sx(lo).toFixed(1) + '" y1="22" x2="' + sx(hi).toFixed(1) + '" y2="22" stroke="url(#' + id + ')" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="' + sx(r.a).toFixed(1) + '" cy="22" r="4.6" class="ma"/><path d="M' + sx(r.b).toFixed(1) + ' 16.4l5.6 5.6-5.6 5.6-5.6-5.6z" class="mb"/>' +
+      '<text x="' + (sx(r.a) + (aLo ? -3 : 3)).toFixed(1) + '" y="10" text-anchor="' + (aLo ? 'end' : 'start') + '" class="va">' + r.a + '</text><text x="' + (sx(r.b) + (aLo ? 3 : -3)).toFixed(1) + '" y="10" text-anchor="' + (aLo ? 'start' : 'end') + '" class="vb">' + r.b + '</text></svg>';
+  }
   function p2Mark(kind, x, y, c, r) { r = r || 4; return kind === 'diamond' ? '<path d="M' + x + ' ' + (y - r - 1) + 'L' + (x + r + 1) + ' ' + y + 'L' + x + ' ' + (y + r + 1) + 'L' + (x - r - 1) + ' ' + y + 'Z" fill="' + c + '"/>' : '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'; }
   function p2Legend(L, ca, cb, extra) { return '<p class="p2-legend"><span style="--c:' + ca + '"><i class="m-c"></i>' + esc(L.a.name) + '　実線</span><span style="--c:' + cb + '"><i class="m-d"></i>' + esc(L.b.name) + '　破線</span>' + (extra ? '<em>' + esc(extra) + '</em>' : '') + '</p>'; }
   function p2Donut(v, c, size, label, sub) {
     var R = size / 2 - 6, L = 2 * Math.PI * R, d = Math.max(0, Math.min(100, v)) / 100 * L;
-    return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(label + ' ' + v + '%') + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="var(--line2)" stroke-width="4"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + d.toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/><text x="50%" y="' + (sub ? '47%' : '53%') + '" text-anchor="middle" class="p2-dn">' + v + '<tspan class="p2-pc">%</tspan></text>' + (sub ? '<text x="50%" y="66%" text-anchor="middle" class="p2-dl">' + esc(sub) + '</text>' : '') + '</svg>';
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(label + ' ' + v + '%') + '"><defs><linearGradient id="p2d' + (++P2_ID) + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef6fd"/><stop offset="1" stop-color="' + c + '"/></linearGradient></defs><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="var(--line2)" stroke-width="4"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="url(#p2d' + P2_ID + ')" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + d.toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/><text x="50%" y="' + (sub ? '47%' : '53%') + '" text-anchor="middle" class="p2-dn">' + v + '<tspan class="p2-pc">%</tspan></text>' + (sub ? '<text x="50%" y="66%" text-anchor="middle" class="p2-dl">' + esc(sub) + '</text>' : '') + '</svg>';
   }
   function p2Radar(f, L, ca, cb) {
     var n = f.axes.length, W = 300, H = 246, cx = 150, cy = 126, R = 90;
@@ -1368,9 +1380,11 @@
     var g = '';
     [25, 50, 75, 100].forEach(function (lv) { g += '<polygon points="' + f.axes.map(function (_, i) { return pt(i, lv).map(function (z) { return z.toFixed(1); }).join(','); }).join(' ') + '" fill="none" stroke="var(--line)" stroke-width="1"/>'; });
     f.axes.forEach(function (ax, i) { var e = pt(i, 100), lb = pt(i, 122); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="var(--line)"/><text x="' + lb[0].toFixed(1) + '" y="' + (lb[1] + 4).toFixed(1) + '" text-anchor="middle" class="p2-ax' + (ax.key === f.near || ax.key === f.far ? ' hl' : '') + '">' + esc(ax.ja) + '</text>'; });
-    var poly = function (who, c, dash) { var ps = f.axes.map(function (ax, i) { return pt(i, ax[who]); }); return '<polygon points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="' + c + '" fill-opacity=".10" stroke="' + c + '" stroke-width="1.8"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' + ps.map(function (p) { return p2Mark(who === 'a' ? 'circle' : 'diamond', +p[0].toFixed(1), +p[1].toFixed(1), c, 3.2); }).join(''); };
+    var gid = 'p2r' + (++P2_ID), defs = '<defs>' + [['a', ca], ['b', cb]].map(function (z) { return '<radialGradient id="' + gid + z[0] + '" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="' + z[1] + '" stop-opacity=".04"/><stop offset="1" stop-color="' + z[1] + '" stop-opacity=".34"/></radialGradient>'; }).join('') + '<radialGradient id="' + gid + 'bg" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:var(--acc)" stop-opacity=".18"/><stop offset="1" style="stop-color:var(--acc)" stop-opacity="0"/></radialGradient></defs><circle cx="' + cx + '" cy="' + cy + '" r="' + (R + 16) + '" fill="url(#' + gid + 'bg)"/>';
+    f.axes.forEach(function (ax, i) { if (ax.key !== f.near && ax.key !== f.far) return; var pa = pt(i, ax.a), pb = pt(i, ax.b); g += '<text x="' + (pa[0] + 7).toFixed(1) + '" y="' + (pa[1] - 5).toFixed(1) + '" class="p2-v a">' + ax.a + '</text><text x="' + (pb[0] + 7).toFixed(1) + '" y="' + (pb[1] + 12).toFixed(1) + '" class="p2-v b">' + ax.b + '</text>'; });
+    var poly = function (who, c, dash) { var ps = f.axes.map(function (ax, i) { return pt(i, ax[who]); }); return '<polygon class="p2-poly" points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="url(#' + gid + who + ')" fill-opacity="1" stroke="' + c + '" stroke-width="1.8"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' + ps.map(function (p) { return p2Mark(who === 'a' ? 'circle' : 'diamond', +p[0].toFixed(1), +p[1].toFixed(1), c, 3.2); }).join(''); };
     var near = f.axes.filter(function (x) { return x.key === f.near; })[0], far = f.axes.filter(function (x) { return x.key === f.far; })[0];
-    return '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.axes.map(function (x) { return x.ja + ' ' + L.a.name + x.a + '・' + L.b.name + x.b; }).join('、')) + '">' + g + poly('a', ca, false) + poly('b', cb, true) + '</svg>' + '<div class="p2-lr">' + p2Legend(L, ca, cb) +
+    return '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.axes.map(function (x) { return x.ja + ' ' + L.a.name + x.a + '・' + L.b.name + x.b; }).join('、')) + '">' + defs + g + poly('a', ca, false) + poly('b', cb, true) + '</svg>' + '<div class="p2-lr">' + p2Legend(L, ca, cb) +
       '<p class="p2-read"><span>図の読みどころ</span>近い · ' + esc(near.ja) + '　差が大きい · ' + esc(far.ja) + '</p></div>';
   }
   function p2Dumbbell(f, L, ca, cb) {
@@ -1384,7 +1398,7 @@
     f.rows.forEach(function (r, i) {
       var y = yOf(i);
       g += '<text x="0" y="' + (y + 4) + '" class="p2-ax">' + esc(r.ja) + '</text><line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="var(--line)"/>' +
-        '<line x1="' + sx(Math.min(r.a, r.b)).toFixed(1) + '" y1="' + y + '" x2="' + sx(Math.max(r.a, r.b)).toFixed(1) + '" y2="' + y + '" stroke="var(--gold)" stroke-width="2.4"/>' + p2Mark('circle', +sx(r.a).toFixed(1), y, ca, 4.5) + p2Mark('diamond', +sx(r.b).toFixed(1), y, cb, 4.5) +
+        (function () { var id = 'p2b' + (++P2_ID), lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b), aLo = r.a <= r.b; return '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + sx(lo).toFixed(1) + '" x2="' + sx(hi).toFixed(1) + '" y1="0" y2="0"><stop offset="0" stop-color="' + (aLo ? ca : cb) + '"/><stop offset="1" stop-color="' + (aLo ? cb : ca) + '"/></linearGradient></defs><line x1="' + sx(lo).toFixed(1) + '" y1="' + y + '" x2="' + sx(hi).toFixed(1) + '" y2="' + y + '" stroke="url(#' + id + ')" stroke-width="3.4" stroke-linecap="round" class="p2-seg"/>'; })() + p2Mark('circle', +sx(r.a).toFixed(1), y, ca, 4.5) + p2Mark('diamond', +sx(r.b).toFixed(1), y, cb, 4.5) +
         (function () { var aLeft = r.a <= r.b, lx = function (v, left) { return (sx(v) + (left ? -9 : 9)).toFixed(1); }; return '<text x="' + lx(r.a, aLeft) + '" y="' + (y + 4) + '" text-anchor="' + (aLeft ? 'end' : 'start') + '" class="p2-v a">' + r.a + '</text><text x="' + lx(r.b, !aLeft) + '" y="' + (y + 4) + '" text-anchor="' + (aLeft ? 'start' : 'end') + '" class="p2-v b">' + r.b + '</text>'; })();
     });
     if (f.split) { var ys = yOf(f.split) - (lab ? 36 : 19); g += '<line x1="0" y1="' + ys + '" x2="' + W + '" y2="' + ys + '" stroke="var(--line2)" stroke-dasharray="2 3"/>'; }
@@ -1405,8 +1419,8 @@
     if (f.type === 'portrait') return p2Figure({ type: 'donuts', cats: f.cats, valuesNear: f.valuesNear, gold: f.gold, valuesTotal: f.valuesTotal }, L, ca, cb);
     var mk = function (w) { return w === 'a' ? '<i class="m-c" style="--c:' + ca + '"></i>' : w === 'b' ? '<i class="m-d" style="--c:' + cb + '"></i>' : '<i class="m-c" style="--c:' + ca + '"></i><i class="m-d" style="--c:' + cb + '"></i>'; };
     var nm = function (w) { return w === 'a' ? L.a.name : w === 'b' ? L.b.name : '二人'; };
-    if (f.type === 'peaks' && f.groups) return '<div class="p2-peaks">' + f.groups.map(function (g) { return '<p class="p2-pk-h">' + esc(g.h) + '</p>' + g.rows.map(function (r) { return '<div class="p2-pk"><span>' + esc(r.ja) + '</span><span class="bar"><i style="width:' + r.v + '%;background:' + cb + '"></i><u style="left:' + r.o + '%;--c:' + ca + '"></u></span><b>' + r.v + '</b></div>'; }).join(''); }).join('') + '<p class="p2-legend"><span>' + mk('b') + esc(L.b.name) + 'さんの値</span><span><u class="tick" style="--c:' + ca + '"></u>あなたの位置（参考）</span></p></div>';
-    if (f.type === 'peaks') return '<div class="p2-peaks">' + f.rows.map(function (r, i) { return (i === 0 ? '<p class="p2-pk-h">山</p>' : i === f.split ? '<p class="p2-pk-h">谷</p>' : '') + '<div class="p2-pk"><span>' + esc(r.ja) + '</span><span class="bar"><i style="width:' + r.v + '%;background:' + cb + '"></i><u style="left:' + r.o + '%;--c:' + ca + '"></u></span><b>' + r.v + '</b></div>'; }).join('') + '<p class="p2-legend"><span>' + mk('b') + esc(L.b.name) + 'さんの値</span><span><u class="tick" style="--c:' + ca + '"></u>あなたの位置（参考）</span></p></div>';
+    if (f.type === 'peaks' && f.groups) return '<div class="p2-peaks">' + f.groups.map(function (g) { return '<p class="p2-pk-h">' + esc(g.h) + '</p>' + g.rows.map(function (r) { return '<div class="p2-pk"><span>' + esc(r.ja) + '</span><span class="bar"><i style="width:' + r.v + '%;background:linear-gradient(90deg, color-mix(in srgb, ' + cb + ' 22%, transparent), ' + cb + ')"></i><u style="left:' + r.o + '%;--c:' + ca + '"></u></span><b>' + r.v + '</b></div>'; }).join(''); }).join('') + '<p class="p2-legend"><span>' + mk('b') + esc(L.b.name) + 'さんの値</span><span><u class="tick" style="--c:' + ca + '"></u>あなたの位置（参考）</span></p></div>';
+    if (f.type === 'peaks') return '<div class="p2-peaks">' + f.rows.map(function (r, i) { return (i === 0 ? '<p class="p2-pk-h">山</p>' : i === f.split ? '<p class="p2-pk-h">谷</p>' : '') + '<div class="p2-pk"><span>' + esc(r.ja) + '</span><span class="bar"><i style="width:' + r.v + '%;background:linear-gradient(90deg, color-mix(in srgb, ' + cb + ' 22%, transparent), ' + cb + ')"></i><u style="left:' + r.o + '%;--c:' + ca + '"></u></span><b>' + r.v + '</b></div>'; }).join('') + '<p class="p2-legend"><span>' + mk('b') + esc(L.b.name) + 'さんの値</span><span><u class="tick" style="--c:' + ca + '"></u>あなたの位置（参考）</span></p></div>';
     if (f.type === 'bids') return '<div class="p2-bidcols">' + f.cols.map(function (c) { return '<div><p class="hd">' + mk(c.who) + esc(c.name) + '</p>' + c.items.map(function (x) { return '<b>' + esc(x.t) + '</b><p>' + esc(x.x) + '</p>'; }).join('') + '</div>'; }).join('') + '</div>';
     if (f.type === 'timeline') return '<ol class="p2-tl">' + f.steps.map(function (st) { return '<li><span class="t">' + esc(st.time) + '</span><div><b>' + esc(st.title) + '</b>' + st.lines.map(function (ln) { return '<p>' + mk(ln.who) + '<em>' + esc(nm(ln.who)) + '</em>' + esc(ln.text) + '</p>'; }).join('') + '</div></li>'; }).join('') + '</ol>';
     if (f.type === 'road') return '<ol class="p2-road">' + f.stages.map(function (st) { return '<li><span class="h">' + esc(st.hours) + '</span><div><b>' + esc(st.name) + '</b><p>' + esc(st.text) + '</p></div></li>'; }).join('') + '</ol>';
@@ -1439,16 +1453,20 @@
   }
   function p2Block0(b) {
     if (b.kind === 'lead') return '<div class="p2-lead">' + (b.title ? '<h3>' + p2Txt(b.title) + '</h3>' : '') + '<p>' + esc(b.text) + '</p></div>';
-    if (b.kind === 'callout') return '<div class="p2-call"><b>' + esc(b.title) + '</b><p>' + esc(b.text) + '</p></div>';
+    if (b.kind === 'callout') return '<div class="p2-call"><b>' + esc(b.title) + '</b><p>' + p2Hl(b.text) + '</p></div>';
     if (b.kind === 'conclusion') return '<div class="p2-concl"><span>' + esc(b.title) + '</span><b>' + p2Txt(b.text) + '</b><p>' + esc(b.sub) + '</p></div>';
     if (b.kind === 'section') return '<h3 class="p2-sec">' + esc(b.title) + '</h3>';
     if (b.kind === 'quote') return '<figure class="p2-quote"><blockquote>' + esc(b.text) + '</blockquote>' + (b.sub ? '<figcaption>' + esc(b.sub) + '</figcaption>' : '') + '</figure>';
     if (b.kind === 'outcomes') return '<dl class="p2-out">' + b.items.map(function (x) { return '<dt>' + esc(x.t) + '</dt><dd>' + esc(x.x) + '</dd>'; }).join('') + '</dl>';
     if (b.kind === 'pair') return '<div class="p2-pair' + (b.style === 'split' ? ' split' : '') + '">' + b.items.map(function (x) { return '<div><span>' + esc(x.tag) + '</span><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>';
     if (b.kind === 'line') return '<div class="p2-line"><span>' + esc(b.title) + '</span><p class="say">' + esc(b.text) + '</p>' + (b.sub ? '<p class="mini">' + esc(b.sub) + '</p>' : '') + '</div>';
-    if (b.kind === 'h') return '<h3 class="p2-h">' + esc(b.title) + '</h3><p>' + esc(b.text) + '</p>';
-    return '<p>' + esc(b.text) + '</p>';
+    if (b.kind === 'h') return '<h3 class="p2-h">' + esc(b.title) + '</h3><p>' + p2Hl(b.text) + '</p>';
+    if (b.kind === 'insight') return '<div class="p2-ins"><span class="tg">' + esc(b.tag || '') + '</span><b>' + esc(b.title) + '</b>' + p2Mini(b.refs && b.refs[0]) + '<p>' + p2Hl(b.text) + '</p></div>';
+    if (b.kind === 'closing') return '<div class="p2-close"><span class="k">' + esc(b.title) + '</span><div class="rows">' + b.items.map(function (x) { return '<div><em>' + esc(x.label) + '</em><b>' + esc(x.ja) + '</b>' + p2Mini(x) + '</div>'; }).join('') + '</div><p>' + p2Hl(b.text) + '</p></div>';
+    return '<p>' + p2Hl(b.text) + '</p>';
   }
+  // 第44回：章ごとの色（元素診断・邪眼診断のレポートと同じ考え方。気質＝青、行動＝緑、価値観＝金）
+  var P2_THEME = { cover: 'el', portrait: 'va', partner: 'mi', mirror: 'mi', bigfive: 'el', style: 'st', values: 'va', distance: 'va', complement: 'st', elements: 'nt', before: 'nt', contact: 'nt', response: 'nt', decision: 'va' };
   function p2Report(R, opt) {
     var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element);
     if (cb === ca) cb = '#d9e1e7';   // 同じ元素色の二人：相手は白銀＋破線・ひし形で区別
@@ -1461,9 +1479,9 @@
       // 第43回：日本語の章名を先に。部の始まりは見出しの面で切り替える
       var band = c.opens && c.part ? '<div class="p2-band"><span class="no">' + esc(pt[0]) + '</span><b>' + esc(pt[1] || '') + '</b>' +
         (c.figure && c.figure.band ? '<span class="who"><img src="' + mark(c.figure.band.element) + '" alt="' + esc((c.figure.band.element || '') + 'の紋章') + '"><em>' + esc(c.figure.band.name) + 'さん' + (c.figure.band.type ? '・' + esc(c.figure.band.type) : '') + '</em></span>' : '') + '</div>' : '';
-      return '<section class="p2-page p2-' + c.id + ' p2-k-' + (c.kind || 'analysis') + (c.opens ? ' p2-opens' : '') + '" id="p2-' + c.no + '"><header><span>' + (c.id === 'cover' ? '星縁　·　ETI' : esc(c.part || '')) + '</span>' + (o.sample ? '<em>SAMPLE</em>' : '') + '</header>' +
-        band + (c.id === 'cover' ? '' : '<h2 class="p2-title">' + p2Txt(c.title) + '</h2>') +
-        first + p2Figure(c.figure, L, ca, cb) + blocks.map(function (bk) { return p2Block(bk, c.id, seen); }).join('') + (c.note ? '<p class="p2-note">' + esc(c.note) + '</p>' : '') +
+      return '<section class="p2-page p2-' + c.id + ' p2-t-' + (P2_THEME[c.id] || 'nt') + ' p2-k-' + (c.kind || 'analysis') + (c.opens ? ' p2-opens' : '') + '" id="p2-' + c.no + '"><header><span>' + (c.id === 'cover' ? '星縁　·　ETI' : esc(c.part || '')) + '</span>' + (o.sample ? '<em>SAMPLE</em>' : '') + '</header>' +
+        band + (c.id === 'cover' ? '' : '<div class="p2-hd"><span class="p2-no">' + ('0' + c.no).slice(-2) + '</span><div><h2 class="p2-title">' + p2Txt(c.title) + '</h2>' + (c.en ? '<i class="p2-en">' + esc(c.en.toLowerCase()) + '</i>' : '') + '</div></div>') +
+        first + p2Figure(c.figure, L, ca, cb) + blocks.map(function (bk, i) { var h = p2Block(bk, c.id, seen), pv = blocks[i - 1], nx = blocks[i + 1]; if (bk.kind !== 'insight') return h; return (pv && pv.kind === 'insight' ? '' : '<div class="p2-insg">') + h + (nx && nx.kind === 'insight' ? '' : '</div>'); }).join('') + (c.note ? '<p class="p2-note">' + esc(c.note) + '</p>' : '') +
         '<footer><span class="who">相性解析　/　' + esc(L.a.name) + '　×　' + esc(L.b.name) + '</span><span>' + ('0' + c.no).slice(-2) + '　/　' + n + '</span></footer></section>';
     }).join('') + '</div>';
   }

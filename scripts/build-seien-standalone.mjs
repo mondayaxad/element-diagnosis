@@ -68,7 +68,7 @@ const html = `<!DOCTYPE html>
 <meta name="robots" content="noindex, nofollow">
 <title>星縁（デモ・単体版）</title>
 <meta name="theme-color" content="#0b141c">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@500;600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 ${read('assets/seien/seien.css')}
 </style>
