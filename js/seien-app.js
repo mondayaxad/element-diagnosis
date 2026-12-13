@@ -984,6 +984,22 @@
     if (o.status === 'owned') { var o2 = offerOf('self_complete', {}); if (o2.status === 'owned') return guest() ? '' : '<div class="own-offer"><p class="mini">最新の診断は完全解析まで読めます</p><a class="btn line block" href="#/shop/self">過去の診断から購入</a></div>'; key = 'self_complete'; }
     return '<div class="own-offer"><p class="mini">あなた自身の解析</p>' + buyBtn(key, {}, from) + '</div>';
   }
+  var SHOP_NAME = { self_complete: 'ETI完全解析', self_insight: 'ETI解析', pair_report: '二人の相性解析', type_report: 'タイプ解説' };
+  function buyArt(o) {
+    if (o.key === 'self_complete') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.complete.cover) + '" alt="">';
+    if (o.key === 'self_insight') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.insight.cover) + '" alt="">';
+    if (o.target && o.target.subject) { var p = person(o.target.subject); if (p) return o.group === 'pair' ? '<span class="sh-thumb av2">' + av(me(), 'sm') + av(p, 'sm') + '</span>' : '<span class="sh-thumb av2">' + av(p, 'md') + '</span>'; }
+    return '<span class="sh-thumb ic">' + I.book + '</span>';
+  }
+  // 戻る：S2〜S4 の対象選択へ（選んだ記録・相手・タイプを保つ）
+  function buyBack(o, b) {
+    var t = b.t || {};
+    if (o.group === 'self') return '#/shop/' + (o.key === 'self_complete' ? 'complete' : 'insight') + (t.record ? '/' + t.record : '');
+    if (o.group === 'pair') return '#/shop/pair' + (t.slug ? '/' + t.slug : '');
+    if (o.group === 'other') return '#/shop/other' + (t.slug ? '/' + t.slug : '');
+    if (o.group === 'type') return '#/shop/type' + (t.code ? '/' + t.code : '');
+    return '#/shop';
+  }
   V.buy = function (arg) {
     var b = parseBuy(arg);
     if (!C.SHOP_GROUP[b.key]) return { title: '購入', back: '#/shop', body: '<div class="page">' + emptyState(I.info, errText('not_found')) + '</div>' };
@@ -995,19 +1011,19 @@
     if (o.status === 'owned') { setTimeout(function () { location.replace(readHref(o).replace(/&amp;/g, '&')); }, 0); return null; }
     if (o.status === 'select') { setTimeout(function () { go('#/shop/' + o.group); }, 0); return null; }
     if (!render.keep) mlog('checkout_open', { entry: b.from || 'direct', product: b.key });
-    var price = o.priceJPY > 0 ? yen(o.priceJPY) : '';
-    var h = '<div class="page buy"><p class="kicker">CHECKOUT</p><h1 class="ttl">購入内容の確認</h1><div class="panel"><dl class="facts">' +
-      '<dt>商品</dt><dd>' + esc(C.SHOP_GROUP_JA[o.group]) + '・' + esc(o.title) + (o.upgrade ? '（差額）' : '') + '</dd>' +
-      '<dt>対象</dt><dd>' + targetLine(o) + '</dd><dt>内容</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・18章）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
-      '<dt>数量</dt><dd>1</dd><dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新なし）</dd><dt>提供時期</dt><dd>支払いの確認後すぐ（私の記録から読めます）</dd>' +
-      '<dt>取消・返金</dt><dd>デジタル商品のため購入後の取消はできません。二重の請求・未納品は返金します（実売前に条件を確定）。</dd>' +
-      '<dt>お問い合わせ</dt><dd>設定 → お問い合わせ</dd><dt>訂正</dt><dd>支払う前なら、戻って商品・対象を選び直せます。</dd></dl><hr class="rule">' +
-      '<div class="total"><span class="muted">税込総額</span><span class="price">' + (price || '—') + '</span></div>' +
-      (o.upgrade && o.fullJPY ? '<p class="faint">通常価格 ' + yen(o.fullJPY) + ' から、購入済みの分を差し引いています。</p>' : '') +
+    var price = o.priceJPY > 0 ? yen(o.priceJPY) : '', priceT = o.priceJPY > 0 ? yenT(o.priceJPY) : '';
+    var chg = UI.buyChanged; UI.buyChanged = '';
+    var h = '<div class="page buy shop2"><p class="kicker">CHECKOUT</p><h1 class="ttl sh-ttl">購入内容の確認</h1>' + (chg ? '<div class="notice warn" role="alert">' + I.info + '<span>' + esc(chg) + '</span></div>' : '') +
+      '<div class="sh-buyhead">' + buyArt(o) + '<div><b>' + esc(SHOP_NAME[o.key] || o.title) + (o.upgrade ? '（差額）' : '') + '</b><span>' + esc(C.SHOP_GROUP_JA[o.group]) + '</span></div></div>' +
+      '<div class="panel"><dl class="facts">' +
+      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・18章）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
+      '</dl><hr class="rule">' +
+      (o.upgrade && o.fullJPY ? '<dl class="sh-break"><dt>通常価格</dt><dd>' + yenT(o.fullJPY) + '</dd><dt>購入済みの分</dt><dd>−' + yenT(o.fullJPY - o.priceJPY) + '</dd></dl>' : '') +
+      '<div class="total"><span class="muted">税込の支払総額</span><span class="price">' + (priceT || '—') + '</span></div>' +
       (o.testPrice ? '<p class="faint">テスト価格（Preview）。実売の価格は未設定です。</p>' : '') + (o.rebuy ? '<p class="faint">以前の診断記録で購入したレポートは別のものとしてそのまま読めます。今回は新しい記録での購入です。</p>' : '') + '</div>';
     if (o.status === 'buyable' || o.status === 'pending') {
       h += '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>' +
-        '<button class="btn block" data-act="shop-pay" data-key="' + esc(b.key) + '" data-sub="' + esc(b.t.subject || '') + '" data-rec="' + esc(o.target.record || b.t.record || '') + '" data-code="' + esc(b.t.code || '') + '" data-from="' + esc(b.from) + '">' + (o.status === 'pending' ? '決済を再開する' : 'テスト決済で支払う') + '（税込' + price + '）</button>';
+        '<button class="btn block sh-go" data-act="shop-pay" data-key="' + esc(b.key) + '" data-sub="' + esc(b.t.subject || '') + '" data-rec="' + esc(o.target.record || b.t.record || '') + '" data-code="' + esc(b.t.code || '') + '" data-from="' + esc(b.from) + '" data-price="' + (o.priceJPY | 0) + '">' + (o.status === 'pending' ? '決済を再開する（税込 ' + priceT + '）' : '税込 ' + priceT + 'を支払う') + ' <span class="tag mock">テスト決済</span></button>';
     } else if (o.reason === 'age_buyer') {
       h += '<div class="notice">' + I.info + '<span>先行販売は、年齢確認を済ませた方だけが購入できます。確認済みなら再入力はいりません。</span></div><button class="btn line block" data-act="sh-age">年齢確認を済ませる（デモ）</button>';
     } else if (o.status === 'need_diag') {
@@ -1015,15 +1031,21 @@
     } else {
       h += '<div class="notice">' + I.info + '<span>' + esc(o.status === 'preparing' ? 'この商品は準備中です（販売は始まっていません）。' : shopReason(o.reason)) + '</span></div>';
     }
-    h += '<a class="btn quiet block" href="#/shop/' + esc(o.group) + '">ショップに戻る</a></div>';
-    return { title: '購入', back: '#/shop/' + o.group, body: h };
+    h += '<div class="panel sh-terms"><dl class="facts"><dt>数量</dt><dd>1</dd><dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新なし）</dd><dt>提供時期</dt><dd>支払いの確認後すぐ（私の記録から読めます）</dd>' +
+      '<dt>取消・返金</dt><dd>デジタル商品のため購入後の取消はできません。二重の請求・未納品は返金します（実売前に条件を確定）。</dd>' +
+      '<dt>お問い合わせ</dt><dd>設定 → お問い合わせ</dd><dt>訂正</dt><dd>支払う前なら、戻って商品・対象を選び直せます。</dd></dl></div>' +
+      '<a class="btn quiet block" href="' + esc(buyBack(o, b)) + '">戻る（商品・対象を選び直す）</a></div>';
+    return { title: '購入', back: buyBack(o, b), body: h };
   };
   V.bought = function (id) {
     var o = (S.selfOrders || []).filter(function (x) { return x.id === id && x.buyer === S.me; })[0];
     if (!o) return { title: '購入', back: '#/archive', body: '<div class="page">' + emptyState(I.lock, errText('not_found')) + '</div>' };
     var paid = o.status === 'paid';
-    var h = '<div class="page"><p class="kicker">THANK YOU</p><h1 class="ttl">' + (paid ? 'お支払いを確認しました' : '処理中です') + '</h1><div class="panel"><dl class="facts"><dt>商品</dt><dd>' + esc(C.SHOP_TITLE[o.product]) + (o.upgrade ? '（差額）' : '') + '</dd><dt>金額</dt><dd>' + yen(o.amountJPY) + '（テスト）</dd></dl></div>' +
-      (paid ? '<a class="btn block" href="#/archive">私の記録で読む</a><a class="btn line block" href="#/card">背景でカードを作る</a>' : '<div class="notice">' + I.clock + '<span>確定の通知を待っています…</span></div>') + '</div>';
+    var rec = recordsOf(S.me).filter(function (r) { return r.id === o.record; })[0];
+    var h = '<div class="page shop2 sh-done"><p class="kicker">THANK YOU</p><h1 class="ttl sh-ttl">' + (paid ? 'お支払いを確認しました' : '支払いを確認中です') + '</h1>' +
+      '<div class="sh-buyhead">' + buyArt({ key: o.product, target: {} }) + '<div><b>' + esc(SHOP_NAME[o.product] || C.SHOP_TITLE[o.product]) + (o.upgrade ? '（差額）' : '') + '</b><span>' + (rec ? recLine(rec) : 'あなたの診断') + '・' + yen(o.amountJPY) + '（テスト）</span></div></div>' +
+      (paid ? '<a class="btn block sh-go" href="#/archive">レポートを読む</a><a class="btn quiet block" href="#/archive">私の記録へ</a>' + (o.product === 'self_complete' || o.product === 'self_insight' ? '<a class="btn line block" href="#/card">解放された背景でカードを作る</a>' : '') :
+        '<div class="notice">' + I.clock + '<span>決済の確定を待っています。この画面で二重に支払う必要はありません。</span></div><button class="btn line block" data-act="sh-recheck">状態を確認する</button>') + '</div>';
     return { title: '購入', back: '#/archive', body: h };
   };
   // ショップ：自分の診断／相手の診断／二人の相性／タイプ解説
@@ -1031,61 +1053,204 @@
   function shopRecent() { try { return JSON.parse(localStorage.getItem('seien_recent_v1') || '[]').filter(function (x) { return typeof x === 'string'; }).slice(0, 12); } catch (e) { return []; } }
   function pushRecent(id) { if (!id || id === S.me) return; try { var a = shopRecent().filter(function (x) { return x !== id; }); a.unshift(id); localStorage.setItem('seien_recent_v1', JSON.stringify(a.slice(0, 12))); } catch (e) { /* 続ける */ } }
   function shopCard(title, sub, body, cls) { return '<div class="shop-item' + (cls ? ' ' + cls : '') + '"><div class="si-h"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + body + '</div>'; }
-  V.shop = function (arg) {
-    var parts = String(arg || '').split('/'), sec = SHOP_SECS.indexOf(parts[0]) >= 0 ? parts[0] : 'self', sel = parts[1] || '';
-    if (!render.keep) mlog('shop_view', { entry: 'shop', product: sec });
-    var h = '<div class="page shop"><p class="kicker">SHOP</p><h1 class="ttl">ショップ</h1><p class="faint">購入したレポートと背景は「私の記録」にまとまります。</p>' +
-      '<div class="seg shop-tabs" role="tablist">' + SHOP_SECS.map(function (k) { return '<a role="tab" href="#/shop/' + k + '" class="' + (k === sec ? 'on' : '') + '"' + (k === sec ? ' aria-selected="true"' : '') + '>' + esc(C.SHOP_GROUP_JA[k]) + '</a>'; }).join('') + '</div>';
-    if (sec === 'self') {
-      var recs = guest() ? [] : recordsOf(S.me);
-      if (guest()) h += shopCard('解析レポート', '税込' + yen(C.PRODUCTS.self_insight.priceJPY) + '・最新の診断', buyBtn('self_insight', {}, 'shop')) + shopCard('完全解析', '税込' + yen(C.PRODUCTS.self_complete.priceJPY) + '（解析レポート購入者は差額' + yen(C.SELF_UPGRADE_JPY) + '）', buyBtn('self_complete', {}, 'shop'));
-      else if (!recs.length) h += shopCard('まだ診断の記録がありません', '', buyBtn('self_insight', {}, 'shop'));
-      else {
-        var row = function (r, open) {
-          var t = { record: r.id }, tier = C.proofTier(r);
-          return shopCard(esc(r.date) + '　' + (r.kind === 'jagan' ? '邪眼診断' : '元素診断') + (r.label ? '・' + esc(r.label) : ''), C.PROOF_TIER_JA[tier] || '', (r.noText ? '<p class="faint">' + esc(shopReason('no_text')) + '</p>' : (tier === 'complete' ? buyBtn('self_complete', t, 'shop') : buyBtn('self_insight', t, 'shop', { label: '解析レポート', ownedLabel: '解析レポートを読む' }) + buyBtn('self_complete', t, 'shop', { label: '完全解析', cls: 'btn line block' }))), (sel === r.id ? 'sel' : '') + (open ? ' now' : ''));
-        };
-        var latest = recs[0], past = recs.slice(1), selPast = past.some(function (r) { return r.id === sel; });
-        h += '<h2 class="sec-title">最新の診断</h2>' + row(latest, true);
-        if (past.length) h += '<details class="shop-past"' + (selPast ? ' open' : '') + '><summary>過去の診断を見る（' + past.length + '件）</summary>' + past.map(function (r) { return row(r); }).join('') + '</details>';
-      }
-    } else if (sec === 'other') {
-      var who = sel ? C.personBySlug(S, sel) : null;
-      if (who) {
-        var rs = C.sharedRecords(ETI, who.id);
-        h += '<div class="shop-who">' + av(who, 'sm') + '<span><b>' + esc(who.name) + 'さん</b><span>@' + esc(who.slug) + '</span></span><a class="btn quiet small" href="#/shop/other">選び直す</a></div>';
-        var shown = 0;
-        rs.forEach(function (r) {
-          var tb = { subject: who.id, record: r.id }, ob = offerOf('shared_basic', tb), of = offerOf('shared_full', tb);
-          if ((ob.status === 'stopped' && (ob.reason === 'no_consent' || ob.reason === 'withdrawn')) && of.status !== 'owned') return;
-          shown++;
-          h += shopCard(esc(r.date) + '　' + esc(r.typeName), r.latest ? '最新の共有記録' : '過去の共有記録', buyBtn('shared_basic', tb, 'shop', { label: '通常解析' }) + buyBtn('shared_full', tb, 'shop', { label: '完全解析', cls: 'btn line block' }));
-        });
-        if (!shown) h += '<p class="faint">いま購入できる共有記録はありません。</p>';
-        h += '<p class="faint">相手が販売対象として確認した記録だけを表示します。他の日付や別の人の同じタイプには権利を流用しません。</p>';
-      } else {
-        var cand = guest() ? [] : C.shopOtherCandidates(S, ETI, S.me, shopRecent());
-        h += '<h2 class="sec-title">最近見た人</h2>' + (cand.length ? '<div class="flist">' + cand.map(function (id) { var p = person(id); return '<a class="frow" href="#/shop/other/' + esc(p.slug) + '">' + av(p, 'sm') + '<span class="t"><b>' + esc(p.name) + '</b><span>共有された解析あり</span></span>' + I.chev + '</a>'; }).join('') + '</div>' : '<p class="faint">最近見た人の中に、購入できる共有記録がある人はいません。</p>') +
-          '<h2 class="sec-title">公開名・公開ID・プロフィールURLで探す</h2><form class="shop-find" data-form="shop-find"><input name="q" placeholder="例：toru または 透" value="' + esc(UI.shopQ || '') + '" aria-label="公開名・公開ID"><button class="btn small">探す</button></form>';
-        if (UI.shopQ) { var found = C.shopFindPerson(S, viewerId(), UI.shopQ); h += found.length ? '<div class="flist">' + found.map(function (id) { var p = person(id); return '<a class="frow" href="#/shop/other/' + esc(p.slug) + '">' + av(p, 'sm') + '<span class="t"><b>' + esc(p.name) + '</b><span>@' + esc(p.slug) + '</span></span>' + I.chev + '</a>'; }).join('') + '</div>' : '<p class="faint">見つかりませんでした。</p>'; }
-      }
-    } else if (sec === 'pair') {
-      var comp = guest() ? [] : C.shopPairCandidates(S, S.me), focus = sel ? C.personBySlug(S, sel) : null;
-      if (focus) comp = [focus.id].concat(comp.filter(function (x) { return x !== focus.id; }));
-      h += '<p class="muted">お互いにスターを送り合った旅の仲間と、二人の相性を詳しく比べます。使う診断は二人の最新の利用できる記録です。</p><p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・18章）</a>' + '</p>';
-      if (guest()) h += shopCard('相性レポート', '税込' + yen(C.PAIR_PRICE_JPY), buyBtn('pair_report', {}, 'shop')) ;
-      else if (!comp.length) h += '<p class="faint">まだ旅の仲間がいません。無料の共通点は相手のページから見られます。</p>';
-      else comp.forEach(function (id) {
-        var p = person(id), t = { subject: id }, o1 = offerOf('pair_report', t);
-        h += shopCard(av(p, 'xs') + esc(p.name) + 'さん', o1.dates ? 'あなた ' + esc(o1.dates.buyer) + '・' + esc(o1.types.buyer) + '／' + esc(p.name) + ' ' + esc(o1.dates.subject) + '・' + esc(o1.types.subject) : '', buyBtn('pair_report', t, 'shop', { label: '相性レポート' }) + buyBtn('pair_detail', t, 'shop', { label: '相性詳細', cls: 'btn line block' }), focus && focus.id === id ? 'sel' : '');
-      });
-    } else {
-      var els = ['PY', 'HY', 'AN', 'EL', 'DE', 'CR', 'GE'], ELJ = { PY: '炎', HY: '水', AN: '風', EL: '雷', DE: '草', CR: '氷', GE: '岩' }, f = UI.typeEl || '';
-      h += '<p class="muted">タイプに共通する解説です。自分と違うタイプも購入できます。個人の診断結果や背景特典は含みません。</p><div class="chips shop-el">' + ['', ].concat(els).map(function (e) { return '<button class="chip' + (f === e ? ' on' : '') + '" data-act="type-el" data-v="' + e + '">' + (e ? ELJ[e] : 'すべて') + '</button>'; }).join('') + '</div>';
-      if (sel && TD && TD.TYPES[sel]) h += shopCard(esc(TD.TYPES[sel].name), 'このタイプに共通する解説・5章', buyBtn('type_report', { code: sel }, 'shop'), 'sel');
-      h += '<div class="type-grid">' + Object.keys((TD && TD.TYPES) || {}).filter(function (k) { return !f || k.indexOf(f) === 0; }).map(function (k) { return '<a class="type-pick' + (k === sel ? ' on' : '') + '" href="#/shop/type/' + k + '"><b>' + esc(TD.TYPES[k].name) + '</b><span>' + ELJ[k.slice(0, 2)] + '</span></a>'; }).join('') + '</div>';
+  // =====================================================================
+  // 第41回：ショップ改修（S1 トップ／S2 自分の解析・完全解析／S3 二人の相性／S4 旅人・タイプ）
+  //   商品名・価格・操作はHTMLテキスト。価格と状態は既存の見積（shopOffer）だけから出す。画面を開いても注文は作らない
+  // =====================================================================
+  var SHOP_IMG = {
+    complete: [{ src: '/assets/seien/shop/complete-three.webp', cap: '三層統合 — 元素・武器種・国家の重なり' }, { src: '/assets/seien/shop/complete-mirror.webp', cap: 'MIRROR — 近い人物上位3名との交わり' }],
+    insight: [{ src: '/assets/seien/shop/insight-factors.webp', cap: 'あなたの元素（気質）特性 — 強み・弱みとスコアの根拠' }]
+  };
+  var SHOP_PROD = {
+    complete: { key: 'self_complete', name: 'ETI完全解析', copy: '気質・行動・価値観を深く知る', cover: '/assets/seien/shop/complete-cover.webp', more: '完全解析の中身を見る',
+      know: ['気質・行動・価値観の三層が、どこで一致し、どこで引っ張り合うか', '20項目の山と谷、近い人物（MIRROR）上位3名との交わり', '曖昧な場面で、三つの層がどう表れるか（観察候補）'] },
+    insight: { key: 'self_insight', name: 'ETI解析', copy: '自分の強みや傾向を知る', cover: '/assets/seien/shop/insight-cover.webp', more: '解析の中身を見る',
+      know: ['元素・武器種・国家それぞれの特性と、強み・弱み', 'それぞれの判定に、どのスコアが寄与しているか', '近い人物と、行動スタイル・価値観のプロフィール'] }
+  };
+  var SHOP_COMPARE = [['読める範囲', '元素・行動・価値観の各特性', '解析の内容＋三層統合と全体像'], ['人物との比較', '近い人物', 'MIRROR 上位3名との交わり'], ['特典', '本人の元素の背景 3/4', '本人の元素の背景 4/4']];
+  var EL_KEY_JA = { 炎: 'pyro', 水: 'hydro', 風: 'anemo', 雷: 'electro', 草: 'dendro', 氷: 'cryo', 岩: 'geo' };
+  function yenT(n) { return '¥' + Number(n).toLocaleString('ja-JP'); }
+  function recLine(r) { return r ? esc(dateJa(r.date)) + '　' + (r.kind === 'jagan' ? '邪眼診断' : '元素診断') + (r.label ? '・' + esc(r.label) : '') : ''; }
+  // 状態ごとの主操作（1画面に1つ）。label は購入前の文言
+  function shopMain(o, key, t, from, opt) {
+    var x = opt || {}, price = o.priceJPY > 0 ? yenT(o.priceJPY) : '', href = buyHash(key, t, from);
+    if (o.status === 'buyable' || o.status === 'login') return '<a class="btn block sh-go buy-cta" data-buy="' + esc(key) + '" href="' + esc(href) + '">' + (o.upgrade ? '差額 税込 ' + price + 'で' + esc(o.title) + 'へ' : esc(x.buyLabel || '税込 ' + price + 'で購入へ')) + '</a>';
+    if (o.status === 'pending') return '<a class="btn block sh-go buy-cta" data-buy="' + esc(key) + '" href="' + esc(href) + '">決済を再開</a>';
+    if (o.status === 'owned') return '<a class="btn block sh-go" href="' + readHref(o) + '">' + esc(x.readLabel || 'レポートを読む') + '</a>';
+    if (o.status === 'need_diag') return STANDALONE ? '<button class="btn block sh-go" data-act="rediag">無料で診断する</button>' : '<a class="btn block sh-go" href="/">無料で診断する</a>';
+    if (o.status === 'select') return '<a class="btn block sh-go" href="#/shop/' + esc(o.group) + '">対象を選ぶ</a>';
+    if (o.status === 'preparing') return '<button class="btn line block sh-go" disabled>準備中</button>';
+    return '<p class="faint sh-stop">' + esc(shopReason(o.reason)) + '</p>';
+  }
+  function shopPriceTag(o, list) {
+    if (o.status === 'owned') return '<span class="sh-price own">購入済み</span>';
+    if (o.status === 'pending') return '<span class="sh-price">支払い途中</span>';
+    if (o.upgrade && o.priceJPY > 0) return '<span class="sh-price"><small>差額 税込</small>' + yenT(o.priceJPY) + '</span>';
+    return '<span class="sh-price"><small>税込</small>' + yenT(o.priceJPY > 0 ? o.priceJPY : list) + '</span>';
+  }
+  function shopHead(title, kicker) { return '<p class="kicker">' + esc(kicker) + '</p><h1 class="ttl sh-ttl">' + esc(title) + '</h1>'; }
+  function zoomBtn(set, i, cls) { var g = SHOP_IMG[set][i]; return '<button class="sh-shot' + (cls ? ' ' + cls : '') + '" data-act="sh-zoom" data-set="' + set + '" data-i="' + i + '" aria-label="見本を拡大：' + esc(g.cap) + '"><img src="' + esc(asset(g.src)) + '" alt="" loading="lazy"><span class="sh-lbl">見本</span></button>'; }
+  function openZoom(set, i, from) {
+    var list = SHOP_IMG[set]; if (!list) return; i = Math.max(0, Math.min(list.length - 1, i | 0));
+    var host = document.getElementById('zoom'); if (!host) { host = document.createElement('div'); host.id = 'zoom'; document.body.appendChild(host); }
+    UI.zoomFrom = from || UI.zoomFrom || null; UI.zoomSet = set; UI.zoomI = i;
+    if (!render.keep) mlog('sample_open', { entry: 'shop', product: set === 'complete' ? 'self_complete' : 'self_insight' });
+    var g = list[i];
+    host.innerHTML = '<div class="zoom" role="dialog" aria-modal="true" aria-label="見本 ' + (i + 1) + '枚目／' + list.length + '枚"><div class="zoom-bar"><span>見本　' + (i + 1) + ' / ' + list.length + '</span><button class="btn quiet small" data-act="sh-zoom-close">閉じる</button></div>' +
+      '<div class="zoom-img"><img src="' + esc(asset(g.src)) + '" alt="' + esc(g.cap) + '（見本）"></div><p class="zoom-cap">' + esc(g.cap) + '<br><small>架空の人物による見本です。あなたの結果ではありません。</small></p>' +
+      (list.length > 1 ? '<div class="zoom-nav"><button class="btn line small" data-act="sh-zoom-go" data-d="-1"' + (i ? '' : ' disabled') + '>前へ</button><button class="btn line small" data-act="sh-zoom-go" data-d="1"' + (i < list.length - 1 ? '' : ' disabled') + '>次へ</button></div>' : '') + '</div>';
+    document.body.classList.add('zooming'); var cb = host.querySelector('[data-act="sh-zoom-close"]'); if (cb) cb.focus();
+  }
+  function closeZoom() {
+    var host = document.getElementById('zoom'); if (host) host.innerHTML = '';
+    document.body.classList.remove('zooming'); var f = UI.zoomFrom; UI.zoomFrom = null;
+    if (f && f.isConnected) f.focus({ preventScroll: true });
+  }
+  // S1 トップ
+  function shopTop() {
+    var oc = offerOf('self_complete', {}), oi = offerOf('self_insight', {}), P1 = SHOP_PROD.complete, P2 = SHOP_PROD.insight;
+    var heroBtn = oc.status === 'owned' ? '<a class="btn block sh-go" href="' + readHref(oc) + '">レポートを読む</a>' : oc.status === 'pending' ? '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('self_complete', {}, 'shop')) + '">決済を再開</a>' : '<a class="btn block sh-go" href="#/shop/complete">' + P1.more + '</a>';
+    var rowGo = oi.status === 'owned' ? ['レポートを読む', readHref(oi)] : oi.status === 'pending' ? ['決済を再開', esc(buyHash('self_insight', {}, 'shop'))] : [P2.more, '#/shop/insight'];
+    var h = '<div class="page shop2"><div class="sh-top"><div>' + shopHead('ショップ', 'ETI REPORT SHOP') + '</div>' + (guest() ? '' : '<a class="sh-rec" href="#/archive">' + I.book + '私の記録</a>') + '</div>' +
+      '<section class="sh-hero"><a class="sh-hero-art" href="#/shop/complete" aria-label="' + P1.name + 'の詳細"><img class="b" src="' + asset('/assets/seien/shop/complete-portrait.webp') + '" alt=""><img class="f" src="' + asset(P1.cover) + '" alt="' + P1.name + 'の表紙（見本）"></a>' +
+      '<div class="sh-hero-t"><span class="sh-badge">看板の解析</span><h2>' + P1.name + '</h2><p>' + P1.copy + '</p>' + shopPriceTag(oc, C.PRODUCTS.self_complete.priceJPY) + (oc.upgrade && oc.record ? '<span class="sh-note">' + recLine(oc.record) + 'の解析は購入済み</span>' : '') + '</div>' +
+      heroBtn + '<button class="sh-sub" data-act="sh-zoom" data-set="complete" data-i="0">見本を開く</button></section>' +
+      '<a class="sh-row sh-insight" href="' + rowGo[1] + '"><img src="' + asset(P2.cover) + '" alt="' + P2.name + 'の表紙（見本）"><span class="t"><b>' + P2.name + '</b><span>' + P2.copy + '</span>' + shopPriceTag(oi, C.PRODUCTS.self_insight.priceJPY) + '</span><span class="sh-rowgo">' + rowGo[0] + I.chev + '</span></a>' +
+      '<div class="sh-list">' +
+      '<a class="sh-ent" href="#/shop/pair"><span class="ic">' + I.users + '</span><span class="t"><b>二人の相性解析</b><span>旅の仲間と、響き合うところと違うところ</span></span>' + I.chev + '</a>' +
+      '<a class="sh-ent" href="#/shop/other"><span class="ic">' + I.compass + '</span><span class="t"><b>旅人の解析</b><span>本人が共有した解析を読む</span></span>' + I.chev + '</a>' +
+      '<a class="sh-ent" href="#/shop/type"><span class="ic">' + I.book + '</span><span class="t"><b>タイプ解説</b><span>35タイプ共通の解説（個人の診断データは含みません）</span></span>' + I.chev + '</a></div>' +
+      '<p class="faint sh-foot">購入したレポートと背景は「私の記録」にまとまります。邪眼診断の解析は、診断結果の画面から購入できます。</p></div>';
+    return { title: 'ショップ', body: h };
+  }
+  // S2 自分の解析・完全解析
+  function shopSelf(which, recId) {
+    var P = SHOP_PROD[which], key = P.key, t = recId ? { record: recId } : {}, o = offerOf(key, t), other = which === 'complete' ? 'insight' : 'complete';
+    var recs = guest() ? [] : recordsOf(S.me).filter(function (r) { return !r.noText && r.kind !== 'jagan'; });
+    var tg = o.record ? recLine(o.record) : guest() ? 'ログインすると、あなたの最新の元素診断が対象になります' : '元素診断の結果がまだありません';
+    var h = '<div class="page shop2 sh-detail"><div class="sh-dhead"><img src="' + asset(P.cover) + '" alt="' + P.name + 'の表紙（見本）"><div><p class="kicker">' + (which === 'complete' ? 'COMPLETE ANALYSIS' : 'ANALYSIS') + '</p><h1 class="ttl sh-ttl">' + P.name + '</h1><p class="muted">' + P.copy + '</p>' + shopPriceTag(o, C.PRODUCTS[key].priceJPY) + '</div></div>' +
+      '<div class="sh-target"><span class="lbl">対象</span><span class="v">' + tg + '</span>' + (recs.length > 1 ? '<button class="btn quiet small" data-act="sh-recs" data-w="' + which + '">別の記録</button>' : '') + '</div>' +
+      '<h2 class="sec-title">読むとわかること</h2><ul class="checks sh-know">' + P.know.map(function (k) { return '<li>' + I.check + esc(k) + '</li>'; }).join('') + '</ul>' +
+      '<h2 class="sec-title">最初から読める中面<small>見本</small></h2><div class="sh-shots">' + SHOP_IMG[which].map(function (g, i) { return '<figure>' + zoomBtn(which, i) + '<figcaption>' + esc(g.cap) + '</figcaption></figure>'; }).join('') + '</div>' +
+      '<p class="faint">見本は架空の人物の結果です。購入すると、あなた自身の診断から同じ構成で作られます。</p>' +
+      (which === 'complete' ? '<blockquote class="sh-quote"><span>見本からの抜粋</span>三つの層は、雷・片手剣・稲妻。違和感を変化の合図として言葉にする力と、相手ごとにやり方を整える力が、一人の中で重なる配置です。</blockquote>' : '<blockquote class="sh-quote"><span>見本からの抜粋</span>共感力 — 他者の感情への共感が自然に働きます。<br><small>協調性のスコア（59）が、この判定に直接寄与しています。</small></blockquote>') +
+      '<h2 class="sec-title">解析と完全解析の違い</h2><table class="sh-cmp"><thead><tr><th></th><th' + (which === 'insight' ? ' class="on"' : '') + '>解析<br><small>税込' + yenT(C.PRODUCTS.self_insight.priceJPY) + '</small></th><th' + (which === 'complete' ? ' class="on"' : '') + '>完全解析<br><small>税込' + yenT(C.PRODUCTS.self_complete.priceJPY) + '</small></th></tr></thead><tbody>' +
+      SHOP_COMPARE.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<a class="btn quiet block" href="#/shop/' + other + (recId ? '/' + esc(recId) : '') + '">' + SHOP_PROD[other].name + 'を見る</a>' +
+      (o.status === 'owned' && which === 'insight' ? '<a class="btn quiet block" href="#/shop/complete' + (recId ? '/' + esc(recId) : '') + '">完全解析へ進む</a>' : '') +
+      '<div class="sh-cta"><div class="sh-cta-in"><span class="sh-cta-t">' + (o.record ? recLine(o.record) : esc(P.name)) + '</span>' + shopMain(o, key, t, 'shop') + '</div></div></div>';
+    return { title: P.name, back: '#/shop', body: h };
+  }
+  function recSheet(which) {
+    var P = SHOP_PROD[which], cur = (route().arg || '').split('/')[1] || '', recs = recordsOf(S.me).filter(function (r) { return !r.noText && r.kind !== 'jagan'; });
+    if (!cur && recs[0]) cur = recs[0].id;
+    openSheet('<h3>対象の記録を選ぶ</h3><p class="faint">' + P.name + 'を作る元素診断の記録です。選び直すと、価格と購入状態を取り直します。</p><div class="flist sh-pick">' + recs.map(function (r) {
+      var o = offerOf(P.key, { record: r.id });
+      return '<a class="frow' + (r.id === cur ? ' on' : '') + '" href="#/shop/' + which + '/' + esc(r.id) + '" data-act="sh-pick-rec"' + (r.id === cur ? ' aria-current="true"' : '') + '><span class="t"><b>' + recLine(r) + '</b><span>' + (o.status === 'owned' ? '購入済み' : o.upgrade ? '差額 税込' + yenT(o.priceJPY) : o.priceJPY ? '税込' + yenT(o.priceJPY) : esc(shopReason(o.reason))) + '</span></span>' + (r.id === cur ? I.check : '') + '</a>';
+    }).join('') + '</div><button class="btn line block" data-act="close-sheet">閉じる</button>');
+  }
+  // S3 二人の相性
+  function pairSampleBits() {
+    var R = p2Sample(); if (!R || !R.ok) return null;
+    var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element); if (cb === ca) cb = '#d9e1e7';
+    var ch = function (id) { return R.chapters.filter(function (c) { return c.id === id; })[0]; };
+    return { R: R, L: L, ca: ca, cb: cb, big: ch('bigfive'), contact: ch('contact'), cover: ch('cover') };
+  }
+  function pairPicker(selSlug) {
+    var list = C.shopPairCandidates(S, S.me), cur = UI.pairPick || selSlug || '';
+    var rows = list.map(function (id) {
+      var p = person(id), o = offerOf('pair_report', { subject: id }), on = p.slug === cur;
+      return '<button class="frow sh-pp' + (on ? ' on' : '') + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-act="sh-pp" data-slug="' + esc(p.slug) + '">' + av(p, 'sm') + '<span class="t"><b>' + esc(p.name) + '</b><span>' + (o.types ? '相手：' + esc(o.types.subject) + '・' + esc(dateJa(o.dates.subject)) : o.status === 'owned' ? '購入済み' : esc(shopReason(o.reason))) + '</span></span><i class="radio"></i></button>';
+    }).join('');
+    var sel = cur ? C.personBySlug(S, cur) : null;
+    openSheet('<h3>相手を選ぶ</h3><p class="faint">お互いにスターを送り合った旅の仲間です。相手に通知は届きません。</p>' + (rows ? '<div class="flist sh-pick" role="radiogroup" aria-label="旅の仲間">' + rows + '</div>' : '<p class="faint">まだ旅の仲間がいません。</p>') +
+      (sel ? '<a class="btn block sh-go" href="#/shop/pair/' + esc(sel.slug) + '" data-act="sh-pp-go">' + esc(sel.name) + 'さんとの相性を見る</a>' : '<button class="btn block" disabled>相手を選んでください</button>') + '<button class="btn quiet block" data-act="close-sheet">閉じる</button>');
+  }
+  function shopPair(sel) {
+    var on = C.flagOn(S, 'pair_paid'), sb = pairSampleBits(), who = sel ? C.personBySlug(S, sel) : null;
+    var h = '<div class="page shop2 sh-detail">' + shopHead('二人の相性解析', 'PAIR REPORT') + '<p class="muted">二人のETIから、響き合うところと違うところ、最初の関わり方を読み解きます。相性の数値で人を順位付けしません。</p>';
+    var top = '';
+    if (on && !guest() && who) {
+      var o = offerOf('pair_report', { subject: who.id });
+      top = '<div class="sh-target sh-who">' + av(who, 'sm') + '<span class="v"><b>' + esc(who.name) + 'さんとの相性</b>' + (o.dates ? '<small>あなた ' + esc(dateJa(o.dates.buyer)) + '・' + esc(o.types.buyer) + '／' + esc(who.name) + 'さん ' + esc(dateJa(o.dates.subject)) + '・' + esc(o.types.subject) + '</small>' : '') + '</span><button class="btn quiet small" data-act="sh-pairpick" data-slug="' + esc(who.slug) + '">選び直す</button></div>' +
+        '<div class="sh-price-line">' + shopPriceTag(o, C.PAIR_PRICE_JPY) + (o.status === 'stopped' ? '<span class="faint"> ' + esc(shopReason(o.reason)) + '</span>' : '') + '</div>';
     }
-    return { title: 'ショップ', body: h + '</div>' };
+    h += top;
+    if (sb) {
+      var ka = EL_KEY_JA[sb.L.a.element] || 'anemo', kb = EL_KEY_JA[sb.L.b.element] || 'anemo';
+      h += '<div class="sh-pairart"><img src="' + asset('/assets/traveler/marks/' + ka + '-' + ka + '.webp') + '" alt="' + esc(sb.L.a.element) + 'の紋章"><span class="sh-pair-x"></span><img src="' + asset('/assets/traveler/marks/' + kb + '-' + kb + '.webp') + '" alt="' + esc(sb.L.b.element) + 'の紋章"></div>' +
+        '<div class="sh-sample p2" style="--ca:' + sb.ca + ';--cb:' + sb.cb + '"><p class="sh-lbl2">見本・架空の二人（灯・颯）</p>' + (sb.big ? '<h3>' + esc(sb.big.title) + '</h3>' + p2Figure(sb.big.figure, sb.L, sb.ca, sb.cb) : '') +
+        (sb.contact && sb.contact.blocks[0] ? '<blockquote class="sh-quote"><span>最初の関わり方（見本からの抜粋）</span>' + p2Txt(sb.contact.blocks[0].text || sb.contact.blocks[0].title || '') + '</blockquote>' : '') +
+        '<p class="faint">数値は架空の二人の見本です。実際の二人のレポートは、購入するまで作りません。</p></div>';
+    }
+    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・18章）</a>';
+    var cta = '';
+    if (!on) { h += '<div class="notice">' + I.info + '<span>二人の相性解析は準備中です。見本はいつでも読めます。</span></div>'; cta = '<button class="btn line block sh-go" disabled>準備中</button>'; }
+    else if (guest()) cta = '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('pair_report', {}, 'shop')) + '">相手を選ぶ</a>';
+    else {
+      var cands = C.shopPairCandidates(S, S.me);
+      if (who) {
+        cta = '<span class="sh-cta-t">' + esc(who.name) + 'さんとの相性解析</span>' + shopMain(o, 'pair_report', { subject: who.id }, 'shop');
+        var od = offerOf('pair_detail', { subject: who.id });
+        if (od.status === 'owned' || od.status === 'buyable') h += '<p class="mini sh-aux"><a href="' + (od.status === 'owned' ? readHref(od) : esc(buyHash('pair_detail', { subject: who.id }, 'shop'))) + '">' + (od.status === 'owned' ? '相性詳細を読む' : '場面別の相性詳細（税込' + yenT(od.priceJPY) + '）') + '</a></p>';
+      } else if (!cands.length) {
+        h += '<div class="notice">' + I.lock + '<span>旅の仲間（お互いにスターを送り合った相手）がいると購入できます。無料の共通点は相手のページから見られます。</span></div>';
+        cta = '<a class="btn line block sh-go" href="#/connect/friends">つながりを見る</a>';
+      } else cta = '<button class="btn block sh-go" data-act="sh-pairpick">相手を選ぶ</button><p class="faint sh-cta-sub">税込' + yenT(C.PAIR_PRICE_JPY) + '・相手を選ぶと、使う診断と価格を確認できます</p>';
+    }
+    h += '<div class="sh-cta"><div class="sh-cta-in">' + cta + '</div></div></div>';
+    return { title: '二人の相性解析', back: '#/shop', body: h };
+  }
+  // S4 旅人の解析
+  function shopOther(sel) {
+    var h = '<div class="page shop2 sh-detail">' + shopHead('旅人の解析', 'TRAVELER') + '<p class="muted">本人が公開内容を確認して共有した解析を読めます。通常・完全の内容、特典、価格は、旅人と記録を選んだあとに確認できます。</p>' +
+      (sel ? '' : '<div class="sh-otherintro"><figure>' + zoomBtn('insight', 0) + '</figure><ul class="sh-know">' + ['その人の元素・行動・価値観の特性と、強み・弱み', 'どのスコアが判定に寄与しているか', '通常解析にはその人の元素の背景 3/4（記録による）'].map(function (k) { return '<li>' + I.check + esc(k) + '</li>'; }).join('') + '</ul></div>');
+    var who = sel ? C.personBySlug(S, sel) : null;
+    if (who) {
+      var rs = C.sharedRecords(ETI, who.id), rows = [];
+      rs.forEach(function (r) {
+        var tb = { subject: who.id, record: r.id }, ob = offerOf('shared_basic', tb), of = offerOf('shared_full', tb);
+        if ((ob.status === 'stopped' && (ob.reason === 'no_consent' || ob.reason === 'withdrawn')) && of.status !== 'owned') return;
+        rows.push({ r: r, html: shopCard(esc(dateJa(r.date)) + '　' + esc(r.typeName), r.latest ? '最新の共有記録' : '過去の共有記録', buyBtn('shared_basic', tb, 'shop', { label: '通常解析' }) + buyBtn('shared_full', tb, 'shop', { label: '完全解析', cls: 'btn line block', hidePrep: true })) });
+      });
+      h += '<div class="sh-target sh-who">' + av(who, 'sm') + '<span class="v"><b>' + esc(who.name) + 'さん</b><small>@' + esc(who.slug) + '</small></span><a class="btn quiet small" href="#/shop/other">選び直す</a></div>';
+      if (!rows.length) h += '<p class="faint">いま購入できる共有記録はありません（共有が停止されたか、まだ共有されていません）。</p>';
+      else { h += rows[0].html; if (rows.length > 1) h += '<details class="shop-past"><summary>過去の共有記録（' + (rows.length - 1) + '件）</summary>' + rows.slice(1).map(function (x) { return x.html; }).join('') + '</details>'; }
+      h += '<p class="faint">相手が販売対象として確認した記録だけを表示します。他の日付や別の人の同じタイプには権利を流用しません。</p>';
+    } else {
+      var cand = guest() ? [] : C.shopOtherCandidates(S, ETI, S.me, shopRecent());
+      h += '<h2 class="sec-title">旅人を選ぶ</h2>' + (cand.length ? '<p class="faint">最近見た旅人</p><div class="flist">' + cand.map(function (id) { var p = person(id); return '<a class="frow" href="#/shop/other/' + esc(p.slug) + '">' + av(p, 'sm') + '<span class="t"><b>' + esc(p.name) + '</b><span>共有された解析あり</span></span>' + I.chev + '</a>'; }).join('') + '</div>' : '<p class="faint">最近見た旅人のうち、購入できる人はいません。</p>') +
+        '<details class="sh-find"' + (UI.shopQ ? ' open' : '') + '><summary>公開名・公開ID・プロフィールURLで探す</summary><form class="shop-find" data-form="shop-find"><input name="q" placeholder="例：toru または 透" value="' + esc(UI.shopQ || '') + '" aria-label="公開名・公開ID"><button class="btn small">探す</button></form>';
+      if (UI.shopQ) { var found = C.shopFindPerson(S, viewerId(), UI.shopQ); h += found.length ? '<div class="flist">' + found.map(function (id) { var p = person(id); return '<a class="frow" href="#/shop/other/' + esc(p.slug) + '">' + av(p, 'sm') + '<span class="t"><b>' + esc(p.name) + '</b><span>@' + esc(p.slug) + '</span></span>' + I.chev + '</a>'; }).join('') + '</div>' : '<p class="faint">見つかりませんでした。</p>'; }
+      h += '</details>';
+    }
+    return { title: '旅人の解析', back: '#/shop', body: h + '</div>' };
+  }
+  // S4 タイプ解説
+  function shopType(sel) {
+    var els = ['PY', 'HY', 'AN', 'EL', 'DE', 'CR', 'GE'], ELJ = { PY: '炎', HY: '水', AN: '風', EL: '雷', DE: '草', CR: '氷', GE: '岩' }, f = UI.typeEl || '';
+    var h = '<div class="page shop2 sh-detail">' + shopHead('タイプ解説', 'TYPE GUIDE') + '<p class="muted">35タイプそれぞれに共通する解説（5章・税込' + yenT(C.PRODUCTS.eti_type_report.priceJPY) + '）。<b>個人の診断データや背景特典は含みません。</b>自分と違うタイプも購入できます。</p>' +
+      '<div class="chips shop-el">' + [''].concat(els).map(function (e) { return '<button class="chip' + (f === e ? ' on' : '') + '" data-act="type-el" data-v="' + e + '">' + (e ? ELJ[e] : 'すべて') + '</button>'; }).join('') + '</div>';
+    if (sel && TD && TD.TYPES[sel]) {
+      var o = offerOf('type_report', { code: sel }), pv = TR.preview(sel, TD.TYPES);
+      h += '<div class="shop-item sel sh-typesel"><div class="si-h"><b>' + esc(TD.TYPES[sel].name) + '</b><span>' + ELJ[sel.slice(0, 2)] + '・タイプ共通の解説</span></div>' + (pv && pv.sample ? '<p class="sh-excerpt"><span>解説の抜粋</span>' + esc(pv.sample) + '</p>' : '') + shopPriceTag(o, C.PRODUCTS.eti_type_report.priceJPY) +
+        shopMain(o, 'type_report', { code: sel }, 'shop', { buyLabel: 'このタイプの解説を購入へ（税込 ' + yenT(o.priceJPY || C.PRODUCTS.eti_type_report.priceJPY) + '）', readLabel: '解説を読む' }) + '</div>';
+    }
+    h += '<div class="type-grid">' + Object.keys((TD && TD.TYPES) || {}).filter(function (k) { return !f || k.indexOf(f) === 0; }).map(function (k) { return '<a class="type-pick' + (k === sel ? ' on' : '') + '" href="#/shop/type/' + k + '"><b>' + esc(TD.TYPES[k].name) + '</b><span>' + ELJ[k.slice(0, 2)] + '</span></a>'; }).join('') + '</div>';
+    return { title: 'タイプ解説', back: '#/shop', body: h + '</div>' };
+  }
+  V.shop = function (arg) {
+    var parts = String(arg || '').split('/'), sec = parts[0] || '', sel = parts[1] || '';
+    if (!render.keep) mlog('shop_view', { entry: 'shop', product: sec === 'complete' ? 'self_complete' : sec === 'insight' ? 'self_insight' : sec || 'top' });
+    if (sec === 'self') {   // 第38回の直リンク：記録の段階で解析／完全解析へ
+      var r = sel ? recordsOf(S.me || '').filter(function (x) { return x.id === sel; })[0] : null;
+      return shopSelf(r && C.proofTier(r) !== 'diagnosed' ? 'complete' : sel ? 'insight' : 'complete', sel);
+    }
+    if (sec === 'complete' || sec === 'insight') return shopSelf(sec, sel);
+    if (sec === 'pair') return shopPair(sel);
+    if (sec === 'other') return shopOther(sel);
+    if (sec === 'type') return shopType(sel);
+    return shopTop();
   };
   // 本人の商品（マイページ・診断の説明で1件だけ）
   function ownOffer(from) {
@@ -3378,7 +3543,7 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
   document.addEventListener('input', function (e) { if (e.target && e.target.form && e.target.form.id === 'hlForm') hlPreview(); });
   document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
-  document.addEventListener('keydown', function (e) { if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('zooming')) { closeZoom(); return; } if (document.body.classList.contains('zooming') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { openZoom(UI.zoomSet, (UI.zoomI | 0) + (e.key === 'ArrowRight' ? 1 : -1)); return; } if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); });
   // 自分の言葉に書き換えたら、選んでいた選択肢の印を外す
   document.addEventListener('input', function (e) { var n = e.target && e.target.name; if (n && /^iq_/.test(n)) { var fm = e.target.form; Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + n.slice(3) + '"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === e.target.value)); }); } });
   function editActFor(id) { return ({ welcome: 'welcome-edit', likes: 'like-pick', battle: 'battle-pick', party: 'party-edit' })[id] || 'sec-edit'; }
@@ -3662,7 +3827,12 @@
     else if (a === 'shop-pay') {
       if (UI.paying) return;   // 連打で二重に注文・課金しない
       var kshop = el.getAttribute('data-key'), tshop = { subject: el.getAttribute('data-sub') || '', record: el.getAttribute('data-rec') || '', code: el.getAttribute('data-code') || '' }, fshop = el.getAttribute('data-from') || '';
-      UI.paying = true; mlog('buy_press', { entry: fshop || 'direct', product: kshop });
+      var o0 = offerOf(kshop, tshop), p0 = +(el.getAttribute('data-price') || 0);   // 支払い直前に見積を取り直す
+      if ((o0.status !== 'buyable' && o0.status !== 'pending') || (o0.priceJPY | 0) !== p0) {
+        UI.buyChanged = o0.status === 'owned' ? 'すでに購入済みです。支払いは行っていません。' : (o0.status === 'buyable' || o0.status === 'pending') ? '価格または対象が変わりました（税込 ' + yenT(o0.priceJPY) + '）。新しい内容を確認してから、もう一度押してください。支払いは行っていません。' : '購入できる状態ではなくなりました（' + shopReason(o0.reason) + '）。支払いは行っていません。';
+        rerenderKeep(); return;
+      }
+      UI.paying = true; mlog('buy_press', { entry: fshop || 'direct', product: kshop + (o0.upgrade ? '_upgrade' : '') });
       r = commit(function (s) { return C.shopStart(s, shopCtx(), s.me, kshop, tshop, opId()); });
       if (!r.ok) { UI.paying = false; toast(r.error === 'owned' ? '購入済みです' : shopReason(r.error)); render(); return; }
       var kd = r.kind, kid = r.id;
@@ -3671,10 +3841,20 @@
         var pr = commit(function (s) { return C.shopPay(s, shopCtx(), kd, kid, 'evt_' + kid); });
         UI.paying = false;
         if (!pr.ok && !pr.duplicate) { toast(errText(pr.error)); }
+        else if (pr.ok && !pr.duplicate) mlog('paid', { entry: fshop || 'direct', product: kshop + (o0.upgrade ? '_upgrade' : ''), value_jpy: o0.priceJPY | 0 });
         go(kd === 'shared' ? '#/shareddone/' + kid : kd === 'pair' ? '#/pairreport/' + kid : kd === 'type' ? '#/tr/' + tshop.code : '#/bought/' + kid);
       }, 900);
       return;
     }
+    else if (a === 'sh-recheck') { rerenderKeep(); return; }
+    else if (a === 'sh-zoom') { openZoom(el.getAttribute('data-set'), +el.getAttribute('data-i'), el); return; }
+    else if (a === 'sh-zoom-close') { closeZoom(); return; }
+    else if (a === 'sh-zoom-go') { openZoom(UI.zoomSet, (UI.zoomI | 0) + (+el.getAttribute('data-d'))); return; }
+    else if (a === 'sh-recs') { recSheet(el.getAttribute('data-w')); return; }
+    else if (a === 'sh-pick-rec') { closeSheet(true); location.replace(el.getAttribute('href')); return; }
+    else if (a === 'sh-pairpick') { UI.pairPick = el.getAttribute('data-slug') || ''; pairPicker(UI.pairPick); return; }
+    else if (a === 'sh-pp') { UI.pairPick = el.getAttribute('data-slug'); pairPicker(UI.pairPick); var fb = document.querySelector('#sheet [data-slug="' + UI.pairPick + '"]'); if (fb) fb.focus(); return; }
+    else if (a === 'sh-pp-go') { UI.pairPick = ''; closeSheet(true); go(el.getAttribute('href')); return; }
     else if (a === 'type-el') { UI.typeEl = el.getAttribute('data-v') || ''; rerenderKeep(); return; }
     else if (a === 'star-reply-go') { closeSheet(true); doStar(to, '', route().name); return; }
     else if (a === 'pair-optout') { r = commit(function (s) { return C.setPairOptOut(s, s.me, !C.pairOptedOut(s, s.me)); }); toast(C.pairOptedOut(S, S.me) ? '旅の仲間との相性解析を止めました' : '旅の仲間との相性解析を受け付けます'); rerenderKeep(); return; }

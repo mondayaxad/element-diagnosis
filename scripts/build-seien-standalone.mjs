@@ -55,6 +55,8 @@ const STAGES = ['diagnosed', 'analyzed', 'complete'];
 for (const list of Object.values(profiles.records || {})) for (const r of list) for (const t of STAGES) add(SeienCore.emblemPath(r.kind, r.element, t));
 for (const t of STAGES) add(SeienCore.emblemPath('element', '氷', t));
 for (const b of ['burst', 'combo', 'reaction', 'balance', 'support', 'oshi', 'skill', 'abyss', 'roman', 'steady']) add('/assets/seien/battle/' + b + '.png');   // 戦闘スタイルの紋章
+for (const f of ['complete-cover', 'complete-portrait', 'complete-three', 'complete-mirror', 'insight-cover', 'insight-factors']) add('/assets/seien/shop/' + f + '.webp');   // ショップの商品見本
+for (const e of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) add('/assets/traveler/marks/' + e + '-' + e + '.webp');   // 相性解析の紋章
 for (const w of ['sword', 'claymore', 'polearm', 'bow', 'catalyst']) { add('/assets/seien/pieces/' + w + '.webp'); add('/assets/seien/pieces/lead-' + w + '.webp'); }   // 編成の白銀の駒   // 証の説明（#/proofinfo）の見本
 const app = read('js/seien-app.js');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');

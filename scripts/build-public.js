@@ -82,6 +82,7 @@ const PUBLIC_FILES = [
   'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
   'assets/seien/seien.css', 'assets/seien/demo.json', 'assets/seien/profiles.json', // 同・見た目、デモの固定データ（02_demo.json）とプロフィール項目（仮）
+  'assets/seien/shop/complete-cover.webp', 'assets/seien/shop/complete-portrait.webp', 'assets/seien/shop/complete-three.webp', 'assets/seien/shop/complete-mirror.webp', 'assets/seien/shop/insight-cover.webp', 'assets/seien/shop/insight-factors.webp', // 同・ショップの商品見本（元素診断の公開サンプルから切り出し。架空の人物）
   'assets/seien/pair-demo.json',                              // 同・二人の相性解析用の採点済みの値（架空の旅人。scripts/build-seien-pair.cjs）
   'assets/seien/eti-demo.json',                               // 同・ETI情報（架空の旅人の文章だけ。生回答・数値なし。scripts/build-seien-eti.cjs）
   'assets/seien/card-aster.jpg', 'assets/seien/card-mio.jpg', 'assets/seien/card-shion.jpg', // 同・公開用カード画像（年齢・性別なし）
