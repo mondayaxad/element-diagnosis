@@ -43,7 +43,7 @@ test('R39-02 14章（第42回）・印・評価の言葉。属性やプロフィ
   assert.equal(r.legend.a.line, 'solid'); assert.equal(r.legend.b.line, 'dashed');
   const t = text(r);
   assert.match(t, /ETI の診断傾向の近さ/);
-  assert.match(t, /目的は一緒に決める/);
+  assert.match(t, /目的は先に。\\n遊び方は当日に。/);
   // 属性・プロフィールを変えても点は同じ
   const r2 = build(who('灯', FA, 1, { attrs: { element: '炎', weapon: '片手剣', nation: 'ナタ' }, profile: { likes: ['写真'] } }), who('颯', FB, 2, { profile: { likes: ['写真'] } }));
   assert.deepEqual(r2.scores, r.scores);

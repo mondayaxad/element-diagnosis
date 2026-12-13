@@ -1370,8 +1370,8 @@
     f.axes.forEach(function (ax, i) { var e = pt(i, 100), lb = pt(i, 122); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="var(--line)"/><text x="' + lb[0].toFixed(1) + '" y="' + (lb[1] + 4).toFixed(1) + '" text-anchor="middle" class="p2-ax' + (ax.key === f.near || ax.key === f.far ? ' hl' : '') + '">' + esc(ax.ja) + '</text>'; });
     var poly = function (who, c, dash) { var ps = f.axes.map(function (ax, i) { return pt(i, ax[who]); }); return '<polygon points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="' + c + '" fill-opacity=".10" stroke="' + c + '" stroke-width="1.8"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' + ps.map(function (p) { return p2Mark(who === 'a' ? 'circle' : 'diamond', +p[0].toFixed(1), +p[1].toFixed(1), c, 3.2); }).join(''); };
     var near = f.axes.filter(function (x) { return x.key === f.near; })[0], far = f.axes.filter(function (x) { return x.key === f.far; })[0];
-    return '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.axes.map(function (x) { return x.ja + ' ' + L.a.name + x.a + '・' + L.b.name + x.b; }).join('、')) + '">' + g + poly('a', ca, false) + poly('b', cb, true) + '</svg>' + p2Legend(L, ca, cb) +
-      '<p class="p2-read"><span>図の読みどころ</span>近い · ' + esc(near.ja) + '　差が大きい · ' + esc(far.ja) + '</p>';
+    return '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.axes.map(function (x) { return x.ja + ' ' + L.a.name + x.a + '・' + L.b.name + x.b; }).join('、')) + '">' + g + poly('a', ca, false) + poly('b', cb, true) + '</svg>' + '<div class="p2-lr">' + p2Legend(L, ca, cb) +
+      '<p class="p2-read"><span>図の読みどころ</span>近い · ' + esc(near.ja) + '　差が大きい · ' + esc(far.ja) + '</p></div>';
   }
   function p2Dumbbell(f, L, ca, cb) {
     // 第42回：全幅。labels があれば「近い軸」「差が出る軸」を図の中で分ける
@@ -1388,14 +1388,17 @@
         (function () { var aLeft = r.a <= r.b, lx = function (v, left) { return (sx(v) + (left ? -9 : 9)).toFixed(1); }; return '<text x="' + lx(r.a, aLeft) + '" y="' + (y + 4) + '" text-anchor="' + (aLeft ? 'end' : 'start') + '" class="p2-v a">' + r.a + '</text><text x="' + lx(r.b, !aLeft) + '" y="' + (y + 4) + '" text-anchor="' + (aLeft ? 'start' : 'end') + '" class="p2-v b">' + r.b + '</text>'; })();
     });
     if (f.split) { var ys = yOf(f.split) - (lab ? 36 : 19); g += '<line x1="0" y1="' + ys + '" x2="' + W + '" y2="' + ys + '" stroke="var(--line2)" stroke-dasharray="2 3"/>'; }
-    return (f.caption ? '<p class="p2-cap">' + esc(f.caption) + '</p>' : '') + '<svg class="p2-svg wide" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.rows.map(function (r) { return r.ja + ' ' + L.a.name + r.a + '・' + L.b.name + r.b; }).join('、')) + '">' + g + '</svg>' + '<p class="p2-legend"><span style="--c:' + ca + '"><i class="m-c"></i>' + esc(L.a.name) + '　丸</span><span style="--c:' + cb + '"><i class="m-d"></i>' + esc(L.b.name) + '　ひし形</span></p>';
+    var more = f.more && (f.more.near.length || f.more.far.length) ? '<p class="p2-more">' + (f.more.near.length ? '<i><span>ほかに近い軸</span>' + esc(f.more.near.join('・')) + '</i>' : '') + (f.more.far.length ? '<i><span>ほかに差が出る軸</span>' + esc(f.more.far.join('・')) + '</i>' : '') + '</p>' : '';
+    return (f.caption ? '<p class="p2-cap">' + esc(f.caption) + '</p>' : '') + '<svg class="p2-svg wide" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.rows.map(function (r) { return r.ja + ' ' + L.a.name + r.a + '・' + L.b.name + r.b; }).join('、')) + '">' + g + '</svg>' + '<p class="p2-legend"><span style="--c:' + ca + '"><i class="m-c"></i>' + esc(L.a.name) + '　丸</span><span style="--c:' + cb + '"><i class="m-d"></i>' + esc(L.b.name) + '　ひし形</span></p>' + more;
   }
   function p2Figure(f, L, ca, cb) {
     if (!f) return '';
-    if (f.type === 'cover') {   // 第42回：二人の一枚絵（紋章・軌道・中央の総合）
-      var side = function (w, c, me) { var k = EL_KEY_JA[w.element]; return '<div class="p2-cs" style="--c:' + c + '"><img src="' + asset('/assets/traveler/marks/' + (k ? k + '-' + k : 'plain') + '.webp') + '" alt="' + esc((w.element || '未取得') + 'の紋章') + '"><b>' + esc(w.name) + '</b>' + (me ? '<small>あなた</small>' : '<small>&nbsp;</small>') + '<em>' + esc([w.element, w.type].filter(Boolean).join('・')) + '</em><em class="d">' + esc(w.date ? w.date + ' 診断' : '') + '</em></div>'; };
-      return '<div class="p2-cover2"><svg class="p2-orbit" viewBox="0 0 320 150" aria-hidden="true"><ellipse cx="118" cy="75" rx="104" ry="44" fill="none" stroke="' + ca + '" stroke-width="1" opacity=".75" transform="rotate(-10 118 75)"/><ellipse cx="202" cy="75" rx="104" ry="44" fill="none" stroke="' + cb + '" stroke-width="1" stroke-dasharray="4 3" opacity=".75" transform="rotate(10 202 75)"/><circle cx="160" cy="31" r="1.6" fill="var(--gold)"/><circle cx="160" cy="119" r="1.6" fill="var(--gold)"/></svg>' +
-        side(f.a, ca, true) + '<div class="p2-cm">' + p2Donut(f.total, 'var(--gold)', 150, '総合相性') + '<p>総合相性<small>ETI の診断傾向の近さ</small></p></div>' + side(f.b, cb, false) + '</div>';
+    if (f.type === 'cover') {   // 第43回：題・紋章・総合を同じ範囲で見せる。名前を大きく、日付とタイプは補足
+      var side = function (w, c, me, cls) { var k = EL_KEY_JA[w.element]; return '<div class="p2-cs ' + cls + ([].concat(String(w.name || '')).join('').length > 5 ? ' long' : '') + '" style="--c:' + c + '"><img src="' + asset('/assets/traveler/marks/' + (k ? k + '-' + k : 'plain') + '.webp') + '" alt="' + esc((w.element || '未取得') + 'の紋章') + '"><b>' + esc(w.name) + '</b><em>' + esc([w.element, w.type].filter(Boolean).join('・')) + (me ? '（あなた）' : '') + '</em><em class="d">' + esc(w.date ? w.date + ' 診断' : '') + '</em></div>'; };
+      return '<div class="p2-cv"><p class="p2-brand"><b>星縁</b><i>Seien</i></p><h2 class="p2-cvt">二人の相性解析</h2>' +
+        '<div class="p2-cvart"><svg class="p2-orbit" viewBox="0 0 320 220" aria-hidden="true"><ellipse cx="160" cy="104" rx="132" ry="78" fill="none" stroke="' + ca + '" stroke-width="1" transform="rotate(-24 160 104)"/><ellipse cx="160" cy="104" rx="132" ry="78" fill="none" stroke="' + cb + '" stroke-width="1" stroke-dasharray="5 4" transform="rotate(24 160 104)"/><circle cx="160" cy="32" r="2" fill="#eef2f5"/></svg>' +
+        '<p class="p2-big"><b>' + f.total + '</b><i>%</i></p>' + side(f.a, ca, true, 'l') + side(f.b, cb, false, 'r') + '</div>' +
+        '<p class="p2-cvsub"><span>' + esc(f.sub || 'ETI の診断傾向の近さ') + '</span></p></div>';
     }
     if (f.type === 'donuts') return '<div class="p2-donuts">' + [['personality', '気質'], ['style', '行動'], ['values', '価値観']].map(function (k) { return '<div>' + p2Donut(f.cats[k[0]], ca, 96, k[1], k[1]) + '</div>'; }).join('') + '</div>' +
       '<div class="p2-vnear"><p class="p2-cap">価値観のうち、二人が近いのは <b>' + f.valuesNear.length + ' / ' + f.valuesTotal + '</b> 項目</p><div class="p2-cells">' + ['SD', 'ST', 'HE', 'AC', 'PO', 'SE', 'CO', 'TR', 'BE', 'UN'].map(function (k) { return '<span class="' + (f.valuesNear.indexOf(k) >= 0 ? 'on' : '') + (f.gold.indexOf(k) >= 0 ? ' gold' : '') + '">' + esc(SeienPairReport.AXIS[k].ja) + '</span>'; }).join('') + '</div></div>';
@@ -1409,13 +1412,14 @@
     if (f.type === 'road') return '<ol class="p2-road">' + f.stages.map(function (st) { return '<li><span class="h">' + esc(st.hours) + '</span><div><b>' + esc(st.name) + '</b><p>' + esc(st.text) + '</p></div></li>'; }).join('') + '</ol>';
     if (f.type === 'radar') return p2Radar(f, L, ca, cb);
     if (f.type === 'dumbbell') return p2Dumbbell(f, L, ca, cb);
+    if (f.type === 'attrs' && f.big) { var mkk = function (el) { var k = EL_KEY_JA[el]; return asset('/assets/traveler/marks/' + (k ? k + '-' + k : 'plain') + '.webp'); }; var e0 = f.rows[0] || {}; return '<div class="p2-attrs2"><div class="m" style="--c:' + ca + '"><img src="' + mkk(e0.a) + '" alt="' + esc((e0.a || '') + 'の紋章') + '"><b>' + esc(L.a.name) + '</b></div><div class="rows">' + f.rows.map(function (r) { return '<p><b style="color:' + ca + '">' + esc(r.a) + '</b><span>' + esc(r.ja) + '</span><b style="color:' + cb + '">' + esc(r.b) + '</b></p>'; }).join('') + '</div><div class="m" style="--c:' + cb + '"><img src="' + mkk(e0.b) + '" alt="' + esc((e0.b || '') + 'の紋章') + '"><b>' + esc(L.b.name) + '</b></div></div>'; }
     if (f.type === 'attrs') return '<div class="p2-attrs">' + f.rows.map(function (r) { return '<div><b style="color:' + ca + '">' + esc(r.a) + '</b><span>◇ ' + esc(r.ja) + ' ◇</span><b style="color:' + cb + '">' + esc(r.b) + '</b></div>'; }).join('') + '</div>';
-    if (f.type === 'mirror') return f.ok ? '<table class="p2-mir"><thead><tr><th></th><th style="color:' + ca + '">' + esc(L.a.name) + '</th><th style="color:' + cb + '">' + esc(L.b.name) + '</th></tr></thead><tbody>' + f.rows.map(function (r) { var c = function (v, col) { return v === null ? '<td class="na">―</td>' : '<td><i style="--w:' + v + '%;--c:' + col + '"></i>' + v + '%</td>'; }; return '<tr class="' + (r.common ? 'hl-c' : r.even ? 'hl-e' : '') + '"><th>' + (r.common ? '<i class="s">★</i>' : r.even ? '<i class="s">◇</i>' : '') + esc(r.name) + (r.common ? '<small>双方との一致度が高い</small>' : r.even ? '<small>二人の一致度差が小さい</small>' : '') + '</th>' + c(r.a, ca) + c(r.b, cb) + '</tr>'; }).join('') + '</tbody></table>' : '<p class="p2-na">キャラクター照合：未取得</p>';
+    if (f.type === 'mirror') return f.ok ? '<table class="p2-mir"><thead><tr><th></th><th style="color:' + ca + '">' + esc(L.a.name) + '</th><th style="color:' + cb + '">' + esc(L.b.name) + '</th></tr></thead><tbody>' + f.rows.map(function (r) { var c = function (v, col) { return v === null ? '<td class="na">―</td>' : '<td><i style="--w:' + Math.max(4, Math.min(100, (v - 40) / 60 * 100)).toFixed(0) + '%;--c:' + col + '"></i>' + v + '%</td>'; }; return '<tr class="' + (r.common ? 'hl-c' : r.even ? 'hl-e' : '') + '"><th>' + (r.common ? '<i class="s">★</i>' : r.even ? '<i class="s">◇</i>' : '') + esc(r.name) + (r.common ? '<small>双方との一致度が高い</small>' : r.even ? '<small>二人の一致度差が小さい</small>' : '') + '</th>' + c(r.a, ca) + c(r.b, cb) + '</tr>'; }).join('') + '</tbody></table>' : '<p class="p2-na">キャラクター照合：未取得</p>';
     if (f.type === 'branch') return '<div class="p2-branch"><div class="root"><span>二人に共通する価値観</span><b>' + esc(f.motive) + '</b></div><div class="kids"><div style="--c:' + ca + '"><span><i class="m-c"></i>' + esc(f.a.name) + '</span><b>' + p2Txt(f.a.title) + '</b><p>' + esc(f.a.text) + '</p></div><div style="--c:' + cb + '"><span><i class="m-d"></i>' + esc(f.b.name) + '</span><b>' + p2Txt(f.b.title) + '</b><p>' + esc(f.b.text) + '</p></div></div></div>';
     if (f.type === 'checks') return '<div class="p2-checks">' + f.cards.map(function (c, i) { var stt = c.state || (c.known ? 'partner' : 'none'); return '<div class="' + stt + '"><em>0' + (i + 1) + '</em><span class="st">' + ({ shared: '二人とも', partner: esc(L.b.name) + 'さん', none: '記載なし' }[stt]) + '</span><b>' + esc(c.title) + '</b>' + (c.known ? '<p class="k">' + esc(c.known) + '</p>' : '<p class="u">プロフィールに記載なし</p>') + '<p>' + esc(c.ask) + '</p></div>'; }).join('') + '</div>';
-    if (f.type === 'decide') return '<div class="p2-decide">' + (f.near ? '<div class="who both"><span>' + mk('both') + '二人</span><b>' + esc(f.a.text) + '</b></div>' : [f.a, f.b].map(function (x) { return '<div class="who" style="--c:' + (x.who === 'a' ? ca : cb) + '"><span>' + mk(x.who) + esc(x.who === 'a' ? 'あなた' : L.b.name + 'さん') + '</span><b>' + esc(x.text) + '</b></div>'; }).join('')) + '<div class="arrow" aria-hidden="true"></div><div class="plan"><span>行き先を決める場面</span><b>' + esc(f.plan) + '</b></div></div>';
+    if (f.type === 'decide') return '<div class="p2-decide">' + (f.near ? '<div class="who both"><span>' + mk('both') + '二人</span><b>' + esc(f.a.text) + '</b></div>' : [f.a, f.b].map(function (x) { return '<div class="who" style="--c:' + (x.who === 'a' ? ca : cb) + '"><span>' + mk(x.who) + esc(x.who === 'a' ? 'あなた' : L.b.name + 'さん') + '</span><b>' + esc(x.text) + '</b></div>'; }).join('')) + '<div class="arrow" aria-hidden="true"></div><div class="plan"><span>行き先を決める場面</span><b>' + esc(f.plan) + '</b>' + (f.motive ? '<small>' + esc(f.motive) + '</small>' : '') + '</div></div>';
     if (f.type === 'steps') return '<ol class="p2-steps">' + f.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
-    if (f.type === 'table') return '<table class="p2-table"><thead><tr><th>相手の反応</th><th>次の行動</th></tr></thead><tbody>' + f.rows.map(function (r) { return '<tr><th>→ ' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    if (f.type === 'table') return '<ol class="p2-resp">' + f.rows.map(function (r, i) { return '<li class="' + (r.safety ? 'safety' : '') + '"><em>' + (r.no || i + 1) + '</em><div><b>' + esc(r[0]) + '</b><p>' + esc(r[1]) + '</p></div></li>'; }).join('') + '</ol>';
     if (f.type === 'reflect') return '<div class="p2-reflect"><span>遊んだ後の振り返り</span>' + f.items.map(function (x) { return '<p>◇ ' + esc(x) + '</p>'; }).join('') + '</div>';
     return '';
   }
@@ -1437,7 +1441,10 @@
     if (b.kind === 'lead') return '<div class="p2-lead">' + (b.title ? '<h3>' + p2Txt(b.title) + '</h3>' : '') + '<p>' + esc(b.text) + '</p></div>';
     if (b.kind === 'callout') return '<div class="p2-call"><b>' + esc(b.title) + '</b><p>' + esc(b.text) + '</p></div>';
     if (b.kind === 'conclusion') return '<div class="p2-concl"><span>' + esc(b.title) + '</span><b>' + p2Txt(b.text) + '</b><p>' + esc(b.sub) + '</p></div>';
-    if (b.kind === 'pair') return '<div class="p2-pair">' + b.items.map(function (x) { return '<div><span>' + esc(x.tag) + '</span><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>';
+    if (b.kind === 'section') return '<h3 class="p2-sec">' + esc(b.title) + '</h3>';
+    if (b.kind === 'quote') return '<figure class="p2-quote"><blockquote>' + esc(b.text) + '</blockquote>' + (b.sub ? '<figcaption>' + esc(b.sub) + '</figcaption>' : '') + '</figure>';
+    if (b.kind === 'outcomes') return '<dl class="p2-out">' + b.items.map(function (x) { return '<dt>' + esc(x.t) + '</dt><dd>' + esc(x.x) + '</dd>'; }).join('') + '</dl>';
+    if (b.kind === 'pair') return '<div class="p2-pair' + (b.style === 'split' ? ' split' : '') + '">' + b.items.map(function (x) { return '<div><span>' + esc(x.tag) + '</span><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>';
     if (b.kind === 'line') return '<div class="p2-line"><span>' + esc(b.title) + '</span><p class="say">' + esc(b.text) + '</p>' + (b.sub ? '<p class="mini">' + esc(b.sub) + '</p>' : '') + '</div>';
     if (b.kind === 'h') return '<h3 class="p2-h">' + esc(b.title) + '</h3><p>' + esc(b.text) + '</p>';
     return '<p>' + esc(b.text) + '</p>';
@@ -1446,16 +1453,24 @@
     var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element);
     if (cb === ca) cb = '#d9e1e7';   // 同じ元素色の二人：相手は白銀＋破線・ひし形で区別
     var o = opt || {}, n = R.chapters.length;
+    var mark = function (el) { var k = EL_KEY_JA[el]; return asset('/assets/traveler/marks/' + (k ? k + '-' + k : 'plain') + '.webp'); };
     return '<div class="p2" style="--ca:' + ca + ';--cb:' + cb + '">' + R.chapters.map(function (c) {
-      return '<section class="p2-page p2-' + c.id + '" id="p2-' + c.no + '"><header><span>星縁　/　ETI　·　' + esc(c.en) + (c.part && c.id !== 'cover' ? '<i class="p2-hpart">　·　' + esc(c.part) + '</i>' : '') + '</span>' + (o.sample ? '<em>SAMPLE</em>' : '') + '</header>' +
-        (c.part && c.id !== 'cover' ? '<p class="p2-part">' + esc(c.part) + '</p>' : '') + (c.id === 'cover' ? '<h2 class="p2-title cover">' + p2Txt(c.title) + '</h2>' : '<h2 class="p2-title">' + p2Txt(c.title) + '</h2>') +
-        p2Figure(c.figure, L, ca, cb) + (function (seen) { return c.blocks.map(function (bk) { return p2Block(bk, c.id, seen); }).join(''); })({}) + (c.note ? '<p class="p2-note">' + esc(c.note) + '</p>' : '') +
-        '<footer><span>相性解析　/　' + esc(L.a.name) + '　×　' + esc(L.b.name) + '</span><span>' + ('0' + c.no).slice(-2) + '　/　' + n + '</span></footer></section>';
+      var pt = String(c.part || '').split('　'), seen = {};
+      var blocks = c.blocks.slice(), first = '';
+      if (c.leadFirst && blocks.length && blocks[0].kind === 'conclusion') first = p2Block(blocks.shift(), c.id, seen);
+      // 第43回：日本語の章名を先に。部の始まりは見出しの面で切り替える
+      var band = c.opens && c.part ? '<div class="p2-band"><span class="no">' + esc(pt[0]) + '</span><b>' + esc(pt[1] || '') + '</b>' +
+        (c.figure && c.figure.band ? '<span class="who"><img src="' + mark(c.figure.band.element) + '" alt="' + esc((c.figure.band.element || '') + 'の紋章') + '"><em>' + esc(c.figure.band.name) + 'さん' + (c.figure.band.type ? '・' + esc(c.figure.band.type) : '') + '</em></span>' : '') + '</div>' : '';
+      return '<section class="p2-page p2-' + c.id + ' p2-k-' + (c.kind || 'analysis') + (c.opens ? ' p2-opens' : '') + '" id="p2-' + c.no + '"><header><span>' + (c.id === 'cover' ? '星縁　·　ETI' : esc(c.part || '')) + '</span>' + (o.sample ? '<em>SAMPLE</em>' : '') + '</header>' +
+        band + (c.id === 'cover' ? '' : '<h2 class="p2-title">' + p2Txt(c.title) + '</h2>') +
+        first + p2Figure(c.figure, L, ca, cb) + blocks.map(function (bk) { return p2Block(bk, c.id, seen); }).join('') + (c.note ? '<p class="p2-note">' + esc(c.note) + '</p>' : '') +
+        '<footer><span class="who">相性解析　/　' + esc(L.a.name) + '　×　' + esc(L.b.name) + '</span><span>' + ('0' + c.no).slice(-2) + '　/　' + n + '</span></footer></section>';
     }).join('') + '</div>';
   }
   // 見本（架空の灯・颯。第10版と同じ値）。購入前に誰でも読める
   function p2Sample() {
-    var L2 = C.pairLib2(), a = PAIR.people.S7, b = PAIR.people.S5;
+    var L2 = C.pairLib2(), a = PAIR.people.S7, b = PAIR.people.S5, ov = typeof window !== 'undefined' && window.__P2_SAMPLE_OVERRIDE;   // 検証用：端の条件を見本で再現する
+    if (ov) return L2.build(ov(PAIR.people));
     return L2.build({ buyer: { name: '灯', rec: a, attrs: a.attrs, mirror: a.mirror, profile: { likes: ['写真', '世界探索'], playstyle: ['探索'], hours: '20:00–23:00' } },
       other: { name: '颯', rec: b, attrs: b.attrs, mirror: b.mirror, profile: { likes: ['写真', '世界探索'], playstyle: ['探索', 'ストーリー'], lookingFor: ['マルチ仲間'], hours: '21:30–24:00', welcome: { multi: 'yes' } } }, sameTz: true });
   }

@@ -20,13 +20,13 @@ test('R40-01 14章を4部で並べる（結果・相手を知る・比べる・�
   assert.equal(C.PAIR_CHAPTERS_V2.length, 14);
 });
 
-test('R40-02 二人の核：三つの事実・一つの緊張・問い（数値は表示と同じ）', () => {
+test('R40-02 二人の核：最初に伝えたい二つ（第43回：共通の価値観と、いちばん大きい違い）', () => {
   const p = build(who('灯', FA), who('颯', FB)).chapters.find((c) => c.id === 'portrait');
   const f = p.blocks.find((b) => b.kind === 'facts');
-  assert.equal(f.items.length, 3);
-  assert.match(f.items[0].text, /総合は79/);
-  assert.match(f.items[2].text, /熟考/);
-  assert.ok(p.blocks.some((b) => b.title === '一つの緊張'));
+  assert.equal(f.title, '最初に伝えたい二つ'); assert.equal(f.items.length, 2);
+  assert.match(f.items[0].text, /二人とも「身近な人を喜ばせること」/);
+  assert.match(f.items[1].text, /熟考/);
+  assert.match(p.note, /伝統/, '差が最小の軸は補足に回す');
 });
 
 test('R40-03 他己理解：相手の値だけで書く（購入者を入れ替えても、同じ相手なら山・谷は同じ）', () => {
