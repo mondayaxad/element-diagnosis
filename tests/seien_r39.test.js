@@ -35,10 +35,10 @@ test('R39-01 見本の再現：灯×颯は 気質77・行動77・価値観84・�
   assert.deepEqual(R.CATS.map((c) => c.axes.length), [5, 5, 10], '20軸（N を含む）');
 });
 
-test('R39-02 18章（第40回）・印・評価の言葉。属性やプロフィールは点に加えない', () => {
+test('R39-02 14章（第42回）・印・評価の言葉。属性やプロフィールは点に加えない', () => {
   const r = build(who('灯', FA, 1), who('颯', FB, 2));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 18);
-  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(18).keys()].map((i) => i + 1));
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14);
+  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(14).keys()].map((i) => i + 1));
   assert.equal(r.legend.a.mark, 'circle'); assert.equal(r.legend.b.mark, 'diamond');
   assert.equal(r.legend.a.line, 'solid'); assert.equal(r.legend.b.line, 'dashed');
   const t = text(r);
@@ -90,7 +90,7 @@ test('R39-08 似ているキャラクター：共通なし・上位4人だけ・
   assert.equal(top4.ok, true); assert.ok(top4.common);
   assert.equal(R.mirrorCompare(null, mir(2)).ok, false);
   const r = build(who('灯', FA, 1, { mirror: null }), who('颯', FB, 2));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 18, '章は残し、案内に替える');
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14, '章は残し、案内に替える');
   // 共通候補＝低い側が最も高い人、差が最小の人は別に
   const m = R.mirrorCompare(mir(1), mir(2));
   assert.equal(m.topA, '行秋'); assert.equal(m.topB, 'イファ', '並び順でなく一致度で一番を選ぶ');
@@ -135,7 +135,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   const mutual = (s, a, b) => { s.starTransfers.push({ from: a, to: b, at: 9001 }, { from: b, to: a, at: 9002 }); return s; };
   let s = C.ensureCommerce(C.initialState(demo, { sessionId: 't', profiles })); s.flags.pair_paid = true; s = mutual(s, 'B', 'S6');
   const q = C.pairQuote(s, store, 'B', 'S6');
-  assert.equal(q.ok, true); assert.equal(q.chapters.length, 18);
+  assert.equal(q.ok, true); assert.equal(q.chapters.length, 14);
   let r = C.pairStart(s, store, 'B', 'S6', 'o'); s = r.state;
   const p = r.purchase;
   assert.ok(p.facts && p.facts.other, 'プロフィールの範囲を保存');
@@ -145,7 +145,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   assert.equal(again.already, true);
   assert.equal(s.pairPurchases.filter((x) => x.buyer === 'B' && x.subject === 'S6' && x.status === 'paid').length, 1);
   const rd = C.pairRead(s, store, 'B', p.id);
-  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.equal(rd.report.chapters.length, 18);
+  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.equal(rd.report.chapters.length, 14);
   assert.doesNotMatch(JSON.stringify(rd), /answers|rawAnswers/);
   assert.equal(C.pairRead(s, store, 'A', p.id).error, 'forbidden');
   // あとからプロフィールを変えても、購入時の範囲で読む
@@ -153,7 +153,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   assert.doesNotMatch(JSON.stringify(C.pairRead(s, store, 'B', p.id).report), /新しく足した趣味/);
 });
 
-test('R39-13 見本ページ・入口・印刷：18ページ・見本への導線・新しいフラグなし', () => {
+test('R39-13 見本ページ・入口・印刷：14ページ・見本への導線・新しいフラグなし', () => {
   const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
   assert.match(app, /V\.pairsample = function/);
   assert.ok((app.match(/#\/pairsample/g) || []).length >= 2);

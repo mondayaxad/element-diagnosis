@@ -394,7 +394,7 @@
   function pairLib2() {
     try { return (typeof module === 'object' && module.exports) ? require('./seien-pair-report.js') : ((typeof self !== 'undefined' && self.SeienPairReport) || null); } catch (e) { return null; }
   }
-  var PAIR_CHAPTERS_V2 = ['二人の相性（総合と診断時点）', '二人の核（三つの事実・一つの緊張）', '相手という人（他己理解）', '小さな合図の送り方', 'キャラクターとの一致度', '気質（Big Five 5因子）', '行動（STYLE）', '価値観（VALUES）', '近いところ・遠いところ', '補い合うところ・すれ違うところ', 'ある夜のマルチ（観察候補）', '元素・武器種・国家', 'あなたへの結論', '誘う前の確認', '最初の声のかけ方', '友達になるまでの距離', '反応を見て次を決める', '遊んだ後の振り返り'];
+  var PAIR_CHAPTERS_V2 = ['二人の相性（総合と診断時点）', '二人の核（三つの事実・一つの緊張）', '相手という人（気質・行動と価値観）', '似ているキャラクター', '気質（Big Five 5因子）', '行動（STYLE）', '価値観（VALUES）', 'この人、私に合いそう？（結論）', '補い合うところ・すれ違うところ', '元素・武器種・国家', '誘う前の確認', '声のかけ方', '反応を見て次を決める', '遊んだ後の振り返り'];   // 第42回：14章・4部
   // 買い手に見えるプロフィールだけ（相手は公開範囲と表示ブロックに従う。年齢・性別は使わない）
   function pairFacts(state, viewer, subject) {
     var me = state.people[viewer], B = publicProfile(state, subject, viewer);

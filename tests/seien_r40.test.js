@@ -1,5 +1,5 @@
 'use strict';
-// 第40回：相性解析レポート完成版（18章・4部）。他己理解・合図・補い合い・ある夜・距離の章と、根拠の数値
+// 第40回：相性解析レポート完成版。第42回で14章・4部に再構成（合図→反応、ある夜→補い合い、結論→合いそう？、距離の章は外す）
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -10,14 +10,14 @@ const FB = { E: 42, O: 70, C: 78, A: 65, N: 64, AGY: 72, REL: 70, ROL: 68, REF: 
 function rec(flat) { const sc = {}; for (const c of R.CATS) { sc[c.id] = {}; for (const k of c.axes) sc[c.id][k] = typeof flat === 'number' ? flat : flat[k]; } return { source: 'diagnosis', diagnosisVersion: 'ETI-2.0', scoringVersion: 'ETI-SCORE-2.0.0', scores: sc, typeName: '追風者' }; }
 const who = (name, flat, profile) => ({ name, rec: rec(flat), attrs: {}, mirror: null, profile: profile || {} });
 const build = (a, b) => R.build({ buyer: a, other: b, sameTz: true });
-const ORDER = ['cover', 'portrait', 'partner', 'bids', 'mirror', 'bigfive', 'style', 'values', 'distance', 'complement', 'scene', 'elements', 'fit', 'before', 'contact', 'roadmap', 'response', 'decision'];
+const ORDER = ['cover', 'portrait', 'partner', 'mirror', 'bigfive', 'style', 'values', 'distance', 'complement', 'elements', 'before', 'contact', 'response', 'decision'];
 
-test('R40-01 18章を4部で並べる（輪郭・相手を知る・重ねる・誘う）', () => {
+test('R40-01 14章を4部で並べる（結果・相手を知る・比べる・関わる）', () => {
   const r = build(who('灯', FA), who('颯', FB));
   assert.deepEqual(r.chapters.map((c) => c.id), ORDER);
   assert.deepEqual([...new Set(r.chapters.map((c) => c.part))].length, 4);
-  assert.equal(r.chapters.find((c) => c.id === 'partner').part, r.chapters.find((c) => c.id === 'bids').part);
-  assert.equal(C.PAIR_CHAPTERS_V2.length, 18);
+  assert.equal(r.chapters.find((c) => c.id === 'partner').part, r.chapters.find((c) => c.id === 'mirror').part);
+  assert.equal(C.PAIR_CHAPTERS_V2.length, 14);
 });
 
 test('R40-02 二人の核：三つの事実・一つの緊張・問い（数値は表示と同じ）', () => {
@@ -32,36 +32,33 @@ test('R40-02 二人の核：三つの事実・一つの緊張・問い（数値�
 test('R40-03 他己理解：相手の値だけで書く（購入者を入れ替えても、同じ相手なら山・谷は同じ）', () => {
   const x = build(who('灯', FA), who('颯', FB)).chapters.find((c) => c.id === 'partner');
   const y = build(who('澪', Object.assign({}, FA, { E: 10, REF: 90 })), who('颯', FB)).chapters.find((c) => c.id === 'partner');
-  assert.deepEqual(x.figure.rows.map((r) => r.key + r.v), y.figure.rows.map((r) => r.key + r.v));
+  const rows = (c) => c.figure.groups.flatMap((g) => g.rows.map((r) => r.key + r.v));
+  assert.deepEqual(rows(x), rows(y));
   assert.deepEqual(x.blocks.find((b) => b.kind === 'traits').good, y.blocks.find((b) => b.kind === 'traits').good);
   const t = x.blocks.find((b) => b.kind === 'traits');
   assert.ok(t.good.length >= 2 && t.bad.length >= 1);
-  for (const g of t.good.concat(t.bad)) assert.match(g.by, /\d+$/, '根拠の値を付ける');
+  for (const g of t.good.concat(t.bad)) assert.ok(R.AXIS[Object.keys(R.AXIS).find((k) => R.AXIS[k].ja === g.by)], '根拠の軸名を付ける');
 });
 
-test('R40-04 合図：外向性で出し方が変わり、研究の出典と限界を書く', () => {
-  const hi = build(who('甲', FA), who('乙', Object.assign({}, FB, { E: 80 }))).chapters.find((c) => c.id === 'bids');
-  const lo = build(who('甲', FA), who('乙', Object.assign({}, FB, { E: 20 }))).chapters.find((c) => c.id === 'bids');
-  assert.notEqual(hi.figure.cols[0].items[0].t, lo.figure.cols[0].items[0].t);
-  assert.match(hi.note, /Gottman/); assert.match(hi.note, /そのまま当てはまるとは限りません/);
+test('R40-04 反応の章：合図は「見えた行動」で読む。夫婦研究の数値は本文に出さない', () => {
+  const r = build(who('甲', FA), who('乙', FB));
+  const t = JSON.stringify(r.chapters);
+  assert.doesNotMatch(t, /86%|33%|Gottman|本気の合図/);
+  assert.match(r.chapters.find((c) => c.id === 'response').blocks[0].text, /希望を聞き返す・別日を提案する/);
 });
 
-test('R40-05 ある夜：7場面。差が小さい場面は二人で一つ、差が最大の場面を注意に選ぶ', () => {
-  const s = build(who('甲', FA), who('乙', FB)).chapters.find((c) => c.id === 'scene');
-  assert.equal(s.figure.steps.length, 7);
-  const same = build(who('甲', 50), who('乙', 50)).chapters.find((c) => c.id === 'scene');
-  assert.ok(same.figure.steps.every((st) => st.lines.length === 1 && st.lines[0].who === 'both'));
-  assert.match(s.blocks[1].title, /行き先を決める/, '熟考の差（38）が最大');
-  assert.match(s.blocks[0].text, /観察候補/);
+test('R40-05 行き先を決める場面：熟考の差で図が変わる（差が小さければ二人で一つ）', () => {
+  const s = build(who('甲', FA), who('乙', FB)).chapters.find((c) => c.id === 'complement');
+  assert.equal(s.figure.type, 'decide'); assert.equal(s.figure.near, false);
+  assert.equal(s.figure.plan, '目的だけ先に決め、寄り道は当日選ぶ');
+  const same = build(who('甲', 50), who('乙', 50)).chapters.find((c) => c.id === 'complement');
+  assert.equal(same.figure.near, true); assert.equal(same.figure.a.who, 'both');
 });
 
-test('R40-06 距離：Hall(2018) の目安（50・90・200時間）。時間帯が重なれば週の例を出す', () => {
-  const r = build(who('甲', FA, { hours: '21:00-23:00' }), who('乙', FB, { hours: '21:30-24:00' })).chapters.find((c) => c.id === 'roadmap');
-  assert.deepEqual(r.figure.stages.map((s) => s.hours), ['はじめ', '約50時間', '約90時間', '200時間〜']);
-  assert.match(r.figure.stages[1].text, /21:30〜23:00/);
-  assert.match(r.note, /Hall, 2018/);
-  const none = build(who('甲', FA), who('乙', FB)).chapters.find((c) => c.id === 'roadmap');
-  assert.doesNotMatch(none.figure.stages[1].text, /週2回/);
+test('R40-06 友達になるまでの時間（期限・攻略目安に見える章）は載せない', () => {
+  const r = build(who('甲', FA, { hours: '21:00-23:00' }), who('乙', FB, { hours: '21:30-24:00' }));
+  assert.ok(!r.chapters.some((c) => c.id === 'roadmap' || c.id === 'scene' || c.id === 'bids' || c.id === 'fit'));
+  assert.doesNotMatch(JSON.stringify(r.chapters), /半年ほど|Hall, 2018|200時間/);
 });
 
 test('R40-07 根拠の数値：本文の下に「軸 あなた・相手」を出す（実在する軸だけ）', () => {
@@ -71,7 +68,7 @@ test('R40-07 根拠の数値：本文の下に「軸 あなた・相手」を出
   assert.ok(n >= 20);
   const app = fs.readFileSync('js/seien-app.js', 'utf8');
   assert.match(app, /p2-ref/);
-  assert.match(app, /cid === 'partner'/, '他己理解の章では比較の数値を出さない');
+  assert.match(app, /P2_NOREF = \['cover', 'portrait', 'partner'/, '図に値がある章・他己理解の章では根拠の数値を重ねない');
 });
 
 test('R40-08 PDF：B5 縦・1章1ページ。長い章は切らずに次のページへ', () => {
