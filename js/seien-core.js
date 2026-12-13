@@ -390,6 +390,22 @@
   function pairLib() {
     try { return (typeof module === 'object' && module.exports) ? require('./seien-pair.js') : ((typeof self !== 'undefined' && self.SeienPair) || null); } catch (e) { return null; }
   }
+  // 第39回：相性解析レポート通常版（14章・20軸）。旧版（0.1.0）で買ったものは旧版のまま読み返す
+  function pairLib2() {
+    try { return (typeof module === 'object' && module.exports) ? require('./seien-pair-report.js') : ((typeof self !== 'undefined' && self.SeienPairReport) || null); } catch (e) { return null; }
+  }
+  var PAIR_CHAPTERS_V2 = ['二人の相性（総合と診断時点）', '何が二人を近づけるか（3分野）', '気質（Big Five 5因子）', '行動（STYLE）', '価値観（VALUES）', '元素・武器種・国家', 'キャラクターとの一致度', '近いところ・遠いところ', 'あなたへの結論', '共通の動機と表し方', '誘う前の4つの確認', '最初の声かけ', '反応を見て次を決める', '遊んだ後の振り返り'];
+  // 買い手に見えるプロフィールだけ（相手は公開範囲と表示ブロックに従う。年齢・性別は使わない）
+  function pairFacts(state, viewer, subject) {
+    var me = state.people[viewer], B = publicProfile(state, subject, viewer);
+    var w = function (x) { var o = {}; ['dm', 'multi', 'vc'].forEach(function (k) { if (x && x[k]) o[k] = x[k]; }); return o; };
+    var mine = me ? { likes: (me.likes || []).slice(), oshi: (me.oshi || []).slice(), playstyle: (me.playstyle || []).slice(), lookingFor: (me.lookingFor || []).slice(), hours: me.hours || '', vc: me.vc || '', welcome: w(me.welcome) } : {};
+    if (!B) return { buyer: mine, other: {} };
+    var vis = function (id) { return B.blocks.indexOf(id) >= 0; };
+    return { buyer: mine, other: {
+      likes: vis('likes') || vis('about') ? (B.likes || []).slice() : [], oshi: vis('likes') ? (B.oshi || []).slice() : [], playstyle: vis('playstyle') ? (B.playstyle || []).slice() : [],
+      lookingFor: vis('welcome') || vis('about') ? (B.lookingFor || []).slice() : [], hours: B.hours || '', vc: B.vc || '', welcome: vis('welcome') ? w(B.welcome) : {} }, sameTz: true };
+  }
   var PAIR_CHAPTERS = ['総合の指標と3つのカテゴリ（気質・性格／行動スタイル／価値観）', '19の軸の比較（グラフと表）', '数値に基づく共通点と違い', '補い合える可能性・すれ違いやすい場面・実際に使える働きかけ', '公開プロフィールから分かる共通の遊び方・時間帯', '算出方法と限界'];
   function pairAllowed(state, owner, target) { return !!(((state.pairAllow || {})[owner] || {})[target]); }
   function setPairAllow(state, actor, target, on) {
@@ -428,9 +444,13 @@
       if (pairOptedOut(state, subject)) return { ok: false, reason: 'subject_opt_out' };
     }
     var ra = store && store.people ? store.people[buyer] : null, rb = store && store.people ? store.people[subject] : null;
-    var va = L && ra ? L.validate(ra) : { ok: false, error: 'missing' }, vb = L && rb ? L.validate(rb) : { ok: false, error: 'missing' };
-    if (etiOf(state, buyer).source !== 'diagnosis' || !va.ok) return { ok: false, reason: va.error === 'old_version' ? 'self_old' : 'self_no_diag' };
-    if (etiOf(state, subject).source !== 'diagnosis' || !vb.ok) return { ok: false, reason: vb.error === 'old_version' ? 'subject_old' : 'subject_no_diag' };
+    var L2 = pairLib2(), v1 = (opts && opts.calc && opts.calc !== (L2 && L2.CALC_VERSION)) || (opts && opts.product === 'pair_detail');
+    var V = v1 || !L2 ? L : L2;
+    var va = V && ra ? V.validate(ra) : { ok: false, error: 'missing' }, vb = V && rb ? V.validate(rb) : { ok: false, error: 'missing' };
+    var why = function (pre, x) { return pre + (x.error === 'old_version' ? '_old' : x.error === 'missing_axis' || x.error === 'invalid' ? '_incomplete' : '_no_diag'); };
+    if (etiOf(state, buyer).source !== 'diagnosis' || !va.ok) return { ok: false, reason: why('self', va) };
+    if (etiOf(state, subject).source !== 'diagnosis' || !vb.ok) return { ok: false, reason: why('subject', vb) };
+    if (!v1 && L2 && !L2.comparable(ra, rb).ok) return { ok: false, reason: 'version_mismatch' };
     return { ok: true, recA: ra, recB: rb };
   }
   function pairPaid(state, buyer, subject) {
@@ -445,7 +465,7 @@
     var L = pairLib();
     return { ok: true, owned: owned ? owned.id : '', buyer: state.people[buyer].name, subject: state.people[subject].name,
       dates: { buyer: e.recA.diagnosedAt, subject: e.recB.diagnosedAt }, types: { buyer: e.recA.typeName, subject: e.recB.typeName },
-      chapters: PAIR_CHAPTERS.slice(), totalJPY: PAIR_PRICE_JPY, taxIncluded: true, calcVersion: L.CALC_VERSION,
+      chapters: (pairLib2() ? PAIR_CHAPTERS_V2 : PAIR_CHAPTERS).slice(), totalJPY: PAIR_PRICE_JPY, taxIncluded: true, calcVersion: (pairLib2() || L).CALC_VERSION,
       reread: '購入後は「購入済みレポート」から読み返せます。旅の仲間を解除した後の読み返しの扱いは、実際の販売の前に確定してここに記載します（Preview では読み返せます）。',
       withdraw: 'ブロック・ページの非公開・退会の時は、その時点で読めなくなります。返金と再計算の扱いは運営の確認後に決めます（Preview では未確定）。',
       excludes: '生回答・内部データ・相手が許可していない項目は含みません。タイプに共通の解説（500円）とは別の商品です。' };
@@ -462,7 +482,7 @@
     if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
     var e = pairEligible(s, store, buyer, subject);
     var p = { id: nextId(s, 'pair_'), product: 'pair_report', buyer: buyer, subject: subject, status: 'pending', amountJPY: PAIR_PRICE_JPY,
-      recA: e.recA.recordId, recB: e.recB.recordId, calcVersion: q.calcVersion, createdSeq: s.seq };
+      recA: e.recA.recordId, recB: e.recB.recordId, calcVersion: q.calcVersion, createdSeq: s.seq, facts: pairFacts(s, buyer, subject) };   // 第39回：使うプロフィールの範囲を購入時に固定
     s.pairPurchases = (s.pairPurchases || []).concat([p]);
     return { state: s, ok: true, purchase: p };
   }
@@ -501,10 +521,18 @@
     var mine = p.buyer === viewer, theirs = p.subject === viewer && pairShared(state, p);
     if (!mine && !theirs) return { ok: false, error: 'forbidden' };
     if (p.status !== 'paid') return { ok: false, error: p.status === 'pending' ? 'pending' : 'not_paid' };
-    var e = pairEligible(state, store, p.buyer, p.subject, { forRead: true });
+    var e = pairEligible(state, store, p.buyer, p.subject, { forRead: true, calc: p.calcVersion, product: p.product });
     if (!e.ok) return { ok: false, error: 'withdrawn', reason: e.reason };
     if (e.recA.recordId !== p.recA || e.recB.recordId !== p.recB) return { ok: false, error: 'record_changed' };
     var A = state.people[p.buyer], B = state.people[p.subject], cf = commonFor(state, p.buyer, p.subject);
+    var L2 = pairLib2();
+    if (L2 && p.calcVersion === L2.CALC_VERSION && (p.product || 'pair_report') === 'pair_report') {
+      // 第39回：購入者の視点で14章。プロフィールは購入時に固定した範囲だけ（無ければ今見える範囲）
+      var fx = p.facts || pairFacts(state, p.buyer, p.subject);
+      var r2 = L2.build({ buyer: { name: A.name, rec: e.recA, attrs: e.recA.attrs, mirror: e.recA.mirror, profile: fx.buyer }, other: { name: B.name, rec: e.recB, attrs: e.recB.attrs, mirror: e.recB.mirror, profile: fx.other }, sameTz: !!fx.sameTz });
+      if (!r2.ok) return { ok: false, error: r2.error };
+      return { ok: true, v2: true, purchase: p, viewerIsBuyer: mine, a: { name: A.name, type: e.recA.typeName, date: e.recA.diagnosedAt }, b: { name: B.name, type: e.recB.typeName, date: e.recB.diagnosedAt }, report: r2, shared: pairShared(state, p), shareMine: !!(((state.pairShare || {})[p.id] || {})[viewer]) };
+    }
     var r = pairLib().build(A.name, e.recA, B.name, e.recB, cf ? cf.chips : []);
     if (!r.ok) return { ok: false, error: r.error };
     if (p.product === 'pair_detail') { var dd = pairLib().buildDetail(A.name, e.recA, B.name, e.recB); r.detail = dd.ok ? dd : null; }
@@ -3196,6 +3224,7 @@
 
   return {
     // 第38回
+    pairLib2: pairLib2, pairFacts: pairFacts, PAIR_CHAPTERS_V2: PAIR_CHAPTERS_V2,
     latestRecordId: latestRecordId, sharedRecords: sharedRecords, recordEntry: recordEntry, sharedPriceOf: sharedPriceOf, TEST_PRICE_DEFAULTS: TEST_PRICE_DEFAULTS, SELF_UPGRADE_JPY: SELF_UPGRADE_JPY, applySelfGrants: applySelfGrants, selfQuote: selfQuote, selfStart: selfStart, selfConfirm: selfConfirm, pairDetailQuote: pairDetailQuote, pairDetailStart: pairDetailStart, typeReportQuoteCode: typeReportQuoteCode, typeReportStartCode: typeReportStartCode, SHOP_KEYS: SHOP_KEYS, SHOP_GROUP: SHOP_GROUP, SHOP_TITLE: SHOP_TITLE, SHOP_GROUP_JA: SHOP_GROUP_JA, shopOffer: shopOffer, shopStart: shopStart, shopPay: shopPay, shopOtherCandidates: shopOtherCandidates, shopFindPerson: shopFindPerson, shopPairCandidates: shopPairCandidates, makeIntent: makeIntent, readIntent: readIntent, INTENT_TTL_MS: INTENT_TTL_MS, setTestPrice: setTestPrice,
     VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, LIMITS: LIMITS, dataUriBytes: dataUriBytes, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,

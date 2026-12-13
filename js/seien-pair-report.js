@@ -1,0 +1,329 @@
+// js/seien-pair-report.js — 星縁「相性解析レポート」通常版（税込1,000円・14章）の計算と本文。
+//   ・入力はサーバーで確かめた二人の ETI 採点済みの表示値（0〜100）。生回答はここに来ない。
+//   ・軸は ETI_V2_META と同じキー・同じ向き：Big Five（E O C A N）・STYLE（AGY REL ROL REF AUT）・VALUES（SD ST HE AC PO SE CO TR BE UN）の20軸。
+//     20軸のどれかが無い・範囲外・未対応の版なら計算しない（0で埋めない・比重を振り替えない・推測で補わない）。
+//   ・分野の近さ S = 100 − sqrt(mean((a_i − b_i)^2))。総合 = 0.4×気質 + 0.3×行動 + 0.3×価値観（丸める前の値で合成し、表示で四捨五入）。
+//     相手と本人を入れ替えても点数は同じ。ランク・好意・友人になれる確率ではない（「ETIの診断傾向の近さ」）。
+//   ・本文は購入者（あなた）の視点で作る。購入者を入れ替えると、凡例・左右・助言も入れ替わる。
+//   ・各結論に evidence（根拠キー：axis:C / value:BE / attr:element / mirror / profile:hours など）を持たせる。
+//   ・属性（元素・武器種・国家）・キャラ一致度・プロフィールは点数に足さない。
+//   ・同じ入力なら必ず同じ結果（乱数なし）。ブラウザでは window.SeienPairReport、Node では module.exports。
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SeienPairReport = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var CALC_VERSION = 'SEIEN-PAIR-0.2.0';
+  var SUPPORTED = { diagnosisVersion: ['ETI-2.0'], scoringVersion: ['ETI-SCORE-2.0.0'] };
+  var PRICE_JPY = 1000;
+  var WEIGHTS = { personality: 0.4, style: 0.3, values: 0.3 };
+  var CATS = [
+    { id: 'personality', ja: '気質', en: 'BIG FIVE', axes: ['E', 'O', 'C', 'A', 'N'] },
+    { id: 'style', ja: '行動', en: 'STYLE', axes: ['AGY', 'REL', 'ROL', 'REF', 'AUT'] },
+    { id: 'values', ja: '価値観', en: 'VALUES', axes: ['SD', 'ST', 'HE', 'AC', 'PO', 'SE', 'CO', 'TR', 'BE', 'UN'] },
+  ];
+  var CAT_OF = {};
+  CATS.forEach(function (c) { c.axes.forEach(function (k) { CAT_OF[k] = c.id; }); });
+  // 0 側 → 100 側。どちらの側も長所として書く（N は優劣の言葉を使わない）
+  var AXIS = {
+    E: { ja: '外向性', lo: '静かな時間', hi: 'にぎやかな交流' },
+    O: { ja: '開放性', lo: '慣れたもの', hi: '新しいもの' },
+    C: { ja: '誠実性', lo: 'その場で柔軟に', hi: '計画に沿って' },
+    A: { ja: '協調性', lo: '率直に伝える', hi: '相手と折り合う' },
+    N: { ja: '情緒反応性', lo: '予定の変化を気にしにくい', hi: '予定の変化に気づきやすい' },
+    AGY: { ja: '主導性', lo: '流れに合わせる', hi: '自分から方針を出す' },
+    REL: { ja: '歩調合わせ', lo: '自分のペース', hi: '相手と歩調を合わせる' },
+    ROL: { ja: '役割持続', lo: '役割にとらわれない', hi: '任された役割を続ける' },
+    REF: { ja: '熟考', lo: '動きながら考える', hi: '考えをまとめてから動く' },
+    AUT: { ja: '自律距離', lo: '一緒に決める', hi: '自分で決める' },
+    SD: { ja: '自主', long: '自分で選ぶ自由' }, ST: { ja: '刺激', long: '新しい刺激' }, HE: { ja: '楽しみ', long: '楽しい時間' },
+    AC: { ja: '達成', long: '目標の達成' }, PO: { ja: '権力', long: '任されること・影響力' }, SE: { ja: '安全', long: '安心と安定' },
+    CO: { ja: '同調', long: '約束とルール' }, TR: { ja: '伝統', long: '受け継がれてきたもの' }, BE: { ja: '慈愛', long: '身近な人を喜ばせること' },
+    UN: { ja: '普遍', long: '公平さと広い視野' },
+  };
+  // 差が出た時に、購入者が取れる行動（断定しない）
+  var ACT = {
+    E: '会う時間の長さを先に決めると、どちらも無理なく楽しめます。',
+    O: '新しい場所と慣れた遊び方を、一回の中で半分ずつにしてみましょう。',
+    C: '変えたい部分と、そのままにできる部分を一緒に伝えると、相手も次にどう動くかを考えやすくなります。',
+    A: '率直な言葉にも、気づかいの言葉にも悪気はない、と最初に話しておくと安心です。',
+    N: '予定を変える時は、早めに一言添えるだけで受け止め方が変わります。',
+    AGY: '候補を出す役と、最後に決める役を分けてみてください。自分で選ぶ機会を残しながら、相手の提案を活かせます。',
+    REL: '途中で一度「ペースどう？」と聞くと、合わせすぎも置いていきすぎも防げます。',
+    ROL: '最初に役割だけ決めて、途中で交代してもいいことにしておきましょう。',
+    REF: '先に目的と時間を共有し、細かい順番は当日に残しておくと、二人とも動きやすくなります。',
+    AUT: '自分で決めたい範囲と、相談したい範囲を一つずつ伝えておきましょう。',
+  };
+  var ATTR = {
+    element: { '炎': '熱を灯す人', '水': '気配を読む人', '風': '景色を変える人', '雷': '決めて進む人', '草': '育てて待つ人', '氷': '静かに見極める人', '岩': '土台を守る人' },
+    weapon: { '片手剣': 'その場で支えること', '両手剣': '一度で押し切ること', '長柄武器': '間合いを測ること', '弓': '離れて見通すこと', '法器': '先に備えること' },
+    nation: { 'モンド': '自由に選ぶこと', '璃月': '約束を重ねること', '稲妻': '決めたことを貫くこと', 'スメール': '知って選ぶこと', 'フォンテーヌ': '納得して選ぶこと', 'ナタ': '挑んで確かめること', 'スネージナヤ': '備えて守ること' },
+  };
+  var NEAR_VALUE = 10, NEAR = 8, FAR = 20;
+
+  function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100; }
+  function validate(rec) {
+    if (!rec || typeof rec !== 'object') return { ok: false, error: 'missing' };
+    if (rec.source !== 'diagnosis') return { ok: false, error: rec.source === 'self' ? 'self_selected' : 'missing' };
+    if (SUPPORTED.diagnosisVersion.indexOf(rec.diagnosisVersion) < 0 || SUPPORTED.scoringVersion.indexOf(rec.scoringVersion) < 0) return { ok: false, error: 'old_version' };
+    for (var c = 0; c < CATS.length; c++) {
+      var box = rec.scores && rec.scores[CATS[c].id];
+      if (!box) return { ok: false, error: 'missing_axis', axis: CATS[c].id };
+      for (var i = 0; i < CATS[c].axes.length; i++) {
+        var v = box[CATS[c].axes[i]];
+        if (v === undefined || v === null) return { ok: false, error: 'missing_axis', axis: CATS[c].axes[i] };
+        if (!num(v)) return { ok: false, error: 'invalid', axis: CATS[c].axes[i] };
+      }
+    }
+    return { ok: true };
+  }
+  // 二人の記録が同じ意味の軸で比べられるか（版の組み合わせ）
+  function comparable(recA, recB) {
+    var va = validate(recA); if (!va.ok) return { ok: false, error: va.error, who: 'a', axis: va.axis };
+    var vb = validate(recB); if (!vb.ok) return { ok: false, error: vb.error, who: 'b', axis: vb.axis };
+    if (recA.scoringVersion !== recB.scoringVersion) return { ok: false, error: 'version_mismatch' };
+    return { ok: true };
+  }
+  function val(rec, k) { return rec.scores[CAT_OF[k]][k]; }
+  function catScore(a, b, axes) {
+    var sq = 0;
+    axes.forEach(function (k) { var d = val(a, k) - val(b, k); sq += d * d; });
+    return 100 - Math.sqrt(sq / axes.length);
+  }
+  function scores(recA, recB) {
+    var ok = comparable(recA, recB);
+    if (!ok.ok) return ok;
+    var raw = {}, total = 0, cats = {};
+    CATS.forEach(function (c) { raw[c.id] = catScore(recA, recB, c.axes); total += WEIGHTS[c.id] * raw[c.id]; cats[c.id] = Math.round(raw[c.id]); });
+    return { ok: true, total: Math.round(total), totalRaw: total, cats: cats, catsRaw: raw, calcVersion: CALC_VERSION };
+  }
+
+  // ---- 本文の部品 ----
+  function rowsOf(a, b, axes) { return axes.map(function (k) { var x = val(a, k), y = val(b, k); return { key: k, ja: AXIS[k].ja, a: x, b: y, gap: Math.abs(x - y) }; }); }
+  function nearest(rows) { return rows.slice().sort(function (x, y) { return x.gap - y.gap || y.a + y.b - (x.a + x.b) || x.key.localeCompare(y.key); })[0]; }
+  function farthest(rows) { return rows.slice().sort(function (x, y) { return y.gap - x.gap || x.key.localeCompare(y.key); })[0]; }
+  function side(k, v) { return v >= 50 ? AXIS[k].hi : AXIS[k].lo; }
+  function san(s) { return String(s || '').replace(/[<>&"']/g, '').slice(0, 24); }
+  function ev() { return Array.prototype.slice.call(arguments).filter(Boolean); }
+  // 「X さんはあなたより〜の傾向が強め」
+  function more(k, r, B) {
+    if (r.gap < NEAR) return 'あなたと' + B + 'さんは「' + AXIS[k].ja + '」が近い二人です。';
+    return r.b > r.a ? B + 'さんはあなたより「' + side(k, 100) + '」傾向が強めです。' : 'あなたは' + B + 'さんより「' + side(k, 100) + '」傾向が強めです。';
+  }
+
+  // 時間帯「20:00–23:00」の重なり（曜日の区別とタイムゾーンが不明なら出さない）
+  function hm(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : NaN; }
+  function span(s) { var p = String(s || '').split(/[–\-~〜]/); if (p.length !== 2) return null; var a = hm(p[0].trim()), b = hm(p[1].trim()); if (isNaN(a) || isNaN(b)) return null; if (b <= a) b += 1440; return [a, b]; }
+  function overlap(x, y, sameTz) {
+    if (!sameTz) return null;
+    var a = span(x), b = span(y); if (!a || !b) return null;
+    var s = Math.max(a[0], b[0]), e = Math.min(a[1], b[1]);
+    if (e - s < 30) return { none: true };
+    var f = function (m) { m %= 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
+    return { from: f(s), to: f(e) === '00:00' ? '24:00' : f(e) };
+  }
+  // キャラ一致度：双方の上位候補を集め、双方で照合できた候補の中で比べる（名前と版で結合）
+  function best(top) { return top.slice().sort(function (x, y) { return y.match - x.match || x.name.localeCompare(y.name); })[0]; }
+  function mirrorCompare(ma, mb) {
+    var okA = ma && ma.top && ma.top.length, okB = mb && mb.top && mb.top.length;
+    if (!okA || !okB) return { ok: false, reason: !okA && !okB ? 'both' : !okA ? 'a' : 'b' };
+    if (ma.version && mb.version && ma.version !== mb.version) return { ok: false, reason: 'version' };
+    var names = [];
+    ma.top.concat(mb.top).forEach(function (r) { if (names.indexOf(r.name) < 0) names.push(r.name); });
+    var find = function (m, n) { var r = m.top.filter(function (x) { return x.name === n; })[0]; return r ? r.match : null; };
+    var rows = names.map(function (n) { return { name: n, a: find(ma, n), b: find(mb, n) }; });
+    var both = rows.filter(function (r) { return r.a !== null && r.b !== null; });
+    var common = both.slice().sort(function (x, y) { return Math.min(y.a, y.b) - Math.min(x.a, x.b) || x.name.localeCompare(y.name); })[0] || null;
+    var even = both.slice().sort(function (x, y) { return Math.abs(x.a - x.b) - Math.abs(y.a - y.b) || Math.min(y.a, y.b) - Math.min(x.a, x.b); })[0] || null;
+    rows.sort(function (x, y) { return (y.a === null ? -1 : y.a) - (x.a === null ? -1 : x.a) || (y.b || 0) - (x.b || 0); });
+    return { ok: true, rows: rows.slice(0, 8), common: common, even: even && common && even.name !== common.name ? even : null, topA: best(ma.top).name, topB: best(mb.top).name, onlyCount: rows.length - both.length };
+  }
+
+  // ---- 14章 ----
+  // input: { buyer:{ name, rec, attrs:{element,weapon,nation}, mirror:{version,top:[{name,match}]}, profile }, other:{...}, sameTz }
+  function build(input) {
+    var X = input || {}, P = X.buyer || {}, Q = X.other || {};
+    var sc = scores(P.rec, Q.rec);
+    if (!sc.ok) return sc;
+    var A = san(P.name) || 'あなた', B = san(Q.name) || '相手', a = P.rec, b = Q.rec;
+    var big = rowsOf(a, b, CATS[0].axes), sty = rowsOf(a, b, CATS[1].axes), vals = rowsOf(a, b, CATS[2].axes);
+    var trait = big.concat(sty), all = trait.concat(vals);
+    var bigN = nearest(big), bigF = farthest(big), styN = nearest(sty), styF = farthest(sty), valF = farthest(vals);
+    // 価値観：近さ（差10以内）と、双方が強く持つこと（低い側の値）を分ける
+    var valNear = vals.filter(function (r) { return r.gap <= NEAR_VALUE; });
+    var valShared = vals.slice().sort(function (x, y) { return Math.min(y.a, y.b) - Math.min(x.a, x.b) || x.key.localeCompare(y.key); });
+    var top = valShared[0], second = valShared[1];
+    var topClear = Math.min(top.a, top.b) - Math.min(second.a, second.b) >= 3;
+    var topOf = function (who) { return vals.slice().sort(function (x, y) { return y[who] - x[who] || x.key.localeCompare(y.key); }); };
+    var tA = topOf('a'), tB = topOf('b');
+    var gold = ['SD', 'ST', 'AC'];   // 見本の金枠：個人の動機に寄る価値観（星縁独自の目安）
+    var traitNear = trait.slice().sort(function (x, y) { return x.gap - y.gap || x.key.localeCompare(y.key); });
+    var traitFar = trait.slice().sort(function (x, y) { return y.gap - x.gap || x.key.localeCompare(y.key); });
+    var near3 = all.slice().sort(function (x, y) { return x.gap - y.gap || Math.min(y.a, y.b) - Math.min(x.a, x.b) || x.key.localeCompare(y.key); }).slice(0, 3);
+    var far3 = all.slice().sort(function (x, y) { return y.gap - x.gap || x.key.localeCompare(y.key); }).slice(0, 3);
+    var r = function (k) { return all.filter(function (x) { return x.key === k; })[0]; };
+    var pa = P.profile || {}, pb = Q.profile || {};
+    var ch = [];
+    var push = function (c) { c.no = ch.length + 1; ch.push(c); };
+    var legend = { a: { name: A, mark: 'circle', line: 'solid', element: (P.attrs || {}).element || '' }, b: { name: B, mark: 'diamond', line: 'dashed', element: (Q.attrs || {}).element || '' } };
+
+    // 結論の型（購入者の特性で選ぶ）
+    var agy = r('AGY'), ref = r('REF'), rel = r('REL');
+    var concl;
+    if (agy.a >= 60 && agy.b >= 60) concl = { head: '行き先は交代で選ぶ。\n次に試す案も交代で。', why: '二人とも自分から方針を出しやすいので、決める順番を先に決めておくと気楽です。', keys: ['AGY', 'AUT'] };
+    else if (agy.a < 45 && agy.b < 45) concl = { head: '候補は二つだけ出す。\n選ぶのは相手に任せてもいい。', why: '二人とも提案を控えやすいので、小さな候補を出す側を決めると動き出せます。', keys: ['AGY', 'REL'] };
+    else if (ref.gap >= FAR && ref.b > ref.a) concl = { head: '目的は一緒に決める。\n遊び方は、その日に選ぶ。', why: B + 'さんは先に考えをまとめたい側、あなたは動きながら選びたい側です。', keys: ['REL', 'AGY', 'REF'] };
+    else if (ref.gap >= FAR && ref.a > ref.b) concl = { head: '下調べはあなたが少しだけ。\n当日は相手の思いつきも歓迎する。', why: 'あなたは考えをまとめてから動きたい側、' + B + 'さんはその場で選びたい側です。', keys: ['REF', 'AGY', 'REL'] };
+    else if (agy.gap >= FAR) concl = { head: (agy.a > agy.b ? 'あなたが提案し、\n' + B + 'さんの希望を一つ入れる。' : B + 'さんの提案に、\nあなたの希望を一つ添える。'), why: '方針を出す側がはっきりしている二人です。もう一人の希望が入る余地を残すと続けやすくなります。', keys: ['AGY', 'REL'] };
+    else concl = { head: '短い時間から始めて、\n合う遊び方を一緒に探す。', why: '行動の傾向が近い二人です。近い分、遠慮して希望を言い出しにくくなることがあります。', keys: ['REL', 'AGY', 'REF'] };
+    var leadOther = agy.b > agy.a + 5, leadMe = agy.a > agy.b + 5;
+    var firstCheck = leadOther ? 'あなたの希望も予定に入るかどうか。' + B + 'さんの提案に一つ希望を添えると、二人で遊び方を決められるかが見えてきます。'
+      : leadMe ? B + 'さんの希望が出てくるかどうか。候補を二つ出して選んでもらうと、相手の好みが見えてきます。'
+        : 'どちらが先に案を出すか。最初は短い時間にして、決め方が自然に分かれるかを見てみましょう。';
+
+    // 1 表紙
+    push({ id: 'cover', en: 'PAIR ANALYSIS', title: '二人の相性解析', figure: { type: 'cover', total: sc.total, cats: sc.cats, a: { name: A, element: legend.a.element, type: a.typeName || '', date: a.diagnosedAt || '' }, b: { name: B, element: legend.b.element, type: b.typeName || '', date: b.diagnosedAt || '' } },
+      blocks: [
+        { kind: 'lead', title: A + 'さんが自分のペースで\n' + B + 'さんと楽しむには', text: 'あなたと' + B + 'さんは、' + (AXIS[traitNear[0].key].ja) + 'の傾向が近い二人です。違いが大きいのは「' + AXIS[traitFar[0].key].ja + '」。' + (traitFar[0].key === 'REF' || traitFar[0].key === 'C' ? 'あなたには、先に大枠を決めて、後から細かい希望を出せる関係が心地よさそうです。' : ACT[traitFar[0].key]), evidence: ev('axis:' + traitNear[0].key, 'axis:' + traitFar[0].key) },
+        { kind: 'callout', title: '最初の約束で確かめたいこと', text: firstCheck, evidence: ev('axis:AGY', 'axis:REL') },
+      ], note: '総合相性は ETI の診断傾向の近さを表す星縁独自の指標です。相手の気持ちは、実際のやりとりで確かめてください。' });
+
+    // 2 概要
+    var bothNew = r('O').b >= 60 && r('C').b >= 60;
+    push({ id: 'overview', en: 'OVERVIEW', title: '何が、二人を近づける？', figure: { type: 'donuts', cats: sc.cats, valuesNear: valNear.map(function (x) { return x.key; }), gold: gold, valuesTotal: 10 },
+      blocks: [
+        { kind: 'p', text: '価値観のうち、二人が近いのは ' + valNear.length + ' / 10 項目。二人の共通点は「' + AXIS[top.key].long + '」への関心です。手伝ってもらった時に「助かった」で終わらず、その後どうなったかを見せ合う。そんな続きのあるやりとりが似合います。', evidence: ev('value:' + top.key, 'values:near') },
+        { kind: 'h', title: bothNew ? '新しいことが好きで、準備もしたい' : (AXIS[bigF.key].ja + 'の差が、遊び方の差になりやすい'), text: bothNew ? B + 'さんは未知の場所に惹かれ、そこへ行く道は調べておきたいタイプ。' + (r('C').a < 50 ? 'あなたは慣れた場所でも、その場で予定を変えられるほうが気楽そうです。' : 'あなたも準備をしておきたい側です。') : more(bigF.key, bigF, B), evidence: ev('axis:O', 'axis:C', 'axis:' + bigF.key) },
+        { kind: 'callout', title: 'この二人なら、誘い方はこう変わる', text: 'あなたからは「今夜、' + (r('O').b >= 55 ? '初めての場所' : 'いつもの場所') + 'を一緒に見ない？' + (r('C').b >= 55 ? '　行き方は先に送るね' : '') + '」。' + B + 'さんからは「' + (r('REF').b >= 55 ? '入口まで調べたよ。' : '') + 'その先は' + A + 'さんの気になる方に行こう」。', evidence: ev('axis:O', 'axis:C', 'axis:REF') },
+      ], note: '各円は分野内の近さ。総合は気質を40%、行動と価値観を各30%として、丸める前の値から算出しています。緑は100点尺度で差が10点以内の価値観。分類は星縁独自の目安です。' });
+
+    // 3〜5 レーダー
+    var radar = function (id, en, title, rows, n, f, body) {
+      push({ id: id, en: en, title: title, figure: { type: 'radar', axes: rows.map(function (x) { return { key: x.key, ja: x.ja, a: x.a, b: x.b }; }), near: n.key, far: f.key }, blocks: body, note: '中心から外へ行くほど、その傾向が強く表れます。' });
+    };
+    radar('bigfive', 'BIG FIVE', '一緒にいて、気楽なところ', big, bigN, bigF, [
+      { kind: 'h', title: AXIS[bigN.key].ja + 'が近い', text: 'あなたも' + B + 'さんも「' + side(bigN.key, (bigN.a + bigN.b) / 2) + '」側です。' + (bigN.key === 'A' ? '自分の希望を伝えたうえで、二人が納得できる案を探しやすい組み合わせです。' : 'この点では、説明しなくても通じやすいでしょう。'), evidence: ev('axis:' + bigN.key) },
+      { kind: 'h', title: '違うのは、' + AXIS[bigF.key].ja, text: more(bigF.key, bigF, B) + (bigF.key !== 'N' && r('N').gap >= FAR ? '情緒反応性にも差があり、予定の変更をどれくらい気にするかは、人によって違いそうです。' : ''), evidence: ev('axis:' + bigF.key, r('N').gap >= FAR ? 'axis:N' : '') },
+      { kind: 'callout', title: bigF.key === 'C' && bigF.a < bigF.b ? 'あなたが急に予定を変えたくなったら' : 'あなたから試せること', text: ACT[bigF.key], evidence: ev('axis:' + bigF.key) },
+    ]);
+    radar('style', 'STYLE', '二人が動き出すタイミング', sty, styN, styF, [
+      { kind: 'h', title: ref.a <= ref.b ? 'あなたは動きながら考えやすい' : 'あなたは考えてから動きやすい', text: (ref.a <= ref.b ? 'あなたはその場で調整する余地を残しやすく、' + B + 'さんは先に考えをまとめてから動きやすい傾向です。' : 'あなたは先に考えをまとめたい側、' + B + 'さんはその場で調整しやすい側です。') + (styF.key === 'REF' ? '二人の行動特性で最も開きがあるのが、この熟考の軸です。' : '二人の行動特性で最も開きがあるのは「' + AXIS[styF.key].ja + '」です。'), evidence: ev('axis:REF', 'axis:' + styF.key) },
+      { kind: 'h', title: agy.b > agy.a ? B + 'さんに任せると、楽な部分もある' : 'あなたが方針を出すと、進みやすい', text: agy.b > agy.a ? B + 'さんは自分から方針を出す傾向も強め。あなたが候補を絞るのを負担に感じる日には、頼もしく映りそうです。' : 'あなたは' + B + 'さんより方針を出しやすい側。相手の希望を一つ聞いてから決めると、任せきりにされた感じが減ります。', evidence: ev('axis:AGY') },
+      { kind: 'callout', title: 'あなたが選びたい部分は先に伝える', text: ACT.AGY, evidence: ev('axis:AGY', 'axis:AUT') },
+    ]);
+    radar('values', 'VALUES', '何を大切にしているか', vals, nearest(vals), valF, [
+      { kind: 'h', title: topClear ? '二人が最も大切にするのは「' + AXIS[top.key].ja + '」' : '二人とも上位にあるのは「' + AXIS[top.key].ja + '」「' + AXIS[second.key].ja + '」', text: 'あなたも' + B + 'さんも、' + AXIS[top.key].long + 'に重きを置いています。' + (top.key === 'BE' ? 'あなたが相手のために使った時間を、' + B + 'さんも価値のあるものとして受け取りやすそうです。' : 'その価値観に沿った遊び方なら、二人とも満足しやすいでしょう。'), evidence: ev('value:' + top.key, topClear ? '' : 'value:' + second.key) },
+      { kind: 'h', title: '差が出るのは「' + AXIS[valF.key].ja + '」', text: (valF.b > valF.a ? B + 'さんは「' + AXIS[valF.key].long + '」をより重視します。' : 'あなたは「' + AXIS[valF.key].long + '」をより重視します。') + (valF.key === 'ST' || valF.key === 'AC' ? 'あなたが十分楽しんだ頃に、' + B + 'さんは次の目標に興味が向くかもしれません。' : '何を一緒に選ぶかで、差が出やすいところです。'), evidence: ev('value:' + valF.key) },
+      { kind: 'callout', title: 'あなたが確かめたいこと', text: '自分が満足したところで終えても、相手が気持ちよく見送ってくれるか。無理なく続けられる関係かを考える手がかりです。', evidence: ev('value:' + valF.key) },
+    ]);
+
+    // 6 属性
+    var at = P.attrs || {}, bt = Q.attrs || {};
+    var attrRow = function (kind, ja, x, y) {
+      if (!x || !y) return { kind: kind, ja: ja, a: x || '未取得', b: y || '未取得', title: '', text: '診断結果の' + ja + 'がそろっていないため、この項目は比べていません。' };
+      var dx = ATTR[kind][x] || x, dy = ATTR[kind][y] || y;
+      var text = kind === 'element' ? (x === y ? '同じ' + x + '元素の二人。似た感じ方をしやすいぶん、どちらが先に声をかけるかは決めておくと楽です。' : A + 'さんは「' + dx + '」、' + B + 'さんは「' + dy + '」。' + (r('REL').a >= 55 ? A + 'さんが仲間の小さな反応に気づき、' : '') + B + 'さんが' + (r('O').b >= 55 ? '新しい行き先を提案する。' : '慣れた流れで支える。'))
+        : kind === 'weapon' ? '初めての秘境で、' + A + 'さんは「' + dx + '」、' + B + 'さんは「' + dy + '」に向かいやすいかもしれません。二人とも支援役を選んだら、「今日は誰を使いたかった？」と先に聞いてみましょう。'
+          : '「' + dx + '」と「' + dy + '」。順番に行き先を選ぶと公平ですが、毎回きっちり交代すると義務にもなります。「今日はお任せ」も一つの選択にすると、二人とも希望を言いやすくなります。';
+      return { kind: kind, ja: ja, a: x, b: y, title: x === y && kind !== 'nation' ? dx + 'どうし' : dx + 'と、' + dy, text: text };
+    };
+    var attrs = [attrRow('element', '元素', at.element, bt.element), attrRow('weapon', '武器種', at.weapon, bt.weapon), attrRow('nation', '国家', at.nation, bt.nation)];
+    push({ id: 'elements', en: 'ELEMENTS', title: (at.element && bt.element ? at.element + 'と' + bt.element + 'が出会う場所' : '二人の診断属性'), figure: { type: 'attrs', rows: attrs.map(function (x) { return { ja: x.ja, a: x.a, b: x.b }; }) },
+      blocks: attrs.map(function (x) { return { kind: 'h', title: x.title, text: x.text, evidence: ev('attr:' + x.kind) }; }),
+      note: '三つの属性は ETI の傾向を物語として読むための比喩です。総合相性への追加点はありません。診断の元素と「好きな元素」は別のものです。' });
+
+    // 7 キャラ一致度
+    var mc = mirrorCompare(P.mirror, Q.mirror);
+    var oshiA = (pa.oshi || []).slice(0, 3), oshiB = (pb.oshi || []).slice(0, 3);
+    push({ id: 'mirror', en: 'MIRROR', title: mc.ok && mc.common ? '二人に近いのは、' + mc.common.name : 'キャラクターとの一致度', figure: { type: 'mirror', ok: mc.ok, rows: mc.ok ? mc.rows : [], reason: mc.ok ? '' : mc.reason },
+      blocks: mc.ok ? [
+        { kind: 'h', title: 'この中で' + A + 'さんは' + mc.topA + '、' + B + 'さんは' + mc.topB + 'が一番', text: (mc.common ? '二人それぞれの上位に入るのは' + mc.common.name + '。' : '双方の候補に共通する人はいませんでした。') + (mc.even ? '一致度の差がいちばん小さいのは' + mc.even.name + 'です。「二人ともよく似ている人」と「二人が同じくらい似ている人」は、違うんですね。' : ''), evidence: ev('mirror') },
+        { kind: 'h', title: '自分に似た人と、友達になりたい人は同じ？', text: '「' + (mc.common ? mc.common.name : mc.topA) + 'と' + (mc.even ? mc.even.name : mc.topB) + '、自分に近いと思うのはどっち？」。選んだ理由を聞いたら、次は「じゃあ、友達になりたいのは？」。似た人と、一緒にいたい人の違いから、相手が友達に求めるものが見えてきます。', evidence: ev('mirror') },
+        { kind: 'callout', title: '推しとは別のものです', text: '診断で似ているキャラクターと、本人が好きな推しは違います。' + (oshiB.length ? B + 'さんの推しは' + oshiB.join('・') + '。' : '') + (oshiA.length ? 'あなたの推しは' + oshiA.join('・') + '。' : '') + '話題にするなら、推しを先に聞くのが自然です。', evidence: ev('mirror', oshiB.length ? 'profile:oshi' : '') },
+      ] : [{ kind: 'p', text: mc.reason === 'version' ? '二人のキャラクター照合の版が違うため、並べていません。' : 'キャラクター照合の結果がそろっていないため、この章は未取得として扱います。総合相性には影響しません。', evidence: ev('mirror') }],
+      note: '数値は各自とキャラクターとの一致度です。片方の候補にだけ入る人は、もう片方を「―」と表示します。' });
+
+    // 8 近い・遠い
+    push({ id: 'distance', en: 'DISTANCE', title: '近いところ、遠いところ', figure: { type: 'dumbbell', rows: near3.concat(far3).map(function (x) { return { key: x.key, ja: x.ja, a: x.a, b: x.b }; }), split: 3 },
+      blocks: [
+        { kind: 'h', title: '上の三つは、気持ちが重なりやすい部分', text: 'あなたと' + B + 'さんは、' + near3.map(function (x) { return '「' + x.ja + '」'; }).join('') + 'が近い二人です。', evidence: near3.map(function (x) { return (CAT_OF[x.key] === 'values' ? 'value:' : 'axis:') + x.key; }) },
+        { kind: 'h', title: '下の三つは、進め方が分かれやすい部分', text: [['b', B + 'さんは'], ['a', 'あなたは']].map(function (w) { var xs = far3.filter(function (x) { return w[0] === 'b' ? x.b > x.a : x.a >= x.b; }); return xs.length ? w[1] + xs.map(function (x) { return '「' + x.ja + '」'; }).join('') + 'が' + (w[0] === 'b' ? 'あなた' : B + 'さん') + 'より強め' : ''; }).filter(Boolean).join('、') + '。点差だけで良し悪しは決まりません。あなたにとって楽か、負担かで考えてみてください。', evidence: far3.map(function (x) { return (CAT_OF[x.key] === 'values' ? 'value:' : 'axis:') + x.key; }) },
+        { kind: 'callout', title: 'あなたが重視するのはどちら？', text: '面白い提案をしてくれる人と遊びたいか、その日の気分で決められる人と遊びたいか。ここで相手の行動の受け止め方が変わりそうです。', evidence: far3.map(function (x) { return (CAT_OF[x.key] === 'values' ? 'value:' : 'axis:') + x.key; }) },
+      ], note: '金の線が長いほど差が大きい軸です。' });
+
+    // 9 結論
+    var easy = leadOther ? { t: '行き先を考える負担が減る', x: B + 'さんの提案が、新しい遊びのきっかけになります。' } : leadMe ? { t: '自分のペースで決められる', x: 'あなたの案に' + B + 'さんが合わせてくれやすい組み合わせです。' } : { t: '決め方で揉めにくい', x: '動き出す傾向が近いので、相談が短く済みます。' };
+    var hard = ref.gap >= FAR || r('C').gap >= FAR ? { t: '予定を変えたいときに遠慮', x: '準備してくれた相手に、途中で希望を言いにくくなることも。' } : rel.a >= 60 && rel.b < 50 ? { t: '合わせすぎて疲れる', x: 'あなたが相手のペースに合わせ続けると、楽しさより気疲れが残ることも。' } : { t: '本音を言い出しにくい', x: '近い分、遠慮して希望を後回しにしやすいかもしれません。' };
+    push({ id: 'fit', en: 'YOUR FIT', title: B + 'さんと、どんな友達に？', figure: { type: 'dumbbell', rows: concl.keys.map(function (k) { var x = r(k); return { key: k, ja: x.ja, a: x.a, b: x.b }; }), split: 0, caption: '結論の根拠になった行動特性' },
+      blocks: [
+        { kind: 'conclusion', title: A + 'さんへの結論', text: concl.head, sub: 'この形なら、あなたから誘ってみる価値があります。' + concl.why, evidence: concl.keys.map(function (k) { return 'axis:' + k; }) },
+        { kind: 'pair', items: [{ tag: '楽になりそう', title: easy.t, text: easy.x }, { tag: '疲れそう', title: hard.t, text: hard.x }], evidence: ev('axis:AGY', 'axis:REF', 'axis:REL') },
+        { kind: 'callout', title: '最初の約束で見るところ', text: 'あなたが希望を一つ出したとき、相手もその希望を受けて一緒に考えてくれるか。', evidence: ev('axis:REL', 'axis:AGY') },
+      ], note: '低い総合点でも、条件が合う活動を選ぶ・距離を保つという選び方があります。' });
+
+    // 10 共通の動機と表し方
+    var exprA = rel.a >= agy.a ? { t: '相手の案を\n受け入れる', x: '相手に合わせることが、あなたなりの気遣い。' } : { t: '自分から\n案を出す', x: '先に動いて場を作ることが、あなたなりの気遣い。' };
+    var exprB = ref.b >= 60 || agy.b >= 60 ? { t: '調べて、次を\n提案する', x: '準備や提案で相手の役に立とうとしやすい。' } : { t: 'そばで\n支える', x: '相手のペースに合わせて手を貸しやすい。' };
+    push({ id: 'together', en: 'TOGETHER', title: '気遣いは似ている。\n表し方が違う。', figure: { type: 'branch', motive: AXIS[top.key].long, a: { name: 'あなた', title: exprA.t, text: exprA.x }, b: { name: B + 'さん', title: exprB.t, text: exprB.x } },
+      blocks: [
+        { kind: 'h', title: '好みは、伝えた分だけ相手に見える', text: (rel.a >= agy.a ? 'あなたが案に合わせていると、' + B + 'さんには同じ好みに見えることも。' : 'あなたが先に決めていると、' + B + 'さんの好みが見えにくくなることも。') + (r('O').b > r('O').a + 10 ? '気に入った遊びを繰り返したいあなたに、' + B + 'さんは新しい挑戦を提案するかもしれません。' : ''), evidence: ev('axis:REL', 'axis:AGY', 'axis:O', 'value:' + top.key) },
+        { kind: 'callout', title: '次の提案を受ける前に', text: '前回もう一度やりたいと思ったことを、一つ伝えてみましょう。', evidence: ev('axis:REL') },
+      ] });
+
+    // 11 誘う前の確認（プロフィールで分かること／一つ聞くこと）
+    var know = function (v) { return v && (!Array.isArray(v) || v.length); };
+    var wl = pb.welcome || {};
+    var ov = overlap(pa.hours, pb.hours, !!X.sameTz);
+    var cards = [
+      { id: 'purpose', title: '交流の目的', known: know(pb.lookingFor) ? B + 'さんのプロフィール：' + pb.lookingFor.slice(0, 2).join('・') : '', ask: '友達として気軽に遊びたいのか、固定メンバーを探しているのか', q: '一緒に遊ぶなら、気軽に何度か遊ぶ感じがいいですか？', evidence: 'profile:lookingFor' },
+      { id: 'voice', title: '通話と人数', known: wl.vc ? 'VC：' + ({ yes: '歓迎', later: '仲良くなってから', no: '控えてほしい' }[wl.vc] || '') : pb.vc ? pb.vc : '', ask: '最初はゲーム内チャットだけでも大丈夫か', q: '最初はゲーム内チャットだけでも大丈夫ですか？', evidence: 'profile:vc' },
+      { id: 'time', title: '時間と頻度', known: ov && !ov.none ? '重なる時間：' + ov.from + '〜' + ov.to + '（プロフィールの時間帯）' : ov && ov.none ? '公開されている時間帯は重なっていません' : pb.hours ? B + 'さんの時間帯：' + pb.hours : '', ask: '都合のよい時間帯', q: '遊びやすい時間帯を一つ教えてもらえますか？', evidence: 'profile:hours' },
+      { id: 'play', title: '遊び方', known: know(pb.playstyle) ? pb.playstyle.slice(0, 3).join('・') : '', ask: '推しを使って遊ぶか、効率よく進めたいか', q: '遊ぶ時は、推しを使いたい派ですか？', evidence: 'profile:playstyle' },
+    ];
+    var unknown = cards.filter(function (c) { return !c.known; })[0] || cards[1];
+    push({ id: 'before', en: 'BEFORE YOU ASK', title: '誘う前の、4つの確認', figure: { type: 'checks', cards: cards.map(function (c) { return { id: c.id, title: c.title, known: c.known, ask: c.ask }; }) },
+      blocks: [
+        { kind: 'p', text: '自分が譲りたくない条件を一つ決めて、相手のプロフィールを見てみましょう。', evidence: [] },
+        { kind: 'callout', title: '書かれていない条件は、一つだけ聞く', text: '「' + unknown.q + '」', evidence: ev(unknown.evidence) },
+      ], note: '年齢・性別などの情報から性格や行動を推定することはしません。' });
+
+    // 12 最初の声かけ
+    var common = (pb.likes || []).filter(function (x) { return (pa.likes || []).indexOf(x) >= 0; }).concat((pb.playstyle || []).filter(function (x) { return (pa.playstyle || []).indexOf(x) >= 0; }));
+    var topic = common[0] || (pb.likes || [])[0] || (pb.playstyle || [])[0] || '';
+    var dmOk = wl.dm === 'yes', multiOk = wl.multi === 'yes' || (pb.lookingFor || []).some(function (x) { return /マルチ/.test(x); });
+    var line1 = topic ? (common[0] ? '私も「' + topic + '」が好きです。最近よかったことってありますか？' : '「' + topic + '」が好きなんですね。最近のおすすめってありますか？') : '原神で、最近いちばん楽しかったことって何ですか？';
+    var line2 = multiOk ? '今度、20分くらい一緒に' + (common[0] || '探索') + 'しませんか？' + (r('O').a >= 50 ? ' 私は寄り道するのが好きです。' : '') + '行きたい場所があればぜひ！' : '';
+    push({ id: 'contact', en: 'FIRST CONTACT', title: '自分から、どう声をかける？', figure: { type: 'steps', steps: ['相手の好きなこと', '一緒にしたいこと', '時間の目安'] },
+      blocks: [
+        { kind: 'p', text: B + 'さんに見通しが伝わり、あなたにも当日選ぶ余地が残る誘い方です。', evidence: ev('axis:REF', 'axis:REL') },
+        { kind: 'line', title: 'まだ話したことがない', text: line1, sub: topic ? (common[0] ? '二人のプロフィールに共通する話題です。' : B + 'さんが公開している好みから、答えやすい話題を一つ。') : '共通の話題が見つからない時は、好みを尋ねる短い質問から。', evidence: ev(topic ? 'profile:likes' : '') },
+        line2 ? { kind: 'line', title: 'マルチ歓迎で、予定が合いそう', text: line2, evidence: ev('profile:welcome', 'profile:lookingFor') } : { kind: 'p', text: B + 'さんはマルチの歓迎を書いていません。まずは会話から始めましょう。', evidence: ev('profile:welcome') },
+        { kind: 'callout', title: 'まだ誘うのは緊張するなら', text: '共感したところにハートを一つ。会話が始まったら、相手の答えに自分の好きなことも少し添えてみましょう。', evidence: [] },
+      ], note: '例文の趣味や時間は自分の希望に合わせ、連絡は相手が歓迎している方法で。' + (dmOk ? '' : B + 'さんは DM の歓迎を書いていないため、公開の場やハートからが無難です。') });
+
+    // 13 反応
+    push({ id: 'response', en: 'RESPONSE', title: '反応を見て、次を決める', figure: { type: 'table', rows: [
+      ['希望を聞き返す', '自分の希望を一つ伝え、短い約束をしてみる。'],
+      ['その日は難しい', '別日を提案されたら都合を返す。日程が決まらなければ、いったん相手に任せる。'],
+      ['返事が短い・まだ来ない', '誘いを重ねず、返事が来たときに内容を見て考える。'],
+      ['誘うのはいつも自分', agy.a >= 60 && agy.b < 50 ? 'あなたが方針を出しやすい組み合わせです。相手も行き先や日程を提案するか振り返り、負担を感じたら次は任せてもいい。' : '相手も行き先や日程を提案するか振り返る。負担を感じたら次の誘いは任せてもいい。'],
+      ['希望を押しつけられる・断っても通話や個人情報を求める', '会話を切り上げる。必要ならブロックや通報を使う。'],
+    ] }, blocks: [{ kind: 'p', text: 'あなたの希望が、二人の予定にどう取り入れられるかを見てください。', evidence: ev('axis:AGY') }], note: '実際の反応に応じた目安です。' });
+
+    // 14 振り返り
+    push({ id: 'decision', en: 'YOUR DECISION', title: 'もう一度、私から誘っていい？', figure: { type: 'reflect', items: ['好きなキャラや、行き先を選べた？', '黙っている時間や、先に抜けるときも気楽だった？', '次も一緒にやりたいことがある？'] },
+      blocks: [
+        { kind: 'p', text: '相手が楽しんだかと同じくらい、あなたがどう過ごせたかを思い出してみましょう。', evidence: [] },
+        { kind: 'h', title: 'また会いたい', text: '楽しかったことを一つ添えて誘う。' + (r('ST').b >= 60 || r('O').b >= 60 ? '新しい目標を好む' + B + 'さんには、前回の続きに小さな変化を提案してみても。' : '慣れた遊び方を好む' + B + 'さんには、前回と同じ流れをもう一度。'), evidence: ev(r('ST').b >= 60 ? 'value:ST' : 'axis:O') },
+        { kind: 'h', title: '楽しかったけれど、少し疲れた', text: '次は時間を短くする、チャットだけにするなど、負担だった部分を一つ変えてみる。', evidence: [] },
+        { kind: 'h', title: '希望を伝えるたびに我慢が増える', text: '今の距離を保って大丈夫。自分の希望も言える相手に時間を使いましょう。', evidence: [] },
+      ] });
+
+    // 根拠キーの整合（存在しない軸を指していないか）
+    ch.forEach(function (c) { c.blocks.forEach(function (bk) { bk.evidence = (bk.evidence || []).filter(function (k, i, arr) { return k && arr.indexOf(k) === i; }); }); });
+    return { ok: true, calcVersion: CALC_VERSION, scores: sc, weights: WEIGHTS, legend: legend, chapters: ch, pages: ch.length };
+  }
+
+  return { CALC_VERSION: CALC_VERSION, SUPPORTED: SUPPORTED, PRICE_JPY: PRICE_JPY, WEIGHTS: WEIGHTS, CATS: CATS, AXIS: AXIS, validate: validate, comparable: comparable, scores: scores, mirrorCompare: mirrorCompare, overlap: overlap, build: build };
+});

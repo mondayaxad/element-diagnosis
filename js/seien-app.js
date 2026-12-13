@@ -113,6 +113,7 @@
   var ERR = {
     self_no_diag: '元素診断（ETI v2）を受けると、二人の相性解析を使えます。', subject_no_diag: '相手が元素診断（ETI v2）と連携していないため、詳しい比較はできません。',
     self_old: 'あなたの診断は以前の版のため、詳しい比較に使えません。もう一度診断すると使えます。', subject_old: '相手の診断が以前の版のため、詳しい比較に使えません。',
+    self_incomplete: 'あなたの診断に、比べるのに必要な20の項目がそろっていません。もう一度診断すると使えます。', subject_incomplete: '相手の診断に、比べるのに必要な20の項目がそろっていません。', version_mismatch: '二人の診断の採点の版が違うため、同じ意味で比べられません。',
     self_allow: 'この相手との詳細比較を、まだ許可していません。', subject_allow: '相手が詳細比較を許可していません。', not_companion: '旅の仲間になると利用できます。', pair_off: '二人の相性解析は、現在は販売していません（無料の共通点は見られます）。', self_opt_out: '設定で「旅の仲間との相性解析」を止めています。', subject_opt_out: 'この人は相性解析を受け付けていません。', not_eligible: '旅の仲間でなくなったか、販売が止まったため、購入は完了していません（請求はありません。返金は運営が確認します）。', withdrawn: '相手が許可を取り消したか、ページを非公開にしたため、読めなくなりました。',
     theme_locked: 'このテーマは購入すると使えます。試着はできます。', record_changed: '診断の記録が新しくなったため、購入時のレポートは読めません（扱いは運営の確認後に決めます）。', token: '招待リンクを作れませんでした。', expired: 'この招待リンクは期限が切れています。',
     uid: 'UID は9〜10桁の数字で入れてください。', uid_public: '一般公開は、年齢確認が済んだ成人の方だけ選べます。', uid_understood: '一般公開にする時は、確認の項目にチェックを入れてください。', battle: '選べない項目です。', battle_limit: '4つまで選べます。', party: 'キャラクターの選び方を確かめてください（同じキャラは1回まで）。', party_limit: '編成は3つまでです。', care: '選べない項目です。',
@@ -947,7 +948,7 @@
     return x.hideStop ? '' : '<p class="faint">' + esc(shopReason(o.reason)) + '</p>';
   }
   function shopReason(r) {
-    var M = { no_text: 'この診断の解析は購入できません（対応する本文がありません）。', not_pilot: '先行販売の対象外です。', no_consent: 'この記録は販売対象として共有されていません。', withdrawn: '共有が停止されています。', age_buyer: '年齢確認を済ませると購入できます。', age_subject: '相手の年齢確認が済んでいないため購入できません。', needs_review: '本人が共有内容を確認し直しています。', no_record: 'この記録は見つかりません。', self: 'ご自身の解析は「自分の診断」から購入できます。', not_companion: '旅の仲間（お互いにスター）になると購入できます。', subject_opt_out: '相手が相性解析を受け付けていません。', self_opt_out: '設定で相性解析を止めています。', subject_no_diag: '相手の診断がまだありません。', subject_old: '相手の診断が以前の版です。', blocked: '購入できません。', unpublished: '公開が停止されています。', stopped: '一時的に停止しています。', minor: '購入できません。' };
+    var M = { no_text: 'この診断の解析は購入できません（対応する本文がありません）。', not_pilot: '先行販売の対象外です。', no_consent: 'この記録は販売対象として共有されていません。', withdrawn: '共有が停止されています。', age_buyer: '年齢確認を済ませると購入できます。', age_subject: '相手の年齢確認が済んでいないため購入できません。', needs_review: '本人が共有内容を確認し直しています。', no_record: 'この記録は見つかりません。', self: 'ご自身の解析は「自分の診断」から購入できます。', not_companion: '旅の仲間（お互いにスター）になると購入できます。', subject_opt_out: '相手が相性解析を受け付けていません。', self_opt_out: '設定で相性解析を止めています。', subject_no_diag: '相手の診断がまだありません。', subject_old: '相手の診断が以前の版です。', subject_incomplete: '相手の診断に、比べるのに必要な項目がそろっていません。', self_incomplete: 'あなたの診断に、比べるのに必要な項目がそろっていません。', version_mismatch: '二人の診断の採点の版が違います。', blocked: '購入できません。', unpublished: '公開が停止されています。', stopped: '一時的に停止しています。', minor: '購入できません。' };
     return M[r] || errText(r);
   }
   function saveIntent(b) {
@@ -969,7 +970,7 @@
     if (o.key === 'self_complete') return '解析レポート＋完全解析の章（既存の商品）' + (o.upgrade ? '。解析レポートは購入済みのため差額です' : '');
     if (o.group === 'other') return (o.key === 'shared_full' ? '共有された完全解析（通常解析の章を含む）' : '共有された通常解析') + '・購入時の版で固定';
     if (o.key === 'pair_detail') return '相性レポートの内容＋場面別の章（遊ぶ予定・連絡とVC・マルチでの役割・意見が違ったとき・遊んだ後の振り返り）' + (o.upgrade ? '。同じ二人・同じ記録の相性レポートは購入済みのため差額です' : '');
-    if (o.key === 'pair_report') return '比較できる傾向の共通点と違い、最初の誘い方、話題の例';
+    if (o.key === 'pair_report') return '14章：気質・行動・価値観の20項目の近さ、似ているキャラクター、誘う前の確認、最初の声のかけ方、反応の受け止め方（あなたの視点）';
     return '35タイプ共通の解説（5章）。個人の診断結果や背景特典は含みません';
   }
   function benefitLine(o) {
@@ -997,7 +998,7 @@
     var price = o.priceJPY > 0 ? yen(o.priceJPY) : '';
     var h = '<div class="page buy"><p class="kicker">CHECKOUT</p><h1 class="ttl">購入内容の確認</h1><div class="panel"><dl class="facts">' +
       '<dt>商品</dt><dd>' + esc(C.SHOP_GROUP_JA[o.group]) + '・' + esc(o.title) + (o.upgrade ? '（差額）' : '') + '</dd>' +
-      '<dt>対象</dt><dd>' + targetLine(o) + '</dd><dt>内容</dt><dd>' + esc(contentLine(o)) + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
+      '<dt>対象</dt><dd>' + targetLine(o) + '</dd><dt>内容</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・14章）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
       '<dt>数量</dt><dd>1</dd><dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新なし）</dd><dt>提供時期</dt><dd>支払いの確認後すぐ（私の記録から読めます）</dd>' +
       '<dt>取消・返金</dt><dd>デジタル商品のため購入後の取消はできません。二重の請求・未納品は返金します（実売前に条件を確定）。</dd>' +
       '<dt>お問い合わせ</dt><dd>設定 → お問い合わせ</dd><dt>訂正</dt><dd>支払う前なら、戻って商品・対象を選び直せます。</dd></dl><hr class="rule">' +
@@ -1071,7 +1072,7 @@
     } else if (sec === 'pair') {
       var comp = guest() ? [] : C.shopPairCandidates(S, S.me), focus = sel ? C.personBySlug(S, sel) : null;
       if (focus) comp = [focus.id].concat(comp.filter(function (x) { return x !== focus.id; }));
-      h += '<p class="muted">お互いにスターを送り合った旅の仲間と、二人の相性を詳しく比べます。使う診断は二人の最新の利用できる記録です。</p>';
+      h += '<p class="muted">お互いにスターを送り合った旅の仲間と、二人の相性を詳しく比べます。使う診断は二人の最新の利用できる記録です。</p><p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・14章）</a>' + '</p>';
       if (guest()) h += shopCard('相性レポート', '税込' + yen(C.PAIR_PRICE_JPY), buyBtn('pair_report', {}, 'shop')) ;
       else if (!comp.length) h += '<p class="faint">まだ旅の仲間がいません。無料の共通点は相手のページから見られます。</p>';
       else comp.forEach(function (id) {
@@ -1150,7 +1151,7 @@
     else if (o1.reason === 'self_opt_out') h += '<p class="mini">' + esc(errText('self_opt_out')) + '</p><a class="btn line block" href="#/settings">設定を開く</a>';
     else {
       if (o1.dates) h += '<p class="faint">使う診断：あなた ' + esc(o1.dates.buyer) + '・' + esc(o1.types.buyer) + '／' + esc(who.name) + 'さん ' + esc(o1.dates.subject) + '・' + esc(o1.types.subject) + '</p>';
-      h += buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
+      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・14章）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
       if (o1.status === 'buyable') h += '<p class="faint">旅の仲間なので購入できます。相手に通知は届きません。</p>';
     }
     h += '<p class="faint">タイプに共通の解説（500円）・相手が共有した通常解析とは別の商品です。</p>' +
@@ -1174,7 +1175,7 @@
     var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
       '<dl class="facts"><dt>購入する人</dt><dd>' + esc(q.buyer) + '（あなた）・' + esc(q.types.buyer) + '</dd><dt>相手</dt><dd>' + esc(q.subject) + '・' + esc(q.types.subject) + '</dd>' +
       '<dt>使う診断</dt><dd>あなた：' + dateJa(q.dates.buyer) + '／' + esc(q.subject) + '：' + dateJa(q.dates.subject) + '（元素診断 ETI v2）</dd>' +
-      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol></dd>' +
+      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・14章）</a>' + '</dd>' +
       '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）</dd><dt>読み返し</dt><dd>' + esc(q.reread) + '</dd><dt>許可の取り消し</dt><dd>' + esc(q.withdraw) + '</dd></dl><hr class="rule">' +
       '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(q.totalJPY) + '</span></div><p class="faint">' + esc(q.excludes) + '</p></div>' +
       '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>';
@@ -1187,11 +1188,100 @@
     var r = 42, c = 2 * Math.PI * r, off = c * (1 - v / 100);
     return '<svg class="pr-ring" viewBox="0 0 100 100" role="img" aria-label="相性指標 ' + v + '%"><circle cx="50" cy="50" r="' + r + '" class="bg"/><circle cx="50" cy="50" r="' + r + '" class="fg" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 50 50)"/><text x="50" y="50" class="v">' + v + '%</text><text x="50" y="66" class="l">相性指標</text></svg>';
   }
+  // ---- 第39回：相性解析レポート通常版（14章）の描画。図はSVG、説明はHTMLテキスト。凡例：あなた＝実線・丸、相手＝破線・ひし形 ----
+  function p2Color(ja) { var e = EL.filter(function (x) { return x.ja === ja; })[0]; return e ? e.color : '#9fb4c2'; }
+  function p2Txt(s) { return esc(s || '').replace(/\n/g, '<br>'); }
+  function p2Mark(kind, x, y, c, r) { r = r || 4; return kind === 'diamond' ? '<path d="M' + x + ' ' + (y - r - 1) + 'L' + (x + r + 1) + ' ' + y + 'L' + x + ' ' + (y + r + 1) + 'L' + (x - r - 1) + ' ' + y + 'Z" fill="' + c + '"/>' : '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'; }
+  function p2Legend(L, ca, cb, extra) { return '<p class="p2-legend"><span style="--c:' + ca + '"><i class="m-c"></i>' + esc(L.a.name) + '　実線</span><span style="--c:' + cb + '"><i class="m-d"></i>' + esc(L.b.name) + '　破線</span>' + (extra ? '<em>' + esc(extra) + '</em>' : '') + '</p>'; }
+  function p2Donut(v, c, size, label, sub) {
+    var R = size / 2 - 6, L = 2 * Math.PI * R, d = Math.max(0, Math.min(100, v)) / 100 * L;
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(label + ' ' + v + '%') + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="var(--line2)" stroke-width="4"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + d.toFixed(1) + ' ' + L.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/><text x="50%" y="' + (sub ? '47%' : '53%') + '" text-anchor="middle" class="p2-dn">' + v + '<tspan class="p2-pc">%</tspan></text>' + (sub ? '<text x="50%" y="66%" text-anchor="middle" class="p2-dl">' + esc(sub) + '</text>' : '') + '</svg>';
+  }
+  function p2Radar(f, L, ca, cb) {
+    var n = f.axes.length, W = 300, H = 270, cx = 150, cy = 138, R = 92;
+    var pt = function (i, v) { var t = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(t) * R * v / 100, cy + Math.sin(t) * R * v / 100]; };
+    var g = '';
+    [25, 50, 75, 100].forEach(function (lv) { g += '<polygon points="' + f.axes.map(function (_, i) { return pt(i, lv).map(function (z) { return z.toFixed(1); }).join(','); }).join(' ') + '" fill="none" stroke="var(--line)" stroke-width="1"/>'; });
+    f.axes.forEach(function (ax, i) { var e = pt(i, 100), lb = pt(i, 122); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="var(--line)"/><text x="' + lb[0].toFixed(1) + '" y="' + (lb[1] + 4).toFixed(1) + '" text-anchor="middle" class="p2-ax' + (ax.key === f.near || ax.key === f.far ? ' hl' : '') + '">' + esc(ax.ja) + '</text>'; });
+    var poly = function (who, c, dash) { var ps = f.axes.map(function (ax, i) { return pt(i, ax[who]); }); return '<polygon points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="' + c + '" fill-opacity=".10" stroke="' + c + '" stroke-width="1.8"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>' + ps.map(function (p) { return p2Mark(who === 'a' ? 'circle' : 'diamond', +p[0].toFixed(1), +p[1].toFixed(1), c, 3.2); }).join(''); };
+    var near = f.axes.filter(function (x) { return x.key === f.near; })[0], far = f.axes.filter(function (x) { return x.key === f.far; })[0];
+    return '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.axes.map(function (x) { return x.ja + ' ' + L.a.name + x.a + '・' + L.b.name + x.b; }).join('、')) + '">' + g + poly('a', ca, false) + poly('b', cb, true) + '</svg>' + p2Legend(L, ca, cb, '中心から外へ行くほど、その傾向が強く表れます。') +
+      '<p class="p2-read"><span>図の読みどころ</span>近い · ' + esc(near.ja) + '　差が大きい · ' + esc(far.ja) + '</p>';
+  }
+  function p2Dumbbell(f, L, ca, cb) {
+    var W = 300, row = 30, top = 18, H = top + f.rows.length * row + (f.split ? 10 : 0) + 6, x0 = 92, x1 = 286;
+    var sx = function (v) { return x0 + (x1 - x0) * v / 100; };
+    var g = '<text x="' + x0 + '" y="11" class="p2-dl">控えめ</text><text x="' + x1 + '" y="11" text-anchor="end" class="p2-dl">強め</text>';
+    f.rows.forEach(function (r, i) {
+      var y = top + i * row + (f.split && i >= f.split ? 10 : 0) + 12;
+      g += '<text x="0" y="' + (y + 4) + '" class="p2-ax">' + esc(r.ja) + '</text><line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="var(--line)"/>' +
+        '<line x1="' + sx(Math.min(r.a, r.b)).toFixed(1) + '" y1="' + y + '" x2="' + sx(Math.max(r.a, r.b)).toFixed(1) + '" y2="' + y + '" stroke="var(--gold)" stroke-width="2.4"/>' + p2Mark('circle', +sx(r.a).toFixed(1), y, ca) + p2Mark('diamond', +sx(r.b).toFixed(1), y, cb);
+    });
+    if (f.split) { var ys = top + f.split * row + 5; g += '<line x1="0" y1="' + ys + '" x2="' + W + '" y2="' + ys + '" stroke="var(--line2)" stroke-dasharray="2 3"/>'; }
+    return (f.caption ? '<p class="p2-cap">' + esc(f.caption) + '</p>' : '') + '<svg class="p2-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(f.rows.map(function (r) { return r.ja + ' ' + L.a.name + r.a + '・' + L.b.name + r.b; }).join('、')) + '">' + g + '</svg>' + '<p class="p2-legend"><span style="--c:' + ca + '"><i class="m-c"></i>' + esc(L.a.name) + '</span><span style="--c:' + cb + '"><i class="m-d"></i>' + esc(L.b.name) + '</span><em>金の線が長いほど差が大きい</em></p>';
+  }
+  function p2Figure(f, L, ca, cb) {
+    if (!f) return '';
+    if (f.type === 'cover') return '<div class="p2-cover"><div class="p2-who"><span style="--c:' + ca + '"><i class="m-c"></i><b>' + esc(f.a.name) + '</b><em>（あなた）' + esc(f.a.element) + '</em></span><span class="x">×</span><span style="--c:' + cb + '"><i class="m-d"></i><b>' + esc(f.b.name) + '</b><em>' + esc(f.b.element) + '</em></span></div>' +
+      '<div class="p2-total">' + p2Donut(f.total, 'var(--gold)', 180, '総合相性') + '<p>総合相性<br><small>ETI の診断傾向の近さ</small></p></div>' +
+      '<p class="p2-dates">診断時点　' + esc(f.a.name) + ' ' + esc(f.a.date) + '・' + esc(f.a.type) + '／' + esc(f.b.name) + ' ' + esc(f.b.date) + '・' + esc(f.b.type) + '</p></div>';
+    if (f.type === 'donuts') return '<div class="p2-donuts">' + [['personality', '気質'], ['style', '行動'], ['values', '価値観']].map(function (k) { return '<div>' + p2Donut(f.cats[k[0]], ca, 96, k[1], k[1]) + '</div>'; }).join('') + '</div>' +
+      '<div class="p2-vnear"><p class="p2-cap">価値観のうち、二人が近いのは <b>' + f.valuesNear.length + ' / ' + f.valuesTotal + '</b> 項目</p><div class="p2-cells">' + ['SD', 'ST', 'HE', 'AC', 'PO', 'SE', 'CO', 'TR', 'BE', 'UN'].map(function (k) { return '<span class="' + (f.valuesNear.indexOf(k) >= 0 ? 'on' : '') + (f.gold.indexOf(k) >= 0 ? ' gold' : '') + '">' + esc(SeienPairReport.AXIS[k].ja) + '</span>'; }).join('') + '</div></div>';
+    if (f.type === 'radar') return p2Radar(f, L, ca, cb);
+    if (f.type === 'dumbbell') return p2Dumbbell(f, L, ca, cb);
+    if (f.type === 'attrs') return '<div class="p2-attrs">' + f.rows.map(function (r) { return '<div><b style="color:' + ca + '">' + esc(r.a) + '</b><span>◇ ' + esc(r.ja) + ' ◇</span><b style="color:' + cb + '">' + esc(r.b) + '</b></div>'; }).join('') + '</div>';
+    if (f.type === 'mirror') return f.ok ? '<table class="p2-mirror"><thead><tr><th></th><th style="color:' + ca + '">' + esc(L.a.name) + '</th><th style="color:' + cb + '">' + esc(L.b.name) + '</th></tr></thead><tbody>' + f.rows.map(function (r) { var c = function (v, col) { return v === null ? '<td class="na">―</td>' : '<td><i style="--w:' + v + '%;--c:' + col + '"></i>' + v + '%</td>'; }; return '<tr><th>' + esc(r.name) + '</th>' + c(r.a, ca) + c(r.b, cb) + '</tr>'; }).join('') + '</tbody></table>' : '<p class="p2-na">キャラクター照合：未取得</p>';
+    if (f.type === 'branch') return '<div class="p2-branch"><div class="root"><span>二人に共通する価値観</span><b>' + esc(f.motive) + '</b></div><div class="kids"><div style="--c:' + ca + '"><span><i class="m-c"></i>' + esc(f.a.name) + '</span><b>' + p2Txt(f.a.title) + '</b><p>' + esc(f.a.text) + '</p></div><div style="--c:' + cb + '"><span><i class="m-d"></i>' + esc(f.b.name) + '</span><b>' + p2Txt(f.b.title) + '</b><p>' + esc(f.b.text) + '</p></div></div></div>';
+    if (f.type === 'checks') return '<div class="p2-checks">' + f.cards.map(function (c, i) { return '<div><em>0' + (i + 1) + '</em><b>' + esc(c.title) + '</b>' + (c.known ? '<p class="k">' + esc(c.known) + '</p>' : '<p class="u">プロフィールに記載なし</p>') + '<p>' + esc(c.ask) + '</p></div>'; }).join('') + '</div>';
+    if (f.type === 'steps') return '<ol class="p2-steps">' + f.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    if (f.type === 'table') return '<table class="p2-table"><thead><tr><th>相手の反応</th><th>次の行動</th></tr></thead><tbody>' + f.rows.map(function (r) { return '<tr><th>→ ' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    if (f.type === 'reflect') return '<div class="p2-reflect"><span>遊んだ後の振り返り</span>' + f.items.map(function (x) { return '<p>◇ ' + esc(x) + '</p>'; }).join('') + '</div>';
+    return '';
+  }
+  function p2Block(b) {
+    if (b.kind === 'lead') return '<div class="p2-lead"><h3>' + p2Txt(b.title) + '</h3><p>' + esc(b.text) + '</p></div>';
+    if (b.kind === 'callout') return '<div class="p2-call"><b>' + esc(b.title) + '</b><p>' + esc(b.text) + '</p></div>';
+    if (b.kind === 'conclusion') return '<div class="p2-concl"><span>' + esc(b.title) + '</span><b>' + p2Txt(b.text) + '</b><p>' + esc(b.sub) + '</p></div>';
+    if (b.kind === 'pair') return '<div class="p2-pair">' + b.items.map(function (x) { return '<div><span>' + esc(x.tag) + '</span><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div>'; }).join('') + '</div>';
+    if (b.kind === 'line') return '<div class="p2-line"><span>' + esc(b.title) + '</span><p class="say">' + esc(b.text) + '</p>' + (b.sub ? '<p class="mini">' + esc(b.sub) + '</p>' : '') + '</div>';
+    if (b.kind === 'h') return '<h3 class="p2-h">' + esc(b.title) + '</h3><p>' + esc(b.text) + '</p>';
+    return '<p>' + esc(b.text) + '</p>';
+  }
+  function p2Report(R, opt) {
+    var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element);
+    if (cb === ca) cb = '#d9e1e7';   // 同じ元素色の二人：相手は白銀＋破線・ひし形で区別
+    var o = opt || {}, n = R.chapters.length;
+    return '<div class="p2" style="--ca:' + ca + ';--cb:' + cb + '">' + R.chapters.map(function (c) {
+      return '<section class="p2-page p2-' + c.id + '" id="p2-' + c.no + '"><header><span>星縁　/　ETI　·　' + esc(c.en) + '</span>' + (o.sample ? '<em>SAMPLE</em>' : '') + '</header>' +
+        (c.id === 'cover' ? '<h2 class="p2-title cover">' + p2Txt(c.title) + '</h2>' : '<h2 class="p2-title">' + p2Txt(c.title) + '</h2>') +
+        p2Figure(c.figure, L, ca, cb) + c.blocks.map(p2Block).join('') + (c.note ? '<p class="p2-note">' + esc(c.note) + '</p>' : '') +
+        '<footer><span>相性解析　/　' + esc(L.a.name) + '　×　' + esc(L.b.name) + '</span><span>' + ('0' + c.no).slice(-2) + '　/　' + n + '</span></footer></section>';
+    }).join('') + '</div>';
+  }
+  // 見本（架空の灯・颯。第10版と同じ値）。購入前に誰でも読める
+  function p2Sample() {
+    var L2 = C.pairLib2(), a = PAIR.people.S7, b = PAIR.people.S5;
+    return L2.build({ buyer: { name: '灯', rec: a, attrs: a.attrs, mirror: a.mirror, profile: { likes: ['写真', '世界探索'], playstyle: ['探索'], hours: '20:00–23:00' } },
+      other: { name: '颯', rec: b, attrs: b.attrs, mirror: b.mirror, profile: { likes: ['写真', '世界探索'], playstyle: ['探索', 'ストーリー'], lookingFor: ['マルチ仲間'], hours: '21:30–24:00', welcome: { multi: 'yes' } } }, sameTz: true });
+  }
+  V.pairsample = function () {
+    var R = p2Sample();
+    if (!R.ok) return { title: '相性解析の見本', body: '<div class="page"><p class="faint">見本を表示できません。</p></div>' };
+    track('product_preview', { product: 'pair_report', source: 'sample' });
+    return { title: '相性解析の見本', back: '#/shop/pair', body: '<div class="page pair-v2"><div class="notice">' + I.info + '<span>架空の二人（灯・颯）による見本です。実際のレポートは、あなたと旅の仲間の診断・公開プロフィールから作ります。</span></div>' + p2Report(R, { sample: true }) +
+      '<div class="p2-actions"><button class="btn line block" data-act="p2-print">PDFで保存（印刷）</button><a class="btn block" href="#/shop/pair">旅の仲間と相性解析を見る</a></div></div>' };
+  };
   V.pairreport = function (pid) {
     if (needAuth('#/pairreport/' + pid)) return null;
     var r = C.pairRead(S, PAIR, S.me, pid);
     if (!r.ok) return { title: '二人の相性解析', back: '#/reports', body: '<div class="page"><div class="notice">' + I.lock + '<span>' + esc(errText(r.error)) + '</span></div><a class="btn line block" href="#/reports">購入済みレポートへ</a></div>' };
     track('pair_report_viewed', { product: 'pair_report' });
+    if (r.v2) {
+      var oth = person(r.viewerIsBuyer ? r.purchase.subject : r.purchase.buyer), h2 = '<div class="page pair-v2">' + (r.viewerIsBuyer ? '' : '<div class="notice">' + I.info + '<span>' + esc(r.a.name) + 'さんが購入した、' + esc(r.a.name) + 'さんの視点のレポートです（共有を選んだ時だけ読めます）。</span></div>') + p2Report(r.report);
+      if (r.viewerIsBuyer) { var ud2 = offerOf('pair_detail', { subject: r.purchase.subject }); if (ud2.status === 'buyable') h2 += '<div class="upsell"><p class="mini">遊ぶ予定・連絡とVC・マルチでの役割など、場面別のヒント</p>' + buyBtn('pair_detail', { subject: r.purchase.subject }, 'report', { label: '相性詳細' }) + '</div>'; }
+      h2 += '<div class="p2-actions"><button class="btn line block" data-act="p2-print">PDFで保存（印刷）</button>' + (oth ? '<a class="btn line block" href="#/p/' + esc(oth.slug) + '">' + esc(oth.name) + 'さんのページへ</a>' : '') + '</div><p class="faint">購入時の診断（' + esc(r.a.date) + '・' + esc(r.b.date) + '）と、購入時に見えていたプロフィールで作っています（算出版 ' + esc(r.report.calcVersion) + '）。</p></div>';
+      return { title: '相性解析', back: '#/reports', body: h2 };
+    }
     var R = r.report, A = r.a, B = r.b, other = person(r.viewerIsBuyer ? r.purchase.subject : r.purchase.buyer);
     var h = '<div class="page pair-rep"><p class="kicker center">PAIR REPORT</p><h1 class="ttl center">' + esc(A.name) + ' × ' + esc(B.name) + '</h1>' +
       '<div class="uc-types"><div><span>' + esc(A.name) + '</span><b>' + esc(A.type) + '</b><em>' + dateJa(A.date) + '</em></div><span class="x">×</span><div><span>' + esc(B.name) + '</span><b>' + esc(B.type) + '</b><em>' + dateJa(B.date) + '</em></div></div>' +
@@ -3547,6 +3637,7 @@
       });
       UI.shDraft = null; toast(errs.length ? '保存できない項目がありました（' + errs.join('・') + '）' : share ? '共有の設定を保存しました' : '共有せずに保存しました'); rerenderKeep(); return;
     }
+    else if (a === 'p2-print') { mlog('pair_pdf', {}); window.print(); return; }
     else if (a === 'adm-price') { var pk = el.getAttribute('data-k'), pd = +el.getAttribute('data-d'); commit(function (s) { return C.setTestPrice(s, 'admin', pk, ((s.testPrices || {})[pk] | 0) + pd); }); rerenderKeep(); return; }
     else if (a === 'adm-flag') { var fk = el.getAttribute('data-k'); commit(function (s) { return C.setFlag(s, 'admin', fk, !C.flagOn(s, fk)); }); rerenderKeep(); return; }
     else if (a === 'adm-reconcile') { r = commit(function (s) { return C.reconcile(s, ETI, s.clockMin | 0); }); toast('照合：納品 ' + (r.fixed || []).length + ' 件・要対応 ' + (r.alerts || []).length + ' 件'); rerenderKeep(); return; }

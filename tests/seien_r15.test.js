@@ -36,7 +36,9 @@ test('R15-01 計算：同じなら100、正反対なら0、入れ替えても同
 
 test('R15-02 計算：情緒の揺れやすさ（N）は他人に渡す比較に使わない。違う人なら違う結果。同じ入力なら毎回同じ', () => {
   assert.deepEqual(P.CATS[0].axes, ['E', 'O', 'C', 'A']);
-  for (const id of Object.keys(store.people)) assert.equal(store.people[id].scores.personality.N, undefined, id);
+  // 第39回：通常版の相性解析は N を含む20軸（統合仕様）。旧版（0.1.0）の計算は4軸のまま。N があっても旧版の結果は変わらない
+  const noN = JSON.parse(JSON.stringify(store.people.B)); delete noN.scores.personality.N;
+  assert.deepEqual(P.scores(noN, store.people.S6), P.scores(store.people.B, store.people.S6));
   const B = store.people.B, r1 = P.scores(B, store.people.S6), r2 = P.scores(B, store.people.S9), r3 = P.scores(B, store.people.A);
   assert.ok(new Set([r1.total, r2.total, r3.total]).size >= 2);
   assert.deepEqual(P.scores(B, store.people.S6), r1);
@@ -117,13 +119,12 @@ test('R15-07 レポート：章立て・共通点と違い・算出方法。生�
   const { s, id } = bought();
   const r = C.pairRead(s, store, 'B', id);
   const rep = r.report;
+  // 第39回：通常版は14章（購入時の版で固定）
+  assert.equal(r.v2, true);
   assert.ok(rep.scores.total >= 0 && rep.scores.total <= 100);
-  assert.equal(rep.cats.length, 3);
-  assert.equal(rep.cats.reduce((n, c) => n + c.rows.length, 0), 19);
-  for (const k of ['common', 'differ', 'complement', 'mismatch', 'actions']) assert.ok(Array.isArray(rep[k]), k);
-  assert.ok(rep.method && /100/.test(rep.method));
+  assert.equal(rep.chapters.length, 14);
   const js = JSON.stringify(r);
-  assert.doesNotMatch(js, /"N"|answers|rawAnswers/);
+  assert.doesNotMatch(js, /answers|rawAnswers/);
 });
 
 test('R15-08 招待：ランダムな識別子・7日の期限・1日5件まで。URL に個人情報を入れない', () => {
