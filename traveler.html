@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 旅人の記録（仮称）β1：カードメーカー。Preview 限定（本番ドメインでは準備中の表示だけ）。検索に出さない -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>旅人の記録（β）｜原神 元素診断</title>
+<meta name="description" content="あなたらしさを一枚に。元素診断の「旅人の記録」カードを、登録なし・無料でつくれます。">
+<meta name="theme-color" content="#0b141c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+JP:wght@400&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* 基準：文字のコントラスト 4.5:1 以上、操作できる部品は高さ 44px 以上・間隔 8px 以上、選択状態は色だけでなく印でも示す、
+     動きは控えめ（持ち上げ 2px・0.18 秒）、動きを減らす設定では止める。幅 320〜1440px で崩れないこと */
+  :root {
+    --bg: #0b141c; --bg2: #101c26; --panel: #13212c; --panel2: #182936; --field: #0c1720;
+    --line: rgba(196,214,224,.13); --line2: rgba(196,214,224,.32); --line3: rgba(196,214,224,.5);
+    --fg: #e7eef1; --muted: #a9bac2; --faint: #8a9ca6; --accent: #7fc4b0; --accent-ink: #0d1f1a; --accent2: #3a8a60; --warn: #e2c08c; --danger: #eba59b;
+    --jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif; --en: 'Cormorant Garamond', 'IM Fell English', var(--jp);
+    --r-s: 8px; --r-m: 12px; --r-l: 16px; --tap: 44px;
+    --ease: cubic-bezier(.2,.7,.2,1); --t: .18s;
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: radial-gradient(1200px 700px at 18% -12%, #17283a 0%, rgba(23,40,58,0) 62%), radial-gradient(900px 600px at 110% 10%, rgba(58,138,96,.10), rgba(58,138,96,0) 60%), var(--bg); color: var(--fg); font-family: var(--jp); font-size: 16px; line-height: 1.75; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .ico { width: 18px; height: 18px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(14px, 3vw, 32px); border-bottom: 1px solid var(--line); min-height: 64px; }
+  .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: .16em; white-space: nowrap; }
+  .brand .en { font-family: var(--en); font-style: italic; font-weight: 500; color: var(--muted); letter-spacing: .18em; font-size: 14px; white-space: nowrap; }
+  .chip-beta { align-self: center; font-size: 11px; letter-spacing: .16em; border: 1px solid var(--line2); color: var(--muted); padding: 1px 9px; border-radius: 99px; white-space: nowrap; }
+  header.top a.back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 6px; font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap; border-radius: var(--r-s); transition: color var(--t); }
+  header.top a.back:hover { color: var(--fg); }
+
+  .closed { max-width: 560px; margin: 18vh auto; padding: 0 24px; text-align: center; color: var(--muted); }
+  .closed h2 { color: var(--fg); font-weight: 500; letter-spacing: .16em; }
+
+  .studio { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr); gap: clamp(20px, 2.6vw, 36px); padding: clamp(16px, 2.4vw, 32px) clamp(14px, 3vw, 32px) 48px; max-width: 1560px; margin: 0 auto; align-items: start; }
+  .preview { position: sticky; top: 20px; }
+  .stage { position: relative; border-radius: 3px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px var(--line); background: #0e1822; touch-action: none; }
+  .stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor: grab; }
+  .stage canvas.dragging { cursor: grabbing; }
+  .stage .hint { position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: #fff; background: rgba(0,0,0,.6); padding: 4px 12px; border-radius: 99px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .stage .hint.on { opacity: 1; }
+  .preview-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--faint); }
+  .preview-meta .status { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+  .preview-meta .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(127,196,176,.18); }
+  .sample-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 8px 8px 8px 16px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-m); background: rgba(226,192,140,.06); color: var(--warn); font-size: 14px; }
+  .sample-note button { min-height: var(--tap); background: transparent; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: var(--r-s); padding: 0 14px; cursor: pointer; font-size: 13px; transition: background var(--t); }
+  .sample-note button:hover { background: rgba(226,192,140,.12); }
+  .sample-note[hidden] { display: none; }
+
+  .panel { background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); overflow: clip; }
+  .progress { height: 2px; background: var(--line); }
+  .progress i { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .3s var(--ease); }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); padding: 6px 6px 0; }
+  .steps button { min-height: 60px; background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 2px 8px; cursor: pointer; color: var(--faint); font-size: 13px; letter-spacing: .04em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: color var(--t); }
+  .steps button .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line2); font-family: var(--jp); font-style: normal; font-weight: 500; font-size: 12px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+  .steps button:hover { color: var(--muted); }
+  .steps button[aria-current="step"] { color: var(--fg); border-bottom-color: var(--accent); }
+  .steps button[aria-current="step"] .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .steps button.done { color: var(--muted); }
+  .steps button.done .n { border-color: var(--accent); color: var(--accent); font-size: 0; }
+  .steps button.done .n::after { content: ''; width: 8px; height: 4px; border: solid currentColor; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  /* 任意の手順（完成のあとで開ける）は控えめに。番号の代わりに点線の丸 */
+  .steps button.opt-step { color: var(--faint); font-size: 12px; }
+  .steps button.opt-step::before { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--line2); }
+  .steps button.opt-step[aria-current="step"]::before { border-style: solid; border-color: var(--accent); }
+  .more-opt { margin: 4px 0 18px; }
+  .more-opt .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .more-opt .btns { flex-wrap: wrap; }
+  .step { display: none; padding: 24px clamp(16px, 2.2vw, 28px) 12px; }
+  .step.active { display: block; animation: stepIn .22s var(--ease); }
+  @keyframes stepIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .step .eyebrow { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 14px; color: var(--accent); letter-spacing: .14em; margin-bottom: 2px; }
+  .step h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: .12em; }
+  .step .lead { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+  .field { margin-bottom: 28px; }
+  .field > label, .field > .label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--fg); margin-bottom: 10px; letter-spacing: .06em; font-weight: 500; }
+  .field > label .opt, .field > .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; letter-spacing: .04em; margin-left: 6px; }
+  .sub-label { font-size: 13px; color: var(--muted); margin: 0 0 8px; letter-spacing: .06em; }
+  .field .count { font-family: var(--jp); font-weight: 400; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .field .count.over { color: var(--danger); }
+  .field small.note { display: block; margin-top: 8px; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .field .warn-note { margin: 0 0 10px; padding: 8px 12px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-s); color: var(--warn); font-size: 13px; line-height: 1.7; }
+  .field .warn-note[hidden] { display: none; }
+  input[type=text], input[type=number], input[type=time], select, textarea { width: 100%; min-height: 48px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-s); padding: 10px 14px; font-size: 16px; color: var(--fg); transition: border-color var(--t), box-shadow var(--t); }
+  input::placeholder, textarea::placeholder { color: #6f818b; }
+  textarea { resize: vertical; min-height: 88px; line-height: 1.65; }
+  input:hover, select:hover, textarea:hover { border-color: var(--line3); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(127,196,176,.18); }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; min-width: 0; }
+  .row .tilde { flex: 0 0 auto; color: var(--faint); }
+
+  /* 選択の部品（チップ）：高さ 44px、選ぶとチェックの印が付く */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: var(--tap); display: inline-flex; align-items: center; gap: 6px; background: var(--field); border: 1px solid var(--line2); color: var(--muted); padding: 0 16px; border-radius: 99px; cursor: pointer; font-size: 14px; line-height: 1.3; transition: border-color var(--t), background var(--t), color var(--t); }
+  .chips button:hover:not(:disabled) { border-color: var(--line3); color: var(--fg); }
+  .chips button[aria-pressed="true"], .chips button[aria-checked="true"] { border-color: var(--accent); color: var(--fg); background: rgba(127,196,176,.14); padding-left: 12px; }
+  .chips button[aria-pressed="true"]::before, .chips button[aria-checked="true"]::before { content: ''; width: 9px; height: 5px; border: solid var(--accent); border-width: 0 0 1.8px 1.8px; transform: translateY(-2px) rotate(-45deg); margin-right: 2px; }
+  .chips button:disabled { opacity: .4; cursor: not-allowed; }
+  .chips.seg button { flex: 1 1 auto; justify-content: center; }
+  .chips.mbti-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .chips.mbti-grid button { justify-content: center; padding: 0 8px; font-family: inherit; letter-spacing: .06em; }
+
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .themes button { position: relative; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); padding: 0; cursor: pointer; overflow: hidden; text-align: left; color: var(--muted); transition: transform var(--t) var(--ease), border-color var(--t), box-shadow var(--t); }
+  .themes button:hover { transform: translateY(-2px); border-color: var(--line3); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+  .themes button canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .themes button span { display: block; padding: 10px 12px 12px; font-size: 14px; letter-spacing: .08em; }
+  .themes button span small { display: block; font-size: 12px; color: var(--faint); letter-spacing: 0; line-height: 1.5; margin-top: 2px; }
+  .themes button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .themes button[aria-pressed="true"]::after { content: ''; position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1f1a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+
+  .elements { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .elements button { position: relative; min-height: 76px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); padding: 8px 2px 6px; cursor: pointer; color: var(--faint); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; transition: border-color var(--t), color var(--t), transform var(--t) var(--ease); }
+  .elements button:hover { border-color: var(--line3); transform: translateY(-2px); }
+  .elements button img { width: 100%; max-width: 40px; aspect-ratio: 1; margin: 2px 0; filter: grayscale(1) brightness(1.5); opacity: .5; transition: filter var(--t), opacity var(--t); }
+  .elements button[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); background: rgba(127,196,176,.08); }
+  .elements button[aria-pressed="true"] img { filter: none; opacity: 1; }
+  .elements button[aria-pressed="true"]::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* 切り替え（チェックボックスを見た目だけトグルに。操作は標準のまま） */
+  .field > label.switch { justify-content: flex-start; align-items: center; font-weight: 400; letter-spacing: 0; margin-bottom: 10px; }
+  .switch { display: flex; align-items: center; line-height: 1.4; gap: 12px; min-height: var(--tap); cursor: pointer; font-size: 15px; color: var(--fg); }
+  .switch input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 44px; height: 26px; margin: 0; border-radius: 99px; background: #2a3a46; border: 1px solid var(--line2); position: relative; cursor: pointer; transition: background var(--t), border-color var(--t); }
+  .switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #c9d5da; transition: transform var(--t) var(--ease), background var(--t); }
+  .switch input:checked { background: var(--accent2); border-color: var(--accent); }
+  .switch input:checked::after { transform: translateX(18px); background: #fff; }
+
+  .type-out { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: linear-gradient(135deg, rgba(127,196,176,.07), rgba(12,23,32,.6)); }
+  .type-out .nm { font-size: 20px; font-weight: 600; letter-spacing: .12em; }
+  .type-out .cd { font-family: var(--en); font-style: italic; font-weight: 600; color: var(--muted); margin-left: 10px; letter-spacing: .22em; font-size: 17px; }
+  .type-out .kw { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .type-out .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
+  .type-out .lbl { display: inline-block; font-size: 12px; border: 1px solid rgba(226,192,140,.6); color: var(--warn); border-radius: 4px; padding: 0 8px; letter-spacing: .1em; }
+  .type-out a { font-size: 13px; display: inline-flex; align-items: center; min-height: var(--tap); }
+  .tag-group { margin-bottom: 16px; }
+  .tag-group .g { font-size: 13px; color: var(--muted); margin-bottom: 8px; letter-spacing: .12em; }
+
+  .drop { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px dashed var(--line3); border-radius: var(--r-m); padding: 28px 16px; text-align: center; color: var(--muted); cursor: pointer; background: rgba(12,23,32,.5); font-size: 14px; transition: border-color var(--t), background var(--t); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: rgba(127,196,176,.07); }
+  .drop .ico { width: 28px; height: 28px; color: var(--accent); }
+  .drop strong { display: block; color: var(--fg); font-weight: 500; letter-spacing: .12em; font-size: 16px; }
+  .range { display: grid; grid-template-columns: 56px 1fr 44px; gap: 12px; align-items: center; min-height: var(--tap); font-size: 14px; color: var(--muted); }
+  .range input { width: 100%; height: var(--tap); margin: 0; accent-color: var(--accent2); cursor: pointer; }
+  .range output { font-family: var(--jp); font-size: 13px; text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { min-height: var(--tap); background: var(--field); border: 1px solid var(--line2); color: var(--fg); border-radius: var(--r-s); padding: 0 16px; cursor: pointer; font-size: 14px; letter-spacing: .06em; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; justify-content: center; transition: border-color var(--t), background var(--t), transform var(--t) var(--ease), box-shadow var(--t); }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(135deg, #1f5a52, #2b6d60 55%, #2e5a73); border-color: rgba(160,220,200,.38); color: #f2fbf8; box-shadow: 0 8px 22px -8px rgba(58,138,96,.55), 0 1px 0 rgba(255,255,255,.12) inset; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; }
+  .btn.block { width: 100%; min-height: 52px; font-size: 15px; }
+  .oshi-list { display: grid; gap: 8px; }
+  .oshi-list .row button { flex: 0 0 auto; }
+  .nav { display: flex; gap: 10px; padding: 14px clamp(16px, 2.2vw, 28px) 18px; border-top: 1px solid var(--line); }
+  .nav .btn { flex: 1; min-height: 50px; font-size: 15px; }
+  .nav .btn.primary { flex: 1.6; }
+  .checklist { margin: 0 0 20px; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+  .checklist li { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .checklist li:nth-child(odd) { background: rgba(255,255,255,.015); }
+  .checklist li:last-child { border-bottom: 0; }
+  .checklist li span:first-child { color: var(--faint); }
+  .checklist li span:last-child { overflow-wrap: anywhere; }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(12px); background: #f2f6f7; color: #13212c; padding: 12px 20px; border-radius: 99px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s var(--ease); z-index: 50; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .privacy { display: flex; gap: 8px; font-size: 13px; color: var(--faint); line-height: 1.75; margin: 12px 0 16px; }
+  .privacy .ico { width: 16px; height: 16px; margin-top: 4px; color: var(--accent); }
+  .compare { margin-top: 20px; border: 1px solid rgba(226,192,140,.42); border-radius: var(--r-m); padding: 0 16px; background: rgba(226,192,140,.05); }
+  .compare summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--warn); font-size: 14px; letter-spacing: .06em; list-style: none; }
+  .compare summary::-webkit-details-marker { display: none; }
+  .compare summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform var(--t); }
+  .compare[open] summary::after { transform: rotate(-135deg); }
+  .compare p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .compare .chips { margin-bottom: 16px; }
+  .btns.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .x-note { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
+  .upg { margin-top: 20px; }
+  .upg-panel { margin-top: 12px; padding: 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); }
+  .upg-cmp { display: grid; gap: 10px; }
+  .upg-cmp figure { margin: 0; }
+  .upg-cmp canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .upg-cmp figcaption { font-size: 12px; color: var(--faint); margin-top: 4px; }
+  .upg-list { margin: 12px 0 6px; padding-left: 1.2em; font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .upg-note { font-size: 12.5px; color: var(--faint); line-height: 1.7; margin: 6px 0; }
+  .upg-price { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; font-size: 14px; }
+  .upg-price span { font-size: 16px; }
+  .upg .btn + .btn, .upg-panel .btn { margin-top: 8px; }
+  .later { margin-top: 20px; }
+  .later .label.sm { margin-top: 12px; font-size: 13px; }
+  .cta-diag { margin-top: 24px; padding: 18px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); font-size: 14px; color: var(--muted); }
+  .cta-diag .btn { margin-top: 12px; }
+  footer.foot { display: flex; justify-content: center; gap: 8px; padding: 24px 16px 48px; font-size: 13px; }
+  footer.foot a { color: var(--faint); display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; }
+
+  @media (max-width: 1100px) and (min-width: 980px) { .studio { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); } }
+  @media (max-width: 979px) {
+    .studio { grid-template-columns: minmax(0, 1fr); padding-top: 0; gap: 0; }
+    .preview { top: 0; z-index: 10; margin: 0 calc(-1 * clamp(14px, 3vw, 32px)); padding: 10px clamp(14px, 3vw, 32px) 10px; background: linear-gradient(180deg, var(--bg) 88%, rgba(11,20,28,0)); }
+    .preview-meta { display: none; }
+    .stage { border-radius: 3px; }
+    .panel { border-radius: var(--r-l); margin-top: 4px; }
+    .sample-note { margin-top: 8px; font-size: 13px; }
+    .nav { position: sticky; bottom: 0; z-index: 5; background: rgba(16,28,38,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 640px) {
+    .brand .en { display: none; }
+    header.top { padding: 6px 10px 6px 14px; min-height: 56px; }
+    header.top a.back .long { display: none; }
+    .sample-note span { display: none; }
+    .sample-note { padding: 4px 4px 4px 14px; }
+    .sample-note::before { content: '見本を表示中'; }
+    .steps { padding: 4px 2px 0; }
+    .steps button { font-size: 12px; min-height: 56px; }
+    .themes { gap: 8px; }
+    .elements { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 420px) {
+    .steps button { font-size: 11px; letter-spacing: 0; }
+    .themes button span { padding: 8px 10px 10px; font-size: 13px; }
+    .themes button span small { display: none; }
+    .checklist li { grid-template-columns: 84px 1fr; }
+  }
+
+  /* ===== 2026-12-11：1ページの4セクション（PC は左に入力・右に固定プレビュー、スマホは上にプレビュー・下に固定ボタン） ===== */
+  .sec { display: block; padding: 26px clamp(16px, 2.2vw, 28px) 10px; border-top: 1px solid var(--line); }
+  .sec:first-child { border-top: 0; }
+  .sec .eyebrow { font-family: var(--en); font-style: normal; font-weight: 600; font-size: 12px; color: var(--accent); letter-spacing: .2em; margin-bottom: 4px; }
+  .sec h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: .1em; }
+  .sec .lead { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+  .sec.more { padding-bottom: 18px; }
+  .sec.more summary { list-style: none; cursor: pointer; display: grid; gap: 2px; padding: 14px 16px; border: 1px dashed var(--line2); border-radius: var(--r-m); min-height: var(--tap); position: relative; }
+  .sec.more summary::-webkit-details-marker { display: none; }
+  .sec.more summary::after { content: '+'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--accent); }
+  .sec.more[open] summary::after { content: '−'; }
+  .sec.more summary .h { font-size: 17px; font-weight: 600; letter-spacing: .08em; color: var(--fg); }
+  .sec.more summary .h .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .sec.more summary .s { font-size: 13px; color: var(--muted); }
+  .sec.more .more-in { padding-top: 20px; }
+  .el-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .elc { display: grid; justify-items: center; gap: 6px; min-height: 64px; padding: 4px 0; background: none; border: 0; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .elc i { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: box-shadow var(--t), transform var(--t) var(--ease); }
+  .elc.auto i { width: 26px; height: 26px; margin: 5px 0; opacity: .8; }
+  .elc[aria-checked="true"] { color: var(--fg); font-weight: 600; }
+  .elc[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--fg); }
+  .elc:hover i { transform: translateY(-1px); }
+  .elc:focus-visible { outline: none; } .elc:focus-visible i { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--accent); }
+  .themes { grid-template-columns: repeat(2, 1fr); }
+  .themes button[hidden] { display: none; }
+  .bt-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .btp { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 92px; padding: 10px 2px 8px; background: var(--field); border: 1px solid var(--line2); border-radius: var(--r-m); color: var(--muted); font-size: 11.5px; line-height: 1.35; cursor: pointer; text-align: center; }
+  .btp i { display: block; width: 38px; height: 38px; background: var(--bc); opacity: .55; -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain; transition: opacity var(--t); }
+  .btp[aria-pressed="true"] { border-color: var(--bc, var(--accent)); color: var(--fg); background: rgba(255,255,255,.04); }
+  .btp[aria-pressed="true"] i { opacity: 1; }
+  /* 第37回：選択は枠・チェック・色で。長い名前は2行まで */
+  .btp { position: relative; }
+  .btp span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .btp[aria-pressed="true"]::after { content: ""; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--bc, var(--accent)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+  .to-seien { margin: 22px 0 6px; padding: 16px; border: 1px solid var(--line2); border-radius: var(--r-m); background: rgba(127,196,176,.05); }
+  .to-seien .label { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .check-row { display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap); margin: 4px 0 12px; font-size: 13.5px; cursor: pointer; }
+  .check-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .check-row small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; line-height: 1.6; }
+  .to-seien .label .opt { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .dock { display: none; }
+  .mini-pv { display: none; }
+  @media (min-width: 980px) {
+    .studio { grid-template-columns: minmax(400px, 1fr) minmax(0, 1.35fr); }
+    .studio > .panel { order: -1; }
+  }
+  @media (max-width: 979px) {
+    /* 第35回：プレビューを縮めると高さが変わってスクロール位置が戻り、大小が繰り返されていた。
+       大きいプレビューは流れの中に置き、下へ進んだら別の小さな写しを上に重ねる（ページの高さは変えない） */
+    .preview { position: relative; top: auto; }
+    .mini-pv { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 15; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); box-shadow: 0 10px 24px -12px rgba(0,0,0,.7); cursor: pointer; transform: translateY(-110%); transition: transform .22s var(--ease); }
+    .mini-pv.on { transform: none; }
+    .mini-pv canvas { display: block; width: 58%; max-width: 420px; height: auto; aspect-ratio: 16 / 9; margin: 0 auto; border-radius: 3px; box-shadow: 0 14px 30px -14px rgba(0,0,0,.7), 0 0 0 1px var(--line); }
+    .dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(11,20,28,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); transition: transform .25s var(--ease); }
+    .dock.off { transform: translateY(110%); }
+    .studio { padding-bottom: 96px; }
+  }
+  @media (max-width: 640px) {
+    .el-colors { grid-template-columns: repeat(4, 1fr); row-gap: 8px; }
+    .bt-pick { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .themes button:hover, .elements button:hover { transform: none; }
+  }
+
+  /* 第33回：紋章を押すと解放の状況（作成画面だけ。保存した PNG では押せない） */
+  .crest-tap { position: absolute; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%); }
+  .crest-tap:focus-visible { outline: 2px solid #e8eef2; outline-offset: 2px; }
+  .crest-sheet { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: #0f1a24; color: #e8eef2; }
+  .crest-sheet::backdrop { background: rgba(4,8,12,.6); }
+  .crest-sheet-in { padding: 20px 18px 16px; display: grid; gap: 14px; }
+  .cs-head { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; }
+  .cs-head img { width: 72px; height: 72px; }
+  .cs-kicker { margin: 0; font-size: 12px; letter-spacing: .12em; color: #9fb0bd; }
+  .crest-sheet h2 { margin: 2px 0 0; font-size: 21px; font-weight: 600; letter-spacing: .12em; font-family: "Noto Serif JP", serif; }
+  .cs-code { margin: 2px 0 0; font-size: 13px; letter-spacing: .2em; color: #9fb0bd; }
+  .cs-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .cs-stages li { display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; color: #9fb0bd; }
+  .cs-stages li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cs-stages li.on { background: rgba(232,238,242,.08); color: #e8eef2; }
+  .cs-stages li.own:not(.on) { color: #cfd9e0; }
+  .cs-stages li .tag { margin-left: 6px; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid rgba(232,238,242,.3); }
+  .cs-note { margin: 0; font-size: 13.5px; line-height: 1.8; color: #c5d0d8; }
+  .cs-actions { display: grid; gap: 8px; }
+  .cs-actions .btn { text-align: center; }
+  /* 第45回：有償カードテーマ（7種・試着・購入済み） */
+  .paid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .paid-head small { color: var(--faint); font-size: 12px; }
+  .themes.paid { grid-template-columns: repeat(2, 1fr); }
+  .themes.paid button .pt { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .themes.paid button .pt em { font-style: normal; font-size: 12px; color: var(--warn); letter-spacing: 0; white-space: nowrap; }
+  .themes.paid button .pt em.own { color: var(--accent); }
+  .themes.paid button[data-try="1"] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn) inset; }
+  .paid-pos { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .try-bar { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(226,192,140,.55); border-radius: var(--r-m); background: rgba(226,192,140,.07); display: grid; gap: 10px; }
+  .try-bar.own { border-color: rgba(127,196,176,.55); background: rgba(127,196,176,.07); }
+  .try-bar p { margin: 0; font-size: 14px; color: var(--fg); line-height: 1.6; }
+  .try-bar p small { display: block; color: var(--muted); font-size: 12.5px; }
+  .try-bar .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .try-bar .row > * { flex: 1 1 160px; }
+  .try-bar .row > .primary { flex-basis: 100%; }
+  .try-bar.flash { animation: tryflash .9s ease 2; }
+  @keyframes tryflash { 50% { box-shadow: 0 0 0 3px rgba(226,192,140,.5); } }
+  @media (prefers-reduced-motion: reduce) { .try-bar.flash { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5L12 3.8l4 3.7M6 11.5v7a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3.5v17M9 7L4 17h5zM15 7l5 10h-5z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5"/></symbol>
+</svg>
+<header class="top">
+  <div class="brand">
+    <h1>旅人の記録</h1>
+    <span class="en">Traveler’s Record</span>
+    <span class="chip-beta">β</span>
+  </div>
+  <a class="back" id="backLink" href="/"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span id="backText"><span class="long">元素診断</span>トップへ</span></a>
+</header>
+
+<main id="closed" class="closed" hidden>
+  <h2>旅人の記録</h2>
+  <p>ただいま準備中です。公開まで、もうしばらくお待ちください。</p>
+  <p><a href="/">元素診断トップへ</a></p>
+</main>
+
+<main id="studio" class="studio" hidden>
+  <button type="button" class="mini-pv" id="miniPv" aria-label="カードのプレビューへ戻る" tabindex="-1"><canvas id="miniCanvas" width="640" height="360"></canvas></button>
+  <section class="preview" aria-label="カードのプレビュー">
+    <div class="stage" id="stage">
+      <canvas id="card" width="1600" height="900" role="img" aria-label="旅人の記録カードのプレビュー"></canvas>
+      <div class="hint" id="dragHint">ドラッグで画像の位置を調整</div>
+      <button type="button" class="crest-tap" id="crestTap" aria-label="紋章と解放の状況を見る" hidden></button>
+    </div>
+    <dialog class="crest-sheet" id="crestSheet" aria-labelledby="crestTitle">
+      <div class="crest-sheet-in">
+        <div class="cs-head"><img id="crestImg" alt="" width="72" height="72"><div><p class="cs-kicker" id="crestKicker"></p><h2 id="crestTitle"></h2><p class="cs-code" id="crestCode"></p></div></div>
+        <div id="crestBody"></div>
+        <form method="dialog"><button class="btn ghost block" value="close">閉じる</button></form>
+      </div>
+    </dialog>
+    <div class="try-bar" id="tryBar" hidden aria-live="polite"></div>
+    <div class="sample-note" id="sampleNote">
+      <span>表示中の内容は見本です。あなたの情報に書き換えてください。</span>
+      <button type="button" id="clearSample">見本を消して白紙から作る</button>
+    </div>
+    <div class="preview-meta">
+      <span class="status" id="statusText">無料版 · 自己選択</span>
+      <span>1600×900 PNG · 画像は端末内でだけ処理されます</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="カードの編集">
+    <div class="sec" data-panel="0" id="secDesign">
+      <div class="eyebrow">SECTION 01</div>
+      <h2>カードのデザイン</h2>
+      <div class="field">
+        <div class="label">カードデザイン</div>
+        <div class="themes" id="themes"></div>
+      </div>
+      <div class="field" id="paidField">
+        <div class="label paid-head"><span>カードテーマ</span><small>各 税込500円・買い切り</small></div>
+        <div class="themes paid" id="paidThemes"></div>
+        <small class="note" id="paidNote">購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。</small>
+      </div>
+      <div class="field" id="accentField">
+        <div class="label">カードの元素カラー</div>
+        <div class="el-colors" id="accents" role="radiogroup" aria-label="カードの元素カラー"></div>
+        <small class="note">選んだ瞬間にプレビューへ反映します。「自動」は好きな元素（一つ目）の色を使います。</small>
+      </div>
+      <details class="compare" id="compareBox" hidden>
+        <summary>Preview 限定：段階の比較見本</summary>
+        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
+        <div class="chips" id="tiers"></div>
+        <div id="diagElRow"><div class="label">診断の元素（カードの元素と違う時は、形とタイプ名は診断のまま・背景と点灯は 1/4）</div><div class="chips" id="diagEls"></div></div>
+      </details>
+    </div>
+
+    <div class="sec" data-panel="1" id="secName">
+      <div class="eyebrow">SECTION 02</div>
+      <h2>名前と画像</h2>
+      <p class="lead">必須は名前だけです。画像は任意で、あとから変えられます。</p>
+      <div class="field">
+        <label for="name"><span>ニックネーム<span class="opt">必須</span></span><span class="count" id="nameCount">0/24</span></label>
+        <input type="text" id="name" autocomplete="nickname" enterkeyhint="next" placeholder="例：Aster">
+      </div>
+      <div class="field">
+        <label class="drop" id="drop" for="file">
+          <svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>
+          <strong>画像を選ぶ</strong>
+          <span>タップして選択、またはここへドロップ（JPEG・PNG・WebP、20MB まで）</span>
+        </label>
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" class="sr">
+        <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span>画像はこの端末の中だけで処理され、サーバーへ送信・保存されません。保存する PNG には撮影日時や位置などの情報（EXIF）は含まれません。画像は作り直し（AI 再生成）をせず、切り抜きと配置だけを行います。</span></p>
+      </div>
+      <div class="field" id="imageControls">
+        <div class="label">位置と大きさ<span class="count">プレビューをドラッグしても動かせます</span></div>
+        <div class="range"><span>拡大</span><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="拡大"><output id="zoomOut">1.00</output></div>
+        <div class="range"><span>左右</span><input type="range" id="posX" min="0" max="1" step="0.005" value="0.5" aria-label="左右の位置"><output id="posXOut">50</output></div>
+        <div class="range"><span>上下</span><input type="range" id="posY" min="0" max="1" step="0.005" value="0.5" aria-label="上下の位置"><output id="posYOut">50</output></div>
+        <div class="btns">
+          <button type="button" class="btn" id="flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg>左右反転</button>
+          <button type="button" class="btn" id="resetImage"><svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>位置をリセット</button>
+          <button type="button" class="btn ghost" id="removeImage"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>画像を外す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" data-panel="2" id="secBasic">
+      <div class="eyebrow">SECTION 03</div>
+      <h2>基本プロフィール</h2>
+      <p class="lead">どれも任意です。空欄の項目はカードに出ず、配置は自動で整います。年齢・性別・MBTI は、選んだ時だけ公開カードに載ります。MBTI は自己申告で、元素診断の結果とは別のものです。</p>
+      <div class="field">
+        <div class="label" id="ageLabel"><span>年齢の表示<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="ageMode" role="radiogroup" aria-labelledby="ageLabel"></div>
+        <div class="chips seg" id="ageDecade" role="radiogroup" aria-label="年代" style="margin-top:8px" hidden></div>
+        <div class="chips seg" id="ageHalf" role="radiogroup" aria-label="前半・後半" style="margin-top:8px" hidden></div>
+        <input type="number" id="ageValue" inputmode="numeric" min="12" max="99" placeholder="例：24" aria-label="年齢（12〜99）" style="margin-top:8px" hidden>
+      </div>
+      <div class="field">
+        <div class="label" id="genderLabel"><span>性別<span class="opt">任意・初期は表示しない</span></span></div>
+        <div class="chips seg" id="gender" role="radiogroup" aria-labelledby="genderLabel"></div>
+      </div>
+      <div class="field">
+        <label for="ar"><span>冒険ランク<span class="opt">任意・1〜60</span></span></label>
+        <input type="number" id="ar" inputmode="numeric" min="1" max="60" placeholder="例：60">
+      </div>
+      <div class="field">
+        <div class="label" id="mbtiLabel"><span>MBTI<span class="opt">任意・初期は表示しない・16タイプから選ぶ</span></span></div>
+        <div class="chips seg" id="mbtiShow" role="radiogroup" aria-labelledby="mbtiLabel"></div>
+        <div class="chips mbti-grid" id="mbti" role="radiogroup" aria-label="MBTI のタイプ" style="margin-top:8px" hidden></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>推しキャラ<span class="opt">3件まで・名前で検索</span></span><span class="count" id="oshiCount">0/3</span></div>
+        <div class="oshi-list" id="oshiList"></div>
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn ghost" id="addOshi"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>推しを追加</button></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>原神で好きなこと<span class="opt">任意・最大3つ</span></span><span class="count" id="playCount">0/3</span></div>
+        <div class="chips" id="play" role="group" aria-label="原神で好きなこと"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>好きな元素<span class="opt">複数可</span></span></div>
+        <div class="elements" id="favorites"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>戦闘スタイル<span class="opt">任意・3つまで</span></span><span class="count" id="battleCount">0/3</span></div>
+        <p class="note warn-note" id="battleOver" hidden>前に4つ選んでいます。残したい3つになるよう、1つ外してください（カードには先頭の3つが出ます）。</p>
+        <div class="bt-pick" id="battle" role="group" aria-label="戦闘スタイル"></div>
+        <small class="note">カードには紋章付きで載ります（プロフィールタグの6件とは別枠）。星縁では「戦い方のこだわり」に引き継がれます。</small>
+      </div>
+      <div class="field">
+        <div class="label">活動時間</div>
+        <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="timeShow"> カードに表示する</label>
+        <div class="row">
+          <input type="time" id="timeStart" value="21:00" aria-label="開始">
+          <span class="tilde">〜</span>
+          <input type="time" id="timeEnd" value="00:00" aria-label="終了">
+        </div>
+        <small class="note" id="timePreview"></small>
+        <div class="chips" id="timeTags" role="group" aria-label="朝型・夜型（タグとしてカードに載ります）" style="margin-top:8px"></div>
+      </div>
+      <div class="field">
+        <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
+        <div class="chips" id="devices"></div>
+      </div>
+      <div class="field">
+        <div class="label" id="vcLabel"><span>ボイスチャット<span class="opt">任意</span></span></div>
+        <div class="chips" id="vc" role="radiogroup" aria-labelledby="vcLabel"></div>
+      </div>
+      <div class="field">
+        <label for="bio">一言<span class="count" id="bioCount">0/70</span></label>
+        <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
+      </div>
+    </div>
+
+    <details class="sec more" data-panel="3" id="secMore">
+      <summary><span class="eyebrow">SECTION 04</span><span class="h">もっと自分らしく<span class="opt">任意</span></span><span class="s">趣味や好きな遊び方を追加する</span></summary>
+      <div class="more-in">
+      <div class="field">
+        <div class="label"><span>プロフィールタグ<span class="opt">最大6件（戦闘スタイルとは別枠）</span></span><span class="count" id="tagCount">0/6</span></div>
+        <div id="tagGroups"></div>
+      </div>
+      <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
+      <div class="field" id="etiField" hidden>
+        <div class="label">ETI（元素診断のタイプ）</div>
+        <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="etiShow"> カードに表示する</label>
+        <div id="etiPick">
+          <div class="sub-label">元素</div>
+          <div class="chips" id="etiEl" style="margin-bottom:10px"></div>
+          <div class="sub-label">武器</div>
+          <div class="chips" id="etiWp"></div>
+          <div class="type-out" id="typeOut" hidden></div>
+          <label class="switch" style="margin-top:10px"><input type="checkbox" id="etiKw" checked> タイプの特徴（短文）も表示する</label>
+          <small class="note">ここでの選択は「自己選択」としてカードに明記されます。診断済みの結果との連携は今後の対応です。</small>
+        </div>
+      </div>
+      </div>
+    </details>
+
+    <div class="sec done" data-panel="4" id="secDone">
+      <div class="eyebrow">FINISH</div>
+      <h2>完成・共有</h2>
+      <p class="lead">保存も共有も無料です。SNS への投稿は、あなたの操作でだけ行われます。</p>
+      <ul class="checklist" id="checklist"></ul>
+      <div class="btns" style="flex-direction:column">
+        <button type="button" class="btn primary block" id="xShare"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>X で共有</button>
+        <div class="btns two">
+          <button type="button" class="btn" id="savePng"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>PNG で保存</button>
+          <button type="button" class="btn" id="copyText"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>文面をコピー</button>
+        </div>
+        <button type="button" class="btn block" id="shareBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>ほかのアプリで共有</button>
+      </div>
+      <p class="x-note" id="xNote">X に投稿するのは、あなたが投稿画面で送信した時だけです。</p>
+      <!-- 第11回：解析版の仕上がり（自分の名前・元素のまま比べる）。購入は既存の手続きのまま -->
+      <div class="upg" id="upgBox">
+        <button type="button" class="btn ghost block" id="upgOpen" aria-expanded="false" aria-controls="upgPanel">解析版の仕上がりを見る</button>
+        <div class="upg-panel" id="upgPanel" hidden>
+          <div class="upg-cmp">
+            <figure><canvas id="upgFree" width="800" height="450" aria-label="無料版のカード"></canvas><figcaption>いまのカード（無料）</figcaption></figure>
+            <figure><canvas id="upgPaid" width="800" height="450" aria-label="解析版のカード（見本）"></canvas><figcaption>解析版（あなたの名前・元素で試着）</figcaption></figure>
+          </div>
+          <ul class="upg-list">
+            <li>カードに元素の光と、解析の証が加わります</li>
+            <li>レポートで、あなたのタイプの考え方・人との距離感・伸ばし方を詳しく読めます</li>
+            <li>星縁のページの証が「解析」の段階になります</li>
+          </ul>
+          <p class="upg-note">試着の見本は、タイプの欄に同じ元素の一例を入れています。購入後は、あなたの診断の結果が入ります。</p>
+          <a class="btn block" href="/report_sample.html" id="upgSample" target="_blank" rel="noopener">レポート本文の見本を読む</a>
+          <div class="upg-price"><b>元素診断の解析レポート</b><span>1,000円（税込）</span></div>
+          <a class="btn primary block" href="/" id="upgBuy">元素診断の結果から購入する</a>
+          <p class="upg-note">購入は、元素診断の結果ページの既存の手続きで行います。診断がまだの方は、先に無料の診断（100問）を受けてください。</p>
+          <div class="upg-test" id="upgTest" hidden>
+            <p class="upg-note">Preview 限定：実際のお支払い・権利とは関係ありません。</p>
+            <button type="button" class="btn block" id="upgTestBuy">テスト購入（模擬）</button>
+          </div>
+        </div>
+      </div>
+      <!-- 第11回：あとから編集・更新のお知らせ（任意。登録とは別に数える） -->
+      <div class="later" id="laterBox">
+        <div class="label">保存して、あとから編集</div>
+        <p class="upg-note">入力はこの端末に保存されています。あとでこの画面を開くと、続きから直せます。</p>
+        <div class="label sm">更新のお知らせ<span class="opt">任意</span></div>
+        <p class="upg-note">カードの新しいデザインや、星縁の公開をお知らせするためだけに使います。</p>
+        <div class="chips seg" id="notifyVia" role="radiogroup" aria-label="お知らせの受け取り方">
+          <button type="button" role="radio" data-via="mail" aria-checked="false">メール</button>
+          <button type="button" role="radio" data-via="line" aria-checked="false">公式LINE</button>
+          <button type="button" role="radio" data-via="none" aria-checked="false">受け取らない</button>
+        </div>
+        <p class="upg-note" id="notifyNote" hidden></p>
+      </div>
+      <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
+      <div class="cta-diag" id="ctaDiag">
+        自分のタイプを確かめたい方は、元素診断（100問・無料）へ。診断の結果をカードへ連携する機能は今後の対応です。
+        <br><a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>元素診断を受ける</a>
+      </div>
+      <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
+    </div>
+
+      <div class="to-seien" id="toSeien">
+        <div class="label">星縁に登録する<span class="opt">任意・あとからでも</span></div>
+        <p class="upg-note">カードの内容（名前・推し・好きなもの・冒険ランク・活動時間など）をそのまま引き継いで、自分だけのページを作れます。もう一度入力する必要はありません。</p>
+        <label class="check-row" id="seienAvaRow" hidden><input type="checkbox" id="seienAva" checked><span>カードの画像を、星縁のプロフィール画像にも使う<small>押した時だけ、この端末の中で星縁へ渡します。あとから個別に変えられます。</small></span></label>
+        <a class="btn block" id="seienLink" href="/seien#/setup"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>星縁でページを作る</a>
+      </div>
+    </div>
+  </section>
+  <div class="dock" id="dock"><button type="button" class="btn primary block" id="dockBtn"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>カードを保存・共有する</button></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="foot"><a href="/terms">利用規約</a><a href="/privacy">プライバシーポリシー</a></footer>
+
+<script src="/js/traveler-data.js"></script>
+<script src="/js/traveler-card.js"></script>
+<script src="/js/seien-characters.js"></script>
+<script src="/js/traveler-studio.js"></script>
+</body>
+</html>
