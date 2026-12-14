@@ -33,7 +33,8 @@ test('R51-02 関係マップ：二人の位置・象限・距離（小中大）�
 test('R51-03 アドバイス：誘い方・準備・時間・話し方など4つ以上、最初の一回は3段階。連絡の導線はこの面に', () => {
   const v = pg(sample(), 'advice').v;
   assert.ok(v.items.length >= 4);
-  ['invite', 'prep', 'play', 'time', 'talk', 'thanks'].forEach((k) => assert.ok(v.items.some((x) => x.k === k), k));
+  ['invite', 'prep', 'play', 'talk'].forEach((k) => assert.ok(v.items.some((x) => x.k === k), k));
+  assert.match(v.say, /^「/, '第57回：最初の一言の例');
   assert.equal(v.steps.length, 3);
   assert.ok(v.contact);
   assert.equal(pg(sample(), 'action').v.play, undefined);

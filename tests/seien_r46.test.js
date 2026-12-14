@@ -20,7 +20,7 @@ const txt = (r) => JSON.stringify(r.chapters);
 test('R46-01 構成（第48回で並べ替え）：データを先に見せる13面（第49回で旅人像を独立）。すべて本編', () => {
   const r = sample();
   assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-3.0');
-  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'commit', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice']);
+  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'mesh', 'together', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'foryou', 'mirror', 'mirrorall', 'attrs', 'multi', 'commit', 'map', 'action', 'advice']);
   assert.ok(r.chapters.every((c) => c.part === 'main'));
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0', '算出版は変えない（購入済みの読み返し）');
 });
@@ -69,17 +69,12 @@ test('R46-05 P3：見出しは主導性と熟考がともに裏づける時だ�
   assert.doesNotMatch(pg(rv, 'partner').head, /先を見通して/);
 });
 
-test('R46-06 P4：気が合いそう／気を遣いそうの二枚と分かれ目。証拠が弱ければ判断できないと書く', () => {
-  const p = pg(sample(), 'feel');
-  assert.equal(p.head, '候補があると助かる。決まりすぎると窮屈かも');
-  assert.equal(p.good.merge, '行き先の候補から、その日の気分で選べる');
-  assert.deepEqual([p.good.a.text, p.good.b.text], ['現地で選びたい', '候補を用意しやすい']);
-  assert.equal(p.strain.center, '出発前に寄り道まで決まっている');
-  assert.equal(p.pivot, 'あなたにとっての分かれ目は、途中で希望を言える余地があるか');
-  const same = JSON.parse(JSON.stringify(P.S7)); same.recordId = 'x';
-  const q = pg(R.build({ buyer: side('甲', P.S7), other: side('乙', same) }), 'feel');
-  assert.equal(q.strain.text, 'この場面は診断だけでは判断できません。');
-  assert.ok(q.same.text);
+test('R46-06 （第57回）「二人で過ごすと」は「あなたにとっての相手」へ。魅力と負担の二枚に根拠の値、分かれ目つき', () => {
+  const v = pg(sample(), 'foryou').v;
+  assert.deepEqual(v.blocks.map((b) => b.k), ['good', 'care']);
+  v.blocks.forEach((b) => { assert.ok(b.t && b.d, b.k); assert.ok(b.rows.length >= 1, b.k); });
+  assert.equal(v.pivot, '途中で希望を言える余地があるか');
+  assert.equal(pg(sample(), 'feel'), undefined);
 });
 
 test('R46-07 P5/P12：二人とも似ているイファ、各自の一番、差が最小のフリーナ。二人の相性とは呼ばない', () => {

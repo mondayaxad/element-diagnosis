@@ -74,8 +74,9 @@ test('R39-05 同じ値・同じ元素：100点。元素が同じでも凡例は�
 });
 
 test('R39-06 違いが最も大きい軸で、場面のカードと分かれ目が変わる', () => {
-  const a = build(who('甲', FA, 1), who('乙', FB, 2)).chapters.find((c) => c.id === 'feel');
-  const b = build(who('甲', Object.assign({}, FA, { AUT: 10, REF: 60 }), 1), who('乙', Object.assign({}, FB, { AUT: 95, REF: 62, C: 50, ROL: 45, AGY: 52 }), 2)).chapters.find((c) => c.id === 'feel');
+  // 第57回：分かれ目は「あなたにとっての相手」の面へ
+  const a = build(who('甲', FA, 1), who('乙', FB, 2)).chapters.find((c) => c.id === 'foryou').v;
+  const b = build(who('甲', Object.assign({}, FA, { AUT: 10, REF: 60 }), 1), who('乙', Object.assign({}, FB, { AUT: 95, REF: 62, C: 50, ROL: 45, AGY: 52 }), 2)).chapters.find((c) => c.id === 'foryou').v;
   assert.match(a.pivot, /途中で希望を言える余地/);
   assert.notEqual(a.pivot, b.pivot);
   assert.match(b.pivot, /相談したい範囲/);
@@ -131,7 +132,7 @@ test('R39-11 根拠のキー：本編の一文に付くキーは実在する軸'
   const r = build(who('灯', FA, 1), who('颯', FB, 2));
   let n = 0;
   const keys = [];
-  for (const c of r.chapters) { for (const x of c.lines || []) keys.push(...x.keys); if (c.discovery) keys.push(...c.discovery.keys); if (c.good) keys.push(...c.good.keys, ...c.strain.keys); }
+  for (const c of r.chapters) { for (const x of c.lines || []) keys.push(...x.keys); if (c.discovery) keys.push(...c.discovery.keys); if (c.good) keys.push(...c.good.keys, ...c.strain.keys); if (c.v && c.v.blocks) c.v.blocks.forEach((bk) => (bk.rows || []).forEach((x) => keys.push(x.key))); }
   for (const k of keys) { n++; assert.ok(R.AXIS[k], k); }
   assert.ok(n >= 6, '根拠が付いている');
 });

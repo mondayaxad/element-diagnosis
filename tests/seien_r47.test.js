@@ -22,25 +22,23 @@ test('R47-01 版：レイアウト 2.0、算出版は変えない。13面すべ�
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0');
   assert.equal(r.chapters.length, 17);
   r.chapters.forEach((c) => { assert.ok(c.v, c.id); assert.match(c.v.en, /^[A-Z ]+$/, c.id); });
-  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'CHEMISTRY', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'COMMITMENT AND DISTANCE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'TRAVELERS', 'IN GAME', 'RELATION MAP', 'SYNTHESIS', 'PLAY GUIDE']);
+  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'CHEMISTRY', 'IN GAME', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'FOR YOU', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'MULTIPLAY', 'DISTANCE', 'RELATION MAP', 'SYNTHESIS', 'FIRST STEP']);
 });
 
-test('R47-02 P1（第48回）：共通点と違いの二点に根拠の理論。算出の補足文は出さない', () => {
+test('R47-02 P1（第57回）：早見表の5行。最も違うことは差の最大の軸。算出の補足文は出さない', () => {
   const v1 = pg(sample(), 'result').v;
-  assert.deepEqual(v1.points.map((x) => x.label), ['共通点', '違い']);
-  assert.match(v1.points[0].text, /類似性/);
+  assert.deepEqual(v1.quick.map((x) => x.k), ['最も共感しやすいこと', '最も違うこと', '共通の楽しみ', '一緒に遊べる時間帯', '共通の人物像']);
+  assert.equal(v1.quick[1].v, '出発前の準備の量'); assert.ok(v1.quick[1].far);
+  assert.deepEqual(v1.points, []);
   assert.equal(v1.formula, null); assert.equal(v1.summary, null);
+  assert.match(v1.disc, /確率を示すものではありません/);
 });
 
-test('R47-03 P4：テーマは差の大きい軸から選び、「共通」は差が小さい軸だけ', () => {
-  const v = pg(sample(), 'feel').v;
-  assert.equal(v.mode, 'theme');
-  assert.equal(v.rows.length, 2);
-  assert.ok(v.common, '灯×颯は楽しみ 58・61 で近い');
-  assert.ok(Math.abs(v.common.a - v.common.b) < 8);
-  // 澪×透：同調の差が大きいので「共通」に出さない
-  const w = pg(build('澪', { k: 'S6', p: {} }, '透', { k: 'B', p: {} }), 'feel').v;
-  if (w.common) assert.ok(Math.abs(w.common.a - w.common.b) < 8);
+test('R47-03 （第57回）負担の根拠は差が15以上の軸だけ。魅力の根拠も差のある軸', () => {
+  [sample(), build('澪', { k: 'S6', p: {} }, '透', { k: 'B', p: {} })].forEach((r) => {
+    const v = pg(r, 'foryou').v;
+    v.blocks.forEach((b) => b.rows.forEach((x) => assert.ok(Math.abs(x.a - x.b) >= 15, b.k + x.key)));
+  });
 });
 
 test('R47-04 P7：活動時間の重なりは 21:30〜23:00（夜の90分）', () => {

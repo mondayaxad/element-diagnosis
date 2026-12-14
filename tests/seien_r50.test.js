@@ -27,10 +27,11 @@ test('R50-02 見本：ペア名・強み・ズレやすいところ（戻り方�
   const v = pg(sample(), 'mesh').v;
   assert.match(v.pairName, /のペア$/);
   assert.ok(v.strong.length >= 2 && v.strong.length <= 3);
-  assert.ok(v.frictions.length >= 1 && v.frictions.length <= 3);
+  assert.ok(v.frictions.length >= 1 && v.frictions.length <= 2, '第57回：注意点は2つまで');
   v.frictions.forEach((f) => { assert.ok(f.t && f.d && f.tip, f.key); assert.match(f.note, /差 \d+/); });
   assert.ok(v.roles && v.roles.a.length && v.roles.b.length);
-  assert.ok(v.mesh.length >= 2);
+  assert.deepEqual(v.mesh, [], '第57回：重複していた三本の帯は外す');
+  assert.ok(v.duo && v.duo.a.type && v.duo.b.type);
 });
 
 test('R50-03 全90組：強みとズレやすいところがあり、根拠の値は二人の実際の値。N は使わない', () => {
