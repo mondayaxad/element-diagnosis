@@ -785,7 +785,7 @@
       var sharedHi = Math.min(shared.a, shared.b) >= 50;
       p1.points = [
         { label: '共通点', ja: '価値観「' + shared.ja + '」', a: shared.a, b: shared.b,
-          text: (sharedHi ? '二人とも' + E('k', VMEAN[shared.key]) + 'を重視します。' : '「' + VMEAN[shared.key] + '」に置く重みが、' + E('k', '二人とも同じくらい') + '（' + pair(shared) + '）です。') + '価値観は行動を選ぶ判断基準として働くため、ここが同じだと「なぜそうしたか」が説明なしで伝わりやすくなります。' },
+          text: (sharedHi ? '二人とも' + E('k', VMEAN[shared.key]) + 'を重視します。' : '「' + VMEAN[shared.key] + '」に置く重みが、' + E('k', '二人とも同じくらい') + '（' + pair(shared) + '）です。') + 'その気持ちには共感しやすい一方、' + E('k', '何をしてもらうと嬉しいか') + 'には、それぞれの違いが表れることもあります。' },
         diffOK ? { label: '違い', ja: tF.ja, a: tF.a, b: tF.b, far: true, text: splitLine(tF) + '差は' + tF.gap + 'ポイントで、二人の傾向の中で最も大きく、' + E('k', FAR_B[tF.key] + 'で調整が必要になりやすい') + '組み合わせです。' }
           : { label: '違い', ja: '20項目', text: '20項目のどれにも' + NEAR + 'ポイント以上の差がありません。' },
       ];
@@ -916,7 +916,7 @@
             E('c', cm9.name) + 'は、図の' + pick.map(function (x) { return x.cat; }).join('・') + 'の' + pick.length + '点で傾向がはっきりしたキャラクターです（✦）。' +
             '二人の値（●◆）もすべて' + E('c', cm9.name) + 'と同じ側にあり、ここが' + E('k', '二人とも' + cm9.name + 'に近く出る理由') + 'です。',
           ];
-          pmv.sum = E('k', cm9.name + 'の' + pick.map(function (x) { return x.cat; }).join('・') + 'の傾向は、そのまま二人の共通点') + 'です。同じキャラクターに自分を重ねる二人は、判断の基準や遊び方の好みを、言葉にしなくても共有しやすい組み合わせです。';
+          pmv.sum = '二人には、' + E('c', cm9.name) + 'の人物像と重なる特徴があります。特に、' + E('k', pick.slice(0, 2).map(function (x) { return x.phrase; }).join('ことや、') + 'こと') + 'に共通点が見られます。キャラクターとの近さから、実際の遊び方まで同じとは言えません。';
         }
       }
       // 共通候補がいない（または説明できる軸がない）：各自の一位が「どんな傾向のキャラか」と、本人と重なる一点
@@ -1043,17 +1043,21 @@
 
       var p6v9 = pg('attrs').v;
       if (at.element && bt.element && ROLE[at.element] && ROLE[bt.element]) {
-        var axes9 = Object.keys(CAT3).filter(function (k) { return r(k); });
-        var mine = function (w) { return axes9.slice().sort(function (p, q) { var dp = w === 'a' ? r(p).a - r(p).b : r(p).b - r(p).a, dq = w === 'a' ? r(q).a - r(q).b : r(q).b - r(q).a; return dq - dp; })[0]; };
+        // 第54回：旅人像は気質（Big Five）で描く。行動の差（主導性・熟考）は関係マップで扱うので重ねない。
+        //   各自が相手より高く出ている因子のうち、差の大きいもの。相手より高い因子がなければ、自分の値が最も高い因子。
+        var axes9 = ['E', 'O', 'C', 'A'].filter(function (k) { return r(k); });
+        var lead9 = function (w) { return function (k) { return w === 'a' ? r(k).a - r(k).b : r(k).b - r(k).a; }; };
+        var mine = function (w) { var d = lead9(w), l = axes9.filter(function (k) { return d(k) > 0; }).sort(function (p, q) { return d(q) - d(p); }); return l[0] || axes9.slice().sort(function (p, q) { return r(q)[w] - r(p)[w]; })[0]; };
         var ka = mine('a'), kb = mine('b');
+        var bigMax = ['E', 'O', 'C', 'A', 'N'].filter(function (k) { return r(k); }).sort(function (p, q) { return r(q).gap - r(p).gap; })[0];
         var who = function (w, el, wp) { return E(w, nm(w)) + 'は、' + (wp && WROLE[wp] ? ROLE[el][0] + '、' + WROLE[wp] : ROLE[el][1] + '旅人') + '。'; };
         var isVk = function (k) { return CAT3[k] === '価値観'; };
         p6v9.portrait = {
           rows: [ka, kb].filter(function (k, i, l) { return l.indexOf(k) === i; }).map(function (k) { return { key: k, cat: CAT3[k], ja: axJa(k), ends: isVk(k) ? VENDS : ENDS[k], a: r(k).a, b: r(k).b }; }),
           lines: [who('a', at.element, at.weapon), who('b', bt.element, bt.weapon)],
-          data: '図は、二人の差が最も開く値です。' + E('a', As + 'の' + axJa(ka) + 'が' + r(ka).a) + '（' + Bs.replace(/さん$/, '') + ' ' + r(ka).b + '）、' + E('b', Bs + 'の' + axJa(kb) + 'が' + r(kb).b) + '（' + A + ' ' + r(kb).a + '）。' + As + 'は' + tPhrase(ka, true) + '、' + Bs + 'は' + tPhrase(kb, true) + '傾向です。',
+          data: '図は、Big Five の中で' + E('k', 'それぞれが相手より高く出ている因子') + 'です。' + E('a', As + 'の' + axJa(ka) + 'は' + r(ka).a) + '（' + Bs.replace(/さん$/, '') + ' ' + r(ka).b + '）、' + E('b', Bs + 'の' + axJa(kb) + 'は' + r(kb).b) + '（' + A + ' ' + r(kb).a + '）。' + As + 'は' + tPhrase(ka, r(ka).a >= 50) + '、' + Bs + 'は' + tPhrase(kb, r(kb).b >= 50) + '傾向です。' + (bigMax ? '5因子で差がいちばん大きいのは' + E('k', axJa(bigMax) + '（差 ' + r(bigMax).gap + '）') + 'です。' : ''),
           sum: at.element === bt.element ? '二人とも' + E('k', ROLE[at.element][1]) + '旅人です。' + (at.weapon !== bt.weapon && WROLE[at.weapon] && WROLE[bt.weapon] ? E('a', As + 'は' + WROLE[at.weapon]) + '、' + E('b', Bs + 'は' + WROLE[bt.weapon]) + 'として、同じ方向に違う形で力を出す組み合わせです。' : '属性が同じ分、二人の違いは' + E('k', axJa(ka) + 'と' + axJa(kb)) + 'の値に表れます。')
-            : '二人は、' + E('a', As + 'が' + ROLE[at.element][0]) + '、' + E('b', Bs + 'が' + ROLE[bt.element][1]) + '組み合わせ。' + (vShared ? '大切にしている' + E('k', '「' + VNOUN[vShared.key] + '」') + 'が共通なので、役割が違っても向かう先はそろいます。' : '役割が違う分、互いにない視点を補い合えます。'),
+            : '二人は、' + E('a', As + 'が' + ROLE[at.element][0]) + '、' + E('b', Bs + 'が' + ROLE[bt.element][1]) + '組み合わせ。' + (vShared ? '役割が違う分、' + E('k', '互いにない視点を補い合える') + '組み合わせです。' : '役割が違う分、互いにない視点を補い合えます。'),
         };
         delete p6v9.close;
         // 第49回：旅人像は独立した面に（属性の表の後。図→裏づけ→結論）
@@ -1072,7 +1076,8 @@
       // ---- 第51回：二人の関係マップ（主導性 × 熟考の2軸に二人を置く）----
       var mx1 = r('AGY'), my1 = r('REF');
       if (mx1 && my1 && typeof mx1.a === 'number' && typeof my1.a === 'number') {
-        var QN = function (x, y) { return x >= 50 ? (y >= 50 ? '段取りして先導' : '思い立って誘う') : (y >= 50 ? '準備して支える' : '流れに身をまかせる'); };
+        // 第54回：41〜59 は中間（どちらにも寄せない）。主導性が中間の人は「合わせながら動く」側の言葉にする
+        var QN = function (x, y) { if (x >= 60) return y >= 50 ? '段取りして先導' : '思い立って誘う'; if (x <= 40) return y >= 50 ? '準備して支える' : '流れに身をまかせる'; return y >= 60 ? '考えてから合わせる' : y <= 40 ? 'その場で一緒に動く' : '状況に合わせて動く'; };
         var qa = QN(mx1.a, my1.a), qb = QN(mx1.b, my1.b);
         var dist = Math.round(Math.sqrt(Math.pow(mx1.a - mx1.b, 2) + Math.pow(my1.a - my1.b, 2)));
         var gapLv = dist < 20 ? 0 : dist < 40 ? 1 : 2;
@@ -1089,9 +1094,10 @@
         pages.push({ id: 'map', part: 'main', q: '二人はどんな位置関係？', v: { en: 'RELATION MAP', ja: '二人の関係マップ', head: '二人の関係マップ',
           axes: { x: { ja: '主導性', lo: '合わせる', hi: '引っ張る' }, y: { ja: '熟考', lo: 'その場で', hi: '先に考える' } },
           quads: ['準備して支える', '段取りして先導', '流れに身をまかせる', '思い立って誘う'],
-          a: { x: mx1.a, y: my1.a, q: qa }, b: { x: mx1.b, y: my1.b, q: qb }, dist: dist, gap: ['小', '中', '大'][gapLv], gapLv: gapLv,
+          a: { x: mx1.a, y: my1.a, q: qa }, b: { x: mx1.b, y: my1.b, q: qb }, dist: dist, gap: ['小さめ', '中くらい', '大きめ'][gapLv], gapLv: gapLv, distLabel: '行動の進め方の違い',
+          distNote: '主導性と熟考の二つに絞って比べた値です（20未満＝小さめ、40未満＝中くらい、それ以上＝大きめ）。数値が大きいほど、物事の進め方に違いがあります。総合相性とは別の指標です。',
           texts: mt, concl: mconcl,
-          read: '横は主導性（行き先や作戦を自分から出す度合い）、縦は熟考（動く前に考える度合い）。点が近いほど、進め方が似ています。距離は二人の点の離れ具合（20未満＝小、40未満＝中、それ以上＝大）です。' } });
+          read: '横は主導性（行き先や作戦を自分から出す度合い）、縦は熟考（動く前に考える度合い）。点が近いほど、進め方が似ています。' } });
       }
 
       // ---- 第51回：一緒に遊ぶときのアドバイス（総括の2面目。どれも二人の値と公開プロフィールから）----
@@ -1114,15 +1120,64 @@
       if (ov && ov.from) adv.push({ k: 'time', t: '時間', d: ov.from + '〜' + ov.to + 'の' + (ov.minutes >= 60 ? '重なる時間のうち、最初の一回は1時間で区切る。続けたくなったら、そのとき延長を相談します。' : ov.minutes + '分を目安に、短く一回遊んでみる。'), note: '公開している活動時間の重なり' });
       else if (ov && ov.none) adv.push({ k: 'time', t: '時間', d: '活動時間が重ならないので、週末など合わせやすい日を一つ決めて誘う。', note: '公開している活動時間' });
       else adv.push({ k: 'time', t: '時間', d: '遊びやすい時間帯を一言ずつ伝え合ってから誘う。', note: '活動時間はどちらかが未公開' });
-      if (ex1) { var eg = Math.abs(ex1.a - ex1.b), em = (ex1.a + ex1.b) / 2;
+      var vcOf = function (p) { var w = p.welcome || {}; return w.vc || p.vc || ''; };
+      var vcA = vcOf(pa), vcB = vcOf(pb), vcNo = /^(no|ng|hidden|不可|なし)$/;
+      if (ex1 && (!vcA || !vcB)) adv.push({ k: 'talk', t: '話し方', note: '通話の希望：' + (vcA ? '' : A + ' 未記載') + (!vcA && !vcB ? '・' : '') + (vcB ? '' : B + ' 未記載'), d: '通話の希望はまだ確認できていません。最初はゲーム内チャットで交流し、お互いに通話を希望する場合にVCを試してみるのもよいでしょう。' });
+      else if (ex1 && (vcNo.test(vcA) || vcNo.test(vcB))) adv.push({ k: 'talk', t: '話し方', note: '公開している通話の希望', d: '通話は希望していない人がいるので、ゲーム内チャットやテキストでのやりとりを中心に。' });
+      else if (ex1) { var eg = Math.abs(ex1.a - ex1.b), em = (ex1.a + ex1.b) / 2;
         adv.push({ k: 'talk', t: '話し方', note: nf('E'), d: eg >= 15 ? (function () { var he = ex1.a >= ex1.b ? 'a' : 'b', le = he === 'a' ? 'b' : 'a'; return 'ボイスチャットは短めから。' + E(he, nm(he)) + 'は話しながら遊ぶと楽しく、' + E(le, nm(le)) + 'は静かな時間で落ち着けます。無言の時間があっても気にしない、と最初に伝えておくと楽になります。'; })()
           : em >= 55 ? '二人とも人と話すと元気になるので、通話しながら遊ぶと盛り上がります。' : '二人とも静かな時間を好むので、テキストで十分。無言でも気まずくならない関係です。' });
       }
-      adv.push({ k: 'thanks', t: '気持ちの伝え方', d: vShared ? '二人とも' + E('k', '「' + VNOUN[vShared.key] + '」') + 'を大切にしています。手伝ってもらったら、その場で一言お礼を。小さな言葉が信頼になります。' : '楽しかったところを一つ、言葉にして伝える。次に誘うきっかけにもなります。', note: vShared ? nf(vShared.key) : '' });
+      adv.push({ k: 'thanks', t: '気持ちの伝え方', d: '手伝ってもらったら、その場で一言お礼を。楽しかったところを一つ言葉にすると、次に誘うきっかけにもなります。', note: '' });
       var steps = [
         { t: '誘う前', d: (adv[0] ? adv[0].d.split('。')[0] + '。' : '行き先を一つ決めて誘う。') },
         { t: '遊んでいる間', d: playD ? playD.split('。')[0] + '。' : '好きな遊びを一つ、一緒に。' },
         { t: '終わったあと', d: '楽しかったことを一つずつ伝え合い、次に遊ぶなら何をしたいかを聞く。' }];
+      // ---- 第54回：まだ使っていない値で、二つの問い（目標への向き合い方／心地よい距離感）----
+      (function () {
+        var rowOf = function (k, cat) { var x = r(k); return x ? { key: k, cat: cat, ja: axJa(k), ends: CAT3[k] === '価値観' ? VENDS : ENDS[k], a: x.a, b: x.b, gap: x.gap } : null; };
+        var sideSum = function (ks) { return ks.reduce(function (t, k) { var x = r(k); return t + (x ? x.a - x.b : 0); }, 0); };
+        var mean = function (ks, w) { var l = ks.filter(function (k) { return r(k); }); return l.reduce(function (t, k) { return t + r(k)[w]; }, 0) / Math.max(1, l.length); };
+        var maxGap = function (ks) { return Math.max.apply(null, ks.map(function (k) { return r(k) ? r(k).gap : 0; })); };
+        var blocks = [];
+        // 問い1：同じ目標に向かって頑張れる？（達成・役割持続・誠実性）
+        var G = ['AC', 'ROL', 'C'].filter(function (k) { return r(k); });
+        if (G.length === 3) {
+          var gH = sideSum(G) >= 0 ? 'a' : 'b', gL = gH === 'a' ? 'b' : 'a', gg = maxGap(G);
+          var gText, gTip;
+          if (gg >= 15 && mean(G, gH) - mean(G, gL) >= 10) {
+            gText = E(gH, nm(gH)) + 'は、' + E('k', '目標を達成することや、引き受けた役割を続けること') + 'に比較的強い意識を持っています。一方、' + E(gL, nm(gL)) + 'は、その日の状況や気分に合わせて取り組み方を変える余地を大切にする傾向があります。';
+            gTip = '一緒に高難度コンテンツに挑戦する場合、クリアまで続けたい気持ちと、楽しめたところで切り上げたい気持ちの間に、温度差が生まれる場面があります。始める前に「今日はどこまで」を一言決めておくと、すれ違いになりにくくなります。';
+          } else if (mean(G, 'a') >= 55 && mean(G, 'b') >= 55) {
+            gText = '二人とも、' + E('k', '目標に向かって続ける意識') + 'がはっきり出ています。目標を決めた遊びでは、途中で投げ出さずに最後まで進めやすい組み合わせです。';
+            gTip = '頑張りすぎて疲れないよう、休む区切りも一緒に決めておくと長く続けられます。';
+          } else if (mean(G, 'a') <= 45 && mean(G, 'b') <= 45) {
+            gText = '二人とも、結果や役割より' + E('k', 'その場の楽しさ') + 'を優先しやすい組み合わせです。目標を決めない気軽な遊びで、ペースがそろいます。';
+            gTip = '高難度に挑戦するときは、目標を小さく区切ると二人とも続けやすくなります。';
+          } else {
+            gText = '目標への向き合い方は、二人とも' + E('k', '同じくらいの強さ') + 'です。挑戦するときも、楽しむときも、温度差は出にくいでしょう。';
+            gTip = '';
+          }
+          blocks.push({ k: 'goal', eye: 'COMMITMENT', q: '二人は、同じ目標に向かって頑張れる？', rows: G.map(function (k) { return rowOf(k, CAT3[k]); }), text: gText, tip: gTip, basis: '根拠：' + G.map(function (k) { return axJa(k); }).join('・') });
+        }
+        // 問い2：どのくらいの距離感が心地よい？（自主・自律距離・歩調合わせ）
+        var D = ['SD', 'AUT', 'REL'].filter(function (k) { return r(k); });
+        if (D.length === 3) {
+          var sd = r('SD'), au = r('AUT'), rl = r('REL');
+          var own = function (w) { return (sd[w] + au[w]) / 2; };
+          var dText = (rl.a >= 50 && rl.b >= 50 && own('a') >= 50 && own('b') >= 50) ? '二人はともに、' + E('k', '相手に合わせながらも、自分の判断を尊重したい') + '傾向があります。'
+            : (rl.a >= 50 && rl.b >= 50) ? '二人とも、' + E('k', '相手の様子を見て歩調を合わせる') + '傾向があります。'
+              : (own('a') >= 50 && own('b') >= 50) ? '二人とも、' + E('k', '自分のことは自分で決めたい') + '傾向があります。'
+                : '歩調の合わせ方と、自分で決めたい度合いは、二人で少しずつ違います。';
+          var fH = sd.a >= sd.b ? 'a' : 'b';
+          if (sd.gap >= 15) dText += 'ただし' + E(fH, nm(fH)) + 'は、' + E('k', '自分で選ぶ自由') + 'をより大切にしています。頻繁に誘い合う関係でも、それぞれが自由に過ごす時間を確保できるかが、心地よさを左右します。';
+          else if (au.gap >= 15) { var aH = au.a >= au.b ? 'a' : 'b'; dText += 'ただし' + E(aH, nm(aH)) + 'のほうが、最後は自分で決めたい気持ちが強めです。相談する範囲を最初に共有しておくと、互いに窮屈になりません。'; }
+          else dText += '自分で選ぶ自由への重みも近く、誘う頻度や一緒にいる時間の感覚はそろいやすいでしょう。';
+          blocks.push({ k: 'dist', eye: 'DISTANCE', q: '二人は、どのくらいの距離感が心地よい？', rows: D.map(function (k) { return rowOf(k, CAT3[k]); }), text: dText, tip: '', basis: '根拠：' + D.map(function (k) { return axJa(k); }).join('・') });
+        }
+        if (blocks.length) pages.push({ id: 'commit', part: 'main', q: '目標と距離感は？', v: { en: 'COMMITMENT AND DISTANCE', ja: '目標と距離感', head: '目標と距離感', blocks: blocks,
+          read: 'ほかの章で使っていない値（達成・役割持続・誠実性、自主・自律距離・歩調合わせ）から読んでいます。' } });
+      })();
       pages.push({ id: 'advice', part: 'main', q: '一緒に遊ぶなら？', v: { en: 'PLAY GUIDE', ja: '一緒に遊ぶときのアドバイス', head: '一緒に遊ぶときのアドバイス', items: adv, steps: steps,
         lead: E('a', nm('a')) + 'から見た、' + E('b', nm('b')) + 'と気持ちよく遊ぶための具体的な手順です。', contact: pa8.contact } });
       delete pa8.play; delete pa8.contact;
@@ -1131,7 +1186,7 @@
     // 第48回：描画しない旧欄は消す（根拠の弱い言い回しを残さない）
     pages.forEach(function (c) { if (!c.v) return; if (c.id === 'values') delete c.v.close2; if (c.id === 'partner') delete c.v.body; });
     (function () {
-      var ORDER = ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice'];
+      var ORDER = ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'commit', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice'];
       var by = {}; pages.forEach(function (p) { by[p.id] = p; });
       pages.length = 0;
       ORDER.forEach(function (id) { if (by[id]) { by[id].part = 'main'; pages.push(by[id]); } });

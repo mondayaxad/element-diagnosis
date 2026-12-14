@@ -3127,3 +3127,14 @@ html.p4-printing .p4.r52 .p4-pg { padding: 18px 16px; }
 .p4.r52 .r5n.a::before, .p4.r52 .r5-bar .tw.a .nm::before { font-size: .78em; }
 .p4.r52 .r5-bar .tw.a .nm::before { font-size: 10px; vertical-align: 0; }
 .p4.r52 .r5n.lg { white-space: normal; overflow-wrap: anywhere; }
+
+/* ==== 第54回：PDF は表紙＋章ごとに1ページ（章の途中で改ページしない）。高さは p4Fit が章ごとに決める ==== */
+html.p4-printing .p4.ser { padding: 0 !important; }
+html.p4-printing .p4.ser > .s-cover, html.p4-printing .p4.ser .p4-pg { box-sizing: border-box; width: 323pt; margin: 0 !important; border: 0 !important; border-radius: 0 !important; position: relative; padding-bottom: 34pt !important; }
+html.p4-printing .p4.ser > .s-cover { padding: 40pt 18pt 34pt !important; display: flex; flex-direction: column; justify-content: center; }
+html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-cover[data-pn]::after { content: attr(data-pn); position: absolute; left: 0; right: 0; bottom: 12pt; text-align: center; font-family: var(--serif, serif); font-size: 8pt; letter-spacing: .24em; color: #8E9BAD; }
+@media print {
+  html.p4-printing .p4.ser > .s-cover, html.p4-printing .p4.ser .p4-pg { break-after: page; page-break-after: always; break-inside: avoid; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html.p4-printing .p4.ser .p4-pg:last-of-type { break-after: auto; page-break-after: auto; }
+}
+.r5-qblk + .r5-qblk { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }

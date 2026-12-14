@@ -1025,7 +1025,7 @@
     var h = '<div class="page buy shop2"><p class="kicker">CHECKOUT</p><h1 class="ttl sh-ttl">購入内容の確認</h1>' + (chg ? '<div class="notice warn" role="alert">' + I.info + '<span>' + esc(chg) + '</span></div>' : '') +
       '<div class="sh-buyhead">' + buyArt(o) + '<div><b>' + esc(SHOP_NAME[o.key] || o.title) + (o.upgrade ? '（差額）' : '') + '</b><span>' + esc(C.SHOP_GROUP_JA[o.group]) + '</span></div></div>' +
       '<div class="panel"><dl class="facts">' +
-      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・16面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
+      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
       '</dl><hr class="rule">' +
       (o.upgrade && o.fullJPY ? '<dl class="sh-break"><dt>通常価格</dt><dd>' + yenT(o.fullJPY) + '</dd><dt>購入済みの分</dt><dd>−' + yenT(o.fullJPY - o.priceJPY) + '</dd></dl>' : '') +
       '<div class="total"><span class="muted">税込の支払総額</span><span class="price">' + (priceT || '—') + '</span></div>' +
@@ -1230,7 +1230,7 @@
         (sb.contact && sb.contact.scene ? '<blockquote class="sh-quote"><span>関わり方（見本からの抜粋）</span>' + esc(sb.contact.scene.title) + '</blockquote>' : '') +
         '<p class="faint">数値は架空の二人の見本です。実際の二人のレポートは、購入するまで作りません。</p></div>';
     }
-    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・16面）</a>';
+    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>';
     var cta = '';
     if (!on) { h += '<div class="notice">' + I.info + '<span>二人の相性解析は準備中です。見本はいつでも読めます。</span></div>'; cta = '<button class="btn line block sh-go" disabled>準備中</button>'; }
     else if (guest()) cta = '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('pair_report', {}, 'shop')) + '">相手を選ぶ</a>';
@@ -1364,7 +1364,7 @@
     else if (o1.reason === 'self_opt_out') h += '<p class="mini">' + esc(errText('self_opt_out')) + '</p><a class="btn line block" href="#/settings">設定を開く</a>';
     else {
       if (o1.dates) h += '<p class="faint">使う診断：あなた ' + esc(o1.dates.buyer) + '・' + esc(o1.types.buyer) + '／' + esc(who.name) + 'さん ' + esc(o1.dates.subject) + '・' + esc(o1.types.subject) + '</p>';
-      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・16面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
+      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
       if (o1.status === 'buyable') h += '<p class="faint">旅の仲間なので購入できます。相手に通知は届きません。</p>';
     }
     h += '<p class="faint">タイプに共通の解説（500円）・相手が共有した通常解析とは別の商品です。</p>' +
@@ -1388,7 +1388,7 @@
     var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
       '<dl class="facts"><dt>購入する人</dt><dd>' + esc(q.buyer) + '（あなた）・' + esc(q.types.buyer) + '</dd><dt>相手</dt><dd>' + esc(q.subject) + '・' + esc(q.types.subject) + '</dd>' +
       '<dt>使う診断</dt><dd>あなた：' + dateJa(q.dates.buyer) + '／' + esc(q.subject) + '：' + dateJa(q.dates.subject) + '（元素診断 ETI v2）</dd>' +
-      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・16面）</a>' + '</dd>' +
+      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' + '</dd>' +
       '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）</dd><dt>読み返し</dt><dd>' + esc(q.reread) + '</dd><dt>許可の取り消し</dt><dd>' + esc(q.withdraw) + '</dd></dl><hr class="rule">' +
       '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(q.totalJPY) + '</span></div><p class="faint">' + esc(q.excludes) + '</p></div>' +
       '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>';
@@ -1847,6 +1847,14 @@
           p5Scale('強く出ている', '場面によって使い分けている', '控えめ') + p5Note(v.basis);
         return h;
       }
+      case 'commit':
+        h += p5Title(c, '目標と距離感', 'Commitment & Distance', P.a.l) + p5Desc(v.read);
+        (v.blocks || []).forEach(function (bk) {
+          h += '<div class="r5-qblk">' + p5Eye(bk.eye) + '<p class="r5-sub" style="color:' + P.a.l + '">' + esc(bk.q) + '</p>' + p5Legend(L) +
+            '<div class="r5-bars">' + bk.rows.map(function (x) { return p5Twin(x, L, { col: P5_KEY[x.key], sub: x.cat, tag: x.gap >= 15 ? '差 ' + x.gap : '', ends: x.ends }); }).join('') + '</div>' +
+            p5Quote(bk.text, bk.k === 'goal' ? P.a.p : P.b.p) + p5Desc(bk.tip) + p5Note(bk.basis) + '</div>';
+        });
+        return h;
       case 'partner':
         h += p5Title(c, B + 'さんという人', 'Portrait', P.b.l) +
           '<div class="r5-person">' + p4Crest(v.element, 'md') + '<p><b style="color:' + P.b.l + '">' + esc(v.name) + '</b><span>' + esc(v.type) + '</span></p></div>' + p5Quote(v.head, P.b.p) + p5Legend(L) +
@@ -1899,7 +1907,7 @@
       case 'travelers':
         h += p5Title(c, '二人の旅人像', 'Travelers', P.a.l) +
           '<div class="r5-duo"><div class="a">' + p4Crest(v.a.element, 'md') + '<b>' + esc(v.a.type || '') + '</b><span>' + nmA + '</span></div><i>×</i><div class="b">' + p4Crest(v.b.element, 'md') + '<b>' + esc(v.b.type || '') + '</b><span>' + nmB + '</span></div></div>' +
-          p5Eye('WHAT SETS THEM APART') + '<p class="r5-sub" style="color:' + P.a.l + '">二人を分ける値</p>' + p5Legend(L) +
+          p5Eye('WHAT SETS THEM APART') + '<p class="r5-sub" style="color:' + P.a.l + '">それぞれが相手より高い気質</p>' + p5Legend(L) +
           '<div class="r5-bars">' + v.portrait.rows.map(function (x) { return p5Twin(x, L, { col: P5_KEY[x.key], sub: x.cat, ends: x.ends }); }).join('') + '</div>' + p5Desc(v.portrait.data) + p5Quote(v.portrait.sum, P.a.p);
         return h;
       case 'together':
@@ -1930,12 +1938,12 @@
           return '<text class="dn ' + w + '" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + an + '">' + nm + '</text>'; };
         g = '<defs><radialGradient id="' + id + 'a"><stop offset="0" stop-color="' + P.a.l + '" stop-opacity=".45"/><stop offset="1" stop-color="' + P.a.l + '" stop-opacity="0"/></radialGradient><radialGradient id="' + id + 'b"><stop offset="0" stop-color="' + P.b.l + '" stop-opacity=".45"/><stop offset="1" stop-color="' + P.b.l + '" stop-opacity="0"/></radialGradient></defs>' + g +
           '<line x1="' + ax1.toFixed(1) + '" y1="' + ay1.toFixed(1) + '" x2="' + bx1.toFixed(1) + '" y2="' + by1.toFixed(1) + '" stroke="#e8d8a0" stroke-width="1" opacity=".55"/>' + node('a', ax1, ay1, P.a.l) + node('b', bx1, by1, P.b.l) + lab('a', ax1, ay1, bx1, by1) + lab('b', bx1, by1, ax1, ay1);
-        h += p5Title(c, '二人の関係マップ', 'Relation Map', P.a.l) + p5Desc('横は主導性（行き先や作戦を自分から出す度合い）、縦は熟考（動く前に考える度合い）。二人の位置と、その間の距離を見ます。') +
+        h += p5Title(c, '二人の関係マップ', 'Relation Map', P.a.l) + p5Desc('横は主導性（行き先や作戦を自分から出す度合い）、縦は熟考（動く前に考える度合い）。二人の位置と、進め方の違いの大きさを見ます。') +
           '<div class="r5-img sq" style="background:radial-gradient(ellipse at 50% 45%,' + P.a.d + '90,#050408 78%)"><svg viewBox="0 0 320 300" role="img" aria-label="' + esc('横：' + v.axes.x.ja + '、縦：' + v.axes.y.ja + '。' + A + '（' + v.a.x + '、' + v.a.y + '）「' + v.a.q + '」、' + B + '（' + v.b.x + '、' + v.b.y + '）「' + v.b.q + '」') + '">' + g +
           '<text x="160" y="292" text-anchor="middle" font-family="serif" font-size="8.5" letter-spacing="3" fill="#c9a860" opacity=".8">RELATION MAP</text></svg></div>' +
           '<div class="r5-pos"><div class="a"><p class="cap">' + nmA + 'の位置</p><p class="q">' + esc(v.a.q) + '</p><p class="n">主導性 ' + v.a.x + '・熟考 ' + v.a.y + '</p></div><div class="b"><p class="cap">' + nmB + 'の位置</p><p class="q">' + esc(v.b.q) + '</p><p class="n">主導性 ' + v.b.x + '・熟考 ' + v.b.y + '</p></div></div>' +
-          '<div class="r5-dist"><p class="top"><span>二人の距離</span><b>' + v.dist + '<small>（' + esc(v.gap) + '）</small></b></p><p class="tk"><i style="width:' + Math.min(100, Math.round(v.dist / 1.2)) + '%"></i></p><p class="r5sc"><span>小</span><span>中</span><span>大</span></p></div>' +
-          v.texts.map(p5Desc).join('') + p5Quote(v.concl, P.a.p) + p5Note('距離は二人の点の離れ具合（20未満＝小、40未満＝中、それ以上＝大）です。');
+          '<div class="r5-dist"><p class="top"><span>' + esc(v.distLabel || '二人の距離') + '</span><b>' + esc(v.gap) + '<small>（' + v.dist + '）</small></b></p><p class="tk"><i style="width:' + Math.min(100, Math.round(v.dist / 1.2)) + '%"></i></p><p class="r5sc"><span>小</span><span>中</span><span>大</span></p></div>' +
+          v.texts.map(p5Desc).join('') + p5Quote(v.concl, P.a.p) + p5Note(v.distNote || '距離は二人の点の離れ具合です。');
         return h;
       }
       case 'action': {
@@ -2000,7 +2008,20 @@
     var rp = document.querySelector('.p4'); if (!rp) { root.classList.remove('p4-printing'); return []; }
     for (var an = rp.parentElement; an && an !== document.body; an = an.parentElement) an.classList.add('p4-path');
     var out = [];
-    if (rp.classList.contains('ser')) { return Array.prototype.map.call(document.querySelectorAll('.p4-pg'), function (el) { el.removeAttribute('data-ph'); return { id: el.id, pt: Math.round(el.scrollHeight * 0.75), flow: true }; }); }
+    if (rp.classList.contains('ser')) {
+      // 第54回：PDF は「表紙」と「章ごとに1ページ」。章の途中で改ページしない。ページの高さは章の長さに合わせて 24pt 刻み（最小 600pt）
+      var blocks = [rp.querySelector('.s-cover')].concat(Array.prototype.slice.call(rp.querySelectorAll('.p4-pg'))).filter(Boolean), sizes = {};
+      var tot = blocks.length, outS = blocks.map(function (el, i) {
+        el.removeAttribute('data-ph'); el.style.removeProperty('page'); el.style.removeProperty('height');
+        var pt = Math.max(i ? 360 : 600, Math.ceil((el.scrollHeight * 0.75 + 2) / 24) * 24);
+        sizes[pt] = 1; el.style.setProperty('page', 'ph' + pt); el.style.height = pt + 'pt';
+        el.setAttribute('data-pn', ('0' + (i + 1)).slice(-2) + ' / ' + ('0' + tot).slice(-2));
+        return { id: el.id || 'cover', pt: pt };
+      });
+      var st = document.getElementById('p4-pages') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'p4-pages' }));
+      st.textContent = Object.keys(sizes).map(function (h) { return '@page ph' + h + ' { size: 323pt ' + h + 'pt; margin: 0; }'; }).join('\n');
+      return outS;
+    }
     Array.prototype.forEach.call(document.querySelectorAll('.p4-pg'), function (el) {
       el.removeAttribute('data-ph'); var px = el.scrollHeight, pt = px * 0.75;
       var ph = pt <= 600 ? 600 : pt <= 696 ? 696 : 792; el.setAttribute('data-ph', ph); if (pt > 792) el.setAttribute('data-over', '1');
@@ -2008,7 +2029,7 @@
     });
     return out;
   }
-  if (typeof window !== 'undefined') { window.addEventListener('beforeprint', p4Fit); window.addEventListener('afterprint', function () { document.documentElement.classList.remove('p4-printing'); }); window.__p4Fit = p4Fit; }
+  if (typeof window !== 'undefined') { window.addEventListener('beforeprint', p4Fit); window.addEventListener('afterprint', function () { document.documentElement.classList.remove('p4-printing'); Array.prototype.forEach.call(document.querySelectorAll('.p4.ser .s-cover, .p4.ser .p4-pg'), function (el) { el.style.removeProperty('page'); el.style.removeProperty('height'); el.removeAttribute('data-pn'); }); }); window.__p4Fit = p4Fit; }
   // 詳細を開く（印刷・参照の移動の前）。戻る位置を覚えておく
   var P3_BACK = null;
   function p3OpenAll() { var d = document.getElementById('p3-more'); if (d) d.open = true; }

@@ -20,7 +20,7 @@ const txt = (r) => JSON.stringify(r.chapters);
 test('R46-01 構成（第48回で並べ替え）：データを先に見せる13面（第49回で旅人像を独立）。すべて本編', () => {
   const r = sample();
   assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-3.0');
-  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice']);
+  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'commit', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice']);
   assert.ok(r.chapters.every((c) => c.part === 'main'));
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0', '算出版は変えない（購入済みの読み返し）');
 });
@@ -181,10 +181,10 @@ test('R46-14 入れ替え：総合は同じ、左右と文が入れ替わる。�
 
 test('R46-15 空のプロフィール：一緒に楽しめる面を省き、11面で通し番号をそろえる', () => {
   const r = R.build({ buyer: side('甲', P.S7), other: side('乙', P.S5), sameTz: true });
-  assert.equal(r.chapters.length, 15);
+  assert.equal(r.chapters.length, 16);
   assert.equal(pg(r, 'together'), undefined);
   assert.ok(pg(r, 'action').noProfile);
-  assert.ok(r.chapters.every((c, i) => c.of === 15 && c.no === i + 1));
+  assert.ok(r.chapters.every((c, i) => c.of === 16 && c.no === i + 1));
 });
 
 test('R46-16 削除した内容は戻さない（友達になるまでの時間・会話劇・夫婦研究・嬉しいこと一覧）', () => {
@@ -206,7 +206,7 @@ test('R46-17 描画：結果を先に（目次・表紙なし）、詳細は「�
   assert.doesNotMatch(app, /p2Report\(/, '旧14章の描画は使わない');
   // 商品の説明も新しい構成
   assert.doesNotMatch(app, /14章/);
-  assert.equal(C.PAIR_CHAPTERS_V2.length, 16);   // 第51回：関係マップとアドバイスを加えた16面
+  assert.equal(C.PAIR_CHAPTERS_V2.length, 17);   // 第51回：関係マップとアドバイスを加えた16面
 });
 
 test('R46-18 名前：24文字まで。記号は落とし、各面に「あなた」を残す', () => {

@@ -25,9 +25,9 @@ test('R51-01 並び：関係マップ → まとめ → アドバイスで終わ
 test('R51-02 関係マップ：二人の位置・象限・距離（小中大）は二人の値から', () => {
   const v = pg(sample(), 'map').v;
   assert.deepEqual([v.a.x, v.a.y, v.b.x, v.b.y], [50, 38, 72, 76]);
-  assert.equal(v.a.q, '思い立って誘う'); assert.equal(v.b.q, '段取りして先導');
-  assert.equal(v.dist, 44); assert.equal(v.gap, '大');
-  pairs.forEach(([a, b]) => { const m = pg(R.build({ buyer: side('甲', P[a]), other: side('乙', P[b]), sameTz: true }), 'map'); assert.ok(m && ['小', '中', '大'].includes(m.v.gap), a + b); });
+  assert.equal(v.a.q, 'その場で一緒に動く');   // 第54回：主導性50は中間 assert.equal(v.b.q, '段取りして先導');
+  assert.equal(v.dist, 44); assert.equal(v.gap, '大きめ'); assert.equal(v.distLabel, '行動の進め方の違い');
+  pairs.forEach(([a, b]) => { const m = pg(R.build({ buyer: side('甲', P[a]), other: side('乙', P[b]), sameTz: true }), 'map'); assert.ok(m && ['小さめ', '中くらい', '大きめ'].includes(m.v.gap), a + b); });
 });
 
 test('R51-03 アドバイス：誘い方・準備・時間・話し方など4つ以上、最初の一回は3段階。連絡の導線はこの面に', () => {
