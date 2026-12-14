@@ -52,7 +52,7 @@ test('R50-04 言い切る文。「そうです」「かもしれません」「�
 
 test('R50-05 描画：表紙（ペア名・二人・タイプ）と節カード、明朝。PDF は流し込み', () => {
   const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
-  assert.match(app, /class="p4 ser"/); assert.match(app, /class="s-cover"/);
+  assert.match(app, /class="p4 ser/); assert.match(app, /class="s-cover/); // 第52回で r52 部品に置換
   assert.match(app, /case 'mesh'/); assert.match(app, /戻り方/);
   assert.match(css, /\.p4\.ser \{[^}]*font-family: var\(--serif\)/);
   assert.match(css, /\.p4\.ser \.p4-pg \{[^}]*border-radius: 12px/);

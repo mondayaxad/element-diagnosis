@@ -61,6 +61,7 @@ test('R51-05 役の言葉は、その人の色の帯で強調（⟦p:⟧／⟦q:
 test('R51-06 描画：総合％の強調、一番近い輪の金の塗り、03 の近い／離れたの帯、マップ', () => {
   const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
   assert.match(app, /class="meter"/); assert.match(app, /'f\)"\/>/);
-  assert.match(app, /p4-vstrip/); assert.match(app, /case 'map'/); assert.match(app, /case 'advice'/);
-  assert.match(css, /\.p4-grp\.near/); assert.match(css, /\.p4-gap span\.on/);
+  // 第52回：近い／離れたの帯は「差10点以内／超える」の二群の棒に置換
+  assert.match(app, /差が10点以内/); assert.match(app, /case 'map'/); assert.match(app, /case 'advice'/);
+  assert.match(css, /\.p4\.r52 \.r5-bar/);
 });
