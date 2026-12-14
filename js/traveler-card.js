@@ -95,7 +95,7 @@
 
   function defaultState() {
     return {
-      v: 1, theme: 'night', accent: 'auto', sample: false,
+      v: 1, theme: 'night', accent: 'auto', sample: false, cardTheme: '',
       battle: [], name: '', gender: 'hidden', age: { mode: 'hidden', decade: '20', half: 'early', value: '' }, mbti: '', oshi: [], ar: '', timeShow: false, timeStart: '21:00', timeEnd: '00:00',
       devices: [], vc: 'hidden', bio: '',
       eti: { show: false, code: '', keywords: true },
@@ -126,6 +126,7 @@
     var elKeys = data ? data.ELEMENTS.map(function (e) { return e.key; }) : [];
     if (i.accent === 'auto' || elKeys.indexOf(i.accent) >= 0) s.accent = i.accent;
     s.sample = i.sample === true;
+    if (Object.prototype.hasOwnProperty.call(PAID_THEMES, i.cardTheme)) s.cardTheme = i.cardTheme;   // 第45回：有償テーマ（所有の確認は描く側）
     s.name = cleanText(i.name, L.name);
     if (Object.prototype.hasOwnProperty.call(GENDER_LABEL, i.gender)) s.gender = i.gender;
     if (MBTI_TYPES.indexOf(String(i.mbti || '').toUpperCase()) >= 0) s.mbti = String(i.mbti).toUpperCase();
@@ -603,6 +604,16 @@
   var SILVER_WINDOW = { cx: 1540, cy: 426, rx: 758, ry: 778 }; // 背景の色の楕円の内側（7 元素の各 4 枚で同じ位置。実測）
   function silverV2(theme, key) { return theme === 'silver' && !!SILVER_FREE_V2[key]; }
   function silverStageKey(cfg, tier) { return tierValue(cfg.stages, tier, 's1'); }
+  // 第45回：有償カードテーマ（7元素に1種ずつ・税込500円の買い切り）。背景と枠が一体の完成画像1枚を全段階で使う。
+  //   紋章：形と名前は本人の ETI、色はテーマの元素。菱形の点灯数は本人の段階。配置は夜（紋章が右上）と白銀（左上）の二つ
+  var PAID_THEMES = {
+    pyro: { id: 'card_theme_pyro', ja: '残火', src: 'pyro' }, hydro: { id: 'card_theme_hydro', ja: '深潮', src: 'hydro' },
+    anemo: { id: 'card_theme_anemo', ja: '蒼天', src: 'anemo' }, electro: { id: 'card_theme_electro', ja: '宵灯', src: 'electro' },
+    dendro: { id: 'card_theme_dendro', ja: '翠晶', src: 'dendro' }, cryo: { id: 'card_theme_cryo', ja: '霜光', src: 'cryo' },
+    geo: { id: 'card_theme_geo', ja: '琥珀', src: 'geo' },
+  };
+  var PAID_ORDER = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
+  function paidSrc(key) { return PAID_THEMES[key] ? '/assets/traveler/paid/' + PAID_THEMES[key].src + '.webp' : ''; }
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
   function freeV2(theme, key) { return theme === 'night' && !!NIGHT_FREE_V2[key]; }
@@ -871,6 +882,16 @@
     ctx.restore();
   }
 
+  // 第45回：有償テーマの完成画像。文字の側だけごく薄く沈めて読みやすくする（画像の色・装飾は加工しない）
+  function paidBackdrop(ctx, img, left, tone) {
+    if (imgReady(img)) ctx.drawImage(img, 0, 0, W, H);
+    else { var g0 = ctx.createLinearGradient(0, 0, W, H); g0.addColorStop(0, mix(tone, '#0b1118', 0.8)); g0.addColorStop(1, '#0b1118'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H); }
+    ctx.save();
+    var g = left ? ctx.createLinearGradient(0, 0, 900, 0) : ctx.createLinearGradient(W, 0, 700, 0);
+    g.addColorStop(0, 'rgba(4,7,11,.34)'); g.addColorStop(0.7, 'rgba(4,7,11,.16)'); g.addColorStop(1, 'rgba(4,7,11,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   // 金属の装飾は冷たい白銀（中性〜青みの銀）で統一する
   function silverBright(a) { return 'rgba(232,238,243,' + a + ')'; }
   // 白銀 v2（明るい背景）では、同じ役割の線・文字を銀灰色で描く（夜はこれまでどおり）
@@ -981,6 +1002,7 @@
   // 紋章を押せる範囲（カードの座標。Web の作成画面で紋章の上に押せる面を置くため）
   function crestBox(state, data) {
     var el = accentElement(state, data) || { key: 'anemo' };
+    if (state.cardTheme && PAID_THEMES[state.cardTheme]) return state.theme === 'silver' ? { x: SILVER_CREST.x, y: SILVER_CREST.y, r: 100 * SILVER_CREST.s } : { x: EMBLEM.x, y: EMBLEM.y, r: 100 };   // 第45回：有償（左上／右上）
     if (silverV2(state.theme, el.key)) return { x: SILVER_CREST.x, y: SILVER_CREST.y, r: 100 * SILVER_CREST.s };
     if (freeV2(state.theme, el.key)) return { x: EMBLEM.x, y: EMBLEM.y, r: 100 };
     return null;
@@ -1064,11 +1086,12 @@
       // 白銀 v2：紋章の右に左揃え（淡い面は敷かない。背景が無地に近い位置なので）
       w = graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
       var ty = at.y + 6, tg = ctx.createLinearGradient(0, ty - size, 0, ty);
-      tg.addColorStop(0, '#2c353c'); tg.addColorStop(1, '#4b5760');
+      if (pal.dark) { tg.addColorStop(0, '#f6f8fa'); tg.addColorStop(1, '#cdd6dd'); }   // 第45回：有償テーマの左上配置（暗い背景）
+      else { tg.addColorStop(0, '#2c353c'); tg.addColorStop(1, '#4b5760'); }
       ctx.fillStyle = tg; fillTracked(ctx, type.name, at.tx, ty, sp);
       if (type.code) {
         ctx.font = 'italic 500 16px "Cormorant Garamond", ' + FONT_JP;
-        ctx.fillStyle = 'rgba(80,92,102,.9)';
+        ctx.fillStyle = pal.dark ? 'rgba(214,224,232,.85)' : 'rgba(80,92,102,.9)';
         fillTracked(ctx, type.code, at.tx + 1, ty + 26, 16 * 0.5);
       }
       ctx.restore();
@@ -1257,14 +1280,18 @@
       // 従来の比較見本（段階だけの指定）：カードの元素の類型で診断済みとして描く
       for (var tc0 in data.TYPES) if (data.TYPES[tc0].element === el.key) { diag = { code: tc0, tier: opts.tier }; break; }
     }
-    var crest = crestState(el.key, diag, data);
+    // 第45回：有償テーマは opts.paidTheme === true の時だけ描く（所有を確かめた保存・公開、または画面上の試着）。それ以外は無料のデザイン
+    var paid = opts.paidTheme === true && state.cardTheme && PAID_THEMES[state.cardTheme] ? state.cardTheme : '';
+    var crest = crestState(paid || el.key, diag, data);
+    if (paid) { crest.tier = crest.owned; crest.lit = crest.owned; }   // 背景は段階で変えない。点灯と ETI の表示は本人の段階
     var tier = crest.tier, litTier = crest.lit;
-    var report = { truncated: [], tier: tier, overflowY: false, crest: { mark: crest.markKey, tier: tier, owned: crest.owned, lit: litTier, matched: crest.matched, type: crest.type ? crest.type.code : '' } };
-    var nv2 = freeV2(state.theme, el.key), sv2 = silverV2(state.theme, el.key);
+    var report = { truncated: [], tier: tier, overflowY: false, paid: paid, crest: { mark: crest.markKey, tier: tier, owned: crest.owned, lit: litTier, matched: crest.matched, type: crest.type ? crest.type.code : '' } };
+    var paidLeft = !!paid && state.theme === 'silver';   // 有償：白銀の配置（紋章が左上）。それ以外は夜の配置（右上）
+    var nv2 = paid ? !paidLeft : freeV2(state.theme, el.key), sv2 = paid ? paidLeft : silverV2(state.theme, el.key);
     var v2 = nv2 || sv2;
-    var pal = palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
-    if (sv2) pal.light = true;
-    var lay = layoutFor(state.theme, v2);
+    var pal = paid ? palette('night', NIGHT_FREE_V2[paid].tone) : palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
+    if (sv2 && !paid) pal.light = true;
+    var lay = layoutFor(paid ? (paidLeft ? 'silver' : 'night') : state.theme, v2);
     var type = crest.type;
     var typeEl = type ? data.ELEMENTS.filter(function (e) { return e.key === type.element; })[0] : null;
     var typeW = type ? data.WEAPONS.filter(function (w) { return w.key === type.weapon; })[0] : null;
@@ -1275,11 +1302,13 @@
     // 指定しないとプレビューと保存 PNG で空白の幅などが変わる）
     if ('lang' in ctx) ctx.lang = 'ja';
     ctx.clearRect(0, 0, W, H);
-    var v2set = nv2 && assets && assets.v2 ? assets.v2[el.key] : null;
-    var sset = sv2 && assets && assets.silver ? assets.silver[el.key] : null;
+    var v2set = nv2 && !paid && assets && assets.v2 ? assets.v2[el.key] : null;
+    var sset = sv2 && !paid && assets && assets.silver ? assets.silver[el.key] : null;
     var sbg = sset ? sset[silverStageKey(SILVER_FREE_V2[el.key], tier)] : null;
+    var pbg = paid && assets && assets.paid ? assets.paid[paid] : null;
     // v2：1〜3/4 は従来の落ち着いた夜紺の紙の質感、4/4 だけ専用の遠景（都市・遺跡は 4/4 だけ）
-    if (sv2 && imgReady(sbg)) ctx.drawImage(sbg, 0, 0, W, H); // 白銀 v2：段階の背景（加工しない）
+    if (paid) paidBackdrop(ctx, pbg, paidLeft, NIGHT_FREE_V2[paid].tone); // 有償：完成画像（全段階で同じ）
+    else if (sv2 && imgReady(sbg)) ctx.drawImage(sbg, 0, 0, W, H); // 白銀 v2：段階の背景（加工しない）
     else if (v2set && tier >= 6 && imgReady(v2set.background)) freeBackdrop(ctx, NIGHT_FREE_V2[el.key], v2set.background);
     // それ以外は元素ごとの夜の背景（bg-<元素>.jpg。元素の色の紙の質感なので色を寄せる処理はしない）。
     // 風は共通の背景をそのまま使う。元素の背景が読めない時は共通の背景を元素の色へ少し寄せる
@@ -1290,15 +1319,16 @@
     var edgeKey = type ? type.element : el.key;
     var edge = assets && assets.edges && assets.edges[edgeKey];
     var v2layers = !!(v2set && v2set.layers);
-    if (sv2) { /* 白銀 v2：元素エフェクトは使わない（段階差は背景の質感・光沢・曲線で出す） */ }
+    if (sv2 || paid) { /* 白銀 v2・有償：元素エフェクトは使わない（有償は段階で背景を変えない） */ }
     else if (v2set) {
       // 段階の気流（人物より奥。2/4 と 3/4 で切り替え、4/4 は専用の遠景が主体）
       if (v2layers) freeLayers(ctx, el.key, v2set, tier);
     } else if (tier >= 3 && state.theme === 'night') nightEdge(ctx, edge, tier, edgeKey);
     else if (tier >= 3) elementEffect(ctx, el.key, { x: 0, y: 0, w: 900, h: H }, pal.accent, tier >= 6 ? 0.2 : 0.12, 11);
 
-    if (hasPhoto) drawPhoto(ctx, lay, state, assets, pal);
-    else drawPlaceholder(ctx, lay, pal, el.color, assets, el.key, state.name, state.theme);
+    var layTheme = paid ? (paidLeft ? 'silver' : 'night') : state.theme;
+    if (hasPhoto) drawPhoto(ctx, lay, paid ? Object.assign({}, state, { theme: layTheme }) : state, assets, pal);
+    else drawPlaceholder(ctx, lay, pal, el.color, assets, el.key, state.name, layTheme);
 
     // 段階5以上：残像（半透明の多層画像）
     // v2 は残像を使わない（右上の紋章と重なって濁るため。奥行きは元素の重ね素材で出す）
@@ -1313,7 +1343,8 @@
       ctx.restore();
     }
 
-    if (!(sv2 && imgReady(sbg))) drawFrameLines(ctx, state.theme, pal, pal.accent, tier, v2); // 白銀 v2 の曲線は背景の画像に含まれる（二重に描かない）
+    if (paid) { if (!paidLeft) drawFrameLines(ctx, 'night', pal, pal.accent, tier, true); } // 有償：枠は画像に含まれる（夜の配置は人物との境の線だけ）
+    else if (!(sv2 && imgReady(sbg))) drawFrameLines(ctx, state.theme, pal, pal.accent, tier, v2); // 白銀 v2 の曲線は背景の画像に含まれる（二重に描かない）
 
     // EDGE：下の黒帯（ひとこと）
     var tx = lay.text.x, tw = lay.text.w;
@@ -1395,12 +1426,13 @@
 
     // v2：フレーム・右上の大型紋章（段階3以上は診断の紋章＝バッジに譲る）・MONDAY
     if (v2) {
-      if (!sv2) freeFrame(ctx, pal, tier); // 白銀は外周の暗い枠を使わない
-      // 紋章：形は診断の元素（未診断は未明の星）、色はカードの元素（49＋1 の素材）。菱形の点灯色もカードの元素
-      var crestKey = el.key;
+      if (!sv2 && !paid) freeFrame(ctx, pal, tier); // 白銀・有償は外周の暗い枠を使わない（有償の枠は画像に含まれる）
+      // 紋章：形は診断の元素（未診断は未明の星）、色はカードの元素（49＋1 の素材）。菱形の点灯色もカードの元素（有償はテーマの元素）
+      var crestKey = paid || el.key;
       var crestEl = data ? data.ELEMENTS.filter(function (e) { return e.key === crestKey; })[0] : null;
-      var crestTone = sv2 ? (crestEl ? crestEl.color : pal.base) : NIGHT_FREE_V2[crestKey] ? NIGHT_FREE_V2[crestKey].tone : crestEl ? crestEl.color : pal.base;
+      var crestTone = sv2 && !paid ? (crestEl ? crestEl.color : pal.base) : NIGHT_FREE_V2[crestKey] ? NIGHT_FREE_V2[crestKey].tone : crestEl ? crestEl.color : pal.base;
       var crestIcon = assets && assets.marks && assets.marks[crest.markKey];
+      if (paid && crest.markKey === 'plain' && imgReady(crestIcon)) crestIcon = tintCached(crestIcon, mix(crestTone, '#ffffff', 0.12)) || crestIcon;   // 有償：未診断の未明の星もテーマの色
       if (sv2) {
         // 白銀：見出しの右に縮めて置く（夜と同じ紋章・同じ点灯の決まり）
         var SC = SILVER_CREST;
@@ -1418,7 +1450,7 @@
     if (tier >= 3 && type && !v2) drawBadge(ctx, state.theme, lay, pal, type, typeEl, tier, assets);
 
     // 見本・比較の印
-    var markSide = sv2 ? 'silver-v2' : state.theme;
+    var markSide = sv2 && !paid ? 'silver-v2' : paid ? 'night' : state.theme;
     if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, markSide);
     if (opts.compare === true && (tier > 0 || crest.type)) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
 
@@ -2183,7 +2215,7 @@
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, BATTLE_INFO: BATTLE_INFO, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
-    draw: draw, grayEmblem: grayEmblem,
+    draw: draw, grayEmblem: grayEmblem, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.TravelerCard = API;

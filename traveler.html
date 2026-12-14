@@ -324,6 +324,25 @@
   .cs-note { margin: 0; font-size: 13.5px; line-height: 1.8; color: #c5d0d8; }
   .cs-actions { display: grid; gap: 8px; }
   .cs-actions .btn { text-align: center; }
+  /* 第45回：有償カードテーマ（7種・試着・購入済み） */
+  .paid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .paid-head small { color: var(--faint); font-size: 12px; }
+  .themes.paid { grid-template-columns: repeat(2, 1fr); }
+  .themes.paid button .pt { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .themes.paid button .pt em { font-style: normal; font-size: 12px; color: var(--warn); letter-spacing: 0; white-space: nowrap; }
+  .themes.paid button .pt em.own { color: var(--accent); }
+  .themes.paid button[data-try="1"] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn) inset; }
+  .paid-pos { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .try-bar { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(226,192,140,.55); border-radius: var(--r-m); background: rgba(226,192,140,.07); display: grid; gap: 10px; }
+  .try-bar.own { border-color: rgba(127,196,176,.55); background: rgba(127,196,176,.07); }
+  .try-bar p { margin: 0; font-size: 14px; color: var(--fg); line-height: 1.6; }
+  .try-bar p small { display: block; color: var(--muted); font-size: 12.5px; }
+  .try-bar .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .try-bar .row > * { flex: 1 1 160px; }
+  .try-bar .row > .primary { flex-basis: 100%; }
+  .try-bar.flash { animation: tryflash .9s ease 2; }
+  @keyframes tryflash { 50% { box-shadow: 0 0 0 3px rgba(226,192,140,.5); } }
+  @media (prefers-reduced-motion: reduce) { .try-bar.flash { animation: none; } }
 </style>
 </head>
 <body>
@@ -372,6 +391,7 @@
         <form method="dialog"><button class="btn ghost block" value="close">閉じる</button></form>
       </div>
     </dialog>
+    <div class="try-bar" id="tryBar" hidden aria-live="polite"></div>
     <div class="sample-note" id="sampleNote">
       <span>表示中の内容は見本です。あなたの情報に書き換えてください。</span>
       <button type="button" id="clearSample">見本を消して白紙から作る</button>
@@ -390,7 +410,13 @@
         <div class="label">カードデザイン</div>
         <div class="themes" id="themes"></div>
       </div>
-      <div class="field">
+      <div class="field" id="paidField">
+        <div class="label paid-head"><span>カードテーマ</span><small>各 税込500円・買い切り</small></div>
+        <div class="themes paid" id="paidThemes"></div>
+        <div class="paid-pos" id="paidPos" hidden><span>紋章の位置</span><div class="chips" id="paidPosChips"></div></div>
+        <small class="note" id="paidNote">購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。</small>
+      </div>
+      <div class="field" id="accentField">
         <div class="label">カードの元素カラー</div>
         <div class="el-colors" id="accents" role="radiogroup" aria-label="カードの元素カラー"></div>
         <small class="note">選んだ瞬間にプレビューへ反映します。「自動」は好きな元素（一つ目）の色を使います。</small>

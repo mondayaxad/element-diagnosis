@@ -121,6 +121,8 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/silver/cryo', ext: '.webp' },       // 同・氷（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/geo', ext: '.webp' },        // 同・岩（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/dendro', ext: '.webp' },     // 同・草（2026-12-11 依頼者提供）
+  { dir: 'assets/traveler/paid', ext: '.webp' },               // 旅人の記録・有償カードテーマ7種（全段階で同じ背景と枠。第45回・依頼者提供）
+  { dir: 'assets/seien/shop/theme', ext: '.webp' },             // 星縁ショップ・カードテーマの装着見本（架空の旅人。第45回）
   // 同・フリー版 v2 の風・氷（4/4 の遠景 bg と段階ごとの重ね素材。依頼者提供）
   { dir: 'assets/traveler/icons', ext: '.webp' },              // 旅人の記録・夜テーマの元素アイコン（依頼者提供。元素ごと7枚）              // 旅人の記録・夜テーマの元素の帯（段階3以上の比較見本。元素ごと7枚）
   { dir: 'assets/emblems/2026-autumn/awakened', ext: '.png' }, // マイページの覚醒エンブレム

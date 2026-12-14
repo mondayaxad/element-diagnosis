@@ -83,7 +83,7 @@ test('PC-06 ページで直した名前・ひとこと・推し・好きなも�
 test('PC-07 カード作成画面は、写真を選んでいる時は縮小画像を端末に残さない（画像はメモリ内だけ）', () => {
   const js = read('js/traveler-studio.js');
   assert.match(js, /if \(photo\) \{ localStorage\.removeItem\(PREVIEW_KEY\); return; \}/);
-  assert.match(js, /if \(tier > 0 \|\| state\.sample \|\| !state\.name\) return;/);
+  assert.match(js, /if \(tier > 0 \|\| state\.sample \|\| !state\.name \|\| tryOn \|\| tryTheme\) return;/);
   assert.doesNotMatch(read('js/traveler-card.js'), /ed_traveler_card_preview_v1/);
 });
 

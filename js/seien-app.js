@@ -924,7 +924,7 @@
   function parseBuy(arg) {
     var a = String(arg || '').split('/'), key = a[0] || '', tg = a[1] && a[1] !== '-' ? a[1] : '', rec = a[2] && a[2] !== '-' ? a[2] : '', from = a[3] || '';
     var t = { record: rec };
-    if (C.SHOP_GROUP[key] === 'type') t.code = tg;
+    if (C.SHOP_GROUP[key] === 'type' || C.SHOP_GROUP[key] === 'theme') t.code = tg;
     else if (tg) { var p = C.personBySlug(S, tg); t.subject = p ? p.id : ''; t.slug = tg; }
     return { key: key, t: t, from: from };
   }
@@ -933,8 +933,12 @@
     if (o.group === 'other') return '#/sharedread/' + esc(slugOf(o.target.subject)) + (o.target.record ? '/' + esc(o.target.record) : '');
     if (o.group === 'pair') return '#/pairreport/' + esc(o.purchase || '');
     if (o.group === 'type') return '#/tr/' + esc(o.target.code);
+    if (o.group === 'theme') return themeCardHref(o.target.code);
     return '#/archive';
   }
+  // 第45回：有償カードテーマ。カードの作成画面（Preview）でテーマを試す・使う。単体版では作成画面が無いのでショップの詳細へ
+  function themeCardHref(k) { return STANDALONE ? '#/shop/theme/' + esc(k) : '/traveler.html?theme=' + esc(k) + '&amp;from=seien&amp;back=' + encodeURIComponent('/seien.html#/shop/theme/' + k); }
+  function themeImg(k) { return asset('/assets/seien/shop/theme/' + k + '.webp'); }
   // 価格付きのボタン（状態ごとに一つだけ）。opt.cls / opt.label / opt.hidePrep / opt.hideStop
   function buyBtn(key, t, from, opt) {
     var o = offerOf(key, t), x = opt || {}, cls = x.cls || 'btn block', price = o.priceJPY > 0 ? yen(o.priceJPY) : '';
@@ -962,6 +966,7 @@
   function targetLine(o) {
     if (o.group === 'self') return o.record ? esc(o.record.date) + 'の' + (o.record.kind === 'jagan' ? '邪眼診断' : '元素診断') + (o.record.label ? '・' + esc(o.record.label) : '') : '最新の診断';
     if (o.group === 'type') { var pv = TR.preview(o.target.code, TD && TD.TYPES); return pv ? esc(pv.name) + 'タイプ（このタイプに共通する解説）' : ''; }
+    if (o.group === 'theme') return o.theme ? '「' + esc(o.theme.name) + '」（' + esc(o.theme.elementJa) + 'のテーマ）' : '';
     if (o.group === 'other') return esc(o.target.name || '') + 'さん' + (o.record ? '・' + esc(o.record.date) + 'の診断（' + esc(o.record.typeName) + '）' + (o.record.latest ? '' : '・過去の記録') : '');
     return 'あなたと' + esc(o.target.name || '') + 'さん' + (o.dates ? '（あなた：' + esc(o.dates.buyer) + '・' + esc(o.types.buyer) + '／相手：' + esc(o.dates.subject) + '・' + esc(o.types.subject) + '）' : '');
   }
@@ -970,12 +975,14 @@
     if (o.key === 'self_complete') return '解析レポート＋完全解析の章（既存の商品）' + (o.upgrade ? '。解析レポートは購入済みのため差額です' : '');
     if (o.group === 'other') return (o.key === 'shared_full' ? '共有された完全解析（通常解析の章を含む）' : '共有された通常解析') + '・購入時の版で固定';
     if (o.key === 'pair_detail') return '相性レポートの内容＋場面別の章（遊ぶ予定・連絡とVC・マルチでの役割・意見が違ったとき・遊んだ後の振り返り）' + (o.upgrade ? '。同じ二人・同じ記録の相性レポートは購入済みのため差額です' : '');
+    if (o.group === 'theme') return 'プロフィールカードの完成デザイン（背景と枠）。ETIの1/4〜4/4で同じ画像を使います。紋章の形・タイプ名・菱形の点灯はあなたのETIのまま、紋章の色だけテーマに合わせます';
     if (o.key === 'pair_report') return '14章：二人の核、相手という人、20項目の近さと違い、この人と合いそうか、誘う前の確認と声のかけ方（あなたの視点）';
     return '35タイプ共通の解説（5章）。個人の診断結果や背景特典は含みません';
   }
   function benefitLine(o) {
     if (o.group === 'other' && o.bg) return o.bg.none ? '背景特典なし（この過去の記録は対象外）' : (o.bg.already ? shBgLabel(o.bg.element, o.bg.stage) + '（解放済み）' : shBgLabel(o.bg.element, o.bg.stage) + 'を解放');
     if (o.group === 'self') return o.key === 'self_complete' ? '本人の元素の背景 4/4（カードの点灯も本人の段階で）' : '本人の元素の背景 3/4';
+    if (o.group === 'theme') return 'ETIの結果・段階・レポートの権限は変わりません';
     return 'なし';
   }
   // 第38回：自分の解析への入口（商品と対象が決まる画面では1回で決済画面へ）
@@ -988,6 +995,7 @@
   function buyArt(o) {
     if (o.key === 'self_complete') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.complete.cover) + '" alt="">';
     if (o.key === 'self_insight') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.insight.cover) + '" alt="">';
+    if (o.group === 'theme' && o.target && o.target.code) return '<img class="sh-thumb wide" src="' + themeImg(o.target.code) + '" alt="">';
     if (o.target && o.target.subject) { var p = person(o.target.subject); if (p) return o.group === 'pair' ? '<span class="sh-thumb av2">' + av(me(), 'sm') + av(p, 'sm') + '</span>' : '<span class="sh-thumb av2">' + av(p, 'md') + '</span>'; }
     return '<span class="sh-thumb ic">' + I.book + '</span>';
   }
@@ -998,6 +1006,7 @@
     if (o.group === 'pair') return '#/shop/pair' + (t.slug ? '/' + t.slug : '');
     if (o.group === 'other') return '#/shop/other' + (t.slug ? '/' + t.slug : '');
     if (o.group === 'type') return '#/shop/type' + (t.code ? '/' + t.code : '');
+    if (o.group === 'theme') return b.from === 'card' && !STANDALONE ? '/traveler.html?theme=' + (t.code || '') + '&from=seien' : '#/shop/theme' + (t.code ? '/' + t.code : '');
     return '#/shop';
   }
   V.buy = function (arg) {
@@ -1048,6 +1057,42 @@
         '<div class="notice">' + I.clock + '<span>決済の確定を待っています。この画面で二重に支払う必要はありません。</span></div><button class="btn line block" data-act="sh-recheck">状態を確認する</button>') + '</div>';
     return { title: '購入', back: '#/archive', body: h };
   };
+  // 第45回：カードテーマの購入完了。購入だけでは公開中のカードを切り替えない（作成画面の「このテーマを使う」で適用）
+  V.themedone = function (id) {
+    var o = (S.cardThemes || []).filter(function (x) { return x.id === id && x.buyer === S.me; })[0];
+    if (!o) return { title: '購入', back: '#/shop/theme', body: '<div class="page">' + emptyState(I.lock, errText('not_found')) + '</div>' };
+    var paid = o.status === 'paid', nm = C.CARD_THEME_JA[o.theme], ej = C.CARD_THEME_EL_JA[o.theme];
+    var h = '<div class="page shop2 sh-done"><p class="kicker">THANK YOU</p><h1 class="ttl sh-ttl">' + (paid ? 'お支払いを確認しました' : '支払いを確認中です') + '</h1>' +
+      '<div class="sh-buyhead">' + buyArt({ group: 'theme', target: { code: o.theme } }) + '<div><b>カードテーマ「' + esc(nm) + '」</b><span>' + esc(ej) + 'のテーマ・' + yen(o.amountJPY) + '（テスト）</span></div></div>' +
+      (paid ? '<p class="muted">購入後すぐに完成デザインを使えます。カードの作成画面で「このテーマを使う」を押すまで、公開中のカードの見た目は変わりません。</p>' +
+        (STANDALONE ? '<div class="notice">' + I.info + '<span>カードの作成画面は Preview 版（/traveler）で開けます。</span></div>' : '<a class="btn block sh-go" href="' + themeCardHref(o.theme) + '" data-act="theme-go">カードの作成画面で使う</a>') + '<a class="btn quiet block" href="#/shop/theme">カードテーマの一覧へ</a>' :
+        '<div class="notice">' + I.clock + '<span>決済の確定を待っています。この画面で二重に支払う必要はありません。</span></div><button class="btn line block" data-act="sh-recheck">状態を確認する</button>') + '</div>';
+    return { title: '購入', back: '#/shop/theme', body: h };
+  };
+  // 第45回：ショップのカードテーマ（一覧 → 詳細。主操作は「自分のカードで試す」、副操作は既存の購入画面へ）
+  function shopThemeRow() {
+    return '<section class="sh-themes"><div class="sh-th-h"><h2>カードテーマ</h2><a class="mini" href="#/shop/theme">すべて見る</a></div><p class="faint">プロフィールカードの完成デザイン・各 税込' + yenT(C.PRODUCTS.card_theme.priceJPY) + '・買い切り</p><div class="sh-th-strip">' +
+      C.CARD_THEME_KEYS.map(function (k) { return '<a class="sh-th" href="#/shop/theme/' + k + '"><img src="' + themeImg(k) + '" alt="" loading="lazy"><span><b>' + esc(C.CARD_THEME_JA[k]) + '</b><small>' + esc(C.CARD_THEME_EL_JA[k]) + '</small></span></a>'; }).join('') + '</div></section>';
+  }
+  function shopTheme(sel) {
+    var h = '<div class="page shop2 sh-detail">' + shopHead('カードテーマ', 'CARD THEME');
+    if (sel && C.CARD_THEME_KEYS.indexOf(sel) >= 0) {
+      var o = offerOf('card_theme', { code: sel }), nm = C.CARD_THEME_JA[sel], ej = C.CARD_THEME_EL_JA[sel];
+      var main = o.status === 'owned' ? (STANDALONE ? '<button class="btn block sh-go" disabled>購入済み（作成画面は Preview 版で）</button>' : '<a class="btn block sh-go" href="' + themeCardHref(sel) + '" data-act="theme-go">カードに使う</a>') :
+        o.status === 'pending' ? '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('card_theme', { code: sel }, 'shop')) + '">決済を再開</a>' :
+        (STANDALONE ? '' : '<a class="btn block sh-go" href="' + themeCardHref(sel) + '" data-act="theme-go">自分のカードで試す</a>') + (o.status === 'buyable' || o.status === 'login' ? '<a class="btn line block buy-cta" data-buy="card_theme" href="' + esc(buyHash('card_theme', { code: sel }, 'shop')) + '">税込 ' + yenT(o.priceJPY) + 'で購入へ</a>' : o.status === 'preparing' ? '<button class="btn line block" disabled>準備中</button>' : '');
+      h += '<figure class="sh-th-big"><img src="' + themeImg(sel) + '" alt="カードテーマ「' + esc(nm) + '」の装着見本（架空の旅人）"><figcaption>装着見本・架空の旅人</figcaption></figure>' +
+        '<div class="sh-th-meta"><div><b class="sh-th-name">' + esc(nm) + '</b><span>' + esc(ej) + 'のテーマ</span></div>' + shopPriceTag(o, C.PRODUCTS.card_theme.priceJPY) + '</div>' +
+        '<ul class="checks sh-know"><li>' + I.check + 'ETIの1/4〜4/4で同じ背景と枠を使います</li><li>' + I.check + '紋章の形とタイプ名はあなたのETI、色はこのテーマの' + esc(ej) + 'の色</li><li>' + I.check + '菱形はあなたのETI段階で点灯（未診断は1つ）</li><li>' + I.check + '購入しても、ETIの結果・段階・レポートの権限は変わりません</li></ul>' +
+        '<div class="sh-cta"><div class="sh-cta-in">' + main + '</div></div>';
+      h += '<h2 class="sec-title">ほかのテーマ</h2>';
+    } else h += '<p class="muted">プロフィールカードの完成デザインです。購入後すぐに使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。</p>';
+    h += '<div class="sh-th-grid">' + C.CARD_THEME_KEYS.filter(function (k) { return k !== sel; }).map(function (k) {
+      var o2 = offerOf('card_theme', { code: k });
+      return '<a class="sh-th" href="#/shop/theme/' + k + '"><img src="' + themeImg(k) + '" alt="" loading="lazy"><span><b>' + esc(C.CARD_THEME_JA[k]) + '</b><small>' + esc(C.CARD_THEME_EL_JA[k]) + '</small>' + shopPriceTag(o2, C.PRODUCTS.card_theme.priceJPY) + '</span></a>';
+    }).join('') + '</div>';
+    return { title: 'カードテーマ', back: sel ? '#/shop/theme' : '#/shop', body: h + '</div>' };
+  }
   // ショップ：自分の診断／相手の診断／二人の相性／タイプ解説
   var SHOP_SECS = ['self', 'other', 'pair', 'type'];
   function shopRecent() { try { return JSON.parse(localStorage.getItem('seien_recent_v1') || '[]').filter(function (x) { return typeof x === 'string'; }).slice(0, 12); } catch (e) { return []; } }
@@ -1116,6 +1161,7 @@
       '<div class="sh-hero-t"><span class="sh-badge">看板の解析</span><h2>' + P1.name + '</h2><p>' + P1.copy + '</p>' + shopPriceTag(oc, C.PRODUCTS.self_complete.priceJPY) + (oc.upgrade && oc.record ? '<span class="sh-note">' + recLine(oc.record) + 'の解析は購入済み</span>' : '') + '</div>' +
       heroBtn + '<button class="sh-sub" data-act="sh-zoom" data-set="complete" data-i="0">見本を開く</button></section>' +
       '<a class="sh-row sh-insight" href="' + rowGo[1] + '"><img src="' + asset(P2.cover) + '" alt="' + P2.name + 'の表紙（見本）"><span class="t"><b>' + P2.name + '</b><span>' + P2.copy + '</span>' + shopPriceTag(oi, C.PRODUCTS.self_insight.priceJPY) + '</span><span class="sh-rowgo">' + rowGo[0] + I.chev + '</span></a>' +
+      shopThemeRow() +
       '<div class="sh-list">' +
       '<a class="sh-ent" href="#/shop/pair"><span class="ic">' + I.users + '</span><span class="t"><b>二人の相性解析</b><span>旅の仲間と、響き合うところと違うところ</span></span>' + I.chev + '</a>' +
       '<a class="sh-ent" href="#/shop/other"><span class="ic">' + I.compass + '</span><span class="t"><b>旅人の解析</b><span>本人が共有した解析を読む</span></span>' + I.chev + '</a>' +
@@ -1250,6 +1296,7 @@
     if (sec === 'pair') return shopPair(sel);
     if (sec === 'other') return shopOther(sel);
     if (sec === 'type') return shopType(sel);
+    if (sec === 'theme') return shopTheme(sel);
     return shopTop();
   };
   // 本人の商品（マイページ・診断の説明で1件だけ）
@@ -3065,7 +3112,7 @@
       Object.keys(caps).forEach(function (k) { bg[k] = STAGE_TIER[caps[k]]; });
       var want = {}; Object.keys(ch).forEach(function (k) { want[k] = STAGE_TIER[ch[k]]; });
       var e = C.etiOf(S, S.me) || {};
-      localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: S.me, code: e.source === 'diagnosis' ? (e.typeCode || '') : '', ownTier: STAGE_TIER[C.ownStage(recs)], bg: bg, want: want }));
+      localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: S.me, code: e.source === 'diagnosis' ? (e.typeCode || '') : '', ownTier: STAGE_TIER[C.ownStage(recs)], bg: bg, want: want, themes: C.cardThemesOf(S, S.me) }));   // 第45回：所有する有償カードテーマ
     } catch (e2) { /* 書けなくても続ける */ }
   }
   // 話す：許可された連絡先だけ。誘い文は自分の言葉に直して送る前提（自動では送らない）
@@ -3632,7 +3679,7 @@
   }
   var TAB_OF = { setup: 'me', history: 'me', card: 'card', published: 'card', me: 'me', settings: 'me', profile: 'me', records: 'me', reports: 'me', report: 'me', checkout: 'me', p: 'search', search: 'search', like: 'search', compat: 'search', pair: 'search', pairreport: 'me', pairinvite: '', connect: 'connect', invite: 'connect', grants: 'connect', login: '', eti: 'search', eticonsent: 'me', etibuy: 'search', etiinfo: 'card', compare: 'card', plans: 'me', resonance: 'search', admin: 'me', collection: 'me', shared: 'search', sharedbuy: 'search', shareddone: 'me', sharedread: 'me', sharing: 'me', tr: 'me', trbuy: 'search', proofinfo: 'card' };
   // 第1段階のタブ：マイページ／私の記録／つながり
-  var TAB1 = { me: 'me', profile: 'me', card: 'me', published: 'me', setup: 'me', settings: 'me', archive: 'archive', records: 'archive', reports: 'archive', report: 'archive', history: 'archive', eticonsent: 'archive', tr: 'archive', trbuy: 'archive', proofinfo: 'archive', checkout: 'archive', etiinfo: 'archive', connect: 'connect', shareddone: 'archive', sharedread: 'archive', sharing: 'me', shop: 'shop', buy: 'shop', bought: 'archive' };
+  var TAB1 = { me: 'me', profile: 'me', card: 'me', published: 'me', setup: 'me', settings: 'me', archive: 'archive', records: 'archive', reports: 'archive', report: 'archive', history: 'archive', eticonsent: 'archive', tr: 'archive', trbuy: 'archive', proofinfo: 'archive', checkout: 'archive', etiinfo: 'archive', connect: 'connect', shareddone: 'archive', sharedread: 'archive', sharing: 'me', shop: 'shop', buy: 'shop', bought: 'archive', themedone: 'shop' };
   function render() {
     if (!S) return;
     var r = route();
@@ -3888,11 +3935,13 @@
         UI.paying = false;
         if (!pr.ok && !pr.duplicate) { toast(errText(pr.error)); }
         else if (pr.ok && !pr.duplicate) mlog('paid', { entry: fshop || 'direct', product: kshop + (o0.upgrade ? '_upgrade' : ''), value_jpy: o0.priceJPY | 0 });
-        go(kd === 'shared' ? '#/shareddone/' + kid : kd === 'pair' ? '#/pairreport/' + kid : kd === 'type' ? '#/tr/' + tshop.code : '#/bought/' + kid);
+        if (kd === 'theme') writeUnlock();   // カードの作成画面へ所有を渡す（Preview・同じ端末）
+        go(kd === 'shared' ? '#/shareddone/' + kid : kd === 'pair' ? '#/pairreport/' + kid : kd === 'type' ? '#/tr/' + tshop.code : kd === 'theme' ? '#/themedone/' + kid : '#/bought/' + kid);
       }, 900);
       return;
     }
     else if (a === 'sh-recheck') { rerenderKeep(); return; }
+    else if (a === 'theme-go') { writeUnlock(); location.href = el.getAttribute('href'); return; }   // 第45回：作成画面へ所有を渡してから移動
     else if (a === 'sh-zoom') { openZoom(el.getAttribute('data-set'), +el.getAttribute('data-i'), el); return; }
     else if (a === 'sh-zoom-close') { closeZoom(); return; }
     else if (a === 'sh-zoom-go') { openZoom(UI.zoomSet, (UI.zoomI | 0) + (+el.getAttribute('data-d'))); return; }

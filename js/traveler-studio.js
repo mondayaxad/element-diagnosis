@@ -42,7 +42,22 @@
   var UNLOCK_KEY = 'ed_traveler_unlock_v1', unlock = null, tryOn = null;
   try { var u0 = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null'); if (u0 && u0.src === 'seien-preview' && u0.bg && typeof u0.bg === 'object') unlock = u0; } catch (e) { unlock = null; }
   try { var tq = String(new URLSearchParams(location.search).get('try') || '').split(':'); if (C.MARK_ELEMENTS.indexOf(tq[0]) >= 0) tryOn = { el: tq[0], tier: tq[1] === '4' ? 6 : 5 }; } catch (e) { tryOn = null; }
-  function viewState() { return tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; }
+  // 第45回：有償カードテーマ。所有は星縁 Preview の判定結果（同じ端末の unlock.themes）だけから。
+  //   state.cardTheme＝適用中（所有しているものだけ）。tryTheme＝試着（編集用の下書き。保存・共有・星縁への画像には使わない）
+  var TRY_THEME_KEY = 'ed_traveler_try_theme_v1';
+  var ownedThemes = unlock && Array.isArray(unlock.themes) ? unlock.themes.filter(function (k) { return !!C.PAID_THEMES[k]; }) : [];
+  function themeOwned(k) { return !!k && ownedThemes.indexOf(k) >= 0; }
+  var tryTheme = '';
+  try { var tt0 = localStorage.getItem(TRY_THEME_KEY) || ''; if (C.PAID_THEMES[tt0]) tryTheme = tt0; } catch (e) { tryTheme = ''; }
+  function setTry(k) { tryTheme = k || ''; try { if (tryTheme) localStorage.setItem(TRY_THEME_KEY, tryTheme); else localStorage.removeItem(TRY_THEME_KEY); } catch (e) { /* 続ける */ } }
+  // 保存済みのテーマが使えなくなった（未所有・返金）時は無料のデザインへ戻す。プロフィールの情報は消さない
+  if (state.cardTheme && !themeOwned(state.cardTheme)) { state.cardTheme = ''; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } }
+  var justBought = '';
+  try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth)) setTry(qth); } } catch (e) { /* 続ける */ }
+  if (tryTheme && tryTheme === state.cardTheme) setTry('');
+  function shownTheme() { return tryTheme || state.cardTheme || ''; }
+  function viewState() { var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
+  function exportState() { return themeOwned(state.cardTheme) ? state : Object.assign({}, state, { cardTheme: '' }); }
   function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
   function unlockDiag(extra) {
     var bg = Object.assign({}, unlock ? unlock.bg : {}), base = unlock || { code: '', ownTier: 0, want: {} };
@@ -121,7 +136,7 @@
   // 第35回：戦闘スタイルの紋章（カードのチップに使う。星縁と同じ素材）
   var battleImgs = {};
   var battleReady = Promise.all(C.BATTLE_IDS.map(function (b) { return loadImage('/assets/seien/battle/' + b + '.png', function (im) { battleImgs[b] = im; }); }));
-  function currentMarkKey() { return C.crestState(cardKey(), shownDiag(), D).markKey; }
+  function currentMarkKey() { return C.crestState(shownTheme() || cardKey(), shownDiag(), D).markKey; }
   var nightBgReady = Promise.all([loadImage(NIGHT_BACKGROUND, function (im) { nightBg = im; })].concat(
     NIGHT_EDGE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/edge-' + k + '.webp', function (im) { nightEdges[k] = im; }); }),
     NIGHT_BASE_KEYS.map(function (k) { return loadImage('/assets/traveler/night/bg-' + k + '.jpg', function (im) { nightBases[k] = im; }); })));
@@ -144,6 +159,10 @@
     var names = Object.keys(cfg.stages).map(function (t) { return cfg.stages[t]; });
     return Promise.all(names.map(function (n) { return loadImage('/assets/traveler/silver/' + cfg.dir + '/' + n + '.webp', function (im) { set[n] = im; }); }));
   }));
+
+  // 第45回：有償テーマの完成画像（7枚・各 20〜70KB）
+  var paidImgs = {};
+  var paidReady = Promise.all(C.PAID_ORDER.map(function (k) { return loadImage(C.paidSrc(k), function (im) { paidImgs[k] = im; }); }));
 
   // ---------- 見本の人物画像 ----------
   // 正式な人物原画（利用条件を確認した物）を受け取ったら { src: 'assets/traveler/sample/…webp' } を入れ、公開リストにも加える。
@@ -169,14 +188,14 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night', silver = theme === 'silver';
-    return { photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
+    return { paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
   }
   var lastReport = null;
   function render() {
     needMark(currentMarkKey()); needMark('plain');
     var dg = shownDiag();
     var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
-    lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true } : { data: D, diag: dg, compare: !!dg });
+    lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true } : { data: D, diag: dg, compare: !!dg, paidTheme: true });   // 画面上は試着も描く
     placeCrestTap();
     if (upgOpenNow) drawUpgrade();
     canvas.dataset.truncated = lastReport.truncated.join(',');
@@ -213,7 +232,7 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(function () {
       try {
-        if (tier > 0 || state.sample || !state.name) return;
+        if (tier > 0 || state.sample || !state.name || tryOn || tryTheme) return;   // 試着中の画面は星縁へ渡さない
         if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
         var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
         sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
@@ -233,9 +252,10 @@
         x.save();
         x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
         var s = Object.assign({}, state, { theme: t, sample: false });
-        C.draw(x, s, assetsFor(t), { data: D, tier: 0 });
+        C.draw(x, Object.assign(s, { cardTheme: '' }), assetsFor(t), { data: D, tier: 0 });
         x.restore();
       });
+      renderPaidThumbs();
     }, 120);
   }
   // フォント（Google Fonts は字の範囲ごとに読む）。使う字を読み終えたら描き直す
@@ -266,7 +286,7 @@
   }
   // 保存の前に、字体と見本の人物画像の読み込みを待つ（プレビューと同じ見た目で保存するため）
   function whenReady() {
-    var waits = [samplePhotoReady, nightBgReady, iconsReady, v2Ready, silverReady, battleReady, needMark('plain'), needMark(currentMarkKey()), ensureFonts() || Promise.resolve()];
+    var waits = [paidReady, samplePhotoReady, nightBgReady, iconsReady, v2Ready, silverReady, battleReady, needMark('plain'), needMark(currentMarkKey()), ensureFonts() || Promise.resolve()];
     if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
     return Promise.all(waits).catch(function () { /* 読めない物があっても保存は続ける */ });
   }
@@ -277,7 +297,7 @@
   // ---------- 第33回：紋章を押すと、解放の状況（この作成画面だけ。保存した PNG では押せない） ----------
   //   本人の画面なので、本人の診断・段階・購入の状況を出す（星縁で他の人のカードを見る時は、購入の状況を出さない）
   function placeCrestTap() {
-    var b = $('crestTap'), box = C.crestBox(state, D);
+    var b = $('crestTap'), box = C.crestBox(viewState(), D);
     if (!box) { b.hidden = true; return; }
     b.hidden = false;
     b.style.left = (box.x / C.W * 100) + '%'; b.style.top = (box.y / C.H * 100) + '%';
@@ -349,14 +369,86 @@
       s.textContent = C.THEME_LABEL[t];
       var sm = document.createElement('small'); sm.textContent = themeDesc[t]; s.append(sm);
       b.append(c, s);
-      b.addEventListener('click', function () { update(function (st) { st.theme = t; }, true); });
+      b.addEventListener('click', function () { setTry(''); justBought = ''; update(function (st) { st.theme = t; st.cardTheme = ''; }, true); });   // 無料のデザインへ戻す（覚醒の背景と選択状態はそのまま）
       box.append(b);
     });
   })();
 
+  // 第45回：有償カードテーマ（7種）。押すとその場で試着（購入済みはそのまま適用）
+  var paidThumbs = {};
+  (function buildPaid() {
+    var box = $('paidThemes');
+    C.PAID_ORDER.forEach(function (k) {
+      var t = C.PAID_THEMES[k], el = D.ELEMENTS.filter(function (e) { return e.key === k; })[0];
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.paid = k;
+      var c = document.createElement('canvas'); c.width = 320; c.height = 180; paidThumbs[k] = c;
+      var s0 = document.createElement('span'); s0.className = 'pt';
+      s0.innerHTML = '<b>' + t.ja + '<small>' + (el ? el.ja : '') + 'のテーマ</small></b><em></em>';
+      b.append(c, s0);
+      b.addEventListener('click', function () { pickPaid(k); });
+      box.append(b);
+    });
+  })();
+  function pickPaid(k) {
+    if (themeOwned(k)) { setTry(''); justBought = ''; update(function (st) { st.cardTheme = k; }, true); return; }
+    setTry(tryTheme === k ? '' : k);
+    track('card_theme_try', { theme: k });
+    sync(); schedule();
+  }
+  function paidLabel(k) { var t = C.PAID_THEMES[k], el = D.ELEMENTS.filter(function (e) { return e.key === k; })[0]; return '「' + t.ja + '」（' + (el ? el.ja : '') + '）'; }
+  function etiElJa() { var dg = shownDiag(), ty = dg && D.TYPES[dg.code]; var el = ty ? D.ELEMENTS.filter(function (e) { return e.key === ty.element; })[0] : null; return el ? el.ja : ''; }
+  function buyThemeHref(k) { return '/seien.html#/buy/card_theme/' + k + '/-/card'; }
+  function syncPaid() {
+    var cur = shownTheme();
+    document.querySelectorAll('#paidThemes button').forEach(function (b) {
+      var k = b.dataset.paid, own = themeOwned(k);
+      b.setAttribute('aria-pressed', String(state.cardTheme === k && !tryTheme));
+      b.dataset.try = tryTheme === k ? '1' : '';
+      var em = b.querySelector('em'); em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : tryTheme === k ? '試着中' : '税込500円'; em.className = own ? 'own' : '';
+    });
+    $('paidPos').hidden = !cur;
+    if (cur) chipButtons($('paidPosChips'), [{ v: 'night', label: '右上（夜の配置）' }, { v: 'silver', label: '左上（白銀の配置）' }], function (it) { return (state.theme === 'silver' ? 'silver' : 'night') === it.v; }, function (it) { update(function (st) { st.theme = it.v; }, true); });
+    var et = etiElJa(), elT = cur ? D.ELEMENTS.filter(function (e) { return e.key === cur; })[0] : null;
+    $('paidNote').textContent = cur ? (et ? 'あなたのETIは' + et + '・テーマは' + (elT ? elT.ja : '') + '。' : '未診断のため、紋章は未明の星（テーマの色）です。') + '紋章の形と名前はあなたのETI、色はテーマ、菱形はあなたのETI段階で点灯します。' : '購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。';
+    var bar = $('tryBar');
+    if (tryTheme && justBought === tryTheme && themeOwned(tryTheme)) {
+      bar.hidden = false; bar.className = 'try-bar own';
+      bar.innerHTML = '<p>' + paidLabel(tryTheme) + 'を購入しました。<small>使うまで、公開中のカードの見た目は変わりません。</small></p><div class="row"><button type="button" class="btn primary" data-try="use">このテーマを使う</button><button type="button" class="btn ghost" data-try="stop">今は使わない</button></div>';
+    } else if (tryTheme) {
+      bar.hidden = false; bar.className = 'try-bar';
+      bar.innerHTML = '<p>試着中：' + paidLabel(tryTheme) + '<small>試着は画面の表示だけです。保存・共有・星縁のカードには使いません。</small></p><div class="row"><a class="btn primary" data-try="buy" href="' + buyThemeHref(tryTheme) + '">税込500円で購入へ</a><button type="button" class="btn ghost" data-try="stop">試着をやめる</button></div>' +
+        (state.name ? '<button type="button" class="btn ghost" data-try="free">試着をやめて、いまのデザインで保存</button>' : '');
+    } else { bar.hidden = true; bar.innerHTML = ''; }
+  }
+  $('tryBar').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-try]'); if (!b) return;
+    var a = b.dataset.try;
+    if (a === 'buy') { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } track('card_theme_buy_press', { theme: tryTheme }); return; }   // 下書きを保ったまま購入画面へ
+    if (a === 'use') { var k = tryTheme; setTry(''); justBought = ''; update(function (st) { st.cardTheme = k; }, true); toast(paidLabel(k) + 'を使います'); return; }
+    if (a === 'stop') { setTry(''); justBought = ''; sync(); schedule(); return; }
+    if (a === 'free') { setTry(''); justBought = ''; sync(); schedule(); setTimeout(function () { $('savePng').click(); }, 60); }
+  });
+  function nudgeTry() {
+    var bar = $('tryBar'); if (bar.hidden) return;
+    bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
+    bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    toast('試着中のテーマは、購入後に保存・共有できます');
+  }
+  function renderPaidThumbs() {
+    C.PAID_ORDER.forEach(function (k) {
+      var c = paidThumbs[k]; if (!c) return;
+      var x = c.getContext('2d'); x.save(); x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
+      var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !owned && !!unlock;
+      needMark(C.crestState(k, dg, D).markKey);
+      C.draw(x, Object.assign({}, state, { cardTheme: k, sample: false }), assetsFor(state.theme), vf ? { data: D, diag: dg, verified: true, paidTheme: true } : { data: D, diag: dg, compare: !!dg, paidTheme: true });
+      x.restore();
+    });
+  }
   function syncThemes() {
+    syncPaid();
     document.querySelectorAll('#themes button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme));
+      b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme && !shownTheme()));
       if (b.dataset.theme === 'edge') b.hidden = state.theme !== 'edge';   // 2026-12-11：選べるのは夜・白銀の2つ（EDGE を使っている人だけ表示を残す）
     });
   }
@@ -833,8 +925,10 @@
       var out = document.createElement('canvas'); out.width = C.W; out.height = C.H;
       out.setAttribute('lang', 'ja'); // ctx.lang の無いブラウザでも、プレビューと同じ言語で文字を組む
       // 第36回：星縁 Preview の特典があれば、その権利で描く（試着・比較見本・テスト購入は使わない）
-      if (unlock) C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, diag: unlockDiag(null), verified: true });
-      else C.draw(out.getContext('2d'), state, assetsFor(state.theme), { data: D, tier: 0 });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
+      // 第45回：有償テーマは所有しているものだけ（試着は使わない）
+      var es = exportState(), pt = themeOwned(es.cardTheme);
+      if (unlock) C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, diag: unlockDiag(null), verified: true, paidTheme: pt });
+      else C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, tier: 0, paidTheme: pt });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
     }); });
@@ -842,6 +936,7 @@
   function fileName() { return 'traveler-record-' + state.theme + '.png'; }
   $('savePng').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
+    if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる
     cardBlob().then(function (blob) {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a'); a.href = url; a.download = fileName();
@@ -853,6 +948,7 @@
   });
   $('shareBtn').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
+    if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる
     cardBlob().then(function (blob) {
       var file = new File([blob], fileName(), { type: 'image/png' });
       track('traveler_share_action', { theme: state.theme, method: 'web_share' });
@@ -874,6 +970,7 @@
   // X で共有：画像つきで共有できる端末は共有シートへ（X を選ぶのは本人）。できない端末は PNG を保存して X の投稿画面を開く
   $('xShare').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
+    if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる
     var text = C.shareText(state, D, SHARE_URL);
     if (canShareFiles()) {
       cardBlob().then(function (blob) {
@@ -957,9 +1054,9 @@
       $('backText').textContent = '星縁へ';
     }
     var qs36 = new URLSearchParams(location.search), back36 = qs36.get('back') || '';
-    if (/^\/seien(\.html)?#\/[a-z]+(\/[A-Za-z0-9_-]*)?$/.test(back36)) { $('backLink').href = back36; $('backText').textContent = tryOn ? '試着をやめて戻る' : '星縁へ'; }
+    if (/^\/seien(\.html)?#\/[a-z]+(\/[A-Za-z0-9_-]*){0,2}$/.test(back36)) { $('backLink').href = back36; $('backText').textContent = tryOn ? '試着をやめて戻る' : '星縁へ'; }
     var bg36 = qs36.get('bg');   // 星縁で「この背景を使う」を選んだ時だけ、カードの色をその元素にする（購入だけでは付け替えない）
-    if (bg36 && C.MARK_ELEMENTS.indexOf(bg36) >= 0 && !tryOn) update(function (st) { st.accent = bg36; }, true);
+    if (bg36 && C.MARK_ELEMENTS.indexOf(bg36) >= 0 && !tryOn) { setTry(''); update(function (st) { st.accent = bg36; st.cardTheme = ''; }, true); }   // 第45回：特典の背景へ戻すと有償テーマは外す
     if (new URLSearchParams(location.search).get('from') === 'mypage') {
       $('backLink').href = '/mypage';
       $('backText').textContent = 'マイページへ';

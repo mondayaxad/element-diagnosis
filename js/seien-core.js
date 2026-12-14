@@ -1026,6 +1026,7 @@
     jagan_insight: { ja: '邪眼解析', priceJPY: 1000, existing: true, note: '既存商品。価格・権限は変更しない' },
     jagan_complete: { ja: '邪眼完全解析', priceJPY: 3000, existing: true, note: '既存商品。価格・権限は変更しない' },
     eti_type_report: { ja: 'ETI特性レポート', priceJPY: 500, unit: 'タイプごと', note: '35タイプ共通の解説。本人の診断データは含まない' },
+    card_theme: { ja: 'カードテーマ', priceJPY: 500, unit: 'テーマごと', note: '第45回：7元素に1種ずつ・買い切り・常設。ETI の結果・段階・レポートの権限は変えない' },
   };
   var CONSENT_KINDS = { show: '診断タイプの表示', intro: '無料の個別紹介', paid: '有料のETI情報（他の利用者が購入して閲覧）', match: '相性・高度な検索への利用' };
 
@@ -3100,12 +3101,69 @@
     s.typeReports.push(p);
     return { state: s, ok: true, purchase: p };
   }
+  // ---- 第45回：有償カードテーマ（7元素に1種ずつ・税込500円の買い切り）----
+  //   権限は「利用者×テーマ」だけ。ETI の結果・段階・レポート閲覧権限・覚醒背景の権限とは別に持つ（購入で勝手に装着しない）
+  var CARD_THEME_KEYS = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'];
+  var CARD_THEME_JA = { pyro: '残火', hydro: '深潮', anemo: '蒼天', electro: '宵灯', dendro: '翠晶', cryo: '霜光', geo: '琥珀' };
+  var CARD_THEME_EL_JA = { pyro: '炎', hydro: '水', anemo: '風', electro: '雷', dendro: '草', cryo: '氷', geo: '岩' };
+  function cardThemeProductId(theme) { return CARD_THEME_KEYS.indexOf(theme) >= 0 ? 'card_theme_' + theme : ''; }
+  function cardThemeOwned(state, buyer, theme) { return !!buyer && (state.cardThemes || []).some(function (x) { return x.buyer === buyer && x.theme === theme && x.status === 'paid'; }); }
+  function cardThemesOf(state, buyer) { return CARD_THEME_KEYS.filter(function (k) { return cardThemeOwned(state, buyer, k); }); }
+  function cardThemeQuote(state, buyer, theme) {
+    if (CARD_THEME_KEYS.indexOf(theme) < 0) return { ok: false, reason: 'not_found' };
+    var pend = buyer ? (state.cardThemes || []).filter(function (x) { return x.buyer === buyer && x.theme === theme && x.status === 'pending'; })[0] : null;
+    return { ok: true, theme: theme, productId: cardThemeProductId(theme), name: CARD_THEME_JA[theme], elementJa: CARD_THEME_EL_JA[theme], owned: cardThemeOwned(state, buyer, theme), pending: pend || null, priceJPY: PRODUCTS.card_theme.priceJPY };
+  }
+  function cardThemeStart(state, buyer, theme, opId) {
+    if (!buyer || !state.people[buyer]) return { state: state, ok: false, error: 'auth' };
+    var q = cardThemeQuote(state, buyer, theme);
+    if (!q.ok) return { state: state, ok: false, error: q.reason };
+    if (q.owned) return { state: state, ok: false, error: 'owned' };
+    if (q.pending) return { state: state, ok: true, pending: true, purchase: q.pending };   // 決済の再開（二重の注文を作らない）
+    var s = clone(state);
+    if (seenOp(s, opId)) return { state: state, ok: true, duplicate: true };
+    var p = { id: nextId(s, 'ct_'), buyer: buyer, theme: theme, productId: q.productId, status: 'pending', amountJPY: q.priceJPY };
+    s.cardThemes = (s.cardThemes || []).concat([p]);
+    return { state: s, ok: true, purchase: p };
+  }
+  // 入金の確定（検証済みの決済通知から。金額が合わない・二重の通知・すでに所有は付与しない）
+  function cardThemeConfirm(state, purchaseId, eventId, amountJPY) {
+    var s = clone(state); s.processedEvents = s.processedEvents || []; s.cardThemes = s.cardThemes || [];
+    if (eventId && s.processedEvents.indexOf(eventId) >= 0) return { state: state, ok: true, duplicate: true };
+    var p = s.cardThemes.filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (amountJPY !== p.amountJPY) return { state: state, ok: false, error: 'amount_mismatch' };
+    if (eventId) s.processedEvents.push(eventId);
+    if (p.status === 'paid') return { state: s, ok: true, duplicate: true, purchase: p };
+    if (p.status !== 'pending') return { state: s, ok: false, error: p.status };
+    if (cardThemeOwned(s, p.buyer, p.theme)) { p.status = 'refund_due'; p.refundReason = 'duplicate'; return { state: s, ok: false, error: 'owned', purchase: p }; }
+    p.status = 'paid';
+    return { state: s, ok: true, purchase: p };
+  }
+  function cardThemeCancel(state, purchaseId, actor) {
+    var s = clone(state), p = (s.cardThemes || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p || p.buyer !== actor) return { state: state, ok: false, error: 'forbidden' };
+    if (p.status !== 'pending') return { state: state, ok: false, error: 'not_pending' };
+    p.status = 'canceled';
+    return { state: s, ok: true };
+  }
+  // 返金（運営のみ）：利用権限を失効。保存済みのカードは描く側で無料のデザインへ戻る（プロフィールの情報は消さない）
+  function cardThemeRefund(state, actor, purchaseId) {
+    if (actor !== 'admin') return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = (s.cardThemes || []).filter(function (x) { return x.id === purchaseId; })[0];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (p.status !== 'paid') return { state: state, ok: false, error: 'not_paid' };
+    p.status = 'refunded';
+    return { state: s, ok: true };
+  }
+  // 表示に使うテーマ：所有しているときだけ。未所有（試着・失効）は '' ＝無料のデザイン
+  function cardThemeFor(state, me, wanted) { return wanted && cardThemeOwned(state, me, wanted) ? wanted : ''; }
   // ---- 商品の解決（全商品の状態を一か所で）----
   //   状態：preparing（準備中・販売停止・価格未設定）／login／select（対象を選ぶ）／need_diag（要診断）／buyable／pending（入金待ち）／owned／stopped（閲覧・購入の停止）
-  var SHOP_KEYS = ['self_insight', 'self_complete', 'shared_basic', 'shared_full', 'pair_report', 'pair_detail', 'type_report'];
-  var SHOP_GROUP = { self_insight: 'self', self_complete: 'self', shared_basic: 'other', shared_full: 'other', pair_report: 'pair', pair_detail: 'pair', type_report: 'type' };
-  var SHOP_TITLE = { self_insight: '解析レポート', self_complete: '完全解析', shared_basic: '通常解析', shared_full: '完全解析', pair_report: '相性レポート', pair_detail: '相性詳細レポート', type_report: 'タイプ解説' };
-  var SHOP_GROUP_JA = { self: '自分の診断', other: '相手の診断', pair: '二人の相性', type: 'タイプ解説' };
+  var SHOP_KEYS = ['self_insight', 'self_complete', 'shared_basic', 'shared_full', 'pair_report', 'pair_detail', 'type_report', 'card_theme'];
+  var SHOP_GROUP = { self_insight: 'self', self_complete: 'self', shared_basic: 'other', shared_full: 'other', pair_report: 'pair', pair_detail: 'pair', type_report: 'type', card_theme: 'theme' };
+  var SHOP_TITLE = { self_insight: '解析レポート', self_complete: '完全解析', shared_basic: '通常解析', shared_full: '完全解析', pair_report: '相性レポート', pair_detail: '相性詳細レポート', type_report: 'タイプ解説', card_theme: 'カードテーマ' };
+  var SHOP_GROUP_JA = { self: '自分の診断', other: '相手の診断', pair: '二人の相性', type: 'タイプ解説', theme: 'カードテーマ' };
   var PREP_REASONS = ['flag', 'no_price', 'pair_off', 'detail_off', 'checkout_off', 'shop_off'];
   function shopOffer(state, ctx, buyer, key, t) {
     var c = ctx || {}, x = t || {}, out = { key: key, group: SHOP_GROUP[key] || '', title: SHOP_TITLE[key] || '', status: 'preparing', reason: '', target: { subject: x.subject || '', record: x.record || '', code: x.code || '' } };
@@ -3118,6 +3176,17 @@
       out.priceJPY = q.priceJPY; out.fullJPY = q.fullJPY; out.upgrade = !!q.upgrade; out.record = q.record || null; out.order = q.order || null;
       out.status = q.status === 'unavailable' ? (PREP_REASONS.indexOf(q.reason) >= 0 ? 'preparing' : 'stopped') : q.status; out.reason = q.reason;
       if (q.record) out.target.record = q.record.id;
+      return out;
+    }
+    if (out.group === 'theme') {
+      if (!x.code) { out.status = 'select'; out.priceJPY = PRODUCTS.card_theme.priceJPY; return out; }
+      var cq = cardThemeQuote(state, buyer, x.code);
+      if (!cq.ok) { out.status = 'stopped'; out.reason = cq.reason; return out; }
+      out.priceJPY = out.fullJPY = cq.priceJPY; out.theme = { key: cq.theme, name: cq.name, elementJa: cq.elementJa, productId: cq.productId };
+      out.title = 'カードテーマ「' + cq.name + '」';
+      out.status = !buyer ? 'login' : cq.owned ? 'owned' : cq.pending ? 'pending' : flagOn(state, 'checkout_enabled') ? 'buyable' : 'preparing';
+      if (cq.pending) out.order = cq.pending;
+      if (out.status === 'preparing') out.reason = 'checkout_off';
       return out;
     }
     if (out.group === 'type') {
@@ -3169,6 +3238,7 @@
     if (q.status !== 'buyable' && q.status !== 'pending') return { state: state, ok: false, error: q.reason || q.status, offer: q };
     var g = SHOP_GROUP[key], r;
     if (g === 'self') { r = selfStart(state, buyer, (c.records || function () { return []; })(buyer), key, x.record, opId); return r.ok ? { state: r.state, ok: true, kind: 'self', id: r.order && r.order.id, amountJPY: r.order && r.order.amountJPY, offer: q } : r; }
+    if (g === 'theme') { r = cardThemeStart(state, buyer, x.code, opId); return r.ok ? { state: r.state, ok: true, kind: 'theme', id: r.purchase && r.purchase.id, amountJPY: r.purchase && r.purchase.amountJPY, offer: q } : r; }
     if (g === 'type') { r = typeReportStartCode(state, buyer, x.code, opId); return r.ok ? { state: r.state, ok: true, kind: 'type', id: r.purchase && r.purchase.id, amountJPY: r.purchase && r.purchase.amountJPY, offer: q } : r; }
     if (g === 'other') { r = createOrder(state, c.eti, buyer, x.subject, key, opId || '', x.record); return r.ok ? { state: r.state, ok: true, kind: 'shared', id: r.order.id, amountJPY: r.order.amountJPY, offer: q } : r; }
     r = key === 'pair_detail' ? pairDetailStart(state, c.pair, buyer, x.subject, opId) : pairStart(state, c.pair, buyer, x.subject, opId);
@@ -3178,6 +3248,7 @@
   function shopPay(state, ctx, kind, id, eventId) {
     var c = ctx || {};
     if (kind === 'self') { var so = (state.selfOrders || []).filter(function (x) { return x.id === id; })[0]; return so ? selfConfirm(state, id, eventId, so.amountJPY) : { state: state, ok: false, error: 'not_found' }; }
+    if (kind === 'theme') { var ct = (state.cardThemes || []).filter(function (x) { return x.id === id; })[0]; return ct ? cardThemeConfirm(state, id, eventId, ct.amountJPY) : { state: state, ok: false, error: 'not_found' }; }
     if (kind === 'type') { var tp = (state.typeReports || []).filter(function (x) { return x.id === id; })[0]; return tp ? typeReportConfirm(state, id, eventId, tp.amountJPY) : { state: state, ok: false, error: 'not_found' }; }
     if (kind === 'pair') { var pp = (state.pairPurchases || []).filter(function (x) { return x.id === id; })[0]; return pp ? pairConfirm(state, id, eventId, pp.amountJPY) : { state: state, ok: false, error: 'not_found' }; }
     if (kind === 'shared') { var od = (state.orders || []).filter(function (x) { return x.id === id; })[0]; return od ? paymentEvent(state, c.eti, { id: eventId, type: 'paid', order: id, amountJPY: od.amountJPY, currency: 'JPY', env: 'test' }) : { state: state, ok: false, error: 'not_found' }; }
@@ -3242,6 +3313,7 @@
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, setPairOptOut: setPairOptOut, pairOptedOut: pairOptedOut, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
+    CARD_THEME_KEYS: CARD_THEME_KEYS, CARD_THEME_JA: CARD_THEME_JA, CARD_THEME_EL_JA: CARD_THEME_EL_JA, cardThemeProductId: cardThemeProductId, cardThemeOwned: cardThemeOwned, cardThemesOf: cardThemesOf, cardThemeQuote: cardThemeQuote, cardThemeStart: cardThemeStart, cardThemeConfirm: cardThemeConfirm, cardThemeCancel: cardThemeCancel, cardThemeRefund: cardThemeRefund, cardThemeFor: cardThemeFor,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
     SHARE_TERMS_VERSION: SHARE_TERMS_VERSION, SHARED_PRODUCTS: SHARED_PRODUCTS, FLAG_KEYS: FLAG_KEYS, FLAG_DEFAULTS: FLAG_DEFAULTS, ensureCommerce: ensureCommerce, flagOn: flagOn, setFlag: setFlag, diagElementOf: diagElementOf, editionOf: editionOf, shareConsentOf: shareConsentOf, setShareConsent: setShareConsent, shareNeedsReview: shareNeedsReview, isAdultVerified: isAdultVerified, demoVerifyAge: demoVerifyAge, ownedShared: ownedShared, offerQuote: offerQuote, createOrder: createOrder, paymentEvent: paymentEvent, fulfillOrder: fulfillOrder, adminRefund: adminRefund, reconcile: reconcile, readShared: readShared, sharedSample: sharedSample, ownStage: ownStage, ownElement: ownElement, bgCaps: bgCaps, cardUnlock: cardUnlock, setBgChoice: setBgChoice, sharedLibrary: sharedLibrary, unusedBenefit: unusedBenefit, markBenefitSeen: markBenefitSeen, setPurchaseFeedback: setPurchaseFeedback, setEmergencyStop: setEmergencyStop, markRowsSeen: markRowsSeen, rowSeen: rowSeen, connCounts: connCounts, dissolveCompanion: dissolveCompanion, dissolveAt: dissolveAt, talkPlan: talkPlan, TALK_LINES: TALK_LINES, WEEKLY_DAYS: WEEKLY_DAYS, moodActive: moodActive, R36_EVENTS: R36_EVENTS, SERVER_ONLY_EVENTS: SERVER_ONLY_EVENTS, logMetric: logMetric, aggregateDaily: aggregateDaily, aggregateCsv: aggregateCsv,
     reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,

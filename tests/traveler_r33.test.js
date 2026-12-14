@@ -41,7 +41,7 @@ test('T33-04 保存・共有の PNG は診断を受け取らない（未診断�
   const card = read('js/traveler-card.js');
   assert.ok(card.includes("var diag = opts.diag && (opts.compare === true || opts.verified === true) ? opts.diag : null;"));
   const studio = read('js/traveler-studio.js');
-  assert.ok(/C\.draw\(out\.getContext\('2d'\), state, assetsFor\(state\.theme\), \{ data: D, tier: 0 \}\)/.test(studio), '保存は段階0・診断なし');
+  assert.ok(/C\.draw\(out\.getContext\('2d'\), es, assetsFor\(state\.theme\), \{ data: D, tier: 0, paidTheme: pt \}\)/.test(studio), '保存は段階0・診断なし');
   // 本番では比較見本もテスト購入も無いので未診断
   assert.ok(studio.includes("if (location.hostname === PRODUCTION_HOST) return;"));
 });
