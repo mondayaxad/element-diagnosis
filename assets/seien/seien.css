@@ -3112,3 +3112,18 @@ html.p4-printing .p4.r52 .p4-pg { padding: 18px 16px; }
   .p4.r52 .r5-rank li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .p4.r52 .r5-rank li em { font-size: 8.5px; padding: 0 3px; }
 }
+/* 第52回 追補：二人の見分け（あなた＝●・相手＝◆）。数値は本人の色で太く */
+.p4.r52 .r5n { white-space: nowrap; font-weight: 600; }
+.p4.r52 .r5n.a { color: var(--al); } .p4.r52 .r5n.b { color: var(--bl); }
+.p4.r52 .r5n b { font-family: sans-serif; font-weight: 700; }
+.p4.r52 .r5n::before { font-size: .62em; vertical-align: .18em; margin-right: 2px; }
+.p4.r52 .r5n.a::before { content: '●'; } .p4.r52 .r5n.b::before { content: '◆'; }
+.p4.r52 .r5-bar .tw .nm::before { font-size: 8px; margin-right: 4px; vertical-align: 1px; }
+.p4.r52 .r5-bar .tw.a .nm::before { content: '●'; } .p4.r52 .r5-bar .tw.b .nm::before { content: '◆'; }
+.p4.r52 .r5-legend i { display: none; }
+.p4.r52 .r5-legend span::before { font-size: 9px; } .p4.r52 .r5-legend .a::before { content: '●'; } .p4.r52 .r5-legend .b::before { content: '◆'; }
+.p4.r52 .r5-radar .pl.b { stroke-width: 1.2; }
+.p4.r52 .r5-radar .va, .p4.r52 .r5-radar .vb { font-weight: 700; font-family: sans-serif; }
+.p4.r52 .r5n.a::before, .p4.r52 .r5-bar .tw.a .nm::before { font-size: .78em; }
+.p4.r52 .r5-bar .tw.a .nm::before { font-size: 10px; vertical-align: 0; }
+.p4.r52 .r5n.lg { white-space: normal; overflow-wrap: anywhere; }

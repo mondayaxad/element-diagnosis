@@ -36,3 +36,26 @@ test('R52-05 キャラクターの数値は載せない（順位だけ）', () =
   const m = app.slice(app.indexOf("case 'mirrorall'"), app.indexOf("case 'attrs'"));
   assert.ok(m.length > 100); assert.doesNotMatch(m, /%/);
 });
+
+// 第52回 追補：7元素どうしの文字色の見分け、数値の左右の見分け（●あなた／◆相手）
+function loadPick() {
+  const s = app.slice(app.indexOf('  function p5Rgb'), app.indexOf('  function p5Dist')) + app.slice(app.indexOf('  // 文字色の候補'), app.indexOf('  function p5Pal(L)'));
+  return new Function(s + '; return { p5PickPair, p5DE };')();
+}
+test('R52-06 49通りの組み合わせすべてで二人の文字色の色差 ΔE が35以上', () => {
+  const { p5PickPair } = loadPick(); const E = ['炎', '水', '氷', '雷', '風', '岩', '草'];
+  for (const a of E) for (const b of E) { const k = p5PickPair(a, b); assert.ok(k.d >= 35, a + b + ' ' + k.d.toFixed(1)); if (a === b) assert.notEqual(k.a, k.b); }
+});
+test('R52-07 水と風は元の色のままでは近いので、別の候補で離す', () => {
+  const { p5PickPair, p5DE } = loadPick();
+  assert.ok(p5DE('#8fd0ec', '#8fd8b0') < 40);
+  const k = p5PickPair('水', '風'); assert.ok(k.d >= 60, String(k.d));
+});
+test('R52-08 数値に本人の印（●／◆）と色：本文・棒・凡例・多角形', () => {
+  assert.match(app, /function p5MarkNums\(html, L\)/);
+  assert.match(app, /p5MarkNums\(R\.chapters\.map\(pg\)\.join\(''\), L\)/);
+  assert.match(css, /\.p4\.r52 \.r5n\.a::before \{ content: '●'; \}/);
+  assert.match(css, /\.p4\.r52 \.r5-bar \.tw\.b \.nm::before \{ content: '◆'; \}/);
+  assert.doesNotMatch(css, /\.p4\.r52 \.r5-radar[^}]*stroke-dasharray/); // 点線は使わない（第49回）
+  assert.match(app, /<rect class="pd b"/);
+});

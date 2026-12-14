@@ -1690,10 +1690,30 @@
   var P5_WJ = { sword: '片手剣', claymore: '両手剣', polearm: '長柄武器', bow: '弓', catalyst: '法器' };
   function p5Rgb(h) { var c = parseInt(h.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; }
   function p5Dist(x, y) { var a = p5Rgb(x), b = p5Rgb(y); return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2)); }
+  // 文字色の候補（どれも元素の色味のまま、明るさ・色相を少しずつ変えたもの）。二人の組み合わせごとに見分けやすい色を選ぶ
+  var P5_TXT = { 炎: ['#f0a878', '#ff6458', '#ffc05a'], 水: ['#8fd0ec', '#5f9dff', '#4cc4f2'], 氷: ['#a8c8ec', '#a69cff', '#8fb2ff'], 雷: ['#d0a0f0', '#a874ff', '#f4a6e6'],
+    風: ['#8fd8b0', '#45dccc', '#8fe67a'], 岩: ['#e0c088', '#f0883a', '#f4dc52'], 草: ['#9cd070', '#dcec64', '#5ccf82'] };
+  function p5CieLab(hex) {
+    var c = p5Rgb(hex).map(function (v) { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; });
+    var x = (c[0] * 0.4124 + c[1] * 0.3576 + c[2] * 0.1805) / 0.95047, y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, z = (c[0] * 0.0193 + c[1] * 0.1192 + c[2] * 0.9505) / 1.08883;
+    var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+  }
+  function p5DE(x, y) { var a = p5CieLab(x), b = p5CieLab(y); return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2)); }
+  // 二人の文字色：元の色を優先し、色差（CIE76）が足りないときだけ同じ元素の別候補へ。同じ元素は必ず別の候補
+  function p5PickPair(ea, eb) {
+    var ca = P5_TXT[ea] || P5_TXT['水'], cb = P5_TXT[eb] || P5_TXT['風'], best = null;
+    ca.forEach(function (x, i) { cb.forEach(function (y, j) {
+      if (ea === eb && i === j) return;
+      var d = p5DE(x, y), sc = Math.min(d, 48) - (i ? 9 : 0) - (j ? 7 : 0);
+      if (!best || sc > best.sc) best = { a: x, b: y, sc: sc, d: d };
+    }); });
+    return best;
+  }
   function p5Pal(L) {
-    var a = P5_PAL[L.a.element] || P5_PAL['水'], b = P5_PAL[L.b.element] || P5_PAL['風'];
-    if (L.a.element === L.b.element || p5Dist(a.l, b.l) < 70) { var al = P5_ALT[L.b.element] || p4Mix(b.l, 255, 0.3); b = { l: al, p: p4Mix(al, 0, 0.38), d: p4Mix(al, 0, 0.72) }; }
-    return { a: a, b: b };
+    var a = P5_PAL[L.a.element] || P5_PAL['水'], b = P5_PAL[L.b.element] || P5_PAL['風'], k = p5PickPair(L.a.element, L.b.element);
+    var mk = function (base, l) { return l === base.l ? base : { l: l, p: p4Mix(l, 0, 0.32), d: p4Mix(l, 0, 0.7) }; };
+    return { a: mk(a, k.a), b: mk(b, k.b), de: Math.round(k.d) };
   }
   function p5Char(n) {
     if (!P4_CH) p4CharColor(n);
@@ -1731,13 +1751,13 @@
     var ring = function (f) { return rows.map(function (_, i) { var t = -Math.PI / 2 + i * 2 * Math.PI / n; return (cx + Math.cos(t) * R * f).toFixed(1) + ',' + (cy + Math.sin(t) * R * f).toFixed(1); }).join(' '); };
     var g = '<polygon points="' + ring(1) + '" fill="none" stroke="#2a2240" stroke-width="1"/><polygon points="' + ring(0.66) + '" fill="none" stroke="#2a2240" stroke-width=".6"/><polygon points="' + ring(0.33) + '" fill="none" stroke="#2a2240" stroke-width=".6"/>';
     rows.forEach(function (_, i) { var e = pt(i, 100); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="#221c38" stroke-width=".6"/>'; });
-    ['b', 'a'].forEach(function (w) { var ps = rows.map(function (x, i) { return pt(i, x[w]); }); g += '<polygon class="pl ' + w + '" points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>' + ps.map(function (p) { return '<circle class="pd ' + w + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6"/>'; }).join(''); });
+    ['b', 'a'].forEach(function (w) { var ps = rows.map(function (x, i) { return pt(i, x[w]); }); g += '<polygon class="pl ' + w + '" points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>' + ps.map(function (p) { return w === 'a' ? '<circle class="pd a" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.8"/>' : '<rect class="pd b" x="' + (p[0] - 2.4).toFixed(1) + '" y="' + (p[1] - 2.4).toFixed(1) + '" width="4.8" height="4.8" transform="rotate(45 ' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"/>'; }).join(''); });
     rows.forEach(function (x, i) {
       var t = -Math.PI / 2 + i * 2 * Math.PI / n, lx = cx + Math.cos(t) * (R + 26), ly = cy + Math.sin(t) * (R + 22), up = Math.sin(t) < -0.6;
       var anc = Math.cos(t) > 0.35 ? 'start' : Math.cos(t) < -0.35 ? 'end' : 'middle'; if (anc !== 'middle') lx = cx + Math.cos(t) * (R + 12);
       var y1 = up ? ly - 8 : ly + (Math.sin(t) > 0.6 ? 6 : -2);
       g += '<text x="' + lx.toFixed(1) + '" y="' + y1.toFixed(1) + '" text-anchor="' + anc + '" font-size="11" style="fill:' + (P5_KEY[x.key] || '#b6c4bc') + '">' + esc(x.ja) + '</text>' +
-        '<text x="' + lx.toFixed(1) + '" y="' + (y1 + 13).toFixed(1) + '" text-anchor="' + anc + '" font-size="9.5"><tspan class="va">' + x.a + '</tspan><tspan fill="#5a4d75"> · </tspan><tspan class="vb">' + x.b + '</tspan></text>';
+        '<text x="' + lx.toFixed(1) + '" y="' + (y1 + 13).toFixed(1) + '" text-anchor="' + anc + '" font-size="9.5"><tspan class="va"><tspan font-size="12">●</tspan>' + x.a + '</tspan><tspan fill="#5a4d75"> </tspan><tspan class="vb">◆' + x.b + '</tspan></text>';
     });
     return '<svg class="r5-radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(rows.map(function (x) { return x.ja + '　' + L.a.name + ' ' + x.a + '・' + L.b.name + ' ' + x.b; }).join('、')) + '">' + g + '</svg>';
   }
@@ -1943,6 +1963,19 @@
     return h;
   }
   function p5Legend(L) { return '<p class="r5-legend"><span class="a"><i></i>' + esc(p4Short(L.a.name, 10)) + '<small>あなた</small></span><span class="b"><i></i>' + esc(p4Short(L.b.name, 10)) + '</span></p>'; }
+  // 本文の「名前 数値」を本人の色と印（あなた＝●、相手＝◆）で示す。タグの中と SVG の中は触らない
+  function p5MarkNums(html, L) {
+    var rx = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var forms = function (n) { var a = [n]; [4, 5, 6, 8, 10].forEach(function (k) { var x = p4Short(n, k); if (a.indexOf(x) < 0) a.push(x); }); return a.map(function (x) { return rx(esc(x)); }).sort(function (x, y) { return y.length - x.length; }); };
+    var fa = forms(L.a.name || ''), fb = forms(L.b.name || ''), all = fa.concat(fb).sort(function (x, y) { return y.length - x.length; });
+    if (!L.a.name || !L.b.name) return html;
+    var re = new RegExp('(' + all.join('|') + ')((?:さん)?[ 　]?)(\\d{1,3})(?![\\d%％時分])', 'g'), inSvg = 0;
+    return html.split(/(<[^>]+>)/).map(function (t) {
+      if (t.charAt(0) === '<') { if (/^<svg[\s>]/.test(t)) inSvg++; else if (/^<\/svg>/.test(t)) inSvg = Math.max(0, inSvg - 1); return t; }
+      if (inSvg || !t) return t;
+      return t.replace(re, function (m, nm, sp, v) { var w = fa.indexOf(rx(nm)) >= 0 ? 'a' : 'b'; if (fa.indexOf(rx(nm)) >= 0 && fb.indexOf(rx(nm)) >= 0) w = 'a'; return '<span class="r5n ' + w + (nm.length > 8 ? ' lg' : '') + '">' + nm + sp + '<b>' + v + '</b></span>'; });
+    }).join('');
+  }
   function p4Report(R, opt) {
     var L = R.legend, o = Object.assign({}, opt || {}), P = p5Pal(L); o.pal = P;
     var N = R.chapters.length;
@@ -1958,7 +1991,7 @@
       (pn ? '<p class="pn">' + esc(pn) + '</p>' : '') +
       '<p class="who"><span class="a">' + esc(p4Short(L.a.name, 8)) + (ppl.a && ppl.a.type ? '（' + esc(ppl.a.type) + '）' : '') + '</span><i>×</i><span class="b">' + esc(p4Short(L.b.name, 8)) + (ppl.b && ppl.b.type ? '（' + esc(ppl.b.type) + '）' : '') + '</span></p></div>';
     var vars = '--ca:' + P.a.l + ';--cb:' + P.b.l + ';--ap:' + P.a.p + ';--ad:' + P.a.d + ';--bp:' + P.b.p + ';--bd:' + P.b.d + ';--al:' + P.a.l + ';--bl:' + P.b.l + ';--k:#f0dca0';
-    return '<div class="p4 ser r52" id="p4-top" style="' + vars + '">' + cover + R.chapters.map(pg).join('') +
+    return '<div class="p4 ser r52" id="p4-top" style="' + vars + '">' + cover + p5MarkNums(R.chapters.map(pg).join(''), L) +
       '<button class="p3-back" data-act="p3-back" hidden>元の位置に戻る</button></div>';
   }
   // 印刷：PDF 幅 323pt。各面を同じ高さ 600pt で組み、収まらない面だけ 696／792pt に伸ばす
