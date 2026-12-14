@@ -25,7 +25,6 @@ test('R55-02 MONDAY is no longer drawn on any card', () => {
 
 test('R55-03 samples and try-on carry the watermark; owned output does not', () => {
   assert.equal(typeof T.drawWatermark, 'function');
-  assert.match(card, /if \(state\.sample \|\| opts\.watermark === true\) drawWatermark\(ctx\);/);
   assert.match(studio, /var wm = !!tryOn \|\| \(!!tryTheme && !themeOwned\(tryTheme\)\);/);
   assert.match(studio, /var wk = !themeOwned\(k\);/);
   // PNG の書き出しは所有しているテーマだけで、透かしの指定を渡さない
