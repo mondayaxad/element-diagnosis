@@ -1223,28 +1223,8 @@
     fillTracked(ctx, text, cx - w / 2, y, sp);
   }
 
-  // v2：右下の MONDAY（小さく・字間広め）
-  function freeBrand(ctx, pal, lay) {
-    ctx.save();
-    if (pal.pt) {
-      // 第53回・有償：MONDAY（色は signature。右端は元素ごと）
-      ctx.font = '500 15px "Cormorant Garamond", ' + FONT_JP; ctx.textBaseline = 'alphabetic';   // 書体は月夜と同じ
-      var psp = 15 * 0.42, pw = graphemes('MONDAY').reduce(function (a, c) { return a + ctx.measureText(c).width + psp; }, -psp);
-      REC_ROLE = 'sig'; ctx.fillStyle = pal.pt.signature;
-      fillTracked(ctx, 'MONDAY', (PAID_SIG_RIGHT[pal.pt.key] || 1520) - pw, 818, psp);
-      ctx.restore();
-      return;
-    }
-    ctx.font = '500 15px "Cormorant Garamond", ' + FONT_JP;
-    ctx.textBaseline = 'alphabetic';
-    var text = 'MONDAY', sp = 15 * 0.42;
-    var w = graphemes(text).reduce(function (a, c) { return a + ctx.measureText(c).width + sp; }, -sp);
-    ctx.fillStyle = v2Silver(pal, 0.62);
-    // 白銀：右下は人物の窓なので、文字の列の右下へ
-    if (lay && lay.light) fillTracked(ctx, text, lay.right - w, 858, sp);
-    else fillTracked(ctx, text, 1520 - w, 818, sp);
-    ctx.restore();
-  }
+  // 第55回：MONDAY の署名は全カードで描かない（依頼者の指示）。呼び出し側の互換のため関数だけ残す
+  function freeBrand() { /* 何も描かない */ }
 
   // v2：区切り線（両端は淡く消え、中央に小さな菱形の星）
   function freeDivider(ctx, x0, x1, y, pal, gem) {
@@ -1576,6 +1556,7 @@
     // 見本・比較の印
     var markSide = sv2 && !paid ? 'silver-v2' : paid ? 'night' : state.theme;
     if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, markSide);
+    if (state.sample || opts.watermark === true) drawWatermark(ctx);   // 第55回：見本・試着は全面の透かし（スクリーンショット対策）
     if (opts.compare === true && (tier > 0 || crest.type)) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
 
     ctx.restore();
@@ -1597,6 +1578,22 @@
     ctx.save();
     ctx.globalAlpha = pal.dark ? 0.16 : 0.13;
     ctx.drawImage(c, box.x, box.y);
+    ctx.restore();
+  }
+
+  // 第55回：見本・試着の透かし。斜めに繰り返す「SAMPLE · 見本」。明るい背景でも暗い背景でも見えるよう、白の文字に細い暗い輪郭
+  function drawWatermark(ctx) {
+    ctx.save();
+    ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 9);
+    ctx.font = '700 46px ' + JP; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+    var t = 'SAMPLE · 見本', tw = ctx.measureText(t).width, gap = 240, row = 210;
+    for (var r = -4, i = 0; r <= 4; r++, i++) {
+      var off = (i % 2) * (tw + gap) / 2;
+      for (var x = -1300 - off; x < 1300; x += tw + gap) {
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,30,.2)'; ctx.strokeText(t, x, r * row);
+        ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillText(t, x, r * row);
+      }
+    }
     ctx.restore();
   }
 
@@ -2392,7 +2389,7 @@
   var API = {
     W: W, H: H, THEMES: THEMES, THEME_LABEL: THEME_LABEL, GENDER_LABEL: GENDER_LABEL, MBTI_TYPES: MBTI_TYPES, AGE_DECADES: AGE_DECADES, AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageText: ageText, VC_LABEL: VC_LABEL, DEVICES: DEVICES, TIERS: TIERS, crestState: crestState, crestBox: crestBox, markSrc: markSrc, MARK_ELEMENTS: MARK_ELEMENTS,
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
-    defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
+    defaultState: defaultState, sampleState: sampleState, drawWatermark: drawWatermark, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, BATTLE_INFO: BATTLE_INFO, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
     draw: draw, grayEmblem: grayEmblem, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc, PAID_TEXT: PAID_TEXT, PAID_SIG_RIGHT: PAID_SIG_RIGHT,
   };

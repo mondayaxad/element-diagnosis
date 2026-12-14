@@ -195,7 +195,8 @@
     needMark(currentMarkKey()); needMark('plain');
     var dg = shownDiag();
     var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
-    lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true } : { data: D, diag: dg, compare: !!dg, paidTheme: true });   // 画面上は試着も描く
+    var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme));   // 第55回：試着中（未購入のテーマ・段階の試着）は透かし
+    lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wm } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wm });   // 画面上は試着も描く
     placeCrestTap();
     if (upgOpenNow) drawUpgrade();
     canvas.dataset.truncated = lastReport.truncated.join(',');
@@ -440,7 +441,8 @@
       var x = c.getContext('2d'); x.save(); x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
       var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !owned && !!unlock;
       needMark(C.crestState(k, dg, D).markKey);
-      C.draw(x, Object.assign({}, state, { cardTheme: k, sample: false }), assetsFor(state.theme), vf ? { data: D, diag: dg, verified: true, paidTheme: true } : { data: D, diag: dg, compare: !!dg, paidTheme: true });
+      var wk = !themeOwned(k);   // 第55回：未購入のテーマの見本は透かし
+      C.draw(x, Object.assign({}, state, { cardTheme: k, sample: false }), assetsFor(state.theme), vf ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wk } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wk });
       x.restore();
     });
   }
