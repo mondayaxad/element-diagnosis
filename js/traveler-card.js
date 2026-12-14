@@ -649,7 +649,7 @@
     geo: function (b) { return b.y1 > 520 ? 0.3 : 0; },   // Y260（設計値）以降の金の段差
   };
   // 計測（scripts/paid-card-contrast.mjs）で目標に届かなかった所だけ 5 ポイントずつ足した値
-  var PAID_SHADE_BOOST = { anemo:  { head:  0.1,  label:  0.1 },  cryo:  { tag:  0.1,  battle:  0.05,  bio:  0.1 },  hydro:  { tag:  0.1,  bio:  0.1 },  geo:  { battle:  0.1,  bio:  0.1 } };
+  var PAID_SHADE_BOOST = { anemo: { head: 0.1, label: 0.2 }, cryo: { tag: 0.1, battle: 0.05, bio: 0.3 }, hydro: { tag: 0.1, bio: 0.2 }, geo: { battle: 0.15, bio: 0.15 } };
   // 署名（MONDAY）の右端。氷は右下の氷晶の上で消えるため、局所補正で足りない時は左へ寄せる（指示書の例外）
   var PAID_SIG_RIGHT = { cryo: 1200 };
   function paidSrc(key) { return PAID_THEMES[key] ? '/assets/traveler/paid/' + PAID_THEMES[key].src + '.webp' : ''; }
@@ -2195,6 +2195,7 @@
             ctx.save();
             ctx.globalAlpha = pal.light ? 0.85 : 0.75; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, S(1.4));
             roundRectPath(ctx, x0 + 0.5, yy + 0.5, w - 1, hgt - 1, hgt / 2); ctx.stroke();
+            if (P) { ctx.globalAlpha = 0.62; ctx.fillStyle = P.shadow; ctx.fill(); }   // 有償：チップの内側だけ影の色で沈める（明るい背景でも文字が読める）
             ctx.globalAlpha = pal.light ? 0.07 : 0.1; ctx.fillStyle = col; ctx.fill();
             ctx.restore();
             var img = assets && assets.battle && assets.battle[b], tint = img && imgReady(img) ? tintCached(img, col) : null;
