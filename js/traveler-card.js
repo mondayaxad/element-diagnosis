@@ -1555,9 +1555,9 @@
 
     // 見本・比較の印
     var markSide = sv2 && !paid ? 'silver-v2' : paid ? 'night' : state.theme;
-    if (state.sample) drawMark(ctx, 'SAMPLE · 見本', pal, markSide);
-    if (state.sample || opts.watermark === true) drawWatermark(ctx);   // 第55回：見本・試着は全面の透かし（スクリーンショット対策）
-    if (opts.compare === true && (tier > 0 || crest.type)) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
+    // 第56回：夜・白銀（無料）の見本には印を出さない。透かしは有償テーマの見本・試着と、未ログインで見る 2/4〜4/4 だけ（opts.watermark）
+    if (opts.watermark === true || (state.sample && paid)) drawWatermark(ctx);
+    else if (opts.compare === true && (tier > 0 || crest.type)) drawMark(ctx, 'PREVIEW 比較見本 · 実際の権利とは無関係', pal, markSide, true);
 
     ctx.restore();
     return report;

@@ -32,3 +32,11 @@ test('R55-03 samples and try-on carry the watermark; owned output does not', () 
   const exp = studio.slice(studio.indexOf('var es = exportState()'), studio.indexOf('var es = exportState()') + 800);
   assert.ok(!/watermark/.test(exp));
 });
+
+test('R56-01 night and silver samples carry no mark; 2/4-4/4 are watermarked only when logged out', () => {
+  assert.match(card, /if \(opts\.watermark === true \|\| \(state\.sample && paid\)\) drawWatermark\(ctx\);/);
+  assert.ok(!/drawMark\(ctx, 'SAMPLE · 見本'/.test(card), 'the small SAMPLE label is gone');
+  assert.match(studio, /\(tier > 0 && !unlock\)/);
+  assert.match(studio, /if \(unlock\) tier = 0;\n  \$\('compareBox'\)\.hidden = !!unlock;/);
+  assert.match(studio, /watermark: x\[1\] > 0 && !\(unlock && \(unlock\.ownTier \| 0\) >= x\[1\]\)/);
+});

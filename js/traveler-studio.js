@@ -195,7 +195,7 @@
     needMark(currentMarkKey()); needMark('plain');
     var dg = shownDiag();
     var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
-    var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme));   // 第55回：試着中（未購入のテーマ・段階の試着）は透かし
+    var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme)) || (tier > 0 && !unlock);   // 第55回：試着中は透かし。第56回：未ログインで見る 2/4〜4/4 も透かし（ログイン中は本人の段階で描く）
     lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wm } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wm });   // 画面上は試着も描く
     placeCrestTap();
     if (upgOpenNow) drawUpgrade();
@@ -480,7 +480,9 @@
     chipButtons($('diagEls'), els, function (it) { return diagEl === it.k; }, function (it) { diagEl = it.k; sync(); schedule(); });
     $('diagElRow').hidden = tier === 0;
   }
-  $('compareBox').hidden = false; // 本番では上で return 済み（ここへ来るのは Preview・ローカルだけ）
+  // 第56回：ログイン中（星縁から本人の状態を受け取った時）は段階の見本を出さず、本人の段階で描く
+  if (unlock) tier = 0;
+  $('compareBox').hidden = !!unlock; // 本番では上で return 済み（ここへ来るのは Preview・ローカルだけ）
 
   // 戦闘スタイル（任意・カードの画像には出さない。星縁のプロフィールへ引き継ぐ）。紋章は星縁と同じ素材
   var BATTLE = [['burst', '一撃必殺', '#D9947C'], ['combo', '連撃・手数', '#8CB9DC'], ['reaction', '元素反応', '#B29ADD'], ['balance', 'チームバランス', '#8FC5AD'], ['support', '支援・サポート', '#CDC69A'],
@@ -999,7 +1001,7 @@
       [[f, 0], [p, 5]].forEach(function (x) {
         var c = x[0], k = c.width / C.W, g = c.getContext('2d');
         g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, C.W, C.H);
-        C.draw(g, state, assetsFor(state.theme), { data: D, diag: x[1] > 0 ? { code: typeOf(cardKey()), tier: x[1] } : null, compare: x[1] > 0 });
+        C.draw(g, state, assetsFor(state.theme), { data: D, diag: x[1] > 0 ? { code: typeOf(cardKey()), tier: x[1] } : null, compare: x[1] > 0, watermark: x[1] > 0 && !(unlock && (unlock.ownTier | 0) >= x[1]) });   // 第56回：持っていない段階の仕上がりは透かし
         g.setTransform(1, 0, 0, 1, 0, 0);
       });
     });
