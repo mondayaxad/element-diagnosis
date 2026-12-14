@@ -390,11 +390,11 @@
   function pairLib() {
     try { return (typeof module === 'object' && module.exports) ? require('./seien-pair.js') : ((typeof self !== 'undefined' && self.SeienPair) || null); } catch (e) { return null; }
   }
-  // 第39回：相性解析レポート通常版（14章・20軸）。旧版（0.1.0）で買ったものは旧版のまま読み返す
+  // 第39回：相性解析レポート通常版（20軸。第46回から本編8面＋詳細4面）。旧版（0.1.0）で買ったものは旧版のまま読み返す
   function pairLib2() {
     try { return (typeof module === 'object' && module.exports) ? require('./seien-pair-report.js') : ((typeof self !== 'undefined' && self.SeienPairReport) || null); } catch (e) { return null; }
   }
-  var PAIR_CHAPTERS_V2 = ['二人の相性（総合と診断時点）', '二人の核（三つの事実・一つの緊張）', '相手という人（気質・行動と価値観）', '似ているキャラクター', '気質（Big Five 5因子）', '行動（STYLE）', '価値観（VALUES）', 'この人、私に合いそう？（結論）', '補い合うところ・すれ違うところ', '元素・武器種・国家', '誘う前の確認', '声のかけ方', '反応を見て次を決める', '遊んだ後の振り返り'];   // 第42回：14章・4部
+  var PAIR_CHAPTERS_V2 = ['二人の相性は何％？（総合と3つの近さ）', 'どこが似て、どこが違う？', '相手は自分と比べてどんな人？', 'この人といると、自分はどう感じそう？', '原神の誰に似ている？', '元素・武器種・国家', '一緒に楽しめそうなこと（公開プロフィールから）', '気になったら、どう関わる？', '詳細：気質・行動・価値観の近さ、キャラ一致度の全候補'];   // 第46回：本編8面＋詳細4面
   // 買い手に見えるプロフィールだけ（相手は公開範囲と表示ブロックに従う。年齢・性別は使わない）
   function pairFacts(state, viewer, subject) {
     var me = state.people[viewer], B = publicProfile(state, subject, viewer);
@@ -527,9 +527,10 @@
     var A = state.people[p.buyer], B = state.people[p.subject], cf = commonFor(state, p.buyer, p.subject);
     var L2 = pairLib2();
     if (L2 && p.calcVersion === L2.CALC_VERSION && (p.product || 'pair_report') === 'pair_report') {
-      // 第39回：購入者の視点で14章。プロフィールは購入時に固定した範囲だけ（無ければ今見える範囲）
+      // 第39回：購入者の視点（第46回：本編8面＋詳細4面）。プロフィールは購入時に固定した範囲だけ（無ければ今見える範囲）
       var fx = p.facts || pairFacts(state, p.buyer, p.subject);
-      var r2 = L2.build({ buyer: { name: A.name, rec: e.recA, attrs: e.recA.attrs, mirror: e.recA.mirror, profile: fx.buyer }, other: { name: B.name, rec: e.recB, attrs: e.recB.attrs, mirror: e.recB.mirror, profile: fx.other }, sameTz: !!fx.sameTz });
+      var r2 = L2.build({ buyer: { name: A.name, rec: e.recA, attrs: e.recA.attrs, mirror: e.recA.mirror, profile: fx.buyer }, other: { name: B.name, rec: e.recB, attrs: e.recB.attrs, mirror: e.recB.mirror, profile: fx.other }, sameTz: !!fx.sameTz,
+        contact: { stopped: !!(B.suspended || blockedEither(state, p.buyer, p.subject)), canView: !!publicProfile(state, p.subject, p.buyer) } });
       if (!r2.ok) return { ok: false, error: r2.error };
       return { ok: true, v2: true, purchase: p, viewerIsBuyer: mine, a: { name: A.name, type: e.recA.typeName, date: e.recA.diagnosedAt }, b: { name: B.name, type: e.recB.typeName, date: e.recB.diagnosedAt }, report: r2, shared: pairShared(state, p), shareMine: !!(((state.pairShare || {})[p.id] || {})[viewer]) };
     }

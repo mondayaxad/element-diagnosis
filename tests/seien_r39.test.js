@@ -1,5 +1,5 @@
 'use strict';
-// 第39回：相性解析レポート通常版（20軸・14章・購入者の視点）。見本 v10 の数値を再現し、境界の場合を確かめる
+// 第39回：相性解析レポート通常版（20軸・購入者の視点。第46回から本編8面＋詳細4面）。見本 v10 の数値を再現し、境界の場合を確かめる
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -35,15 +35,16 @@ test('R39-01 見本の再現：灯×颯は 気質77・行動77・価値観84・�
   assert.deepEqual(R.CATS.map((c) => c.axes.length), [5, 5, 10], '20軸（N を含む）');
 });
 
-test('R39-02 14章（第42回）・印・評価の言葉。属性やプロフィールは点に加えない', () => {
-  const r = build(who('灯', FA, 1), who('颯', FB, 2));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14);
-  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(14).keys()].map((i) => i + 1));
+test('R39-02 本編8面＋詳細4面（第46回）・印・評価の言葉。属性やプロフィールは点に加えない', () => {
+  const pf = { profile: { likes: ['写真'], hours: '21:00–23:00' } };
+  const r = build(who('灯', FA, 1, pf), who('颯', FB, 2, pf));
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 12);
+  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(12).keys()].map((i) => i + 1));
   assert.equal(r.legend.a.mark, 'circle'); assert.equal(r.legend.b.mark, 'diamond');
   assert.equal(r.legend.a.line, 'solid'); assert.equal(r.legend.b.line, 'dashed');
   const t = text(r);
-  assert.match(t, /ETI の診断傾向の近さ/);
-  assert.match(t, /目的は先に。\\n遊び方は当日に。/);
+  assert.match(t, /ETIの診断傾向の近さ/);
+  assert.match(t, /歩調は近い。違うのは、決めるタイミング。/);
   // 属性・プロフィールを変えても点は同じ
   const r2 = build(who('灯', FA, 1, { attrs: { element: '炎', weapon: '片手剣', nation: 'ナタ' }, profile: { likes: ['写真'] } }), who('颯', FB, 2, { profile: { likes: ['写真'] } }));
   assert.deepEqual(r2.scores, r.scores);
@@ -72,10 +73,12 @@ test('R39-05 同じ値・同じ元素：100点。元素が同じでも凡例は�
   assert.match(read('js/seien-app.js'), /#d9e1e7/);
 });
 
-test('R39-06 主導性：二人とも高い→交代、二人とも低い→候補は二つ', () => {
-  const hi = (v) => Object.assign({}, FA, { AGY: v });
-  assert.match(text(build(who('甲', hi(75), 1), who('乙', Object.assign({}, FB, { AGY: 70 }), 2))), /交代/);
-  assert.match(text(build(who('甲', hi(30), 1), who('乙', Object.assign({}, FB, { AGY: 35 }), 2))), /候補は二つ/);
+test('R39-06 違いが最も大きい軸で、場面のカードと分かれ目が変わる', () => {
+  const a = build(who('甲', FA, 1), who('乙', FB, 2)).chapters.find((c) => c.id === 'feel');
+  const b = build(who('甲', Object.assign({}, FA, { AUT: 10, REF: 60 }), 1), who('乙', Object.assign({}, FB, { AUT: 95, REF: 62, C: 50, ROL: 45, AGY: 52 }), 2)).chapters.find((c) => c.id === 'feel');
+  assert.match(a.pivot, /途中で希望を言える余地/);
+  assert.notEqual(a.pivot, b.pivot);
+  assert.match(b.pivot, /相談したい範囲/);
 });
 
 test('R39-07 同じ購入者でも相手が違えば内容が変わる', () => {
@@ -89,8 +92,9 @@ test('R39-08 似ているキャラクター：共通なし・上位4人だけ・
   const top4 = R.mirrorCompare({ version: 'ETI-MIRROR-2.1.0', top: MIRROR.slice(0, 4).map((m) => ({ name: m[0], match: m[1] })) }, mir(2));
   assert.equal(top4.ok, true); assert.ok(top4.common);
   assert.equal(R.mirrorCompare(null, mir(2)).ok, false);
-  const r = build(who('灯', FA, 1, { mirror: null }), who('颯', FB, 2));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14, '章は残し、案内に替える');
+  const r = build(who('灯', FA, 1, { mirror: null, profile: { likes: ['写真'] } }), who('颯', FB, 2));
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 12, '面は残し、案内に替える');
+  assert.equal(r.chapters.find((c) => c.id === 'mirror').ok, false);
   // 共通候補＝低い側が最も高い人、差が最小の人は別に
   const m = R.mirrorCompare(mir(1), mir(2));
   assert.equal(m.topA, '行秋'); assert.equal(m.topB, 'イファ', '並び順でなく一致度で一番を選ぶ');
@@ -111,31 +115,32 @@ test('R39-09 購入前の判定：未診断・軸の欠け・算出版の違い�
   for (const k of ['self_incomplete', 'subject_incomplete', 'version_mismatch']) assert.match(app, new RegExp(k + ':'));
 });
 
-test('R39-10 空のプロフィール・DM/マルチ未歓迎：聞く質問に替え、誘いの例文を出さない', () => {
+test('R39-10 空のプロフィール・DM未記載：例文を出さず、今できることだけ。空なら一緒に楽しめる面は関わり方に統合', () => {
   const r = build(who('灯', FA, 1, { profile: {} }), who('颯', FB, 2, { profile: {} }));
   const t = text(r);
-  const ck = r.chapters.find((c) => c.id === 'before').figure.cards;
-  assert.ok(ck.every((c) => c.known === '' && c.ask), '記載がなければ聞く質問だけ');
+  assert.equal(r.chapters.find((c) => c.id === 'together'), undefined);
+  assert.equal(r.chapters.filter((c) => c.part === 'main').length, 7);
+  const act = r.chapters.find((c) => c.id === 'action');
+  assert.equal(act.contact.state, 'react'); assert.ok(act.noProfile);
   assert.doesNotMatch(t, /一緒に.{0,10}しませんか/);
   const r2 = build(who('灯', FA, 1, { profile: { likes: ['写真'], welcome: { multi: 'yes' } } }), who('颯', FB, 2, { profile: { likes: ['写真'], welcome: { multi: 'yes' } } }));
   assert.match(text(r2), /写真/);
 });
 
-test('R39-11 根拠のキー：結論に付くキーは実在する軸', () => {
+test('R39-11 根拠のキー：本編の一文に付くキーは実在する軸', () => {
   const r = build(who('灯', FA, 1), who('颯', FB, 2));
   let n = 0;
-  for (const c of r.chapters) for (const b of c.blocks || []) for (const e of b.evidence || []) {
-    n++; const m = /^axis:(\w+)$/.exec(e);
-    if (m) assert.ok(R.AXIS[m[1]], e);
-  }
-  assert.ok(n >= 10, '根拠が付いている');
+  const keys = [];
+  for (const c of r.chapters) { for (const x of c.lines || []) keys.push(...x.keys); if (c.discovery) keys.push(...c.discovery.keys); if (c.good) keys.push(...c.good.keys, ...c.strain.keys); }
+  for (const k of keys) { n++; assert.ok(R.AXIS[k], k); }
+  assert.ok(n >= 6, '根拠が付いている');
 });
 
 test('R39-12 購入：使う記録とプロフィールの範囲を購入時に固定。生回答・N・非公開を渡さない。二重に納品しない。他の人は読めない', () => {
   const mutual = (s, a, b) => { s.starTransfers.push({ from: a, to: b, at: 9001 }, { from: b, to: a, at: 9002 }); return s; };
   let s = C.ensureCommerce(C.initialState(demo, { sessionId: 't', profiles })); s.flags.pair_paid = true; s = mutual(s, 'B', 'S6');
   const q = C.pairQuote(s, store, 'B', 'S6');
-  assert.equal(q.ok, true); assert.equal(q.chapters.length, 14);
+  assert.equal(q.ok, true); assert.equal(q.chapters.length, 9);
   let r = C.pairStart(s, store, 'B', 'S6', 'o'); s = r.state;
   const p = r.purchase;
   assert.ok(p.facts && p.facts.other, 'プロフィールの範囲を保存');
@@ -145,7 +150,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   assert.equal(again.already, true);
   assert.equal(s.pairPurchases.filter((x) => x.buyer === 'B' && x.subject === 'S6' && x.status === 'paid').length, 1);
   const rd = C.pairRead(s, store, 'B', p.id);
-  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.equal(rd.report.chapters.length, 14);
+  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.ok([11, 12].includes(rd.report.chapters.length));
   assert.doesNotMatch(JSON.stringify(rd), /answers|rawAnswers/);
   assert.equal(C.pairRead(s, store, 'A', p.id).error, 'forbidden');
   // あとからプロフィールを変えても、購入時の範囲で読む
@@ -153,11 +158,11 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   assert.doesNotMatch(JSON.stringify(C.pairRead(s, store, 'B', p.id).report), /新しく足した趣味/);
 });
 
-test('R39-13 見本ページ・入口・印刷：14ページ・見本への導線・新しいフラグなし', () => {
+test('R39-13 見本ページ・入口・印刷：12ページ・見本への導線・新しいフラグなし', () => {
   const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
   assert.match(app, /V\.pairsample = function/);
   assert.ok((app.match(/#\/pairsample/g) || []).length >= 2);
-  assert.match(css, /@media print[\s\S]*\.p2-page[\s\S]*break-after: page/);
+  assert.match(css, /@media print[\s\S]*\.p3-pg[\s\S]*break-after: page/);
   assert.match(read('scripts/build-public.js'), /js\/seien-pair-report\.js/);
   assert.match(read('lib/seien-page.mjs'), /seien-pair-report\.js/);
   assert.doesNotMatch(app, /pair_v2|pair_report_v2/, '別の承認やフラグを足さない');
