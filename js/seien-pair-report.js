@@ -13,6 +13,11 @@
   else root.SeienPairReport = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  // 第49回：キャラクターの傾向値（ETI-CHAR-2.1.0。N は持たない）。似ているキャラが「どんな傾向を表すか」の説明だけに使い、点数には足さない
+  var CHAR_T = (function () {
+    try { if (typeof module === 'object' && module.exports && typeof require === 'function') return require('./seien-char-traits.js'); } catch (e) { /* 無ければ説明を省く */ }
+    return (typeof self !== 'undefined' && self.SeienCharTraits) || null;
+  })();
 
   var CALC_VERSION = 'SEIEN-PAIR-0.2.0';
   var SUPPORTED = { diagnosisVersion: ['ETI-2.0'], scoringVersion: ['ETI-SCORE-2.0.0'] };
@@ -710,7 +715,11 @@
       if (mc.ok) {
         var bothR = mc.rows.filter(function (x) { return x.a !== null && x.b !== null; });
         var rank = function (list, w) { return list.slice().sort(function (x, y) { return y[w] - x[w] || x.name.localeCompare(y.name); }).map(function (x, i, l) { return { name: x.name, v: x[w], rank: 1 + l.filter(function (z) { return z[w] > x[w]; }).length }; }); };
-        var LA = rank(bothR, 'a'), LB = rank(bothR, 'b');
+        // 第49回：二人の上位に共通の顔ぶれが少ないときは、各自の上位をそのまま並べる（相手側の値は推測しない）
+        var disjoint = bothR.length < 2;
+        var LA = disjoint ? rank(mc.rows.filter(function (x) { return x.a !== null; }), 'a').slice(0, 6) : rank(bothR, 'a'),
+          LB = disjoint ? rank(mc.rows.filter(function (x) { return x.b !== null; }), 'b').slice(0, 6) : rank(bothR, 'b');
+        p12.disjoint = disjoint;
         var rkA = function (n) { return LA.filter(function (x) { return x.name === n; })[0]; }, rkB = function (n) { return LB.filter(function (x) { return x.name === n; })[0]; };
         p12.head = '同じキャラでも、近さはどう違う？';
         p12.colA = LA; p12.colB = LB; p12.n = bothR.length;
@@ -721,13 +730,14 @@
         var tb12 = topA12 ? rkB(topA12.name) : null;
         var t2 = '';
         if (topA12 && tb12 && tb12.rank > 1) t2 += As + 'の一位・' + topA12.name + 'は、' + Bs + 'ではこの' + bothR.length + '人の中で' + KANJI[tb12.rank - 1] + '位。';
-        var rise = LA.map(function (x) { var y = rkB(x.name); return { name: x.name, ra: x.rank, rb: y.rank, d: x.rank - y.rank }; }).filter(function (x) { return x.name !== (topA12 && topA12.name); }).sort(function (x, y) { return y.d - x.d; })[0];
+        var rise = LA.filter(function (x) { return rkB(x.name); }).map(function (x) { var y = rkB(x.name); return { name: x.name, ra: x.rank, rb: y.rank, d: x.rank - y.rank }; }).filter(function (x) { return x.name !== (topA12 && topA12.name); }).sort(function (x, y) { return y.d - x.d; })[0];
         if (rise && rise.d >= 2) t2 += rise.name + 'は反対に、' + As + 'の' + KANJI[rise.ra - 1] + '位から' + Bs + 'の' + KANJI[rise.rb - 1] + '位に上がります。';
         if (t2) lines12.push(t2);
-        p12.lead = '見方を変えると、別の名前が浮かびます';
+        p12.lead = disjoint ? '二人の上位候補は、顔ぶれが分かれています' : '見方を変えると、別の名前が浮かびます';
         p12.body = lines12;
         p12.close = '総合の近さが' + sc.total + '％でも、自分に似た人として浮かぶ顔ぶれには違いがあります。';
         p12.rule = '二人の上位候補を合わせて比較。共通候補は、低い側の一致度が最大の人';
+        if (disjoint) p12.rule = '各自の上位候補を一致度の高い順に並べています。二人の上位に共通する候補はいません。線は共通する候補だけを結びます';
         p12.version = (P.mirror && P.mirror.version) || '';
         void rkA;
       } else p12.head = 'キャラクター照合の結果がそろっていません';
@@ -878,6 +888,102 @@
       var pma = pg('mirrorall').v;
       if (pma.body) pma.body = pma.body.map(cmark);
 
+      // ---- 第49回：キャラは「どんな傾向の人か」まで言う。順位の違いは二人のどの差を映すか。旅人像は「つまり何か」まで ----
+      var CAT3 = { O: '気質', C: '気質', E: '気質', A: '気質', AGY: '行動', REL: '行動', ROL: '行動', REF: '行動', AUT: '行動' };
+      ['SD', 'ST', 'HE', 'AC', 'PO', 'SE', 'CO', 'TR', 'BE', 'UN'].forEach(function (k) { CAT3[k] = '価値観'; });
+      var charVec = function (n) {
+        if (!CHAR_T || !CHAR_T.rows || !CHAR_T.rows[n]) return null;
+        var row = CHAR_T.rows[n], o = { el: row[0] };
+        CHAR_T.axes.forEach(function (k, i) { o[k] = row[i + 1]; });
+        return o;
+      };
+      var tPhrase = function (k, hi) { return CAT3[k] === '価値観' ? (hi ? VMEAN[k] + 'を重視する' : VMEAN[k] + 'の優先度は控えめ') : TM[k][hi ? 1 : 2]; };
+      var axJa = function (k) { var x = r(k); return x ? x.ja : k; };
+      var crow = function (k, cv, extra) { var x = r(k); var o = { key: k, cat: CAT3[k], ja: x.ja, a: x.a, b: x.b, c: cv[k] }; for (var q in extra || {}) o[q] = extra[q]; return o; };
+      // 共通候補：分野ごとに「キャラの特徴が強く、二人ともキャラと同じ側にある」軸を一つずつ
+      var pmv = pg('mirror').v, cm9 = mc.ok ? mc.common : null, cv9 = cm9 ? charVec(cm9.name) : null;
+      if (cv9) {
+        var pick = ['気質', '行動', '価値観'].map(function (cat) {
+          var ks = Object.keys(CAT3).filter(function (k) { return CAT3[k] === cat && r(k); });
+          var side = function (v) { return v >= 50 ? 1 : -1; };
+          var sharedK = ks.filter(function (k) { var x = r(k); return Math.abs(cv9[k] - 50) >= 10 && side(x.a) === side(cv9[k]) && side(x.b) === side(cv9[k]); })
+            .sort(function (p, q) { return Math.abs(cv9[q] - 50) - Math.abs(cv9[p] - 50) || (r(p).gap - r(q).gap); })[0];
+          return sharedK ? crow(sharedK, cv9, { phrase: tPhrase(sharedK, cv9[sharedK] >= 50) }) : null;
+        }).filter(Boolean);
+        pmv.char = { name: cm9.name, el: cv9.el, rows: pick };
+        if (pick.length) {
+          pmv.meaning = [
+            E('c', cm9.name) + 'は、図の' + pick.map(function (x) { return x.cat; }).join('・') + 'の' + pick.length + '点で傾向がはっきりしたキャラクターです（✦）。' +
+            '二人の値（●◆）もすべて' + E('c', cm9.name) + 'と同じ側にあり、ここが' + E('k', '二人とも' + cm9.name + 'に近く出る理由') + 'です。',
+          ];
+          pmv.sum = E('k', cm9.name + 'の' + pick.map(function (x) { return x.cat; }).join('・') + 'の傾向は、そのまま二人の共通点') + 'です。同じキャラクターに自分を重ねる二人は、判断の基準や遊び方の好みを、言葉にしなくても共有しやすい組み合わせです。';
+        }
+      }
+      // 共通候補がいない（または説明できる軸がない）：各自の一位が「どんな傾向のキャラか」と、本人と重なる一点
+      if (mc.ok && !(pmv.meaning && pmv.meaning.length)) {
+        var own = function (w) {
+          var n = w === 'a' ? mc.topA : mc.topB, cv = charVec(n); if (!cv) return null;
+          var side = function (v) { return v >= 50 ? 1 : -1; };
+          var k = Object.keys(CAT3).filter(function (q) { return r(q) && Math.abs(cv[q] - 50) >= 10 && side(r(q)[w]) === side(cv[q]); })
+            .sort(function (p2, q2) { return Math.abs(cv[q2] - 50) - Math.abs(cv[p2] - 50); })[0];
+          return k ? { w: w, name: n, el: cv.el, key: k, cat: CAT3[k], ja: axJa(k), v: r(k)[w], c: cv[k], phrase: tPhrase(k, cv[k] >= 50) } : null;
+        };
+        var ow = [own('a'), own('b')].filter(Boolean);
+        if (ow.length) {
+          pmv.meaning = ow.map(function (o) { return E(o.w, nm(o.w)) + 'の一位・' + E('c', o.name) + 'は、' + E('k', '〈' + o.cat + '〉「' + o.phrase + '」') + 'キャラクター。' + nm(o.w) + 'も同じ側にいます（' + o.ja + ' ' + nm(o.w).replace(/さん$/, '') + ' ' + o.v + '・' + o.name + ' ' + o.c + '）。'; });
+          pmv.sum = mc.common ? null : '二人が自分に重ねるキャラクターは別々です。共通の顔ぶれがない分、' + E('k', '二人の個性の違いがはっきり表れる') + '組み合わせです。';
+          pmv.own = ow;
+        }
+      }
+      // body は上（879行付近）で印付け済み
+      // 一位の入れ替わり：二人の一位キャラを分ける軸のうち、二人の差と同じ向きのもの
+      var pmav = pg('mirrorall').v;
+      if (mc.ok && mc.topA !== mc.topB) {
+        var ca9 = charVec(mc.topA), cb9 = charVec(mc.topB);
+        if (ca9 && cb9) {
+          // 各自が自分の一位に近く、相手の一位から遠くなる軸（近さの差が最も大きい軸）
+          var gain = function (w, k) { var v = r(k)[w], mine = w === 'a' ? ca9 : cb9, other = w === 'a' ? cb9 : ca9; return Math.abs(v - other[k]) - Math.abs(v - mine[k]); };
+          var best9 = function (w) { return Object.keys(CAT3).filter(function (k) { return r(k) && gain(w, k) >= 8; }).sort(function (p, q) { return gain(w, q) - gain(w, p); })[0] || null; };
+          var kA9 = best9('a'), kB9 = best9('b');
+          var rw = function (k) { var x = r(k); return { key: k, cat: CAT3[k], ja: x.ja, a: x.a, b: x.b, ca: ca9[k], cb: cb9[k] }; };
+          pmav.split = { ca: { name: mc.topA, el: ca9.el }, cb: { name: mc.topB, el: cb9.el }, rows: [kA9, kB9].filter(function (k, i, l) { return k && l.indexOf(k) === i; }).map(rw) };
+          var why = function (w, k) { var x = r(k), me = w === 'a' ? mc.topA : mc.topB, ot = w === 'a' ? mc.topB : mc.topA, cm = w === 'a' ? ca9 : cb9, co = w === 'a' ? cb9 : ca9;
+            return E(w, nm(w)) + 'の一位が' + E('c', me) + 'になるのは、' + E('k', '〈' + CAT3[k] + '〉' + x.ja) + 'で、' + me + 'のほうが近いからです。'; };
+          var same9 = kA9 && kA9 === kB9;
+          pmav.splitText = kA9 || kB9 ? [same9 ? '二人の一位を分ける決め手は' + E('k', '〈' + CAT3[kA9] + '〉' + r(kA9).ja) + '。' + E('a', nm('a')) + '（' + r(kA9).a + '）は' + E('c', mc.topA) + '（' + ca9[kA9] + '）に、' + E('b', nm('b')) + '（' + r(kA9).b + '）は' + E('c', mc.topB) + '（' + cb9[kA9] + '）に近い値です。'
+              : (kA9 ? why('a', kA9) : '') + (kB9 ? why('b', kB9) : ''),
+            '順位の違いは、' + (kA9 && kB9 && kA9 !== kB9 ? E('a', As + 'の「' + tPhrase(kA9, r(kA9).a >= 50) + '」') + '傾向と、' + E('b', Bs + 'の「' + tPhrase(kB9, r(kB9).b >= 50) + '」') + '傾向から生まれています。'
+              : (function (k) { return '二人の' + E('k', axJa(k)) + 'の差から生まれています。'; })(kA9 || kB9))]
+            : [As + 'の一位・' + E('c', mc.topA) + 'と' + Bs + 'の一位・' + E('c', mc.topB) + 'の違いは、一つの軸には表れていません。いくつもの軸の小さな差の積み重ねです。'];
+        }
+      }
+      // 旅人像：属性の役割 → データで裏づけ → つまり二人は
+      var ROLE = { '炎': ['物事を動かし始め', '物事を動かし始める'], '水': ['周りの立場をくみ取り', '周りの立場をくみ取る'], '氷': ['大切な基準を守り', '大切な基準を守る'], '雷': ['停滞を打ち破り', '停滞を打ち破る'],
+        '風': ['新しい見方を持ち込み', '新しい見方を持ち込む'], '岩': ['土台を固め', '土台を固める'], '草': ['経験を知恵に育て', '経験を知恵に育てる'] };
+      var WROLE = { '片手剣': '均衡を取る役', '両手剣': '決断して前へ進める役', '長柄武器': '全体を見て支える役', '弓': '離れて一点を見定める役', '法器': '見え方を変える役' };
+      var p6v9 = pg('attrs').v;
+      if (at.element && bt.element && ROLE[at.element] && ROLE[bt.element]) {
+        var axes9 = Object.keys(CAT3).filter(function (k) { return r(k); });
+        var mine = function (w) { return axes9.slice().sort(function (p, q) { var dp = w === 'a' ? r(p).a - r(p).b : r(p).b - r(p).a, dq = w === 'a' ? r(q).a - r(q).b : r(q).b - r(q).a; return dq - dp; })[0]; };
+        var ka = mine('a'), kb = mine('b');
+        var who = function (w, el, wp) { return E(w, nm(w)) + 'は、' + (wp && WROLE[wp] ? ROLE[el][0] + '、' + WROLE[wp] : ROLE[el][1] + '旅人') + '。'; };
+        var isVk = function (k) { return CAT3[k] === '価値観'; };
+        p6v9.portrait = {
+          rows: [ka, kb].filter(function (k, i, l) { return l.indexOf(k) === i; }).map(function (k) { return { key: k, cat: CAT3[k], ja: axJa(k), ends: isVk(k) ? VENDS : ENDS[k], a: r(k).a, b: r(k).b }; }),
+          lines: [who('a', at.element, at.weapon), who('b', bt.element, bt.weapon)],
+          data: '図は、二人の差が最も開く値です。' + E('a', As + 'の' + axJa(ka) + 'が' + r(ka).a) + '（' + Bs.replace(/さん$/, '') + ' ' + r(ka).b + '）、' + E('b', Bs + 'の' + axJa(kb) + 'が' + r(kb).b) + '（' + A + ' ' + r(kb).a + '）。' + As + 'は' + tPhrase(ka, true) + '、' + Bs + 'は' + tPhrase(kb, true) + '傾向です。',
+          sum: at.element === bt.element ? '二人とも' + E('k', ROLE[at.element][1]) + '旅人です。' + (at.weapon !== bt.weapon && WROLE[at.weapon] && WROLE[bt.weapon] ? E('a', As + 'は' + WROLE[at.weapon]) + '、' + E('b', Bs + 'は' + WROLE[bt.weapon]) + 'として、同じ方向に違う形で力を出す組み合わせです。' : '属性が同じ分、二人の違いは' + E('k', axJa(ka) + 'と' + axJa(kb)) + 'の値に表れます。')
+            : '二人は、' + E('a', As + 'が' + ROLE[at.element][0]) + '、' + E('b', Bs + 'が' + ROLE[bt.element][1]) + '組み合わせ。' + (vShared ? '大切にしている' + E('k', '「' + VNOUN[vShared.key] + '」') + 'が共通なので、役割が違っても向かう先はそろいます。' : '役割が違う分、互いにない視点を補い合えます。'),
+        };
+        delete p6v9.close;
+        // 第49回：旅人像は独立した面に（属性の表の後。図→裏づけ→結論）
+        var hd9 = at.element === bt.element ? '同じ' + at.element + 'でも、違う形で力を出す二人' : '二人の旅人像';
+        p6v9.head = at.element && bt.element ? (at.element === bt.element ? '同じ' + at.element + '。属性で見る二人' : at.element + 'と' + bt.element + '。属性で見る二人') : p6v9.head;
+        pages.push({ id: 'travelers', part: 'main', q: '二人はどんな旅人？', v: { en: 'TRAVELERS', ja: '二人の旅人像', head: hd9, a: { element: at.element, type: p6v9.a && p6v9.a.type }, b: { element: bt.element, type: p6v9.b && p6v9.b.type }, portrait: p6v9.portrait } });
+        delete p6v9.portrait;
+        p6v9.lines = pages[pages.length - 1].v.portrait.lines;
+      }
+
       // P11：総括（要点の数値 → 一文）
       var pa8 = pg('action').v;
       pa8.chips = [{ label: '共通の価値観', ja: topBoth.ja, a: topBoth.a, b: topBoth.b }].concat(diffOK ? [{ label: '最も大きい差', ja: tF.ja, a: tF.a, b: tF.b, far: true }] : [])
@@ -887,7 +993,7 @@
     // 第48回：描画しない旧欄は消す（根拠の弱い言い回しを残さない）
     pages.forEach(function (c) { if (!c.v) return; if (c.id === 'values') delete c.v.close2; if (c.id === 'partner') delete c.v.body; });
     (function () {
-      var ORDER = ['result', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'together', 'action'];
+      var ORDER = ['result', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'action'];
       var by = {}; pages.forEach(function (p) { by[p.id] = p; });
       pages.length = 0;
       ORDER.forEach(function (id) { if (by[id]) { by[id].part = 'main'; pages.push(by[id]); } });

@@ -86,6 +86,7 @@ ${safe(read('js/seien-type-report.js'))}
 </script>
 <script>
 ${safe(read('js/seien-characters.js'))}
+${safe(read('js/seien-char-traits.js'))}
 </script>
 <script>
 ${safe(read('js/seien-pair.js'))}

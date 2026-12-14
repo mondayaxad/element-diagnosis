@@ -1025,7 +1025,7 @@
     var h = '<div class="page buy shop2"><p class="kicker">CHECKOUT</p><h1 class="ttl sh-ttl">購入内容の確認</h1>' + (chg ? '<div class="notice warn" role="alert">' + I.info + '<span>' + esc(chg) + '</span></div>' : '') +
       '<div class="sh-buyhead">' + buyArt(o) + '<div><b>' + esc(SHOP_NAME[o.key] || o.title) + (o.upgrade ? '（差額）' : '') + '</b><span>' + esc(C.SHOP_GROUP_JA[o.group]) + '</span></div></div>' +
       '<div class="panel"><dl class="facts">' +
-      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・12面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
+      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・13面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
       '</dl><hr class="rule">' +
       (o.upgrade && o.fullJPY ? '<dl class="sh-break"><dt>通常価格</dt><dd>' + yenT(o.fullJPY) + '</dd><dt>購入済みの分</dt><dd>−' + yenT(o.fullJPY - o.priceJPY) + '</dd></dl>' : '') +
       '<div class="total"><span class="muted">税込の支払総額</span><span class="price">' + (priceT || '—') + '</span></div>' +
@@ -1230,7 +1230,7 @@
         (sb.contact && sb.contact.scene ? '<blockquote class="sh-quote"><span>関わり方（見本からの抜粋）</span>' + esc(sb.contact.scene.title) + '</blockquote>' : '') +
         '<p class="faint">数値は架空の二人の見本です。実際の二人のレポートは、購入するまで作りません。</p></div>';
     }
-    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・12面）</a>';
+    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・13面）</a>';
     var cta = '';
     if (!on) { h += '<div class="notice">' + I.info + '<span>二人の相性解析は準備中です。見本はいつでも読めます。</span></div>'; cta = '<button class="btn line block sh-go" disabled>準備中</button>'; }
     else if (guest()) cta = '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('pair_report', {}, 'shop')) + '">相手を選ぶ</a>';
@@ -1364,7 +1364,7 @@
     else if (o1.reason === 'self_opt_out') h += '<p class="mini">' + esc(errText('self_opt_out')) + '</p><a class="btn line block" href="#/settings">設定を開く</a>';
     else {
       if (o1.dates) h += '<p class="faint">使う診断：あなた ' + esc(o1.dates.buyer) + '・' + esc(o1.types.buyer) + '／' + esc(who.name) + 'さん ' + esc(o1.dates.subject) + '・' + esc(o1.types.subject) + '</p>';
-      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・12面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
+      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・13面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
       if (o1.status === 'buyable') h += '<p class="faint">旅の仲間なので購入できます。相手に通知は届きません。</p>';
     }
     h += '<p class="faint">タイプに共通の解説（500円）・相手が共有した通常解析とは別の商品です。</p>' +
@@ -1388,7 +1388,7 @@
     var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
       '<dl class="facts"><dt>購入する人</dt><dd>' + esc(q.buyer) + '（あなた）・' + esc(q.types.buyer) + '</dd><dt>相手</dt><dd>' + esc(q.subject) + '・' + esc(q.types.subject) + '</dd>' +
       '<dt>使う診断</dt><dd>あなた：' + dateJa(q.dates.buyer) + '／' + esc(q.subject) + '：' + dateJa(q.dates.subject) + '（元素診断 ETI v2）</dd>' +
-      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・12面）</a>' + '</dd>' +
+      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・13面）</a>' + '</dd>' +
       '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）</dd><dt>読み返し</dt><dd>' + esc(q.reread) + '</dd><dt>許可の取り消し</dt><dd>' + esc(q.withdraw) + '</dd></dl><hr class="rule">' +
       '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(q.totalJPY) + '</span></div><p class="faint">' + esc(q.excludes) + '</p></div>' +
       '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>';
@@ -1617,6 +1617,28 @@
     [[-150, .35, 'g'], [-40, .5, 'a'], [20, .45, 'b'], [196, .6, 'g'], [236, .4, 'a'], [320, .5, 'b']].forEach(function (d) { var t = d[0] * Math.PI / 180; g += '<circle class="st ' + d[2] + '" cx="' + (180 + 158 * Math.cos(t)).toFixed(1) + '" cy="' + (100 + 70 * Math.sin(t)).toFixed(1) + '" r="' + (2 + d[1] * 2).toFixed(1) + '"/>'; });
     return '<svg class="p4-orbit ' + (cls || '') + '" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="p4og' + (++P4_ID) + '"><stop offset="0" stop-color="#9fb8d8" stop-opacity=".16"/><stop offset="1" stop-color="#9fb8d8" stop-opacity="0"/></radialGradient></defs><ellipse cx="180" cy="100" rx="120" ry="80" fill="url(#p4og' + P4_ID + ')"/>' + g + '</svg>';
   }
+  // 第49回：キャラと二人の位置を一本の目盛りで（点線を使わない）。✦＝キャラ（キャラの元素色）、●＝あなた、◆＝相手
+  function p4Star(x, y, r, col) { var q = r * .28; return '<path d="M' + x + ' ' + (y - r) + 'L' + (x + q) + ' ' + (y - q) + 'L' + (x + r) + ' ' + y + 'L' + (x + q) + ' ' + (y + q) + 'L' + x + ' ' + (y + r) + 'L' + (x - q) + ' ' + (y + q) + 'L' + (x - r) + ' ' + y + 'L' + (x - q) + ' ' + (y - q) + 'Z" fill="' + col + '"/>'; }
+  function p4Track(x, chars, who) {
+    var x0 = 10, x1 = 330, sx = function (v) { return x0 + (x1 - x0) * v / 100; }, g = '';
+    g += '<line class="tl" x1="' + x0 + '" y1="26" x2="' + x1 + '" y2="26"/><line class="tm" x1="170" y1="21" x2="170" y2="31"/>';
+    chars.forEach(function (c) { var cx = sx(c.v); g += '<line x1="' + cx.toFixed(1) + '" y1="13" x2="' + cx.toFixed(1) + '" y2="26" stroke="' + c.col + '" stroke-opacity=".45" stroke-width="1"/>' + p4Star(+cx.toFixed(1), 9, 6.5, c.col); });
+    if (who.indexOf('a') >= 0) g += '<circle class="mk a" cx="' + sx(x.a).toFixed(1) + '" cy="26" r="5.2"/>';
+    if (who.indexOf('b') >= 0) { var bx = sx(x.b); g += '<path class="mk b" d="M' + bx.toFixed(1) + ' 20.4l5.6 5.6l-5.6 5.6l-5.6 -5.6z"/>'; }
+    return '<svg class="p4-trk" viewBox="0 0 340 36" aria-hidden="true">' + g + '</svg>';
+  }
+  function p4TraitRows(rows, chars, who, L) {
+    return rows.map(function (x) {
+      var cs = chars.map(function (c) { return { v: x[c.k], col: c.col, name: c.name }; });
+      var vals = cs.map(function (c) { return '<i class="c" style="color:' + c.col + '">✦' + c.v + '</i>'; }).join('') + (who.indexOf('a') >= 0 ? '<i class="a">●' + x.a + '</i>' : '') + (who.indexOf('b') >= 0 ? '<i class="b">◆' + x.b + '</i>' : '');
+      return '<div class="tr"><p class="k"><span class="cat">' + esc(x.cat) + '</span>' + esc(x.ja) + '<span class="vv">' + vals + '</span></p>' + (x.phrase ? '<p class="ph">' + esc(x.phrase) + '</p>' : '') + p4Track(x, cs, who) +
+        (x.ends ? '' : '') + '</div>';
+    }).join('');
+  }
+  function p4CharLegend(chars, L, who) {
+    return '<p class="p4-legend tl">' + chars.map(function (c) { return '<span class="c" style="color:' + c.col + '">✦<b>' + esc(c.name) + '</b></span>'; }).join('') +
+      (who.indexOf('a') >= 0 ? '<span class="a"><i></i>' + esc(p4Short(L.a.name, 8)) + '</span>' : '') + (who.indexOf('b') >= 0 ? '<span class="b"><i></i>' + esc(p4Short(L.b.name, 8)) + '</span>' : '') + '</p>';
+  }
   function p4Crest(el, cls) { return el ? '<img class="p4-crest ' + (cls || '') + '" src="' + p3Crest(el) + '" alt="' + esc(el) + '">' : '<span class="p4-crest none ' + (cls || '') + '"></span>'; }
   function p4Page(c, R, L, o, body, n, N) {
     var pad = function (k) { return ('0' + k).slice(-2); };
@@ -1670,7 +1692,7 @@
           '<p class="p4-close">' + esc(v.close) + '</p>';
         return h;
       case 'partner':
-        h += '<div class="p4-portrait">' + p4Crest(v.element, 'lg') + '<p><b class="cb">' + esc(v.name) + '</b><span>' + esc(v.type) + '</span></p></div>' + p4H(v.ask || v.head) + p4Legend(L) +
+        h += '<div class="p4-trv">' + p4Crest(v.element, 'lg') + '<p><b class="cb">' + esc(v.name) + '</b><span>' + esc(v.type) + '</span></p></div>' + p4H(v.ask || v.head) + p4Legend(L) +
           '<div class="p4-fig p4-bars">' + (v.bars || []).map(function (x) {
             return '<div class="br"><p class="k"><span>' + esc(x.cat) + '</span>' + esc(x.ja) + (x.mean ? '<small>' + esc(x.mean) + '</small>' : '') + '</p>' +
               ['b', 'a'].map(function (w) { return '<div class="bw ' + w + '"><span class="nm">' + esc(p4Short(w === 'a' ? A : B, 5)) + '</span><span class="tr"><i style="width:' + x[w] + '%"></i><em style="left:50%"></em></span><b>' + x[w] + '</b></div>'; }).join('') + '</div>';
@@ -1685,17 +1707,29 @@
       case 'mirror':
         if (!c.ok) return p4H(v.head) + '<p class="p4-tx">片方、または二人の照合結果がないため、比べていません。</p>';
         h += p4H(v.head);
-        if (v.common) h += '<div class="p4-fig p4-star"><svg viewBox="0 0 340 200" aria-hidden="true"><defs><radialGradient id="p4sg' + (++P4_ID) + '"><stop offset="0" stop-color="#f1e3bd" stop-opacity=".9"/><stop offset="1" stop-color="#f1e3bd" stop-opacity="0"/></radialGradient></defs>' +
-          '<line class="cl" x1="56" y1="96" x2="170" y2="62"/><line class="cl" x1="284" y1="96" x2="170" y2="62"/><line class="cl f" x1="56" y1="96" x2="36" y2="26"/><line class="cl f" x1="284" y1="96" x2="310" y2="34"/><line class="cl f" x1="170" y1="62" x2="206" y2="16"/>' +
-          '<circle cx="170" cy="62" r="40" fill="url(#p4sg' + P4_ID + ')"/><circle class="core" cx="170" cy="62" r="6"/><circle class="sa" cx="56" cy="96" r="7"/><path class="sb" d="M284 87l9 9l-9 9l-9 -9z"/><circle class="dim" cx="36" cy="26" r="2.2"/><circle class="dim" cx="310" cy="34" r="2.2"/><circle class="dim" cx="206" cy="16" r="1.8"/></svg>' +
-          '<p class="nm" style="color:' + p4CharColor(v.common.name) + '">' + esc(v.common.name) + '</p><p class="la">' + esc(p4Short(A, 5)) + 'から<b>' + v.common.a + '</b>％</p><p class="lb">' + esc(p4Short(B, 5)) + 'から<b>' + v.common.b + '</b>％</p></div><p class="p4-note c">' + esc(v.pool) + '</p>';
-        if (v.tops) h += '<div class="p4-tops"><p class="cap">それぞれの一位</p>' + v.tops.map(function (x) { return '<p class="' + x.who + '"><i></i>' + esc(p4Short(x.who === 'a' ? A : B, 6)) + '<b style="color:' + p4CharColor(x.name) + '">' + esc(x.name) + '</b><span>' + x.v + '％</span></p>'; }).join('') + '</div>';
-        h += '<p class="p4-tx">' + p4Rich(v.body) + '</p>' + (v.read ? '<p class="p4-note">' + esc(v.read) + '</p>' : '');
+        if (v.common) h += '<div class="p4-fig p4-chero" style="--cc:' + p4CharColor(v.common.name) + '"><p class="nm">' + esc(v.common.name) + '</p><p class="pcs"><span class="a"><i></i>' + esc(p4Short(A, 5)) + 'から<b>' + v.common.a + '</b>％</span><span class="b"><i></i>' + esc(p4Short(B, 5)) + 'から<b>' + v.common.b + '</b>％</span></p><p class="p4-note c">' + esc(v.pool) + '</p></div>';
+        if (v.char && v.char.rows && v.char.rows.length) {
+          var ch1 = [{ k: 'c', name: v.char.name, col: p4CharColor(v.char.name) }];
+          h += '<p class="p4-sec">' + esc(v.char.name) + 'の傾向と、二人の位置</p>' + p4CharLegend(ch1, L, 'ab') + '<div class="p4-fig p4-traits">' + p4TraitRows(v.char.rows, ch1, 'ab', L) + '</div>';
+        } else if (v.own && v.own.length) {
+          h += '<p class="p4-sec">それぞれの一位と、本人の位置</p><div class="p4-fig p4-traits">' + v.own.map(function (o) { var ch = [{ k: 'c', name: o.name, col: p4CharColor(o.name) }]; var x = { cat: o.cat, ja: o.ja, phrase: o.phrase, c: o.c, a: o.w === 'a' ? o.v : null, b: o.w === 'b' ? o.v : null };
+            return '<p class="who ' + o.w + '">' + esc(p4Short(o.w === 'a' ? A : B, 8)) + 'の一位　<b style="color:' + ch[0].col + '">' + esc(o.name) + '</b></p>' + p4TraitRows([x], ch, o.w, L); }).join('') + '</div>';
+        }
+        if (v.meaning) h += v.meaning.map(function (t) { return '<p class="p4-tx">' + p4Rich(t) + '</p>'; }).join('');
+        if (v.sum) h += '<p class="p4-concl">' + p4Rich(v.sum) + '</p>';
+        // 第49回：各自の一位は次の面（順位の比較）で示すので、ここでは出さない
+        if (!v.meaning) h += '<p class="p4-tx">' + p4Rich(v.body) + '</p>';
+        h += v.read ? '<p class="p4-note">' + esc(v.read) + '</p>' : '';
         return h;
       case 'attrs':
-        h += p4H(v.head) + '<div class="p4-pair">' + '<div>' + p4Crest(v.a.element, 'md') + '<b class="ca">' + esc(v.a.type) + '</b><span>' + esc(p4Short(A, 8)) + '</span></div><svg class="arc" viewBox="0 0 100 50" aria-hidden="true"><path d="M2 40 Q50 -4 98 40"/><path class="i" d="M14 42 Q50 12 86 42"/><circle cx="50" cy="18" r="2.6"/></svg><div>' + p4Crest(v.b.element, 'md') + '<b class="cb">' + esc(v.b.type) + '</b><span>' + esc(p4Short(B, 8)) + '</span></div></div>' +
+        h += p4H(v.head) + '<div class="p4-pair">' + '<div>' + p4Crest(v.a.element, 'md') + '<b class="ca">' + esc(v.a.type) + '</b><span>' + esc(p4Short(A, 8)) + '</span></div><span class="x" aria-hidden="true">×</span><div>' + p4Crest(v.b.element, 'md') + '<b class="cb">' + esc(v.b.type) + '</b><span>' + esc(p4Short(B, 8)) + '</span></div></div>' +
           '<div class="p4-fig p4-attrs">' + v.rows.map(function (x) { return '<div class="ar' + (x.same ? ' same' : '') + '"><p class="k">' + esc(x.ja) + '</p><div class="vs"><p><b class="ca">' + esc(x.a) + '</b><span>' + esc(x.sa) + '</span></p><p><b class="cb">' + esc(x.b) + '</b><span>' + esc(x.sb) + '</span></p></div></div>'; }).join('') + '</div>' +
-          '<p class="p4-close">' + esc(v.close) + '</p>';
+          (v.lines ? '<div class="p4-trv"><p class="p4-sec">属性から見た役割</p>' + v.lines.map(function (t) { return '<p class="ln">' + p4Rich(t) + '</p>'; }).join('') + '</div>' : '<p class="p4-close">' + esc(v.close || v.read || '') + '</p>');
+        return h;
+      case 'travelers':
+        h += p4H(v.head) + '<div class="p4-pair">' + '<div>' + p4Crest(v.a.element, 'md') + '<b class="ca">' + esc(v.a.type || '') + '</b><span>' + esc(p4Short(A, 8)) + '</span></div><span class="x" aria-hidden="true">×</span><div>' + p4Crest(v.b.element, 'md') + '<b class="cb">' + esc(v.b.type || '') + '</b><span>' + esc(p4Short(B, 8)) + '</span></div></div>' +
+          '<p class="p4-sec">二人を分ける値</p>' + p4Legend(L) + '<div class="p4-fig p4-rows tight p4-prow">' + v.portrait.rows.map(function (x) { return '<div class="p4-row far"><p class="t"><small class="cat">' + esc(x.cat) + '</small>' + esc(x.ja) + '<span class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span></p>' + p4Line(x, L, { label: x.ja, ends: x.ends }) + '</div>'; }).join('') + '</div>' +
+          '<div class="p4-trv"><p class="p4-tx">' + p4Rich(v.portrait.data) + '</p><p class="p4-concl">' + p4Rich(v.portrait.sum) + '</p></div>';
         return h;
       case 'together':
         h += p4H(v.head);
@@ -1744,15 +1778,17 @@
         return h;
       case 'mirrorall': {
         if (!c.ok) return p4H(v.head);
-        var n = v.colA.length, rowH = 34, top = 26, Hs = top + n * rowH;
+        var n = Math.max(v.colA.length, v.colB.length), rowH = 34, top = 26, Hs = top + n * rowH;
         var yA = {}, yB = {};
         v.colA.forEach(function (x, i) { yA[x.name] = top + i * rowH + rowH / 2; }); v.colB.forEach(function (x, i) { yB[x.name] = top + i * rowH + rowH / 2; });
-        var lines = v.colA.map(function (x) { var hl = v.highlight.indexOf(x.name) >= 0; return '<line class="' + (hl ? 'hl' : '') + '" x1="122" y1="' + yA[x.name] + '" x2="218" y2="' + yB[x.name] + '"/>'; }).join('');
+        var lines = v.colA.filter(function (x) { return yB[x.name] !== undefined; }).map(function (x) { var hl = v.highlight.indexOf(x.name) >= 0; return '<line class="' + (hl ? 'hl' : '') + '" x1="122" y1="' + yA[x.name] + '" x2="218" y2="' + yB[x.name] + '"/>'; }).join('');
         var col = function (list, w) { return list.map(function (x, i) { var hl = v.highlight.indexOf(x.name) >= 0; return '<text class="nm ' + w + (hl ? ' hl' : '') + '" style="fill:' + p4CharColor(x.name) + '" x="' + (w === 'a' ? 6 : 334) + '" y="' + (top + i * rowH + rowH / 2 + 5) + '" text-anchor="' + (w === 'a' ? 'start' : 'end') + '">' + (w === 'a' ? x.rank + '　' + esc(x.name) + '　' + x.v : x.v + '　' + esc(x.name) + '　' + x.rank) + '</text>'; }).join(''); };
         h += p4H(v.head) + '<p class="p4-lead s">' + esc(v.lead) + '</p>' +
           '<div class="p4-fig"><svg class="p4-rank" viewBox="0 0 340 ' + Hs + '" role="img" aria-label="' + esc(A + '順：' + v.colA.map(function (x) { return x.name + ' ' + x.v; }).join('、') + '。' + B + 'さん順：' + v.colB.map(function (x) { return x.name + ' ' + x.v; }).join('、')) + '">' +
           '<text class="cap" x="6" y="14">' + esc(p4Short(A, 6)) + '（あなた）順</text><text class="cap" x="334" y="14" text-anchor="end">' + esc(p4Short(B, 6)) + 'さん順</text>' + lines + col(v.colA, 'a') + col(v.colB, 'b') + '</svg></div>' +
-          v.body.map(function (t) { return '<p class="p4-tx">' + p4Rich(t) + '</p>'; }).join('') + '<p class="p4-close">' + esc(v.close) + '</p><p class="p4-note">' + esc(v.rule) + (v.version ? '（' + esc(v.version) + '）' : '') + '</p>' +
+          (v.split && v.split.rows.length ? (function () { var ch2 = [{ k: 'ca', name: v.split.ca.name, col: p4CharColor(v.split.ca.name) }, { k: 'cb', name: v.split.cb.name, col: p4CharColor(v.split.cb.name) }];
+            return '<p class="p4-sec">一位を分ける軸</p>' + p4CharLegend(ch2, L, 'ab') + '<div class="p4-fig p4-traits">' + p4TraitRows(v.split.rows, ch2, 'ab', L) + '</div>'; })() : '') +
+          (v.splitText ? v.splitText.map(function (t, i) { return '<p class="' + (i === v.splitText.length - 1 && v.splitText.length > 1 ? 'p4-concl' : 'p4-tx') + '">' + p4Rich(t) + '</p>'; }).join('') : v.body.map(function (t) { return '<p class="p4-tx">' + p4Rich(t) + '</p>'; }).join('') + '<p class="p4-close">' + esc(v.close) + '</p>') + '<p class="p4-note">' + esc(v.rule) + (v.version ? '（' + esc(v.version) + '）' : '') + '</p>' +
           '';
         return h;
       }

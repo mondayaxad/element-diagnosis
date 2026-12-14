@@ -394,7 +394,7 @@
   function pairLib2() {
     try { return (typeof module === 'object' && module.exports) ? require('./seien-pair-report.js') : ((typeof self !== 'undefined' && self.SeienPairReport) || null); } catch (e) { return null; }
   }
-  var PAIR_CHAPTERS_V2 = ['二人の相性は何％？（総合と3つの近さ）', '大切にしていること：価値観10項目の近さ', '価値観のどこが違う？', '気質（Big Five）の近さ', '行動の近さ', '相手はどんな人？', '一緒に何を楽しむ？', '原神の誰に似ている？', '同じキャラでも、近さはどう違う？', '元素・武器種・国家', '一緒に遊べる時間と好み（公開プロフィールから）', 'まとめ：気になったら、どう関わる？'];   // 第48回：データ（図）を先に見せる12面
+  var PAIR_CHAPTERS_V2 = ['二人の相性は何％？（総合と3つの近さ）', '大切にしていること：価値観10項目の近さ', '価値観のどこが違う？', '気質（Big Five）の近さ', '行動の近さ', '相手はどんな人？', '一緒に何を楽しむ？', '原神の誰に似ている？（キャラの傾向と二人の位置）', '同じキャラでも、近さはどう違う？（順位を分ける軸）', '元素・武器種・国家', '二人の旅人像（二人を分ける値）', '一緒に遊べる時間と好み（公開プロフィールから）', 'まとめ：気になったら、どう関わる？'];   // 第49回：旅人像を独立させた13面
   // 買い手に見えるプロフィールだけ（相手は公開範囲と表示ブロックに従う。年齢・性別は使わない）
   function pairFacts(state, viewer, subject) {
     var me = state.people[viewer], B = publicProfile(state, subject, viewer);

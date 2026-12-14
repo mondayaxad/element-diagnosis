@@ -16,13 +16,13 @@ const build = (a, pa, b, pb, x) => R.build(Object.assign({ buyer: side(a, P[pa.k
 const sample = () => build('灯', { k: 'S7', p: PA }, '颯', { k: 'S5', p: PB });
 const pg = (r, id) => r.chapters.find((c) => c.id === id);
 
-test('R47-01 版：レイアウト 2.0、算出版は変えない。12面すべてに表示用の値 v と英字の章名', () => {
+test('R47-01 版：レイアウト 2.0、算出版は変えない。13面すべてに表示用の値 v と英字の章名', () => {
   const r = sample();
   assert.equal(r.layout, 'PAIR-STD-3.0');
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0');
-  assert.equal(r.chapters.length, 12);
+  assert.equal(r.chapters.length, 13);
   r.chapters.forEach((c) => { assert.ok(c.v, c.id); assert.match(c.v.en, /^[A-Z ]+$/, c.id); });
-  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'IN GAME', 'SYNTHESIS']);
+  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'TRAVELERS', 'IN GAME', 'SYNTHESIS']);
 });
 
 test('R47-02 P1（第48回）：共通点と違いの二点に根拠の理論。算出の補足文は出さない', () => {

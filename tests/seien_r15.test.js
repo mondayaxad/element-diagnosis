@@ -122,7 +122,7 @@ test('R15-07 レポート：章立て・共通点と違い・算出方法。生�
   // 第39回：通常版（第46回で本編8面＋詳細4面）（購入時の版で固定）
   assert.equal(r.v2, true);
   assert.ok(rep.scores.total >= 0 && rep.scores.total <= 100);
-  assert.ok([11, 12].includes(rep.chapters.length), '二人ともプロフィールが空なら一緒に楽しめる面を関わり方に統合');
+  assert.ok([12, 13].includes(rep.chapters.length), '二人ともプロフィールが空なら一緒に楽しめる面を関わり方に統合');
   const js = JSON.stringify(r);
   assert.doesNotMatch(js, /answers|rawAnswers/);
 });
