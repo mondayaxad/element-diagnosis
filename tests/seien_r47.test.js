@@ -20,9 +20,9 @@ test('R47-01 版：レイアウト 2.0、算出版は変えない。13面すべ�
   const r = sample();
   assert.equal(r.layout, 'PAIR-STD-3.0');
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0');
-  assert.equal(r.chapters.length, 13);
+  assert.equal(r.chapters.length, 14);
   r.chapters.forEach((c) => { assert.ok(c.v, c.id); assert.match(c.v.en, /^[A-Z ]+$/, c.id); });
-  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'TRAVELERS', 'IN GAME', 'SYNTHESIS']);
+  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'CHEMISTRY', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'TRAVELERS', 'IN GAME', 'SYNTHESIS']);
 });
 
 test('R47-02 P1（第48回）：共通点と違いの二点に根拠の理論。算出の補足文は出さない', () => {
