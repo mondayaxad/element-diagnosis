@@ -407,8 +407,7 @@
       b.dataset.try = tryTheme === k ? '1' : '';
       var em = b.querySelector('em'); em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : tryTheme === k ? '試着中' : '税込500円'; em.className = own ? 'own' : '';
     });
-    $('paidPos').hidden = !cur;
-    if (cur) chipButtons($('paidPosChips'), [{ v: 'night', label: '右上（夜の配置）' }, { v: 'silver', label: '左上（白銀の配置）' }], function (it) { return (state.theme === 'silver' ? 'silver' : 'night') === it.v; }, function (it) { update(function (st) { st.theme = it.v; }, true); });
+    // 第53回：有償テーマは左寄せ（紋章は右上）に固定。夜／白銀の選択で配置を変えないため、位置の選択は出さない
     var et = etiElJa(), elT = cur ? D.ELEMENTS.filter(function (e) { return e.key === cur; })[0] : null;
     $('paidNote').textContent = cur ? (et ? 'あなたのETIは' + et + '・テーマは' + (elT ? elT.ja : '') + '。' : '未診断のため、紋章は未明の星（テーマの色）です。') + '紋章の形と名前はあなたのETI、色はテーマ、菱形はあなたのETI段階で点灯します。' : '購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。';
     var bar = $('tryBar');

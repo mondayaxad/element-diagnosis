@@ -302,7 +302,7 @@ test('フリー版 v2（星縁）：承認前は風だけ。共通テンプレ�
   // 最終改修指示書：カードは 4 段階（0/3/5/6 → 1〜4）。紋章の四芒星は上・右・下・左の順に 1〜4 個（上下は縦長・左右は横長）
   assert.deepEqual([0, 3, 5, 6].map(C.cardStage), [1, 2, 3, 4]);
   assert.match(card, /var sp = k % 2 === 0 \? E\.star : E\.side;/);
-  assert.match(card, /emblemStar\(ctx, [^;]*, k < n, glowColor(, light)?\)/);
+  assert.match(card, /emblemStar\(ctx, [^;]*, k < n, glowColor(, light)?(, P)?\)/);
   // 銀細工は解放した象限ごとに加わり、4/4 で一周する
   assert.match(card, /var done = n >= 4 \|\| q < n - 1;/);
   // プロフィールは小さなラベル＋値（年齢・性別は本人が掲載を選んだ時だけ）
