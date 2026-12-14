@@ -25,7 +25,7 @@ test('R55-02 MONDAY is no longer drawn on any card', () => {
 
 test('R55-03 samples and try-on carry the watermark; owned output does not', () => {
   assert.equal(typeof T.drawWatermark, 'function');
-  assert.match(studio, /var wm = !!tryOn \|\| \(!!tryTheme && !themeOwned\(tryTheme\)\);/);
+  assert.match(studio, /var wm = !!tryOn \|\| \(!!tryTheme && !themeOwned\(tryTheme\)\) \|\| \(tier > 0 && !unlock\);/);
   assert.match(studio, /var wk = !themeOwned\(k\);/);
   // PNG の書き出しは所有しているテーマだけで、透かしの指定を渡さない
   const exp = studio.slice(studio.indexOf('var es = exportState()'), studio.indexOf('var es = exportState()') + 800);
