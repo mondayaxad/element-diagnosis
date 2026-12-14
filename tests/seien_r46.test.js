@@ -19,7 +19,7 @@ const txt = (r) => JSON.stringify(r.chapters);
 
 test('R46-01 構成：本編8面（結果→違い→相手→自分→キャラ→属性→楽しめること→関わり方）＋詳細4面', () => {
   const r = sample();
-  assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-12P-1.0');
+  assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-12P-2.0');
   assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'diff', 'partner', 'feel', 'mirror', 'attrs', 'together', 'action', 'bigfive', 'style', 'values', 'mirrorall']);
   assert.deepEqual(r.chapters.map((c) => c.part), [...Array(8).fill('main'), ...Array(4).fill('detail')]);
   assert.deepEqual(r.chapters.map((c) => c.q).slice(0, 5), ['二人の相性は何％？', 'どこが似て、どこが違う？', '相手は自分と比べてどんな人？', 'この人といると、自分はどう感じそう？', '原神の誰に似ている？']);
