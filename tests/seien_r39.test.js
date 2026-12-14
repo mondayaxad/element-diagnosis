@@ -140,7 +140,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   const mutual = (s, a, b) => { s.starTransfers.push({ from: a, to: b, at: 9001 }, { from: b, to: a, at: 9002 }); return s; };
   let s = C.ensureCommerce(C.initialState(demo, { sessionId: 't', profiles })); s.flags.pair_paid = true; s = mutual(s, 'B', 'S6');
   const q = C.pairQuote(s, store, 'B', 'S6');
-  assert.equal(q.ok, true); assert.equal(q.chapters.length, 9);
+  assert.equal(q.ok, true); assert.equal(q.chapters.length, 12);
   let r = C.pairStart(s, store, 'B', 'S6', 'o'); s = r.state;
   const p = r.purchase;
   assert.ok(p.facts && p.facts.other, 'プロフィールの範囲を保存');

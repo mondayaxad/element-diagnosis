@@ -206,7 +206,7 @@ test('R46-17 描画：結果を先に（目次・表紙なし）、詳細は「�
   assert.doesNotMatch(app, /p2Report\(/, '旧14章の描画は使わない');
   // 商品の説明も新しい構成
   assert.doesNotMatch(app, /14章/);
-  assert.equal(C.PAIR_CHAPTERS_V2.length, 9);
+  assert.equal(C.PAIR_CHAPTERS_V2.length, 12);   // 第48回：12面の並びに合わせた
 });
 
 test('R46-18 名前：24文字まで。記号は落とし、各面に「あなた」を残す', () => {
