@@ -630,8 +630,8 @@
         p5v.n = mc.rows.length; p5v.pool = '各自の上位候補を合わせた' + mc.rows.length + '人で比較';
         if (!cm5) p5v.body = '二人の候補に、共通するキャラクターはいませんでした。';
         else if (mc.topA === mc.topB) p5v.body = '二人の一位は、どちらも' + cm5.name + '。一致度は' + As + 'が' + cm5.a + '％、' + Bs + 'が' + cm5.b + '％です。';
-        else if (cm5.name === mc.topB) { var rk = rankIn('a', cm5.name); p5v.body = As + 'の一位は' + ta5.name + '。' + cm5.name + 'との差は' + (ta5.a - cm5.a) + 'ポイントです。' + Bs + 'の一位でもある' + cm5.name + 'は、' + As + 'にとっても' + (rk <= 3 ? '上位に入っています。' : KANJI[rk - 1] + '位の候補です。'); }
-        else if (cm5.name === mc.topA) { var rk2 = rankIn('b', cm5.name); p5v.body = Bs + 'の一位は' + tb5.name + '。' + cm5.name + 'との差は' + (tb5.b - cm5.b) + 'ポイントです。' + As + 'の一位でもある' + cm5.name + 'は、' + Bs + 'にとっても' + (rk2 <= 3 ? '上位に入っています。' : KANJI[rk2 - 1] + '位の候補です。'); }
+        else if (cm5.name === mc.topB) { var rk = rankIn('a', cm5.name); p5v.body = As + 'の一位は' + ta5.name + '。' + Bs + 'の一位でもある' + cm5.name + 'は、' + As + 'にとっても' + (rk <= 3 ? '上位に入っています。' : KANJI[rk - 1] + '位の候補です。'); }
+        else if (cm5.name === mc.topA) { var rk2 = rankIn('b', cm5.name); p5v.body = Bs + 'の一位は' + tb5.name + '。' + As + 'の一位でもある' + cm5.name + 'は、' + Bs + 'にとっても' + (rk2 <= 3 ? '上位に入っています。' : KANJI[rk2 - 1] + '位の候補です。'); }
         else p5v.body = 'それぞれの一位は' + ta5.name + 'と' + tb5.name + '。どちらから見ても近いのが' + cm5.name + 'です。';
         p5v.head = cm5 ? (mc.topA === mc.topB ? '二人の一位は、どちらも' + cm5.name : '二人の共通候補は、' + cm5.name) : 'それぞれに近いキャラクター';
         void both5;
@@ -736,7 +736,7 @@
         p12.lead = disjoint ? '二人の上位候補は、顔ぶれが分かれています' : '見方を変えると、別の名前が浮かびます';
         p12.body = lines12;
         p12.close = '総合の近さが' + sc.total + '％でも、自分に似た人として浮かぶ顔ぶれには違いがあります。';
-        p12.rule = '二人の上位候補を合わせて比較。共通候補は、低い側の一致度が最大の人';
+        p12.rule = '二人の上位候補を合わせて順位で比較。共通候補は、二人のどちらから見ても上位に入る人です。キャラクターとの一致度の数値は載せていません。';
         if (disjoint) p12.rule = '各自の上位候補を一致度の高い順に並べています。二人の上位に共通する候補はいません。線は共通する候補だけを結びます';
         p12.version = (P.mirror && P.mirror.version) || '';
         void rkA;
@@ -883,7 +883,7 @@
       var pm = pg('mirror').v;
       if (pm.body) pm.body = cmark(pm.body);
       if (pm.common || pm.tops) {
-        pm.read = '一致度は、各自の診断結果とキャラクターの傾向の近さ（%）。二人の相性ではありません。';
+        pm.read = '順位は、各自の診断結果とキャラクターの傾向の近さで決めています。二人の相性ではありません。キャラクターの数値は載せていません。';
       }
       var pma = pg('mirrorall').v;
       if (pma.body) pma.body = pma.body.map(cmark);
@@ -1007,6 +1007,7 @@
       var who2 = function (k) { var x = r(k); return x.a >= x.b ? { H: 'a', L: 'b' } : { H: 'b', L: 'a' }; };
       var sn = function (n) { n = String(n || ''); return n.length > 6 ? n.slice(0, 5) + '…' : n; };   // 根拠の注は短い名前で
       var nf = function (k) { var x = r(k); return axJa(k) + '（' + sn(A) + ' ' + x.a + '・' + sn(B) + ' ' + x.b + '）'; };
+      var RL = function (w, t) { return E(w === 'a' ? 'p' : 'q', '「' + t + '」'); };   // 第51回：役の言葉は、その人の色の帯で強調
       var fill = function (t, w) { return t.replace(/\{H\}/g, E(w.H, nm(w.H))).replace(/\{L\}/g, E(w.L, nm(w.L))); };
       // 強み：二人とも同じ側で、差が12以内、平均が50から10以上離れている軸（はっきり共有している傾向）
       var shared50 = mxKeys.map(function (k) { var x = r(k), m = (x.a + x.b) / 2; return { k: k, x: x, m: m, ok: Math.abs(x.a - x.b) <= 12 && Math.abs(m - 50) >= 10 && (x.a - 50) * (x.b - 50) > 0 }; })
@@ -1020,7 +1021,7 @@
       if (!fr.length && gaps[0] && gaps[0].g >= 10) fr = [gaps[0]];
       var frictions = fr.map(function (o) { var w = who2(o.k); return { key: o.k, t: MX[o.k].scene, d: fill(MX[o.k].gap, w), tip: fill(MX[o.k].tip, w), note: nf(o.k) + '・差 ' + o.g }; });
       // 補い合い：強みが少ないときは、最大の差を「役割を分けられる」強みとしても示す
-      if (strong.length < 2 && fr[0]) { var w0 = who2(fr[0].k); strong.push({ key: fr[0].k, t: '役割を分けられる', d: E(w0.H, nm(w0.H)) + 'は「' + MX[fr[0].k].role[0] + '」役、' + E(w0.L, nm(w0.L)) + 'は「' + MX[fr[0].k].role[1] + '」役。一人では手が回らないことを分担できます。', note: nf(fr[0].k) }); }
+      if (strong.length < 2 && fr[0]) { var w0 = who2(fr[0].k); strong.push({ key: fr[0].k, t: '役割を分けられる', d: E(w0.H, nm(w0.H)) + 'は' + RL(w0.H, MX[fr[0].k].role[0]) + '役、' + E(w0.L, nm(w0.L)) + 'は' + RL(w0.L, MX[fr[0].k].role[1]) + '役。一人では手が回らないことを分担できます。', note: nf(fr[0].k) }); }
       // 役割分担：自分が相手より10以上高い軸／低い軸から、その人の役（差の大きい順に3つ）
       var roles = { a: [], b: [] };
       gaps.filter(function (o) { return o.g >= 10; }).forEach(function (o) { var w = who2(o.k); if (roles[w.H].length < 3) roles[w.H].push({ key: o.k, t: MX[o.k].role[0] }); if (roles[w.L].length < 3) roles[w.L].push({ key: o.k, t: MX[o.k].role[1] }); });
@@ -1033,9 +1034,9 @@
       // 噛み合い方：共有している土台 → 差が生む役割（最大2つ）→ 共通の価値観
       var mesh = [];
       if (strong[0] && strong[0].t !== '役割を分けられる') mesh.push({ k: 'base', t: '土台', d: E('k', '「' + strong[0].t + '」') + 'ことが、二人の土台です（' + nf(strong[0].key) + '）。' });
-      fr.slice(0, 2).forEach(function (o, i) { var w = who2(o.k); mesh.push({ k: 'role', t: i ? 'もう一つの分担' : '分担', d: E(w.H, nm(w.H)) + 'は「' + MX[o.k].role[0] + '」役、' + E(w.L, nm(w.L)) + 'は「' + MX[o.k].role[1] + '」役。一人では偏りやすい' + MX[o.k].scene + 'を、二人で分け合えます。' }); });
+      fr.slice(0, 2).forEach(function (o, i) { var w = who2(o.k); mesh.push({ k: 'role', t: i ? 'もう一つの分担' : '分担', d: E(w.H, nm(w.H)) + 'は' + RL(w.H, MX[o.k].role[0]) + '役、' + E(w.L, nm(w.L)) + 'は' + RL(w.L, MX[o.k].role[1]) + '役。一人では偏りやすい' + MX[o.k].scene + 'を、二人で分け合えます。' }); });
       if (vShared) mesh.push({ k: 'dir', t: '向かう先', d: '二人とも' + E('k', '「' + VNOUN[vShared.key] + '」') + 'を大切にしているので、やり方が違っても目指す方向はそろいます。' });
-      var lead50 = top ? E(tw.H, nm(tw.H)) + 'は「' + MX[top].role[0] + '」役、' + E(tw.L, nm(tw.L)) + 'は「' + MX[top].role[1] + '」役。' + (strong[0] && strong[0].t !== '役割を分けられる' ? '「' + strong[0].t + '」土台の上で、違いが役割として生きる組み合わせです。' : '違いが、そのまま役割分担になる組み合わせです。')
+      var lead50 = top ? E(tw.H, nm(tw.H)) + 'は' + RL(tw.H, MX[top].role[0]) + '役、' + E(tw.L, nm(tw.L)) + 'は' + RL(tw.L, MX[top].role[1]) + '役。' + (strong[0] && strong[0].t !== '役割を分けられる' ? '「' + strong[0].t + '」土台の上で、違いが役割として生きる組み合わせです。' : '違いが、そのまま役割分担になる組み合わせです。')
         : '二人の値はどの軸でも近く、' + (strong[0] ? '「' + strong[0].t + '」' : '') + '関係です。';
       pages.push({ id: 'mesh', part: 'main', q: '二人はどう噛み合う？', v: { en: 'CHEMISTRY', ja: '二人の噛み合い方', head: '二人の噛み合い方', pairName: pairName, lead: lead50, mesh: mesh, strong: strong, frictions: frictions, roles: roles,
         read: '強みは「二人とも同じ側に、はっきり出ている傾向」、ズレやすいところは「二人の差が15以上ある傾向」から選んでいます。性格の良し悪しではありません。' } });
@@ -1067,12 +1068,70 @@
       var pa8 = pg('action').v;
       pa8.chips = [{ label: '共通の価値観', ja: topBoth.ja, a: topBoth.a, b: topBoth.b }].concat(diffOK ? [{ label: '最も大きい差', ja: tF.ja, a: tF.a, b: tF.b, far: true }] : [])
         .concat(ov && ov.from ? [{ label: '重なる時間', ja: ov.from + '–' + ov.to, mins: ov.minutes }] : []);
+
+      // ---- 第51回：二人の関係マップ（主導性 × 熟考の2軸に二人を置く）----
+      var mx1 = r('AGY'), my1 = r('REF');
+      if (mx1 && my1 && typeof mx1.a === 'number' && typeof my1.a === 'number') {
+        var QN = function (x, y) { return x >= 50 ? (y >= 50 ? '段取りして先導' : '思い立って誘う') : (y >= 50 ? '準備して支える' : '流れに身をまかせる'); };
+        var qa = QN(mx1.a, my1.a), qb = QN(mx1.b, my1.b);
+        var dist = Math.round(Math.sqrt(Math.pow(mx1.a - mx1.b, 2) + Math.pow(my1.a - my1.b, 2)));
+        var gapLv = dist < 20 ? 0 : dist < 40 ? 1 : 2;
+        var hiX = mx1.a >= mx1.b ? 'a' : 'b', loX = hiX === 'a' ? 'b' : 'a', hiY = my1.a >= my1.b ? 'a' : 'b', loY = hiY === 'a' ? 'b' : 'a';
+        var mt = [];
+        if (Math.abs(mx1.a - mx1.b) >= 10) mt.push(E(hiX, nm(hiX)) + 'のほうが行き先や作戦を出しやすく、' + E(loX, nm(loX)) + 'はそれに乗って流れを整えやすい位置です（主導性 ' + sn(A) + ' ' + mx1.a + '・' + sn(B) + ' ' + mx1.b + '）。');
+        else mt.push('行き先や作戦を出す積極さは、二人とも同じくらいです（主導性 ' + sn(A) + ' ' + mx1.a + '・' + sn(B) + ' ' + mx1.b + '）。');
+        if (Math.abs(my1.a - my1.b) >= 10) mt.push(E(hiY, nm(hiY)) + 'は動く前に見通しを立て、' + E(loY, nm(loY)) + 'はその場で道を見つけます（熟考 ' + sn(A) + ' ' + my1.a + '・' + sn(B) + ' ' + my1.b + '）。');
+        else mt.push('準備にかけたい時間も、二人は近いところにいます（熟考 ' + sn(A) + ' ' + my1.a + '・' + sn(B) + ' ' + my1.b + '）。');
+        var mconcl = qa === qb ? '二人とも' + E('k', '「' + qa + '」') + 'の位置。進め方が似ているので、役割を決めなくても足並みがそろいます。迷ったときの決め方（交代で決める、など）を一つだけ決めておくと、同じところで止まりません。'
+          : gapLv === 0 ? '二人の位置は近く、進め方で戸惑う場面は少ない組み合わせです。'
+            : gapLv === 1 ? '位置は少し離れています。それぞれの得意な側を任せ合うと、無理なく噛み合います。'
+              : '位置は離れています。どちらが何を担うかを最初に言葉にしておくと、この違いがそのまま役割分担になります。';
+        pages.push({ id: 'map', part: 'main', q: '二人はどんな位置関係？', v: { en: 'RELATION MAP', ja: '二人の関係マップ', head: '二人の関係マップ',
+          axes: { x: { ja: '主導性', lo: '合わせる', hi: '引っ張る' }, y: { ja: '熟考', lo: 'その場で', hi: '先に考える' } },
+          quads: ['準備して支える', '段取りして先導', '流れに身をまかせる', '思い立って誘う'],
+          a: { x: mx1.a, y: my1.a, q: qa }, b: { x: mx1.b, y: my1.b, q: qb }, dist: dist, gap: ['小', '中', '大'][gapLv], gapLv: gapLv,
+          texts: mt, concl: mconcl,
+          read: '横は主導性（行き先や作戦を自分から出す度合い）、縦は熟考（動く前に考える度合い）。点が近いほど、進め方が似ています。距離は二人の点の離れ具合（20未満＝小、40未満＝中、それ以上＝大）です。' } });
+      }
+
+      // ---- 第51回：一緒に遊ぶときのアドバイス（総括の2面目。どれも二人の値と公開プロフィールから）----
+      var adv = [];
+      var lead1 = r('AGY'), ex1 = r('E');
+      if (lead1 && Math.abs(lead1.a - lead1.b) >= 10) { var hl = lead1.a >= lead1.b ? 'a' : 'b', ll = hl === 'a' ? 'b' : 'a';
+        adv.push({ k: 'invite', t: '誘い方', d: E(hl, nm(hl)) + 'から行き先を一つ提案し、' + E(ll, nm(ll)) + 'が日時を選ぶ。提案する人と決める人を分けると、どちらも負担になりません。', note: nf('AGY') });
+      } else if (lead1) adv.push({ k: 'invite', t: '誘い方', d: '気づいたほうから気軽に誘い、行き先は交代で決める。どちらかが毎回決める形にしないことが、長く続くこつです。', note: nf('AGY') });
+      var prepK = ['REF', 'C'].filter(function (k) { return r(k); }).sort(function (p, q) { return Math.abs(r(q).a - r(q).b) - Math.abs(r(p).a - r(p).b); })[0];
+      if (prepK && Math.abs(r(prepK).a - r(prepK).b) >= 15) adv.push({ k: 'prep', t: '準備のしかた', d: fill(MX[prepK].tip, who2(prepK)) + E(who2(prepK).H, nm(who2(prepK).H)) + 'が下調べを引き受けても、全部は決めきらず、' + E(who2(prepK).L, nm(who2(prepK).L)) + 'がその場で選べる余地を残しておきます。', note: nf(prepK) + '・差 ' + Math.abs(r(prepK).a - r(prepK).b) });
+      else if (prepK) adv.push({ k: 'prep', t: '準備のしかた', d: '準備にかけたい時間は二人とも近いので、目的と集合時間だけ共有すれば十分です。', note: nf(prepK) });
+      var st1 = r('ST');
+      var playD = hasExplore && hasPhoto ? '世界探索で景色のいい場所を探し、それぞれ一枚ずつ写真を撮る。撮った写真を見せ合うと、選んだ景色の違いから会話が始まります。'
+        : hasExplore ? 'まだ行っていない場所を少しだけ探索し、見つけたものを報告し合う。'
+          : hasPhoto ? '景色のいい場所で、それぞれ一枚ずつ写真を撮って見せ合う。'
+            : both7.length ? '二人とも好きな「' + both7[0] + '」を、短い時間から。好きなところの違いを聞くと会話が続きます。'
+              : st1 && (st1.a + st1.b) / 2 >= 55 ? 'まだ行っていない地域や新しいイベントを一緒に回る。二人とも新しさを楽しめます。'
+                : st1 ? '素材集めや慣れた秘境など、いつもの遊びを一緒に。慣れた遊びのほうが、会話に気持ちを向けられます。' : null;
+      if (playD) adv.push({ k: 'play', t: '遊ぶ内容', d: playD, note: both7.length ? '二人とも公開している好み：' + both7.slice(0, 3).join('・') : nf('ST') });
+      if (ov && ov.from) adv.push({ k: 'time', t: '時間', d: ov.from + '〜' + ov.to + 'の' + (ov.minutes >= 60 ? '重なる時間のうち、最初の一回は1時間で区切る。続けたくなったら、そのとき延長を相談します。' : ov.minutes + '分を目安に、短く一回遊んでみる。'), note: '公開している活動時間の重なり' });
+      else if (ov && ov.none) adv.push({ k: 'time', t: '時間', d: '活動時間が重ならないので、週末など合わせやすい日を一つ決めて誘う。', note: '公開している活動時間' });
+      else adv.push({ k: 'time', t: '時間', d: '遊びやすい時間帯を一言ずつ伝え合ってから誘う。', note: '活動時間はどちらかが未公開' });
+      if (ex1) { var eg = Math.abs(ex1.a - ex1.b), em = (ex1.a + ex1.b) / 2;
+        adv.push({ k: 'talk', t: '話し方', note: nf('E'), d: eg >= 15 ? (function () { var he = ex1.a >= ex1.b ? 'a' : 'b', le = he === 'a' ? 'b' : 'a'; return 'ボイスチャットは短めから。' + E(he, nm(he)) + 'は話しながら遊ぶと楽しく、' + E(le, nm(le)) + 'は静かな時間で落ち着けます。無言の時間があっても気にしない、と最初に伝えておくと楽になります。'; })()
+          : em >= 55 ? '二人とも人と話すと元気になるので、通話しながら遊ぶと盛り上がります。' : '二人とも静かな時間を好むので、テキストで十分。無言でも気まずくならない関係です。' });
+      }
+      adv.push({ k: 'thanks', t: '気持ちの伝え方', d: vShared ? '二人とも' + E('k', '「' + VNOUN[vShared.key] + '」') + 'を大切にしています。手伝ってもらったら、その場で一言お礼を。小さな言葉が信頼になります。' : '楽しかったところを一つ、言葉にして伝える。次に誘うきっかけにもなります。', note: vShared ? nf(vShared.key) : '' });
+      var steps = [
+        { t: '誘う前', d: (adv[0] ? adv[0].d.split('。')[0] + '。' : '行き先を一つ決めて誘う。') },
+        { t: '遊んでいる間', d: playD ? playD.split('。')[0] + '。' : '好きな遊びを一つ、一緒に。' },
+        { t: '終わったあと', d: '楽しかったことを一つずつ伝え合い、次に遊ぶなら何をしたいかを聞く。' }];
+      pages.push({ id: 'advice', part: 'main', q: '一緒に遊ぶなら？', v: { en: 'PLAY GUIDE', ja: '一緒に遊ぶときのアドバイス', head: '一緒に遊ぶときのアドバイス', items: adv, steps: steps,
+        lead: E('a', nm('a')) + 'から見た、' + E('b', nm('b')) + 'と気持ちよく遊ぶための具体的な手順です。', contact: pa8.contact } });
+      delete pa8.play; delete pa8.contact;
     })();
     // 第48回：面の順番（データの面を前へ）。違いの抜粋（diff）は価値観の面に統合したので出さない
     // 第48回：描画しない旧欄は消す（根拠の弱い言い回しを残さない）
     pages.forEach(function (c) { if (!c.v) return; if (c.id === 'values') delete c.v.close2; if (c.id === 'partner') delete c.v.body; });
     (function () {
-      var ORDER = ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'action'];
+      var ORDER = ['result', 'mesh', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'travelers', 'together', 'map', 'action', 'advice'];
       var by = {}; pages.forEach(function (p) { by[p.id] = p; });
       pages.length = 0;
       ORDER.forEach(function (id) { if (by[id]) { by[id].part = 'main'; pages.push(by[id]); } });

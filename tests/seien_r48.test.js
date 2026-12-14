@@ -35,7 +35,7 @@ test('R48-02 すべての組み合わせで：強調の印は閉じていて入�
       const open = (t.match(/⟦/g) || []).length, close = (t.match(/⟧/g) || []).length;
       assert.equal(open, close, t);
       assert.doesNotMatch(t, /⟦[^⟧]*⟦/, '入れ子：' + t);
-      for (const m of t.matchAll(/⟦([a-z]):/g)) assert.ok('abkc'.includes(m[1]), t);
+      for (const m of t.matchAll(/⟦([a-z]):/g)) assert.ok('abkcpq'.includes(m[1]), t);
       for (const m of t.matchAll(/⟦c:([^⟧]*)⟧/g)) assert.ok(names.has(m[1]), m[1]);
     }
   });
@@ -68,7 +68,7 @@ test('R48-04 言い回し：表示する本文に「〜そうです」「かも�
 test('R48-05 描画：一番近い項目は金のグラデーション。同じ元素なら相手は淡い同系色。キャラは元素色', () => {
   const app = read('js/seien-app.js'), css = read('assets/seien/seien.css');
   assert.match(app, /いちばん近い/);
-  assert.match(app, /if \(cb === ca\) cb = p4Mix\(ca, 255, 0\.55\)/);
+  assert.match(app, /P4_SAME = \{/, '第51回：同じ元素は同系統の別の色');
   assert.match(app, /function p4CharColor\(n\)/);
   assert.match(app, /case 'valuesfar':/);
   assert.match(css, /\.p4 em\.ea|em\.ea/); assert.match(css, /em\.eb/); assert.match(css, /em\.ek/);

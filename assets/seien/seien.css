@@ -2827,3 +2827,83 @@ html.p4-printing .p4.ser .p4-concl { font-size: 13.5px; line-height: 25px; }
 .p4.ser .s-cover .crs .p4-crest { width: 46px; height: 46px; position: static; filter: drop-shadow(0 0 10px rgba(255,255,255,.12)); }
 /* 印刷では文字のグラデーション切り抜きが箱になるため、単色の金にする */
 html.p4-printing .p4.ser .s-cover .pn { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #f2e6c8; text-shadow: none; }
+
+/* ==== 第51回：配色（元素に寄せた見出し・読みやすい本文）、01 の強調、03 の近い／離れた、関係マップ、アドバイス ==== */
+.p4.ser { --ink: var(--tx, #E2E8EE); --ink2: var(--tx2, #C3CCD7); --ink3: #8E9BAD; --ink-strong: #F4F7FA; }
+.p4.ser .p4-h { color: var(--hd, var(--ca)); }
+.p4.ser .p4-tx, .p4.ser p:not([class]) { color: var(--tx); }
+.p4.ser .sw-title, .p4.ser .p4-adv .t, .p4.ser .rl-nm { color: var(--hd); }
+.p4.ser .sw-desc, .p4.ser .mx-row p, .p4.ser .rl li, .p4.ser .s-lead, .p4.ser .p4-adv .d, .p4.ser .p4-steps p { color: var(--tx); }
+.p4.ser .sw-note { color: #7F8CA0; }
+.p4.ser .p4-note, .p4.ser .p4-read { color: #8E9BAD; }
+.p4.ser .p4-concl { color: var(--tx); }
+.p4.ser em.ek { background: linear-gradient(180deg, #FFF6DC, var(--k) 62%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 役の言葉：明るい文字に、その人の色の下線帯（名前の色とは別の見え方） */
+.p4 em.er { font-style: normal; font-weight: 600; color: #FFF3DA; padding: 0 1px; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--ca) 42%, transparent) 62%); }
+.p4 em.er.b { background: linear-gradient(transparent 62%, color-mix(in srgb, var(--cb) 42%, transparent) 62%); }
+/* 01：名前は本人の元素色。長い名前は2行まで */
+.p4.ser .p4-cover .side.a b { color: var(--ca); } .p4.ser .p4-cover .side.b b { color: var(--cb); }
+.p4.ser .p4-cover .side b { font-size: 16px; line-height: 21px; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.p4.ser .p4-cover .side b small { display: block; font-size: 10.5px; color: var(--ink3); }
+.p4.ser .p4-cover .mid .num { font-family: var(--serif); font-size: 62px; line-height: 1; font-weight: 600; letter-spacing: -.02em; margin: 4px 0 6px;
+  background: linear-gradient(120deg, var(--ca) 0%, #FFFFFF 48%, var(--cb) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255, 236, 190, .22)); }
+.p4.ser .p4-cover .mid .num small { font-size: 22px; margin-left: 2px; }
+.p4.ser .p4-cover .mid .meter { width: 120px; height: 4px; margin: 0 auto 6px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.p4.ser .p4-cover .mid .meter i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--ca), #F2D58A 70%, var(--cb)); }
+.p4.ser .p4-ring:not(.top) b { color: var(--tx); }
+.p4.ser .p4-ring .bg { stroke: rgba(255, 255, 255, .08); }
+.p4.ser .p4-ring.top b { font-size: 25px; }
+/* 03：近い7項目と離れた3項目を、色と並べ方で分ける */
+.p4-vstrip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 14px; }
+.p4-vstrip span { font-size: 11px; line-height: 15px; text-align: center; padding: 6px 2px; border-radius: 6px; }
+.p4-vstrip .n { color: #CFF0DC; background: rgba(110, 200, 150, .16); border: 1px solid rgba(110, 200, 150, .35); }
+.p4-vstrip .f { color: #FFE0BE; background: rgba(232, 150, 80, .2); border: 1px solid rgba(232, 150, 80, .55); font-weight: 600; }
+.p4.ser .p4-grp { border-radius: 10px; padding: 4px 12px 8px; margin: 0 0 12px; }
+.p4.ser .p4-grp.near { background: rgba(110, 200, 150, .06); border-left: 3px solid rgba(110, 200, 150, .6); }
+.p4.ser .p4-grp.far { background: rgba(232, 150, 80, .08); border-left: 3px solid rgba(232, 150, 80, .8); }
+.p4.ser .p4-gl.near { color: #8FD6AA; } .p4.ser .p4-gl.far { color: #F0A869; }
+.p4.ser .p4-grp.near .p4-dr .k b { color: var(--tx); font-weight: 500; }
+.p4.ser .p4-grp.far .p4-dr .k b { color: #FFE0BE; }
+.p4.ser .p4-dumb .bar.far { stroke-width: 5; }
+.p4.ser .p4-dr .k .gp { display: inline-block; vertical-align: 2px; white-space: nowrap; font-weight: 400; font-size: 10px; line-height: 15px; color: #F0A869; margin-left: 6px; border: 1px solid rgba(240, 168, 105, .5); border-radius: 3px; padding: 0 4px; font-style: normal; }
+/* 09・10：キャラの印は専用色、凡例の名前は元素色 */
+.p4.ser .p4-legend.tl .c i { font-style: normal; margin-right: 3px; }
+/* 関係マップ */
+.p4-map svg { width: 100%; height: auto; display: block; }
+.p4-map .fr { fill: none; stroke: rgba(255, 255, 255, .22); }
+.p4-map .qd { stroke: none; } .p4-map .q1 { fill: rgba(140, 170, 230, .06); } .p4-map .q2 { fill: rgba(235, 200, 114, .08); } .p4-map .q3 { fill: rgba(255, 255, 255, .02); } .p4-map .q4 { fill: rgba(240, 150, 120, .06); }
+.p4-map .ax { stroke: rgba(255, 255, 255, .35); stroke-width: 1; }
+.p4-map .ql { font-size: 11px; fill: var(--tx2); }
+.p4-map .al { font-size: 10.5px; fill: var(--gold, #c0a860); letter-spacing: .08em; }
+.p4-map .lk { stroke: rgba(255, 244, 218, .55); stroke-width: 1.5; }
+.p4-map .dot { stroke: #0b0f19; stroke-width: 2; } .p4-map .dot.a { fill: var(--ca); } .p4-map .dot.b { fill: var(--cb); }
+.p4-map .dn { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #0b0f19; stroke-width: 3px; } .p4-map .dn.a { fill: var(--ca); } .p4-map .dn.b { fill: var(--cb); }
+.p4-map .ax-cap { text-align: center; font-size: 11px; color: #8E9BAD; margin: 2px 0 0; }
+.p4-gap { display: flex; justify-content: center; gap: 10px; margin: 6px 0 14px; }
+.p4-gap span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 700; color: rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+.p4-gap span.on { color: #2A1C05; background: radial-gradient(circle at 35% 30%, #FFF1C4, #E9C46A 55%, #B8862F); border-color: transparent; box-shadow: 0 0 16px rgba(233, 196, 106, .35); }
+.p4-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.p4-pos > div { text-align: center; padding: 12px 6px; border-radius: 10px; background: #0e1320; border: 1px solid #1c2436; }
+.p4-pos .cap { margin: 0 0 4px; font-size: 11px; color: #8E9BAD; }
+.p4-pos .q { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 700; } .p4-pos .a .q { color: var(--ca); } .p4-pos .b .q { color: var(--cb); }
+/* アドバイス */
+.p4-adv { list-style: none; margin: 12px 0 4px; padding: 0; }
+.p4-adv li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #161d2c; }
+.p4-adv li:last-child { border-bottom: 0; }
+.p4-adv .no { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #2A1C05; background: radial-gradient(circle at 35% 30%, #FFF1C4, #E9C46A 60%, #B8862F); }
+.p4-adv .t { margin: 2px 0 3px; font-size: 13.5px; font-weight: 700; }
+.p4-adv .d { margin: 0; font-size: 12.5px; line-height: 22px; }
+.p4-steps { list-style: none; margin: 8px 0 0; padding: 0 0 0 18px; position: relative; }
+.p4-steps::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: linear-gradient(180deg, var(--ca), #E9C46A, var(--cb)); }
+.p4-steps li { position: relative; padding: 0 0 12px; }
+.p4-steps li::before { content: ''; position: absolute; left: -17px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #0b0f19; border: 2px solid #E9C46A; }
+.p4-steps b { display: block; font-size: 12px; letter-spacing: .08em; color: var(--gold, #c0a860); }
+.p4-steps p { margin: 2px 0 0; font-size: 12.5px; line-height: 21px; }
+/* 印刷：文字のグラデーション切り抜きは単色に */
+html.p4-printing .p4.ser .p4-cover .mid .num { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #F4E6C2; filter: none; }
+html.p4-printing .p4.ser em.ek { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--k); }
+@media print { .p4-map, .p4-gap, .p4-pos, .p4-adv li, .p4-steps li, .p4-grp.near .p4-dr, .sw-row { break-inside: avoid; } }
+.p4.ser .p4-cover .side b.n2 { font-size: 13px; white-space: nowrap; letter-spacing: -.02em; }
+.p4.ser .p4-cover .side b.n3 { font-size: 11.5px; white-space: nowrap; letter-spacing: -.03em; }
+.p4.ser .p4-ring span em { white-space: nowrap; font-size: 11px; }
+.p4-map .ql { opacity: .7; }

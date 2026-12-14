@@ -38,8 +38,8 @@ test('R39-01 見本の再現：灯×颯は 気質77・行動77・価値観84・�
 test('R39-02 本編8面＋詳細4面（第46回）・印・評価の言葉。属性やプロフィールは点に加えない', () => {
   const pf = { profile: { likes: ['写真'], hours: '21:00–23:00' } };
   const r = build(who('灯', FA, 1, pf), who('颯', FB, 2, pf));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14);
-  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(14).keys()].map((i) => i + 1));
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 16);
+  assert.deepEqual(r.chapters.map((c) => c.no), [...Array(16).keys()].map((i) => i + 1));
   assert.equal(r.legend.a.mark, 'circle'); assert.equal(r.legend.b.mark, 'diamond');
   assert.equal(r.legend.a.line, 'solid'); assert.equal(r.legend.b.line, 'dashed');
   const t = text(r);
@@ -93,7 +93,7 @@ test('R39-08 似ているキャラクター：共通なし・上位4人だけ・
   assert.equal(top4.ok, true); assert.ok(top4.common);
   assert.equal(R.mirrorCompare(null, mir(2)).ok, false);
   const r = build(who('灯', FA, 1, { mirror: null, profile: { likes: ['写真'] } }), who('颯', FB, 2));
-  assert.equal(r.ok, true); assert.equal(r.chapters.length, 14, '面は残し、案内に替える');
+  assert.equal(r.ok, true); assert.equal(r.chapters.length, 16, '面は残し、案内に替える');
   assert.equal(r.chapters.find((c) => c.id === 'mirror').ok, false);
   // 共通候補＝低い側が最も高い人、差が最小の人は別に
   const m = R.mirrorCompare(mir(1), mir(2));
@@ -119,7 +119,7 @@ test('R39-10 空のプロフィール・DM未記載：例文を出さず、今�
   const r = build(who('灯', FA, 1, { profile: {} }), who('颯', FB, 2, { profile: {} }));
   const t = text(r);
   assert.equal(r.chapters.find((c) => c.id === 'together'), undefined);
-  assert.equal(r.chapters.length, 13, '第48回：すべて本編。空なら一緒に楽しめる面を省く');
+  assert.equal(r.chapters.length, 15, '第48回：すべて本編。空なら一緒に楽しめる面を省く');
   const act = r.chapters.find((c) => c.id === 'action');
   assert.equal(act.contact.state, 'react'); assert.ok(act.noProfile);
   assert.doesNotMatch(t, /一緒に.{0,10}しませんか/);
@@ -140,7 +140,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   const mutual = (s, a, b) => { s.starTransfers.push({ from: a, to: b, at: 9001 }, { from: b, to: a, at: 9002 }); return s; };
   let s = C.ensureCommerce(C.initialState(demo, { sessionId: 't', profiles })); s.flags.pair_paid = true; s = mutual(s, 'B', 'S6');
   const q = C.pairQuote(s, store, 'B', 'S6');
-  assert.equal(q.ok, true); assert.equal(q.chapters.length, 14);
+  assert.equal(q.ok, true); assert.equal(q.chapters.length, 16);
   let r = C.pairStart(s, store, 'B', 'S6', 'o'); s = r.state;
   const p = r.purchase;
   assert.ok(p.facts && p.facts.other, 'プロフィールの範囲を保存');
@@ -150,7 +150,7 @@ test('R39-12 購入：使う記録とプロフィールの範囲を購入時に�
   assert.equal(again.already, true);
   assert.equal(s.pairPurchases.filter((x) => x.buyer === 'B' && x.subject === 'S6' && x.status === 'paid').length, 1);
   const rd = C.pairRead(s, store, 'B', p.id);
-  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.ok([13, 14].includes(rd.report.chapters.length));
+  assert.equal(rd.ok, true); assert.equal(rd.v2, true); assert.ok([15, 16].includes(rd.report.chapters.length));
   assert.doesNotMatch(JSON.stringify(rd), /answers|rawAnswers/);
   assert.equal(C.pairRead(s, store, 'A', p.id).error, 'forbidden');
   // あとからプロフィールを変えても、購入時の範囲で読む
