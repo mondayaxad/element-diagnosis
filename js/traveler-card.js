@@ -649,7 +649,7 @@
     geo: function (b) { return b.y1 > 520 ? 0.3 : 0; },   // Y260（設計値）以降の金の段差
   };
   // 計測（scripts/paid-card-contrast.mjs）で目標に届かなかった所だけ 5 ポイントずつ足した値
-  var PAID_SHADE_BOOST = { anemo: { head: 0.05 } };
+  var PAID_SHADE_BOOST = { anemo:  { head:  0.1,  label:  0.05 },  cryo:  { tag:  0.05,  battle:  0.05,  bio:  0.05 },  hydro:  { tag:  0.05,  bio:  0.05 },  geo:  { battle:  0.05,  bio:  0.05 } };
   // 署名（MONDAY）の右端。氷は右下の氷晶の上で消えるため、局所補正で足りない時は左へ寄せる（指示書の例外）
   var PAID_SIG_RIGHT = { cryo: 1200 };
   function paidSrc(key) { return PAID_THEMES[key] ? '/assets/traveler/paid/' + PAID_THEMES[key].src + '.webp' : ''; }
