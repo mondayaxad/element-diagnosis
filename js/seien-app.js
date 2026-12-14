@@ -1761,6 +1761,11 @@
     });
     return '<svg class="r5-radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(rows.map(function (x) { return x.ja + '　' + L.a.name + ' ' + x.a + '・' + L.b.name + ' ' + x.b; }).join('、')) + '">' + g + '</svg>';
   }
+  // 第58回：二人の値を並べるコンパクトな表（●=あなた・◆=相手。差10以内は近い）
+  function p5Table(rows, L, subOf) {
+    return '<table class="r5-tbl"><thead><tr><th>項目</th><th class="a">●' + esc(p4Short(L.a.name, 4)) + '</th><th class="b">◆' + esc(p4Short(L.b.name, 4)) + '</th><th>差</th></tr></thead><tbody>' +
+      rows.map(function (x) { var g = x.gap != null ? x.gap : Math.abs(x.a - x.b); return '<tr class="' + (g <= 10 ? 'near' : 'far') + '"><td><b>' + esc(x.ja) + '</b>' + (subOf && subOf(x) ? '<small>' + esc(subOf(x)) + '</small>' : '') + '</td><td class="a">' + x.a + '</td><td class="b">' + x.b + '</td><td class="g">' + g + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
   function p5Img(inner, cap, glow, cls) {
     return '<div class="r5-img' + (cls ? ' ' + cls : '') + '" style="background:radial-gradient(ellipse at 50% 45%,' + glow + '90,#050408 75%)"><svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner +
       '<text x="320" y="335" text-anchor="middle" font-family="serif" font-size="11" letter-spacing="4" fill="#c9a860" opacity=".8">' + esc(cap) + '</text></svg></div>';
@@ -1800,13 +1805,13 @@
       case 'result': {
         var pa = c.people.a, pb = c.people.b, cols = [P.a.l, P.b.l];
         h += p5Title(c, '二人の相性', 'Pair Report', P.a.l) +
-          '<p class="r5-big"><b>' + c.total + '<small>%</small></b><span>' + esc(c.sub) + '</span></p>' +
-          p5Img(p5Resonance(c.total, P), '', P.a.d) +
-          '<p class="r5-who"><span class="a">' + nmA + '<small>' + esc(pa.type || '') + '</small></span><i>×</i><span class="b">' + nmB + '<small>' + esc(pb.type || '') + '</small></span></p>' +
-          p5Quote(c.tagline, P.a.p) + p5Eye('CONNECTING FACTORS') + '<p class="r5-sub" style="color:' + P.a.l + '">三つの層の近さ</p>' +
-          '<div class="r5-rings">' + c.cats.map(function (k, i) { return p5Ring(k.v, k.top ? '' : cols[i % 2], k.ja, k.top); }).join('') + '</div>';
-        if (v.quick && v.quick.length) h += '<p class="r5-sub" style="color:' + P.a.l + '">' + esc(v.title || '二人の相性早見表') + '</p>' + p5Desc(v.lead2) +
-          '<dl class="r5-quick">' + v.quick.map(function (x) { return '<div class="' + (x.far ? 'far' : '') + '"><dt>' + esc(x.k) + '</dt><dd><b>' + esc(x.v) + '</b>' + (x.n ? '<small>' + esc(x.n) + '</small>' : '') + '</dd></div>'; }).join('') + '</dl>' + p5Note(v.disc);
+          '<div class="r5-p2top">' + p5Img(p5Resonance(c.total, P), '', P.a.d, 'mini') + '<p class="r5-big"><b>' + c.total + '<small>%</small></b><span>' + esc(c.sub) + '</span></p></div>' +
+          '<p class="r5-who"><span class="a">' + nmA + '<small>' + esc(pa.type || '') + '</small></span><i>×</i><span class="b">' + nmB + '<small>' + esc(pb.type || '') + '</small></span></p>';
+        // 第58回：79% → 共通点・最大差（早見表）→ 3つの層の順
+        if (v.quick && v.quick.length) h += p5Desc(v.lead2) +
+          '<dl class="r5-quick">' + v.quick.map(function (x) { return '<div class="' + (x.far ? 'far' : '') + '"><dt>' + esc(x.k) + '</dt><dd><b>' + esc(x.v) + '</b>' + (x.n ? '<small>' + esc(x.n) + '</small>' : '') + '</dd></div>'; }).join('') + '</dl>';
+        h += '<p class="r5-sub" style="color:' + P.a.l + '">三つの層の近さ</p>' +
+          '<div class="r5-rings">' + c.cats.map(function (k, i) { return p5Ring(k.v, k.top ? '' : cols[i % 2], k.ja, k.top); }).join('') + '</div>' + p5Quote(c.tagline, P.a.p) + p5Note(v.disc);
         return h;
       }
       case 'mesh': {
@@ -1823,11 +1828,12 @@
         h += p5Title(c, '大切にしていること', 'Ten Basic Values', GT) + p5Desc('二人が何を大切にして選ぶかを、10の価値の重みで重ねています。二つの形が重なっている価値ほど、判断の基準が近い価値です。') +
           '<p class="r5-stat"><b>' + v.n + '</b><span>／10項目が近い</span><small>差が10点以内 ・ 価値観の近さ ' + v.score + '%</small></p>' +
           '<div class="r5-fig">' + p5Radar([].concat.apply([], v.groups.map(function (g) { return g.rows; })).sort(function (a, b) { return 'SD ST HE AC PO SE CO TR BE UN'.indexOf(a.key) - 'SD ST HE AC PO SE CO TR BE UN'.indexOf(b.key); }), L, 310) + '</div>' + p5Legend(L);
-        v.groups.forEach(function (g) {
-          var nr = g.rows[0].near;
-          h += p5Lab((nr ? '近い価値観' : '差が出る価値観') + '（' + g.label + '・' + g.n + '項目）', nr ? P5_OK : P5_NG) + '<div class="r5-bars ' + (nr ? 'near' : 'far') + '">' + g.rows.map(function (x) { return p5Twin(x, L, { col: P5_KEY[x.key], sub: x.mean, tag: nr ? '' : '差 ' + x.gap, cls: 'sm' }); }).join('') + '</div>';
-        });
-        h += (v.texts || []).map(function (t, i) { return i === 0 ? p5Quote(t, '#c9a860') : p5Desc(t); }).join('') + p5Scale('強く大切にしている', 'ほどほどに大切にしている', 'あまり重視していない');
+        // 第58回：上位の共通点＋10項目の数値表（差が大きい項目の解説は次のページ）
+        var allV = [].concat.apply([], v.groups.map(function (g) { return g.rows; }));
+        var topN = allV.filter(function (x) { return x.near; }).sort(function (a, b) { return (b.a + b.b) - (a.a + a.b); }).slice(0, 3);
+        if (topN.length) h += p5Lab('二人とも重視している価値観', P5_OK) + '<div class="r5-chipsv">' + topN.map(function (x) { return '<span><b>' + esc(x.ja) + '</b><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span>'; }).join('') + '</div>';
+        h += p5Table(allV.slice().sort(function (a, b) { return (a.near === b.near ? 0 : a.near ? -1 : 1) || a.gap - b.gap; }), L, function (x) { return x.mean; });
+        h += (v.texts || []).map(function (t, i) { return i === 0 ? p5Quote(t, '#c9a860') : p5Desc(t); }).join('');
         return h;
       }
       case 'valuesfar':
@@ -1851,13 +1857,13 @@
         return h;
       }
       case 'commit':
-        h += p5Title(c, '心地よい距離感', '', P.a.l) + p5Desc(v.read);
-        (v.blocks || []).forEach(function (bk) {
-          h += '<div class="r5-qblk"><p class="r5-sub" style="color:' + P.a.l + '">' + esc(bk.q) + '</p>' + p5Legend(L) +
-            '<div class="r5-bars">' + bk.rows.map(function (x) { return p5Twin(x, L, { col: P5_KEY[x.key], sub: x.cat, tag: x.gap >= 15 ? '差 ' + x.gap : '', ends: x.ends }); }).join('') + '</div>' +
-            p5Quote(bk.text, bk.k === 'goal' ? P.a.p : P.b.p) + p5Desc(bk.tip) + p5Note(bk.basis) + '</div>';
-        });
+        h += p5Title(c, '心地よい距離感', '', P.a.l);
+        // 第58回：結論（一緒に決めたい・任せてもよさそう・聞いてみたい）を先に、比較は表で
         if (v.lists && v.lists.length) h += '<div class="r5-lists">' + v.lists.map(function (x) { return '<div class="ls ' + x.k + '"><p class="t">' + esc(x.t) + '</p><ul>' + x.items.map(function (t) { return '<li>' + p4Rich(t) + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>';
+        var cmRows = [].concat.apply([], (v.blocks || []).map(function (bk) { return bk.rows; }));
+        if (cmRows.length) h += '<p class="r5-sub" style="color:' + P.a.l + '">根拠にした6つの値</p>' + p5Table(cmRows, L, function (x) { return x.cat; });
+        (v.blocks || []).forEach(function (bk) { h += p5Desc(bk.text); });
+        h += p5Note(v.read);
         return h;
       case 'partner':
         h += p5Title(c, '相手はどんな人？', '', P.b.l) +
@@ -1965,13 +1971,14 @@
           '<div class="r5-img sq" style="background:radial-gradient(ellipse at 50% 45%,' + P.a.d + '90,#050408 78%)"><svg viewBox="0 0 320 300" role="img" aria-label="' + esc('横：' + v.axes.x.ja + '、縦：' + v.axes.y.ja + '。' + A + '（' + v.a.x + '、' + v.a.y + '）「' + v.a.q + '」、' + B + '（' + v.b.x + '、' + v.b.y + '）「' + v.b.q + '」') + '">' + g +
           '</svg></div>' +
           '<div class="r5-pos"><div class="a"><p class="cap">' + nmA + 'の位置</p><p class="q">' + esc(v.a.q) + '</p><p class="n">主導性 ' + v.a.x + '・熟考 ' + v.a.y + '</p></div><div class="b"><p class="cap">' + nmB + 'の位置</p><p class="q">' + esc(v.b.q) + '</p><p class="n">主導性 ' + v.b.x + '・熟考 ' + v.b.y + '</p></div></div>' +
-          '<div class="r5-dist"><p class="top"><span>' + esc(v.distLabel || '二人の距離') + '</span><b>' + esc(v.gap) + '<small>（' + v.dist + '）</small></b></p><p class="tk"><i style="width:' + (v.fill != null ? v.fill : Math.min(100, Math.round(v.dist / 1.2))) + '%"></i></p><p class="r5sc"><span>小</span><span>中</span><span>大</span></p></div>' +
+          '<div class="r5-dist"><p class="top"><span>' + esc(v.distLabel || '二人の距離') + '</span><b>' + esc(v.gap) + '<small>（' + v.dist + '）</small></b></p><p class="tk"><i style="width:' + (v.fill != null ? v.fill : Math.min(100, Math.round(v.dist / 1.2))) + '%"></i><em class="t1"></em><em class="t2"></em><u style="left:' + (v.fill != null ? v.fill : Math.min(100, Math.round(v.dist / 1.2))) + '%">' + v.dist + '</u></p><p class="r5sc3"><span>小さめ</span><span class="m">20</span><span>中くらい</span><span class="m">40</span><span>大きめ</span></p></div>' +
           v.texts.map(p5Desc).join('') + p5Quote(v.concl, P.a.p) + p5Note(v.distNote || '距離は二人の点の離れ具合です。');
         return h;
       }
       case 'action': {
         var oc = ['#5cc4b0', '#b48ad8', '#dcae5a'], ot = ['', '', ''];
         h += p5Title(c, 'あなたと相手の総合相性', '', P.a.l) + (v.total != null ? '<p class="r5-big sm"><b>' + v.total + '<small>%</small></b><span>' + esc((v.cats || []).map(function (k) { return k.ja + ' ' + k.v + '%'; }).join('・')) + '</span></p>' : '');
+        if (v.key) h += '<div class="r5-key"><p class="k">' + esc(v.key.k) + '</p><p class="t">' + esc(v.key.t) + '</p><p class="d">' + p4Rich(v.key.d) + '</p></div>';
         if (v.chips && v.chips.length) h += '<div class="r5-stats">' + v.chips.map(function (x) { return '<div class="' + (x.far ? 'far' : '') + '"><span>' + esc(x.label) + '</span><b>' + esc(x.ja) + '</b><p>' + (x.mins ? x.mins + '分' : '<i class="a">' + x.a + '</i><i class="b">' + x.b + '</i>') + '</p></div>'; }).join('') + '</div>';
         h += '<div class="r5-ovbox">' + v.reads.map(function (x, i) { return p5Ov(oc[i % 3], ot[i % 3], x.label, x.text); }).join('') +
           '<p class="r5-synth" style="background:linear-gradient(90deg,' + P.a.p + '33,transparent)">' + esc(v.synth) + '</p></div>' + p5Desc(v.body);
