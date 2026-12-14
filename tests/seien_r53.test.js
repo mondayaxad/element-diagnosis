@@ -35,33 +35,25 @@ test('R53-02 左寄せ固定：有償は保存の夜／白銀に関係なく夜�
   assert.doesNotMatch(read('traveler.html'), /id="paidPos"/);
 });
 
-test('R53-03 局所補正：一律の遮光をやめ、テーマと位置で濃さを変える（暗い所は 0）', () => {
+test('R53-03 影・遮光なし：文字の後ろを暗くせず、書体は月夜と同じ（色だけ変える）', () => {
   const src = read('js/traveler-card.js');
   assert.doesNotMatch(src, /rgba\(4,7,11,\.34\)/, '一律の遮光グラデーションは削除');
-  const S = T.PAID_SHADE;
-  assert.equal(S.pyro({ role: 'body', x0: 690, x1: 1120, y0: 430, y1: 470 }), 0);
-  assert.equal(S.pyro({ role: 'tag', x0: 700, x1: 1300, y0: 580, y1: 610 }), 0.2);
-  assert.equal(S.anemo({ role: 'head', x0: 770, x1: 940, y0: 96, y1: 125 }), 0.35);
-  assert.equal(S.anemo({ role: 'title', x0: 1330, x1: 1470, y0: 247, y1: 287 }), 0.4);
-  assert.equal(S.anemo({ role: 'body', x0: 690, x1: 1120, y0: 430, y1: 470 }), 0);
-  assert.equal(S.cryo({ role: 'sig', x0: 1100, x1: 1200, y0: 806, y1: 820 }), 0.5);
-  assert.equal(S.cryo({ role: 'body', x0: 690, x1: 1120, y0: 430, y1: 470 }), 0.15);
-  assert.equal(S.geo({ role: 'body', x0: 690, x1: 1120, y0: 430, y1: 470 }), 0);
-  assert.equal(S.geo({ role: 'bio', x0: 700, x1: 1400, y0: 730, y1: 790 }), 0.3);
-  assert.equal(S.electro({ role: 'body', x0: 690, x1: 1120, y0: 430, y1: 470 }), 0);
-  assert.equal(T.PAID_SIG_RIGHT.cryo, 1200, '氷の署名は右端 X600（設計値）');
-  // 濃度図は背景の明るさで重み付けし、矩形の帯・全面フィルターを使わない
-  assert.match(src, /function paidShade\(ctx, key, boxes, bg\)/);
+  assert.doesNotMatch(src, /paidShade|PAID_SHADE|paidShadow/, '局所の暗がり・文字影は使わない');
   assert.doesNotMatch(src, /ctx\.filter\s*=/);
-  Object.values(T.PAID_SHADE_BOOST).forEach((b) => Object.values(b).forEach((v) => assert.ok(v > 0 && v <= 0.4 && Math.abs(v * 20 - Math.round(v * 20)) < 1e-9, '補正の追加は 5 ポイント刻み')));
+  assert.equal(T.PAID_SHADE, undefined);
+  assert.deepEqual(T.PAID_SIG_RIGHT, {}, 'MONDAY の位置は月夜と同じ');
+  // 書体：有償だけの別書体・別サイズを持たない
+  assert.match(src, /var hf = \{ style: 'normal', weight: '500', family: JP, size: S\(v2 \? 28 : 32\)/);
+  assert.match(src, /var lf = \{ style: 'normal', weight: '600', family: SANS, size: S\(14\)/);
+  assert.match(src, /var tfont = \{ style: 'normal', weight: '400', family: SANS/);
+  assert.match(src, /var bfont = \{ style: 'normal', weight: '500', family: JP/);
+  assert.doesNotMatch(src, /size: S\(v2 \? \(P \?/);
 });
 
 test('R53-04 通常版には波及させない：役割の色・文字の記録は有償の時だけ', () => {
   const src = read('js/traveler-card.js');
   assert.match(src, /if \(paid\) pal\.pt = /);
-  assert.match(src, /var snap = paid \? snapCanvas\(ctx\) : null;/);
-  // 計測は制作・テスト時だけ（opts.measure === true）
-  assert.match(src, /if \(opts\.measure === true\)/);
+  assert.match(src, /var snap = paid && opts\.measure === true \? snapCanvas\(ctx\) : null;/);
 });
 
 test('R53-05 紋章：中央の形は gem 色、点灯した菱形は gem 塗り、未点灯は輪郭だけ', () => {

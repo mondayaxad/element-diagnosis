@@ -636,22 +636,8 @@
     cryo: { name: '#F5FCFF', body: '#E5F7FF', title: '#B9EDFF', label: '#D1E8FA', tag: '#C7F2FF', gem: '#A4E5FF', signature: '#DAEEFF', shadow: '#0B213D' },
     geo: { name: '#FFF4DB', body: '#FFE7C5', title: '#FFD48A', label: '#EACFAC', tag: '#FFE0A6', gem: '#F2BE67', signature: '#DEC196', shadow: '#291609' },
   };
-  // 第53回：局所補正の濃さ（0〜1）。文字の役割と位置（1600×900 の座標）で、背景の明るい所に重なる時だけ。通常の暗い範囲は 0
-  //   役割：head 見出し／name 名前／title 正式タイプ名／code コード／body 性格紹介／label 項目名／value 値／tag タグ／battle 戦闘スタイル／bio ひとこと／sig MONDAY／icon 7元素
-  var LOW = { tag: 1, battle: 1, bio: 1 };
-  var PAID_SHADE = {
-    pyro: function (b) { return LOW[b.role] && b.x1 > 1000 && b.y1 > 560 ? 0.2 : 0; },   // 右下の赤い線を横切る追加の文字だけ
-    hydro: function (b) { if (b.role === 'icon') return b.x0 > 1240 ? 0.25 : 0; if (LOW[b.role]) return 0.25; return (b.role === 'body' || b.role === 'value') && b.x1 > 1220 ? 0.25 : 0; },
-    anemo: function (b) { if (b.role === 'head') return 0.35; if (b.role === 'title' || b.role === 'code') return 0.4; if (b.role !== 'icon' && b.y0 < 360 && b.x1 > 1000) return 0.4; return LOW[b.role] && b.x1 > 1240 ? 0.2 : 0; },   // 上部の風の光（長い名前・情報の右側も）
-    electro: function (b) { return LOW[b.role] && b.x1 > 1250 ? 0.2 : 0; },   // 右端の稲妻に重なるタグだけ
-    dendro: function (b) { return (LOW[b.role] || b.role === 'body') && b.x1 > 1150 && b.y1 > 480 ? 0.2 : 0; },   // 葉の先端
-    cryo: function (b) { if (b.role === 'sig') return 0.5; if (b.role === 'icon') return b.x0 > 1240 ? 0.35 : 0; if (b.role === 'body' || b.role === 'value' || b.role === 'label' || LOW[b.role]) return b.x1 > 1220 ? 0.35 : 0.15; return 0; },
-    geo: function (b) { return b.y1 > 520 ? 0.3 : 0; },   // Y260（設計値）以降の金の段差
-  };
-  // 計測（scripts/paid-card-contrast.mjs）で目標に届かなかった所だけ 5 ポイントずつ足した値
-  var PAID_SHADE_BOOST = { anemo: { head: 0.1, label: 0.2 }, cryo: { tag: 0.1, battle: 0.05, bio: 0.3 }, hydro: { tag: 0.1, bio: 0.2 }, geo: { battle: 0.15, bio: 0.15 } };
   // 署名（MONDAY）の右端。氷は右下の氷晶の上で消えるため、局所補正で足りない時は左へ寄せる（指示書の例外）
-  var PAID_SIG_RIGHT = { cryo: 1200 };
+  var PAID_SIG_RIGHT = {};   // 位置は月夜と同じ（氷は背景側の作り直しで対応）
   function paidSrc(key) { return PAID_THEMES[key] ? '/assets/traveler/paid/' + PAID_THEMES[key].src + '.webp' : ''; }
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
@@ -921,19 +907,11 @@
     ctx.restore();
   }
 
-  // 第45回：有償テーマの完成画像（画像の色・装飾は加工しない）。第53回：一律の遮光をやめ、文字の背後だけの局所補正（paidShade）に置き換え
+  // 第45回：有償テーマの完成画像（画像の色・装飾は加工しない）。第53回：一律の遮光をやめた（文字の背後に影や沈めを入れない）
   function paidBackdrop(ctx, img, left, tone) {
     if (imgReady(img)) ctx.drawImage(img, 0, 0, W, H);
     else { var g0 = ctx.createLinearGradient(0, 0, W, H); g0.addColorStop(0, mix(tone, '#0b1118', 0.8)); g0.addColorStop(1, '#0b1118'); ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H); }
   }
-  // 第53回：有償テーマの文字影（本文：下1・ぼかし2・65％、名前：下2・ぼかし4・45％。設計値 800 幅の 2 倍）
-  function paidShadow(ctx, P, kind) {
-    if (!P) return;
-    if (kind === 'name') { ctx.shadowColor = rgba(P.shadow, 0.45); ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; }
-    else { ctx.shadowColor = rgba(P.shadow, 0.65); ctx.shadowBlur = 4; ctx.shadowOffsetY = 2; }
-    ctx.shadowOffsetX = 0;
-  }
-  function noShadow(ctx) { ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.shadowOffsetX = 0; }
   // 第53回：紋章の色をテーマの gem 色に揃える（明暗は素材のまま、色相と彩度だけ置き換える）
   var recolorCache = typeof WeakMap === 'function' ? new WeakMap() : null;
   function recolorKeepShade(img, color) {
@@ -948,65 +926,13 @@
     x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);
     return (m[color] = c);
   }
-  // 描画中の canvas を写し取り、戻す（局所補正を文字の下に入れるため、文字の位置を一度測ってから描き直す）
+  // 描画中の canvas を写し取る（計測用：文字なしの背景）
   function snapCanvas(ctx) {
     var cv = ctx && ctx.canvas;
     if (!cv || !cv.width || typeof document === 'undefined' || typeof ctx.getImageData !== 'function') return null;
     var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
     c.getContext('2d').drawImage(cv, 0, 0);
     return c;
-  }
-  function restoreCanvas(ctx, c) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; noShadow(ctx);
-    ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(c, 0, 0);
-    ctx.restore();
-  }
-  // 局所補正：文字の外接矩形＋左右8・上下5（設計値）の範囲は指定の濃さ、そこから横30・縦16で透明へ滑らかに減衰。重なりは最大値
-  //   低解像度（1/4）の濃度図を作って拡大するので、矩形の境界・黒帯・全面の暗幕にならない
-  function paidShade(ctx, key, boxes, bg) {
-    var rule = PAID_SHADE[key], P = PAID_TEXT[key], used = [];
-    if (!rule || !P || typeof document === 'undefined') return used;
-    var D = 4, mw = W / D, mh = H / D, a = new Float32Array(mw * mh), boost = PAID_SHADE_BOOST[key] || {};
-    // 背景の明るさ（1/4 の解像度）。明るい所ほど効かせ、元から暗い所はさらに暗くしない（矩形の帯に見せない）
-    var lumW = null;
-    if (bg) {
-      try {
-        var lc = document.createElement('canvas'); lc.width = mw; lc.height = mh;
-        var lx = lc.getContext('2d'); lx.drawImage(bg, 0, 0, mw, mh);
-        var ld = lx.getImageData(0, 0, mw, mh).data; lumW = new Float32Array(mw * mh);
-        for (var q = 0; q < lumW.length; q++) { var t = (relLum(ld[q * 4], ld[q * 4 + 1], ld[q * 4 + 2]) - 0.04) / 0.22; t = t < 0 ? 0 : t > 1 ? 1 : t; lumW[q] = t * t * (3 - 2 * t); }
-      } catch (e) { lumW = null; }
-    }
-    var smooth = function (t) { return t * t * (3 - 2 * t); };
-    boxes.forEach(function (b) {
-      var s = Math.min(0.85, rule(b) + (boost[b.role] || 0));
-      if (!(s > 0)) return;
-      used.push({ role: b.role, s: Math.round(s * 100) / 100, box: [Math.round(b.x0), Math.round(b.y0), Math.round(b.x1), Math.round(b.y1)] });
-      var x0 = b.x0 - 16, x1 = b.x1 + 16, y0 = b.y0 - 10, y1 = b.y1 + 10, fx = 60, fy = 32;
-      var i0 = Math.max(0, Math.floor((x0 - fx) / D)), i1 = Math.min(mw - 1, Math.ceil((x1 + fx) / D));
-      var j0 = Math.max(0, Math.floor((y0 - fy) / D)), j1 = Math.min(mh - 1, Math.ceil((y1 + fy) / D));
-      for (var j = j0; j <= j1; j++) {
-        var py = j * D + D / 2, dy = py < y0 ? (y0 - py) / fy : py > y1 ? (py - y1) / fy : 0;
-        if (dy >= 1) continue;
-        var wy = 1 - smooth(dy);
-        for (var i = i0; i <= i1; i++) {
-          var px = i * D + D / 2, dx = px < x0 ? (x0 - px) / fx : px > x1 ? (px - x1) / fx : 0;
-          if (dx >= 1) continue;
-          var idx = j * mw + i, v = s * wy * (1 - smooth(dx)) * (lumW ? lumW[idx] : 1);
-          if (v > a[idx]) a[idx] = v;
-        }
-      }
-    });
-    if (!used.length) return used;
-    var c = document.createElement('canvas'); c.width = mw; c.height = mh;
-    var x = c.getContext('2d'), im = x.createImageData(mw, mh), rgb = hexRgb(P.shadow);
-    for (var n = 0; n < a.length; n++) { im.data[n * 4] = rgb[0]; im.data[n * 4 + 1] = rgb[1]; im.data[n * 4 + 2] = rgb[2]; im.data[n * 4 + 3] = Math.round(a[n] * 255); }
-    x.putImageData(im, 0, 0);
-    ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(c, 0, 0, W, H);
-    ctx.restore();
-    return used;
   }
   function hexRgb(h) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(h || '').trim());
@@ -1016,7 +942,7 @@
     var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
   }
-  // 計測（制作・テスト時だけ。opts.measure === true）：文字なしの背景（局所補正込み）と、文字の実グリフの内部（文字色とほぼ同じ画素）で輝度比。
+  // 計測（制作・テスト時だけ。opts.measure === true）：文字なしの背景と、文字の実グリフの内部（文字色とほぼ同じ画素）で輝度比。
   //   役割ごとに、グリフ内部の画素の下位 10％ の値を最小値として返す（半透明の縁・文字影は前景として数えない）
   function measureContrast(ctx, bg, boxes) {
     var cv = ctx.canvas, k = cv.width / W, bx = bg.getContext('2d'), out = {};
@@ -1235,18 +1161,17 @@
     ctx.save();
     ctx.textBaseline = 'alphabetic';
     if (pal.pt && !at) {
-      // 第53回・有償：正式タイプ名＝明朝 42・600・字間 0.10em・title 色（幅 252 に 1 行。入らなければ字間を 0 まで詰めてから縮める）
-      var P = pal.pt, ts = 42, tsp = ts * 0.1, tw;
-      var widthAt = function () { ctx.font = '600 ' + ts + 'px ' + JP; return graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + tsp; }, -tsp); };
-      tw = widthAt();
-      if (tw > 252) { tsp = 0; tw = widthAt(); }
-      while (tw > 252 && ts > 24) { ts -= 1; tw = widthAt(); }
-      paidShadow(ctx, P, 'body'); REC_ROLE = 'title'; ctx.fillStyle = P.title;
-      fillTrackedCenter(ctx, type.name, EMBLEM.x, 268 + ts * 0.36, tsp);
+      // 第53回・有償：正式タイプ名（色は title）
+      // 書体・大きさ・位置は月夜と同じ（色だけ有償テーマの title / label）
+      var P = pal.pt, ts = 40, tsp = ts * 0.24;
+      ctx.font = '600 ' + ts + 'px ' + JP;
+      var tw = graphemes(type.name).reduce(function (a, c) { return a + ctx.measureText(c).width + tsp; }, -tsp);
+      if (tw > 230) { ts = Math.max(24, Math.floor(ts * 230 / tw)); tsp = ts * 0.24; ctx.font = '600 ' + ts + 'px ' + JP; }
+      REC_ROLE = 'title'; ctx.fillStyle = P.title;
+      fillTrackedCenter(ctx, type.name, EMBLEM.x, 282, tsp);
       if (type.code) {
-        // コード：欧文 22・600・字間 0.14em・label 色（中心 Y310）
-        ctx.font = '600 22px "Cormorant Garamond", ' + FONT_JP; REC_ROLE = 'code'; ctx.fillStyle = P.label;
-        fillTrackedCenter(ctx, type.code, EMBLEM.x, 318, 22 * 0.14);
+        ctx.font = 'italic 500 17px "Cormorant Garamond", ' + FONT_JP; REC_ROLE = 'code'; ctx.fillStyle = P.label;
+        fillTrackedCenter(ctx, type.code, EMBLEM.x, 309, 17 * 0.5);
       }
       ctx.restore();
       return;
@@ -1302,11 +1227,11 @@
   function freeBrand(ctx, pal, lay) {
     ctx.save();
     if (pal.pt) {
-      // 第53回・有償：MONDAY＝欧文 20・500・字間 0.16em・signature 色。右端 1520・中心 Y812
-      ctx.font = '500 20px "Cormorant Garamond", ' + FONT_JP; ctx.textBaseline = 'alphabetic';
-      var pw = graphemes('MONDAY').reduce(function (a, c) { return a + ctx.measureText(c).width + 3.2; }, -3.2);
-      paidShadow(ctx, pal.pt, 'body'); REC_ROLE = 'sig'; ctx.fillStyle = pal.pt.signature;
-      fillTracked(ctx, 'MONDAY', (PAID_SIG_RIGHT[pal.pt.key] || 1520) - pw, 819, 3.2);
+      // 第53回・有償：MONDAY（色は signature。右端は元素ごと）
+      ctx.font = '500 15px "Cormorant Garamond", ' + FONT_JP; ctx.textBaseline = 'alphabetic';   // 書体は月夜と同じ
+      var psp = 15 * 0.42, pw = graphemes('MONDAY').reduce(function (a, c) { return a + ctx.measureText(c).width + psp; }, -psp);
+      REC_ROLE = 'sig'; ctx.fillStyle = pal.pt.signature;
+      fillTracked(ctx, 'MONDAY', (PAID_SIG_RIGHT[pal.pt.key] || 1520) - pw, 818, psp);
       ctx.restore();
       return;
     }
@@ -1639,19 +1564,13 @@
     // 記章のバッジ（段階3以上・正式タイプ名・コード・記章。v2 は紋章の下に刻む）
     if (tier >= 3 && type && !v2) drawBadge(ctx, state.theme, lay, pal, type, typeEl, tier, assets);
     };
-    var snap = paid ? snapCanvas(ctx) : null;
+    // 第53回（改）：文字の背後に影や沈めを入れない。見やすさは文字の色・太さ・大きさ・位置だけで作る。
+    //   計測（制作・テスト時だけ、opts.measure === true）：文字なしの背景を写し、実グリフの内部で輝度比を測る
+    var snap = paid && opts.measure === true ? snapCanvas(ctx) : null;
     if (snap) {
       REC = []; REC_ROLE = '';
       try { fgDraw(); } finally { var boxes = REC; REC = null; }
-      restoreCanvas(ctx, snap);
-      report.shade = paidShade(ctx, paid, boxes, snap);
-      report.boxes = boxes.length;
-      if (opts.measure === true) {
-        var snap2 = snapCanvas(ctx);
-        REC = [];
-        try { fgDraw(); } finally { var boxes2 = REC; REC = null; }
-        report.contrast = measureContrast(ctx, snap2, boxes2);
-      } else fgDraw();
+      report.contrast = measureContrast(ctx, snap, boxes);
     } else fgDraw();
 
     // 見本・比較の印
@@ -1800,12 +1719,12 @@
     var P = pal.pt || null;   // 第53回：有償テーマの役割別の色（有償の時だけ）
     // 見出し「旅人の記録 ——」
     (function (yy) {
-      var hf = P ? { style: 'normal', weight: '500', family: JP, size: S(30), track: 0.18 } : { style: 'normal', weight: '500', family: JP, size: S(v2 ? 28 : 32), track: v2 ? 0.5 : 0.42 };
+      var hf = { style: 'normal', weight: '500', family: JP, size: S(v2 ? 28 : 32), track: v2 ? 0.5 : 0.42 };
       ops.push(function () {
         var x = X(yy - S(30));
         if (P) {
-          // 有償：label 色・明朝 30・字間 0.18em。右の罫は文字の末尾から 28 空けて X1216 まで
-          ctx.save(); paidShadow(ctx, P, 'body'); REC_ROLE = 'head';
+          // 有償：書体は月夜と同じ・label 色。右の罫は文字の末尾から 28 空けて X1216 まで
+          ctx.save(); REC_ROLE = 'head';
           drawLines(ctx, { lines: ['旅人の記録'], font: hf }, x, yy, 0, P.label);
           ctx.restore();
           var hw = measure(ctx, '旅人の記録', hf), hx = x + hw + S(28);
@@ -1822,13 +1741,11 @@
     // 名前（欧文は Cormorant の斜体、和文は明朝の太字。色は灰みの青緑）
     var name = state.name || '旅人';
     var latin = isLatin(name);
-    var nf = latin ? { style: 'italic', weight: v2 ? '500' : '600', family: EN, size: S(v2 ? 232 : 178), track: v2 ? 0.01 : 0 } : { style: 'normal', weight: v2 ? '600' : '700', family: JP, size: S(v2 ? (P ? 128 : 136) : 116), track: v2 ? (P ? 0.04 : 0.06) : 0.04 };
+    var nf = latin ? { style: 'italic', weight: v2 ? '500' : '600', family: EN, size: S(v2 ? 232 : 178), track: v2 ? 0.01 : 0 } : { style: 'normal', weight: v2 ? '600' : '700', family: JP, size: S(v2 ? 136 : 116), track: v2 ? 0.06 : 0.04 };
     var nameTop = y + S(v2 ? (latin ? -8 : 24) : 26);
     var nx = X(nameTop + S(40));
     // v2：右上の紋章と称号にかからない幅（名前は最大の文字要素）
     var NR = v2 && !badgeW ? (lay.nameRight || NAME_RIGHT) : R - badgeW;
-    // 有償：長い名前は字間を 0 まで詰めてから、既存の縮小・折り返し
-    if (P && measure(ctx, name, nf) > NR - nx) nf = Object.assign({}, nf, { track: 0 });
     var nfit = fit(ctx, name, nf, NR - nx, S(latin ? 60 : 48), 3);
     if (nfit.truncated) truncated.push('name');
     var nlh = nfit.font.size * (latin ? 0.98 : 1.12);
@@ -1856,7 +1773,7 @@
             gv.addColorStop(1, mix(pal.base, '#b9c6cf', 0.86));
           }
           ctx.save();
-          if (P) { paidShadow(ctx, P, 'name'); REC_ROLE = 'name'; drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, P.name); ctx.restore(); return; }   // 有償：name 色 100％
+          if (P) { REC_ROLE = 'name'; drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, P.name); ctx.restore(); return; }   // 有償：name 色 100％
           if (pal.light) { ctx.shadowColor = 'rgba(255,255,255,.75)'; ctx.shadowBlur = S(4); ctx.shadowOffsetY = S(1); }
           else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = S(10); ctx.shadowOffsetY = S(2); }
           drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, gv);
@@ -1896,8 +1813,8 @@
       if (state.timeShow) cells.push({ label: 'ACTIVE HOURS', value: formatActiveTime(state.timeStart, state.timeEnd) });
       if (state.devices.length) cells.push({ label: 'PLATFORM', value: state.devices.join(' / '), wide: true, parts: state.devices, sep: ' / ' });
       if (cells.length) {
-        var lf = P ? { style: 'normal', weight: '500', family: SANS, size: S(22), track: 0.12 } : { style: 'normal', weight: '600', family: SANS, size: S(14), track: 0.24 };
-        var vf0 = { style: 'normal', weight: '500', family: SANS, size: S(P ? 32 : 28), track: P ? 0.02 : 0.04 };
+        var lf = { style: 'normal', weight: '600', family: SANS, size: S(14), track: 0.24 };
+        var vf0 = { style: 'normal', weight: '500', family: SANS, size: S(28), track: 0.04 };
         var pad = S(26), maxPer = 4;
         var rowsG = [], cur = [], curW = 0;
         // 行ごとの使える幅（紋章・称号の横の行は名前と同じ右端まで、その下は右端まで）。行の高さは目安 76px
@@ -1954,13 +1871,13 @@
             items.push({ x: cxp, c: c, vf: vf, div: ci ? cxp - pad : 0 });
             cxp += cw + pad * 2;
           });
-          var ly = top + S(P ? 20 : 14), vy = ly + S(14) + vfr.size * 0.92, vlh = vfr.size * 1.3;
+          var ly = top + S(14), vy = ly + S(14) + vfr.size * 0.92, vlh = vfr.size * 1.3;
           var bottom = vy + (maxLines - 1) * vlh + S(10);
           (function (its, t, b, lyy, vyy, first, RR2) {
             ops.push(function () {
               its.forEach(function (it) {
                 if (P) {
-                  ctx.save(); paidShadow(ctx, P, 'body');
+                  ctx.save(); 
                   REC_ROLE = 'label'; drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, P.label);
                   REC_ROLE = 'value'; drawLines(ctx, it.vf, it.x, vyy, vlh, P.body);
                   ctx.restore();
@@ -2123,18 +2040,18 @@
     y += es + (v2 ? S(36) : (type ? S(60) : S(40)));
     // v2・3/4 以降：本人同意済みの性格紹介（7元素とタグの間。両脇に極細の縦線。Preview 比較では見本の文）
     if (v2 && tier >= 5 && P) {
-      // 第53回・有償：明朝 38・600・字間 0.055em・body 色。細い縦線は文字から 20 離し、全体を X1480 までに収める。
+      // 第53回・有償：書体は月夜と同じ・body 色。細い縦線は文字から 20 離し、全体を X1480 までに収める。
       //   入らなければ意味の切れ目で 2 行まで（縦線は左だけ）
       (function (yy, xx) {
         var pt = '自由な発想と柔軟な視点';
         var tx0 = xx + S(30), maxW = Math.min(1480, R) - S(20) - tx0;
-        var pf = fit(ctx, pt, { style: 'normal', weight: '600', family: JP, size: S(38), track: 0.055 }, maxW, S(38), 1);
-        if (pf.truncated) pf = fit(ctx, pt, { style: 'normal', weight: '600', family: JP, size: S(38), track: 0.055 }, maxW, S(30), 2);
+        var pf = fit(ctx, pt, { style: 'normal', weight: '500', family: JP, size: S(30), track: 0.3 }, maxW, S(30), 1);
+        if (pf.truncated) pf = fit(ctx, pt, { style: 'normal', weight: '500', family: JP, size: S(30), track: 0.3 }, maxW, S(20), 2);
         if (pf.truncated) truncated.push('intro');
         var plh = pf.font.size * 1.4, two = pf.lines.length > 1;
         ops.push(function () {
           var w = measure(ctx, pf.lines[0], pf.font);
-          ctx.save(); paidShadow(ctx, P, 'body'); REC_ROLE = 'body';
+          ctx.save(); REC_ROLE = 'body';
           drawLines(ctx, pf, tx0, yy, plh, P.body);
           ctx.restore();
           ctx.fillStyle = rgba(P.label, 0.6);
@@ -2164,14 +2081,14 @@
     // タグ（間隔を広く。色は本文より一段控えめ）
     if (state.tags.length) {
       var tx2 = X(y);
-      var tsep = P ? '\u3000' : '　 ';
+      var tsep = '　 ';
       var tagText = state.tags.map(function (t) { return '#' + t; }).join(tsep);
-      var tfont = P ? { style: 'normal', weight: '600', family: SANS, size: S(32), track: 0.02, sep: tsep } : { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06, sep: '　 ' };
-      var tf = P ? fit(ctx, tagText, tfont, R - tx2, S(32), 2) : null;   // 有償：字を縮める前に 2 行まで（タグの途中では切らない）
+      var tfont = { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06, sep: '　 ' };
+      var tf = P ? fit(ctx, tagText, tfont, R - tx2, tfont.size, 2) : null;   // 有償：字を縮める前に 2 行まで（タグの途中では切らない）
       if (!tf || tf.truncated) tf = fit(ctx, tagText, tfont, R - tx2, S(20), 2);
       if (tf.truncated) truncated.push('tags');
       (function (yy, f, xx) { ops.push(function () {
-        if (P) { ctx.save(); paidShadow(ctx, P, 'body'); REC_ROLE = 'tag'; drawLines(ctx, f, xx, yy, f.font.size * 1.45, P.tag); ctx.restore(); return; }   // 有償：tag 色
+        if (P) { ctx.save(); REC_ROLE = 'tag'; drawLines(ctx, f, xx, yy, f.font.size * 1.45, P.tag); ctx.restore(); return; }   // 有償：tag 色
         drawLines(ctx, f, xx, yy, f.font.size * 1.45, pal.muted);
       }); })(y + tf.font.size, tf, tx2);
       y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.45 + S(24);
@@ -2195,8 +2112,7 @@
             ctx.save();
             ctx.globalAlpha = pal.light ? 0.85 : 0.75; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, S(1.4));
             roundRectPath(ctx, x0 + 0.5, yy + 0.5, w - 1, hgt - 1, hgt / 2); ctx.stroke();
-            if (P) { ctx.globalAlpha = 0.62; ctx.fillStyle = P.shadow; ctx.fill(); }   // 有償：チップの内側だけ影の色で沈める（明るい背景でも文字が読める）
-            ctx.globalAlpha = pal.light ? 0.07 : 0.1; ctx.fillStyle = col; ctx.fill();
+                        ctx.globalAlpha = pal.light ? 0.07 : 0.1; ctx.fillStyle = col; ctx.fill();
             ctx.restore();
             var img = assets && assets.battle && assets.battle[b], tint = img && imgReady(img) ? tintCached(img, col) : null;
             if (tint) ctx.drawImage(tint, x0 + pad, yy + (hgt - ic) / 2, ic, ic);
@@ -2219,11 +2135,11 @@
       var BR = v2 ? lay.bioRight : R;
       // 段階5以上は、ひとことの行の右端に星座を置く（承認見本の 5/6・6/6）
       var starW = tier >= 5 && !v2 ? S(300) : 0;
-      var bfont = P ? { style: 'normal', weight: '500', family: SANS, size: S(34), track: 0.025 } : { style: 'normal', weight: '500', family: JP, size: S(v2 ? 34 : 42), track: v2 ? 0.18 : 0.1 };
-      var bf = P ? fit(ctx, bioText, bfont, BR - bx - starW, S(34), 3) : null;   // 有償：字を縮める前に 3 行まで折り返す
+      var bfont = { style: 'normal', weight: '500', family: JP, size: S(v2 ? 34 : 42), track: v2 ? 0.18 : 0.1 };
+      var bf = P ? fit(ctx, bioText, bfont, BR - bx - starW, bfont.size, 3) : null;   // 有償：字を縮める前に 3 行まで折り返す
       if (!bf || bf.truncated) bf = fit(ctx, bioText, bfont, BR - bx - starW, S(24), 3);
       if (bf.truncated) truncated.push('bio');
-      var blh = P ? bf.font.size * 52 / 34 : bf.font.size * 1.4;
+      var blh = bf.font.size * 1.4;
       var bh = bf.font.size + (bf.lines.length - 1) * blh;
       var by = baseY - (bf.lines.length - 1) * blh;
       var ruleY = by - bf.font.size - S(34);
@@ -2236,7 +2152,7 @@
         ctx.beginPath();
         ctx.moveTo(slashX + h * slope, top); ctx.lineTo(slashX + h * slope + S(7), top);
         ctx.lineTo(slashX + S(7), top + h); ctx.lineTo(slashX, top + h); ctx.closePath(); ctx.fill();
-        if (P) { ctx.save(); paidShadow(ctx, P, 'body'); REC_ROLE = 'bio'; drawLines(ctx, bf, bx, by, blh, P.body); ctx.restore(); }   // 有償：body 色
+        if (P) { ctx.save(); REC_ROLE = 'bio'; drawLines(ctx, bf, bx, by, blh, P.body); ctx.restore(); }   // 有償：body 色
         else drawLines(ctx, bf, bx, by, blh, pal.body);
       });
       return { ops: ops, truncated: truncated, bottom: textBottom + bh + S(58), emblemY: emblemY, emblemX: emblemX, es: es, egap: egap, scale: sc, starRowY: tier >= 5 ? baseY - bf.font.size * 0.36 : 0, starR: BR, v2: v2 };
@@ -2478,7 +2394,7 @@
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, BATTLE_INFO: BATTLE_INFO, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
-    draw: draw, grayEmblem: grayEmblem, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc, PAID_TEXT: PAID_TEXT, PAID_SHADE: PAID_SHADE, PAID_SHADE_BOOST: PAID_SHADE_BOOST, PAID_SIG_RIGHT: PAID_SIG_RIGHT,
+    draw: draw, grayEmblem: grayEmblem, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc, PAID_TEXT: PAID_TEXT, PAID_SIG_RIGHT: PAID_SIG_RIGHT,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.TravelerCard = API;
