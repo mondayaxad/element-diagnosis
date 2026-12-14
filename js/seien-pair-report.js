@@ -174,7 +174,7 @@
   // ---- 第46回：通常版を「結果が先に分かる」12面に再構成（本編8面＋詳細4面）----
   //   二人の比較結果を一度だけ組み立て（cmp）、各面の図・見出し・本文は同じ組（分野・軸・両者の値・差・高い側）を参照する。
   //   人名・数値・特性は入力から。灯×颯の文言を固定しない。購入者（あなた）＝左・先頭・実線・丸、相手＝右・後・破線・菱形。
-  var REPORT_LAYOUT = 'PAIR-STD-12P-2.0';
+  var REPORT_LAYOUT = 'PAIR-STD-3.0';
   /* DICT:BEGIN 自動生成（scripts/build-seien-pair-dict.cjs）。手で直さない */
   var AXDEF = {"E":{"name":"外向性","poles":["内省・少人数","交流・刺激"],"def":"人との交流や活気のある場から、活力を得る程度。"},"O":{"name":"開放性","poles":["既知・具体","探究・抽象"],"def":"未知、抽象概念、複数の可能性への関心の程度。"},"C":{"name":"誠実性","poles":["即興・可変","計画・完遂"],"def":"順序を考え、期限を守り、最後まで仕上げようとする傾向。"},"A":{"name":"協調性","poles":["率直・独立","協調・配慮"],"def":"相手の立場を理解し、対立時に着地点を探そうとする傾向。"},"N":{"name":"情動反応性","poles":["平静・安定","反応・警戒"],"def":"気がかりや不安、気分の揺れの起こりやすさ。"},"AGY":{"name":"主導性","poles":["観察・支援","先導・決断"],"def":"方針を提案し、判断役を引き受け、自分から働きかける傾向。"},"REL":{"name":"関係調整","poles":["独立・直線","調整・協働"],"def":"相手に合わせて進め方を調整し、認識のずれを確かめる傾向。"},"ROL":{"name":"役割持続","poles":["切替・流動","持続・責任"],"def":"必要とされる役割を、目立たなくても続けようとする傾向。"},"REF":{"name":"媒介思考","poles":["直接・体感","翻訳・媒介"],"def":"動く前に状況を整理し、言葉・図・仕組みに置き換える傾向。"},"AUT":{"name":"自律距離","poles":["共同・委ねる","自律・自己裁量"],"def":"周囲の期待があっても、最終的に自分の判断で選ぶ傾向。"},"SD":{"name":"自己方向","poles":["優先度 低","優先度 高"],"def":"自分で考え、選び、創り、探求することを重んじる価値。"},"ST":{"name":"刺激","poles":["優先度 低","優先度 高"],"def":"新しさ、挑戦、変化のある生活を重んじる価値。"},"HE":{"name":"快楽","poles":["優先度 低","優先度 高"],"def":"楽しさや心地よさを味わうことを重んじる価値。"},"AC":{"name":"達成","poles":["優先度 低","優先度 高"],"def":"能力を発揮し、社会的に認められる成果を上げることを重んじる価値。"},"PO":{"name":"権力","poles":["優先度 低","優先度 高"],"def":"社会的な地位や、人と資源への影響力を重んじる価値。"},"SE":{"name":"安全","poles":["優先度 低","優先度 高"],"def":"社会・人間関係・自分自身の安定と安全を重んじる価値。"},"CO":{"name":"同調","poles":["優先度 低","優先度 高"],"def":"他者を傷つけたり規範に反したりする行動を控えることを重んじる価値。"},"TR":{"name":"伝統","poles":["優先度 低","優先度 高"],"def":"文化や慣習を尊重し、受け継ぐことを重んじる価値。"},"BE":{"name":"博愛","poles":["優先度 低","優先度 高"],"def":"身近な人の幸福を守り、高めることを重んじる価値。"},"UN":{"name":"普遍主義","poles":["優先度 低","優先度 高"],"def":"立場の違う人や自然も含めた、理解・寛容・公平を重んじる価値。"}};
   var ATTRDEF = {"element":{"炎":"熱量を外へ出し、始動と突破に変える。","水":"人や状況の背景まで受け取り、複数の立場を同時に保持する。","氷":"大切な基準を守り、感情や品質を崩さず保つ。","雷":"違和感を早く捉え、停滞した状況に変化を起こす。","風":"固定観念から離れ、別の見方や可能性を探す。","岩":"足場を整え、再現可能な形で物事を積み上げる。","草":"受け取った経験を知識へ変え、人が使える形に育てる。"},"weapon":{"片手剣":"状況に合わせ、精度と速度の均衡を取る。","両手剣":"複雑な停滞を、大きな決断で前へ進める。","長柄武器":"近づきすぎず離れすぎず、全体を見て必要な地点を支える。","法器":"言葉、知識、構造によって状況の見え方を変える。","弓":"距離を取り、重要な一点を見定めて力を集中する。"},"nation":{"モンド":"個人の選択と、違いを許す余白を大切にする。","璃月":"信頼を積み上げ、役割を長く維持する。","稲妻":"一つの基準を磨き、変わらない核を作る。","スメール":"問いを持ち、経験を共有可能な知へ変える。","フォンテーヌ":"判断の根拠を明らかにし、納得できる公正さを求める。","ナタ":"場の熱量を共有し、共に動く力へ変える。","スネージナヤ":"大きな目的のために資源と力を集中する。","ナド・クライ":"自分の判断を持ち、選んだ関係と役割を守る。"}};
@@ -280,17 +280,17 @@
   // P4：新しい発見の題材（2軸＋共通の価値観）。txt[0]＝高い側の説明、txt[1]＝低い側。buyer[0]＝購入者が低い側、[1]＝高い側
   var THEMES = [
     { id: 'novel', en: 'TOGETHER', head: '新しいことに、どんなペースで挑む？', axes: ['ST', 'O'], label: ['新鮮さを求める', '新しい考えへの関心'], common: 'HE',
-      lead: '二人の差は、遊びを楽しみたいかどうかより、どれくらい変化がほしいかに表れています。', txt: ['{H}は新しい遊び方に惹かれやすく', '{L}は気に入った遊びを繰り返すことにも満足を感じるかもしれません。'],
-      buyer: ['自分では選ばない遊びに出会えるのが魅力。毎回初めてのことが続くと、自分の好きな遊びに戻りたくなるかもしれません。', 'いつもの遊びを深める楽しさに出会えるのが魅力。同じ遊びが続くと、新しい場所へ行きたくなるかもしれません。'] },
+      lead: '二人の差は、遊びを楽しみたいかどうかより、どれくらい変化がほしいかに表れています。', txt: ['{H}は新しい遊び方に惹かれやすく', '{L}は気に入った遊びを繰り返すことにも満足を感じやすい傾向です。'],
+      buyer: ['自分では選ばない遊びに出会えるのが魅力。毎回初めてのことが続くと、自分の好きな遊びに戻りたくなる傾向があります。', 'いつもの遊びを深める楽しさに出会えるのが魅力。同じ遊びが続くと、新しい場所へ行きたくなる傾向があります。'] },
     { id: 'role', en: 'TOGETHER', head: '同じ役を、続けたい？', axes: ['ROL', 'AC'], label: ['任された役を続ける', '目標を達成する'], common: 'CO',
-      lead: '案を出す頻度が似ていても、一度引き受けた役を続けたい度合いは違います。', txt: ['{H}は役割を最後までやり切ることに満足を感じやすく', '{L}は途中で役を交代できると気楽に遊べるかもしれません。'],
-      buyer: ['頼れる役を続けてもらえるのが魅力。役割が固定されると、少し窮屈に感じるかもしれません。', '途中で役を交代できる身軽さに出会えるのが魅力。役割が変わり続けると、落ち着かないかもしれません。'] },
+      lead: '案を出す頻度が似ていても、一度引き受けた役を続けたい度合いは違います。', txt: ['{H}は役割を最後までやり切ることに満足を感じやすく', '{L}は途中で役を交代できると気楽に遊べる傾向です。'],
+      buyer: ['頼れる役を続けてもらえるのが魅力。役割が固定されると、窮屈に感じやすくなります。', '途中で役を交代できる身軽さに出会えるのが魅力。役割が変わり続けると、落ち着かなく感じやすくなります。'] },
     { id: 'company', en: 'TOGETHER', head: '一緒に過ごす時間、どれくらいがいい？', axes: ['E', 'REL'], label: ['人と過ごす時間', '相手と歩調を合わせる'], common: 'BE',
-      lead: '一緒に遊びたい気持ちが近くても、ずっと一緒に動きたいかどうかは別のようです。', txt: ['{H}は声をかけ合いながら進む時間を楽しみやすく', '{L}は静かに各自で動く時間もあると落ち着けるかもしれません。'],
-      buyer: ['自分から話さなくても、会話が生まれやすいのが魅力。長い時間話し続けると、少し疲れるかもしれません。', '静かに一緒にいられる心地よさに出会えるのが魅力。反応が少ない時間が続くと、気になるかもしれません。'] },
+      lead: '一緒に遊びたい気持ちが近くても、ずっと一緒に動きたいかどうかは別の軸です。', txt: ['{H}は声をかけ合いながら進む時間を楽しみやすく', '{L}は静かに各自で動く時間もあると落ち着ける傾向です。'],
+      buyer: ['自分から話さなくても、会話が生まれやすいのが魅力。長い時間話し続けると、疲れやすくなります。', '静かに一緒にいられる心地よさに出会えるのが魅力。反応が少ない時間が続くと、気になりやすくなります。'] },
     { id: 'decide', en: 'TOGETHER', head: 'どこまで、自分で決めたい？', axes: ['AUT', 'SD'], label: ['最後は自分で選ぶ', '自分で選ぶ自由'], common: 'SE',
-      lead: '相談しながら遊べても、自分で決めたい範囲には差がありそうです。', txt: ['{H}は自分で選べる余地があると気楽に遊びやすく', '{L}は一緒に相談しながら決められると安心できるかもしれません。'],
-      buyer: ['任せてもらえる心地よさに出会えるのが魅力。相談せずに決まっていると、寂しく感じるかもしれません。', '一緒に決める楽しさに出会えるのが魅力。細かい相談が続くと、少し窮屈に感じるかもしれません。'] },
+      lead: '相談しながら遊べても、自分で決めたい範囲には差があります。', txt: ['{H}は自分で選べる余地があると気楽に遊びやすく', '{L}は一緒に相談しながら決められると安心できる傾向です。'],
+      buyer: ['任せてもらえる心地よさに出会えるのが魅力。相談せずに決まっていると、寂しく感じやすくなります。', '一緒に決める楽しさに出会えるのが魅力。細かい相談が続くと、窮屈に感じやすくなります。'] },
   ];
   // P8 総括の一句・三つの読み取り
   var SYNTH = { REF: '行き先は一緒に。寄り道は自由に。', C: '集合と目的だけ決めて。あとは当日に。', AGY: '案は一人が出して。選ぶのはもう一人。', REL: '別々に動いて。途中で合流。', E: '話す時間と、静かな時間を。', O: '慣れた場所と、初めての場所を半分ずつ。', AUT: '大枠は一緒に。細部は各自で。', A: '思ったことを言って。着地点は一緒に。', ROL: '役割を決めて。交代も自由に。', N: '変更は早めに一言。あとは気楽に。' };
@@ -611,7 +611,7 @@
         p4v.rows = sh.map(function (x) { return { key: x.key, label: DAILY[x.key], ja: x.ja, a: x.a, b: x.b, gap: x.gap }; });
         p4v.body = '大きな違いが見当たらない二人です。共に大切にしているのは、' + sh.map(function (x) { return '「' + VNOUN[x.key] + '」'; }).join('と') + '。';
         p4v.sub = As + 'から見ると';
-        p4v.buyer = '違いを探すより、同じものを大切にしていることから話を始められそうです。';
+        p4v.buyer = '違いを探すより、同じものを大切にしていることから話を始めると、会話が続きやすくなります。';
       }
 
       // P5（似ているキャラ）
@@ -668,10 +668,10 @@
         diffOK ? { label: '広がるところ', text: fill(GROW[tF.key], tF) } : { label: '広がるところ', text: '似た感覚で、好きな遊びから始められる' },
         diffOK ? { label: '気を遣うところ', text: fill(CARE[tF.key], tF) } : { label: '気を遣うところ', text: '診断の傾向からは、目立つ場面は見つかりません' }];
       p8.body = diffOK && SCENE[tF.key] ? As + 'にとって、この人と気楽に遊べるかを考える目安は、' + SCENE[tF.key].pivot + 'です。' : As + 'にとっては、違いを探すより、好きな遊びを一つ伝えられるかが目安になりそうです。';
-      p8.play = hasExplore && hasPhoto ? (night ? '夜の' : '') + '探索で、気になった景色を一枚ずつ。選んだ場所の違いも、二人の話題になりそうです。'
-        : hasExplore ? '近くを少し探索して、見つけたものを話す。小さな発見が、二人の話題になりそうです。'
-          : hasPhoto ? '景色のいい場所で、一枚ずつ。選んだ景色の違いも、二人の話題になりそうです。'
-            : both7.length ? '「' + both7[0] + '」を、短い時間から。好きなところの違いも、二人の話題になりそうです。' : null;
+      p8.play = hasExplore && hasPhoto ? (night ? '夜の' : '') + '探索で、気になった景色を一枚ずつ。選んだ場所の違いが、そのまま会話のきっかけになります。'
+        : hasExplore ? '近くを少し探索して、見つけたものを話す。小さな発見が、そのまま会話のきっかけになります。'
+          : hasPhoto ? '景色のいい場所で、一枚ずつ。選んだ景色の違いが、そのまま会話のきっかけになります。'
+            : both7.length ? '「' + both7[0] + '」を、短い時間から。好きなところの違いが、そのまま会話のきっかけになります。' : null;
       p8.contact = contact;
 
       // P9（気質）
@@ -732,12 +732,172 @@
         void rkA;
       } else p12.head = 'キャラクター照合の結果がそろっていません';
     })();
+    // ---- 第48回：データを先に見せ、図の読み方 → 心理学の枠組みに沿った解釈の順にする ----
+    //   強調の印：⟦a:…⟧＝あなた（あなたの元素色）、⟦b:…⟧＝相手（相手の元素色）、⟦k:…⟧＝要点（金）、⟦c:名前⟧＝キャラクター（キャラの元素色）
+    (function () {
+      var As = A === 'あなた' ? 'あなた' : A + 'さん';
+      var pg = function (id) { return pages.filter(function (p) { return p.id === id; })[0]; };
+      var E = function (w, s) { return '⟦' + w + ':' + String(s).replace(/[⟦⟧]/g, '') + '⟧'; };
+      var nm = function (w) { return w === 'a' ? As : Bs; };
+      var hiW = function (x) { return x.a > x.b ? 'a' : 'b'; }, loW = function (x) { return x.a > x.b ? 'b' : 'a'; };
+      var pair = function (x) { return E('a', A + ' ' + x.a) + '・' + E('b', B + ' ' + x.b); };
+      var deg = function (g) { return g >= FAR ? '大きな差' : g >= NEAR ? 'やや差' : '近い値'; };
+      var BASIS = {
+        values: 'シュワルツの価値観理論では、10の基本的な価値観が「何を選び、何を避けるか」の判断基準として働くとされます。',
+        big5: 'Big Five（性格の5因子モデル）は、性格を5つの基本的な次元で捉える、心理学で最も広く使われている枠組みです。',
+        style: '行動スタイルは、人と一緒に動くときの進め方の傾向です。値が近い軸ほど、役割分担や決め方の調整が少なく済みます。',
+        sim: '価値観や態度が似た相手には親しみを感じやすいことが、対人魅力の研究（類似性—魅力効果）で知られています。',
+      };
+      var VMEAN = { SD: '自分で考え、選ぶ自由', ST: '新しさや変化のある体験', HE: '楽しさや心地よさ', AC: '目標を達成する手応え', PO: '任されること・影響力', SE: '安心できる安定', CO: '約束やルールを守ること', TR: '受け継がれてきた習慣', BE: '身近な人の幸せ', UN: '誰にとっても公平であること' };
+      var VSHORT = { SD: '選ぶ自由', ST: '新しい体験', HE: '楽しさ', AC: '達成の手応え', PO: '影響力', SE: '安心・安定', CO: 'ルールを守る', TR: '習慣・伝統', BE: '身近な人の幸せ', UN: '公平さ' };
+      var VGRP = { SD: '変化への開放', ST: '変化への開放', HE: '変化への開放', AC: '自己高揚', PO: '自己高揚', SE: '保守', CO: '保守', TR: '保守', BE: '自己超越', UN: '自己超越' };
+      var TM = {
+        E: ['人との交流から活力を得る度合い', '人と過ごす時間で元気になりやすい', '一人や少人数の時間で回復しやすい'],
+        O: ['新しい考えや体験への関心', '知らない場所や新しい遊び方に惹かれやすい', '慣れた遊び方を深めることに満足しやすい'],
+        C: ['計画性・几帳面さ', '予定や段取りを先に決めておきたい', 'その場の状況に合わせて決めたい'],
+        A: ['相手を思いやり、協力しようとする姿勢', '意見の違いを折り合いで解決しようとする', '思ったことを率直に伝える'],
+        N: ['気持ちの揺れやすさ・変化への敏感さ', '予定の変化や小さなサインに気づきやすい', '変化があっても気持ちが揺れにくい'],
+        AGY: ['自分から方針を出す度合い', '自分から行き先や作戦を提案しやすい', '相手の案に乗って動きやすい'],
+        REL: ['相手と歩調を合わせる度合い', '相手の様子を見ながら合わせやすい', '自分のペースを保ちやすい'],
+        ROL: ['任された役割を続ける度合い', '引き受けた役を最後までやり切りたい', '状況に応じて役を交代しやすい'],
+        REF: ['動く前に考える度合い', '動く前に見通しを立てたい', '試しながら考えたい'],
+        AUT: ['自分で決めたい度合い', '最後は自分で判断したい', '相談して一緒に決めたい'],
+      };
+      var tmHi = function (k, v) { return TM[k][v >= 50 ? 1 : 2]; };
+      // 差のある軸の読み：高い側・低い側それぞれの傾向
+      var splitLine = function (x) { var h = hiW(x), l = loW(x); return E(h, nm(h) + 'は' + TM[x.key][1]) + '一方、' + E(l, nm(l) + 'は' + (x[l] >= 50 ? '比べると控えめで、' + TM[x.key][2].replace(/やすい$/, 'やすい側') : TM[x.key][2])) + '傾向です。'; };
+      var nearLine = function (x) { return E('k', x.ja) + 'は' + pair(x) + 'で近く、二人とも' + tmHi(x.key, (x.a + x.b) / 2) + '傾向です。'; };
+
+      // P1：結果（図＝総合と三つの輪）。「〜そう」で終えず、データと根拠で言い切る
+      var p1 = pg('result').v;
+      // 共通点：二人とも高い価値観を優先。なければ差の小さい項目を「同じくらいの重み」として出す（低い値を「重視」と書かない）
+      var shared = vShared || vals.filter(function (x) { return x.gap <= NEAR_VALUE; }).sort(function (x, y) { return Math.min(y.a, y.b) - Math.min(x.a, x.b); })[0] || vNear;
+      var sharedHi = Math.min(shared.a, shared.b) >= 50;
+      p1.points = [
+        { label: '共通点', ja: '価値観「' + shared.ja + '」', a: shared.a, b: shared.b,
+          text: (sharedHi ? '二人とも' + E('k', VMEAN[shared.key]) + 'を重視します。' : '「' + VMEAN[shared.key] + '」に置く重みが、' + E('k', '二人とも同じくらい') + '（' + pair(shared) + '）です。') + '価値観は行動を選ぶ判断基準として働くため、ここが同じだと「なぜそうしたか」が説明なしで伝わりやすくなります。' },
+        diffOK ? { label: '違い', ja: tF.ja, a: tF.a, b: tF.b, far: true, text: splitLine(tF) + '差は' + tF.gap + 'ポイントで、二人の傾向の中で最も大きく、' + E('k', FAR_B[tF.key] + 'で調整が必要になりやすい') + '組み合わせです。' }
+          : { label: '違い', ja: '20項目', text: '20項目のどれにも' + NEAR + 'ポイント以上の差がありません。' },
+      ];
+      p1.points[0].text += BASIS.sim;
+      p1.summary = null; p1.formula = null;
+
+      // P2：価値観（10項目を近い順・遠い順に並べた図 → 解釈）
+      var pv = pg('values');
+      pv.q = '何を大切にしている？';
+      var v2 = pv.v; v2.en = 'VALUES';
+      var nearV = vals.filter(function (x) { return x.gap <= NEAR_VALUE; }).sort(function (x, y) { return x.gap - y.gap || (y.a + y.b) - (x.a + x.b); });
+      var farV2 = vals.filter(function (x) { return x.gap > NEAR_VALUE; }).sort(function (x, y) { return y.gap - x.gap; });
+      v2.head = '大切にしていることは、' + (nearV.length >= 7 ? '多くが重なる' : nearV.length >= 4 ? '半分ほど重なる' : '重なりが少ない');
+      v2.score = sc.cats.values; v2.n = nearV.length;
+      v2.groups = [{ label: '差が10点以内', rows: nearV }, { label: '差が10点を超える', rows: farV2 }].filter(function (g) { return g.rows.length; })
+        .map(function (g) { return { label: g.label, n: g.rows.length, rows: g.rows.map(function (x) { return { key: x.key, ja: x.ja, mean: VSHORT[x.key], a: x.a, b: x.b, gap: x.gap, near: x.gap <= NEAR_VALUE }; }) }; });
+      v2.read = '点の位置が、その価値観をどれだけ重視しているか（0〜100）。線が短い項目ほど、二人の判断基準が重なります。';
+      var topBoth = vals.slice().sort(function (x, y) { return Math.min(y.a, y.b) - Math.min(x.a, x.b); })[0];
+      v2.texts = [
+        Math.min(topBoth.a, topBoth.b) < 50 ? '二人がそろって50を超える価値観はありません。' + (nearV.length ? '判断基準の重なりは、差10点以内の' + E('k', nearV.length + '項目') + '（図の上の段）にあります。' : '') : E('k', '二人とも最も重視しているのは「' + topBoth.ja + '」') + '（' + pair(topBoth) + '）。' + VMEAN[topBoth.key] + 'を大切にする価値で、' + (topBoth.key === 'BE' ? '仲間が困っているときに手を貸す、相手の喜ぶ顔を優先する、といった場面で二人の判断が揃いやすくなります。' : '迷う場面で二人の判断が揃いやすくなります。'),
+        farV2.length ? '差が大きいのは' + farV2.slice(0, 2).map(function (x) { return E('k', '「' + x.ja + '」' + x.gap); }).join('と') + '。' +
+          (farV2.length >= 2 && hiW(farV2[0]) === hiW(farV2[1]) ? 'どちらも' + E(hiW(farV2[0]), nm(hiW(farV2[0])) + 'が高く') + '、' : '') +
+          (farV2.length >= 2 && VGRP[farV2[0].key] !== VGRP[farV2[1].key] ? farV2.slice(0, 2).map(function (x) { return x.ja + 'は「' + VGRP[x.key] + '」'; }).join('、') + 'の側の価値です。' : '「' + VGRP[farV2[0].key] + '」の側の価値です。') +
+          E(hiW(farV2[0]), nm(hiW(farV2[0])) + 'は' + VMEAN[farV2[0].key] + 'に') + 'より大きな重みを置いています。'
+          : '十の価値観は、どれも差が10点以内に収まっています。',
+      ];
+      v2.basis = null;
+      if (farV2.length) {
+        var vf = { id: 'valuesfar', part: 'main', q: '価値観のどこが違う？', v: { en: 'VALUE GAP', ja: '価値観の違い' } };
+        vf.v.head = '違いが出るのは、' + farV2.slice(0, 3).map(function (x) { return x.ja; }).join('・');
+        vf.v.rows = farV2.slice(0, 3).map(function (x) { return { key: x.key, ja: x.ja, mean: VMEAN[x.key], a: x.a, b: x.b, gap: x.gap }; });
+        vf.v.read = '差が10点を超えた価値観。中央の線が50。';
+        vf.v.texts = [String(v2.texts[1]).replace(/^差が大きいのは.*?。/, '')];
+        var fx = farV2[0];
+        vf.v.texts.push(E(hiW(fx), nm(hiW(fx)) + 'にとって「' + VMEAN[fx.key] + '」は、遊び方を選ぶ動機になりやすい') + '一方、' + E(loW(fx), nm(loW(fx)) + 'は' + (fx[loW(fx)] >= 50 ? 'それを大切にしつつも優先度は一段下' : 'それをあまり判断の理由にしない')) + 'という違いです。' +
+          (VGRP[fx.key] === '変化への開放' ? '「変化への開放」の反対側は「保守（安全・同調・伝統）」で、' + (r('SE').gap <= NEAR_VALUE && r('CO').gap <= NEAR_VALUE ? '二人はこちら側の価値観が近いため、新しさの好みが違っても安心の基準は共有できます。' : 'ここにも差があると、遊び方の選び方が分かれやすくなります。')
+            : VGRP[fx.key] === '自己高揚' ? '「自己高揚」の反対側は「自己超越（慈愛・普遍）」で、' + (r('BE').gap <= NEAR_VALUE ? '二人は慈愛が近いため、成果へのこだわりが違っても、相手を気づかう基準は共有できます。' : '人を思いやる基準にも差が出やすくなります。')
+              : ''));
+        vf.v.basis = 'シュワルツの価値観理論では、10の価値観が円環をなし、隣り合う価値観は両立しやすく、反対側どうしはぶつかりやすいとされます。';
+        pages.push(vf);
+        v2.texts = [v2.texts[0]];
+      } else v2.basis = BASIS.values;
+
+      // P3：気質（レーダー＋5本の数直線 → 解釈）
+      var pb5 = pg('bigfive'); pb5.q = '気質はどれくらい似ている？';
+      var v3 = pb5.v;
+      v3.head = '気質の近さは ' + sc.cats.personality + '％';
+      v3.rows = big.map(function (x) { return { key: x.key, ja: x.ja, mean: TM[x.key][0], a: x.a, b: x.b, gap: x.gap, near: x.gap < NEAR }; });
+      v3.read = 'Big Five の5因子。外側ほどその傾向が強い。丸と菱形が重なる因子ほど、二人の気質が近い。';
+      v3.texts = [nearLine(bigN),
+        bigF.gap >= NEAR ? E('k', bigF.ja + 'は' + bigF.gap + 'ポイント差') + '（' + pair(bigF) + '）。' + bigF.ja + 'は' + TM[bigF.key][0] + 'を表す因子で、' + splitLine(bigF) : '五つの因子は、どれも' + NEAR + 'ポイント未満の差です。'];
+      v3.basis = BASIS.big5;
+      v3.note = '情緒反応性は変化への気づき方の傾向です。高い・低いで人柄の良し悪しは決まりません。';
+
+      // P4：行動（5本の数直線 → 解釈）
+      var pst = pg('style'); pst.q = 'どう動く人同士？';
+      var v4 = pst.v;
+      v4.head = '行動の近さは ' + sc.cats.style + '％';
+      v4.rows = sty.map(function (x) { return { key: x.key, ja: x.ja, mean: TM[x.key][0], ends: [AXIS[x.key].lo, AXIS[x.key].hi], a: x.a, b: x.b, gap: x.gap, near: x.gap < NEAR }; });
+      v4.read = '線が長い軸ほど、二人の進め方が違います。';
+      v4.texts = [nearLine(styN), styF.gap >= NEAR ? E('k', styF.ja + 'は' + styF.gap + 'ポイント差') + '（' + pair(styF) + '）。' + splitLine(styF) : '五つの軸は、どれも近い値です。'];
+      var aut4 = r('AUT');
+      if (aut4.gap < NEAR && styF.key !== 'AUT' && styF.gap >= NEAR) v4.texts.push('一方で' + E('k', '自律距離は' + aut4.a + '・' + aut4.b + 'で近く') + '、最後にどこまで自分で決めたいかは揃っています。');
+      v4.basis = null;
+
+      // P5：相手（相手の特徴的な2軸を、あなたの値と並べた図 → 解釈）
+      var pp = pg('partner'); pp.q = Bs + 'は、どんな人？';
+      var v5 = pp.v;
+      v5.ask = Bs + 'は、どんな人？';
+      v5.bars = v5.lines.map(function (l) { var x = r(l.key); return { cat: l.cat, key: l.key, ja: l.ja, a: x.a, b: x.b, mean: TM[l.key] ? TM[l.key][0] : VMEAN[l.key] }; });
+      v5.read = Bs + 'の特徴がよく表れている二つの値（0〜100）。' + As + 'の値と並べています。';
+      v5.concl = v5.head;
+      var L1 = v5.bars[0], L2 = v5.bars[1];
+      v5.texts = [E('b', Bs + 'の' + L1.ja + 'は' + L1.b) + '（' + As + 'は' + L1.a + '）。' + (TM[L1.key] ? L1.ja + 'は' + TM[L1.key][0] + 'を表し、' + E('b', Bs + 'は' + tmHi(L1.key, L1.b)) + '傾向です。' : ''),
+        L2.key === 'PO' && L2.b <= 45 ? '一方で価値観の' + E('k', '「権力」は' + L2.b) + 'と控えめ。' + E('b', '方針は出しても、人の上に立つこと自体は求めていない') + 'という組み合わせです。主導性（行動）と権力（価値観）は別の尺度で、提案する人が必ずしも主導権を求めるわけではありません。'
+          : '価値観では' + E('b', '「' + L2.ja + '」が' + L2.b) + 'で、' + Bs + 'の中で最も重視されています。' + VMEAN[L2.key] + 'を大切にする価値です。'];
+      if (v5.common && v5.common.key) v5.texts.push(As + 'との共通点は' + E('k', v5.common.ja + '（' + v5.common.a + '・' + v5.common.b + '）') + '。' + COMMONN[v5.common.key] + 'は二人とも同じです。');
+      v5.common = null;
+
+      // P6：二人で過ごすと（2軸の図 → 解釈）
+      var pf = pg('feel'), v6 = pf.v;
+      if (v6.rows) {
+        v6.read = '二つの軸の値。線が長いほど、その場面で好みが分かれます。';
+        var big6 = v6.rows.slice().sort(function (x, y) { return y.gap - x.gap; })[0];
+        v6.texts = [v6.rows.map(function (x) { return E('k', x.ja + ' ' + x.a + '・' + x.b); }).join('、') + '。' + (v6.rows.every(function (x) { return hiW(x) === hiW(big6); }) ? 'どちらも' + E(hiW(big6), nm(hiW(big6)) + 'が高い') + '値です。' : ''),
+          String(v6.body).replace(new RegExp(Bs + 'は'), E('b', Bs + 'は')).replace(new RegExp(As + 'は'), E('a', As + 'は'))];
+        if (v6.buyer) v6.texts.push(E('a', As + 'から見ると、') + v6.buyer);
+        v6.body = null; v6.buyer = null; v6.sub = null;
+      }
+
+      // P7・P8：キャラクター（名前はキャラの元素色）
+      var cnames = mc.ok ? mc.rows.map(function (x) { return x.name; }).filter(Boolean).sort(function (x, y) { return y.length - x.length; }) : [];
+      var cre = cnames.length ? new RegExp('(' + cnames.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'g') : null;
+      var cmark = function (t) { return cre ? String(t).replace(cre, function (m) { return E('c', m); }) : t; };
+      var pm = pg('mirror').v;
+      if (pm.body) pm.body = cmark(pm.body);
+      if (pm.common || pm.tops) {
+        pm.read = '一致度は、各自の診断結果とキャラクターの傾向の近さ（%）。二人の相性ではありません。';
+      }
+      var pma = pg('mirrorall').v;
+      if (pma.body) pma.body = pma.body.map(cmark);
+
+      // P11：総括（要点の数値 → 一文）
+      var pa8 = pg('action').v;
+      pa8.chips = [{ label: '共通の価値観', ja: topBoth.ja, a: topBoth.a, b: topBoth.b }].concat(diffOK ? [{ label: '最も大きい差', ja: tF.ja, a: tF.a, b: tF.b, far: true }] : [])
+        .concat(ov && ov.from ? [{ label: '重なる時間', ja: ov.from + '–' + ov.to, mins: ov.minutes }] : []);
+    })();
+    // 第48回：面の順番（データの面を前へ）。違いの抜粋（diff）は価値観の面に統合したので出さない
+    // 第48回：描画しない旧欄は消す（根拠の弱い言い回しを残さない）
+    pages.forEach(function (c) { if (!c.v) return; if (c.id === 'values') delete c.v.close2; if (c.id === 'partner') delete c.v.body; });
+    (function () {
+      var ORDER = ['result', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'together', 'action'];
+      var by = {}; pages.forEach(function (p) { by[p.id] = p; });
+      pages.length = 0;
+      ORDER.forEach(function (id) { if (by[id]) { by[id].part = 'main'; pages.push(by[id]); } });
+    })();
     // 二人ともプロフィールが空なら、P7 は P8 に統合（空の面を出さない）
     var tg = pages.filter(function (p) { return p.id === 'together'; })[0];
     if (tg && tg.empty) { pages.splice(pages.indexOf(tg), 1); pages.filter(function (p) { return p.id === 'action'; })[0].noProfile = tg.head; }
     var nMain = pages.filter(function (p) { return p.part === 'main'; }).length;
     pages.forEach(function (p, i) { p.no = i + 1; p.of = p.part === 'main' ? nMain : pages.length - nMain; p.idx = p.part === 'main' ? p.no : p.no - nMain; });
-    pages.forEach(function (p) { if (p.refs) p.refs = p.refs.map(function (n) { return n - 8 + nMain; }); if (p.ref) p.ref = p.ref - 8 + nMain; if (p.rows && p.id === 'diff') p.rows.forEach(function (x) { x.ref = x.ref - 8 + nMain; }); });
+    pages.forEach(function (p) { if (p.refs) p.refs = p.refs.map(function (n) { return n - 8 + nMain; }); if (p.ref) p.ref = p.ref - 8 + nMain;  });
     return { ok: true, calcVersion: CALC_VERSION, layout: REPORT_LAYOUT, scores: sc, weights: WEIGHTS, legend: legend, compare: { rows: rows, valuesNear: valNearList.map(function (x) { return x.key; }) }, chapters: pages, pages: pages.length };
   }
   // 互換：旧来の「重なり」（時間帯の文字列だけ）

@@ -17,12 +17,11 @@ const sample = (x) => R.build(Object.assign({ buyer: side('灯', P.S7, PA), othe
 const pg = (r, id) => r.chapters.find((c) => c.id === id);
 const txt = (r) => JSON.stringify(r.chapters);
 
-test('R46-01 構成：本編8面（結果→違い→相手→自分→キャラ→属性→楽しめること→関わり方）＋詳細4面', () => {
+test('R46-01 構成（第48回で並べ替え）：データを先に見せる12面。すべて本編', () => {
   const r = sample();
-  assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-12P-2.0');
-  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'diff', 'partner', 'feel', 'mirror', 'attrs', 'together', 'action', 'bigfive', 'style', 'values', 'mirrorall']);
-  assert.deepEqual(r.chapters.map((c) => c.part), [...Array(8).fill('main'), ...Array(4).fill('detail')]);
-  assert.deepEqual(r.chapters.map((c) => c.q).slice(0, 5), ['二人の相性は何％？', 'どこが似て、どこが違う？', '相手は自分と比べてどんな人？', 'この人といると、自分はどう感じそう？', '原神の誰に似ている？']);
+  assert.equal(r.ok, true); assert.equal(r.layout, 'PAIR-STD-3.0');
+  assert.deepEqual(r.chapters.map((c) => c.id), ['result', 'values', 'valuesfar', 'bigfive', 'style', 'partner', 'feel', 'mirror', 'mirrorall', 'attrs', 'together', 'action']);
+  assert.ok(r.chapters.every((c) => c.part === 'main'));
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0', '算出版は変えない（購入済みの読み返し）');
 });
 
@@ -49,12 +48,14 @@ test('R46-03 P1：同点は全部に下線、全部同じなら下線なし。�
   assert.doesNotMatch(txt(r), /灯|颯/);
 });
 
-test('R46-04 P2：行動の最小差・行動の最大差・気質の最大差を重複なしで、共通の0〜100', () => {
-  const p = pg(sample(), 'diff');
-  assert.equal(p.head, '合わせるペースは近く、決め方は違う');
-  assert.deepEqual(p.rows.map((x) => [x.key, x.a, x.b]), [['REL', 67, 70], ['REF', 38, 76], ['C', 44, 78]]);
-  assert.equal(p.bottom, '同じペースで遊べても、準備にかけたい時間は違いそう');
-  assert.deepEqual(p.refs, [9, 10]);
+test('R46-04 価値観（第48回）：10項目を差10点以内／超えるに分け、違いの面は差の大きい順に3つ', () => {
+  const r = sample();
+  const v = pg(r, 'values').v;
+  assert.deepEqual(v.groups.map((g) => g.rows.length), [7, 3]);
+  assert.ok(v.groups[0].rows.every((x) => x.gap <= 10)); assert.ok(v.groups[1].rows.every((x) => x.gap > 10));
+  const f = pg(r, 'valuesfar').v;
+  assert.equal(f.rows.length, 3);
+  assert.ok(f.rows[0].gap >= f.rows[1].gap && f.rows[1].gap >= f.rows[2].gap);
 });
 
 test('R46-05 P3：見出しは主導性と熟考がともに裏づける時だけ。発見は「提案と主導権は別」。入れ替えると主語が替わる', () => {
@@ -178,13 +179,12 @@ test('R46-14 入れ替え：総合は同じ、左右と文が入れ替わる。�
   }
 });
 
-test('R46-15 空のプロフィール：楽しめる面を関わり方に統合し、詳細への参照番号もずらす', () => {
+test('R46-15 空のプロフィール：一緒に楽しめる面を省き、11面で通し番号をそろえる', () => {
   const r = R.build({ buyer: side('甲', P.S7), other: side('乙', P.S5), sameTz: true });
   assert.equal(r.chapters.length, 11);
-  assert.deepEqual(pg(r, 'diff').refs, [pg(r, 'bigfive').no, pg(r, 'style').no]);
-  assert.equal(pg(r, 'mirror').ref, pg(r, 'mirrorall').no);
+  assert.equal(pg(r, 'together'), undefined);
   assert.ok(pg(r, 'action').noProfile);
-  assert.ok(r.chapters.every((c) => c.of === (c.part === 'main' ? 7 : 4)));
+  assert.ok(r.chapters.every((c, i) => c.of === 11 && c.no === i + 1));
 });
 
 test('R46-16 削除した内容は戻さない（友達になるまでの時間・会話劇・夫婦研究・嬉しいこと一覧）', () => {

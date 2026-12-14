@@ -1200,7 +1200,8 @@
     var R = p2Sample(); if (!R || !R.ok) return null;
     var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element); if (cb === ca) cb = '#d9e1e7';
     var ch = function (id) { return R.chapters.filter(function (c) { return c.id === id; })[0]; };
-    return { R: R, L: L, ca: ca, cb: cb, big: ch('diff'), contact: ch('action'), cover: ch('result') };
+    var st = ch('style'), sv = st && (st.v || st);
+    return { R: R, L: L, ca: ca, cb: cb, big: sv && sv.rows ? { head: sv.head, rows: sv.rows } : null, contact: ch('action'), cover: ch('result') };
   }
   function pairPicker(selSlug) {
     var list = C.shopPairCandidates(S, S.me), cur = UI.pairPick || selSlug || '';
@@ -1542,7 +1543,7 @@
   }
   function durOf(m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + '時間' : '') + (r ? r + '分' : ''); }
   function p3Report(R, opt) {
-    if (R.layout === 'PAIR-STD-12P-2.0') return p4Report(R, opt);
+    if (R.layout === 'PAIR-STD-12P-2.0' || R.layout === 'PAIR-STD-3.0') return p4Report(R, opt);
     var L = R.legend, o = opt || {}, ca = p2Color(L.a.element), cb = p2Color(L.b.element);
     if (cb === ca) cb = '#d9e1e7';   // 同じ元素の二人：相手は白銀＋破線・菱形で区別
     var main = R.chapters.filter(function (c) { return c.part === 'main'; }), det = R.chapters.filter(function (c) { return c.part === 'detail'; });
@@ -1556,6 +1557,40 @@
   //   図は数値からベクターで描き、同じ内容を aria-label とテキストにも持たせる。
   var P4_EC = { 炎: '#F2A27A', 水: '#82C4F4', 風: '#86D9C2', 雷: '#C3A6F2', 草: '#A8D883', 氷: '#A9DCEB', 岩: '#E3C07E' };
   var P4_ID = 0;
+  // 第48回：強調の印（⟦a:…⟧ あなた・⟦b:…⟧ 相手・⟦k:…⟧ 要点・⟦c:名前⟧ キャラ）を色付きの文字に
+  var P4_EN = { pyro: '#F2A27A', hydro: '#82C4F4', anemo: '#86D9C2', electro: '#C3A6F2', dendro: '#A8D883', cryo: '#A9DCEB', geo: '#E3C07E' };
+  var P4_CH = null;
+  function p4CharColor(n) {
+    if (!P4_CH) { P4_CH = {}; (window.SeienCharacters || []).forEach(function (x) { P4_CH[x[0]] = x[1]; }); }
+    return P4_EN[P4_CH[n]] || '#E6D3A3';
+  }
+  function p4Rich(t) {
+    return esc(t == null ? '' : t).replace(/⟦([abkc]):([^⟧]*)⟧/g, function (_, w, x) {
+      return w === 'c' ? '<em class="ec" style="color:' + p4CharColor(x) + '">' + x + '</em>' : '<em class="e' + w + '">' + x + '</em>';
+    });
+  }
+  function p4Plain(t) { return String(t == null ? '' : t).replace(/⟦[abkc]:([^⟧]*)⟧/g, '$1'); }
+  // 同じ元素の二人：相手は同じ色相で明るく淡い色（彩度を下げる）
+  function p4Mix(hex, w, t) { var c = parseInt(hex.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255, m = function (x) { return Math.round(x + (w - x) * t); }; return '#' + ((1 << 24) + (m(r) << 16) + (m(g) << 8) + m(b)).toString(16).slice(1); }
+  // 二人の値を結ぶ線（近い＝金の短い線、差がある＝二人の色のグラデーション）
+  function p4Dumb(x, L, o) {
+    o = o || {};
+    var W = 150, H = 24, x0 = 6, x1 = 144, y = 12, sx = function (v) { return x0 + (x1 - x0) * v / 100; };
+    var la = sx(x.a), lb = sx(x.b), id = 'p4dg' + (++P4_ID), near = o.near !== undefined ? o.near : x.near;
+    var g = '<line class="tr" x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '"/><line class="tk" x1="' + sx(50) + '" y1="' + (y - 3) + '" x2="' + sx(50) + '" y2="' + (y + 3) + '"/>';
+    if (Math.abs(la - lb) > 1) g += (near ? '' : '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + la.toFixed(1) + '" y1="0" x2="' + lb.toFixed(1) + '" y2="0"><stop offset="0" stop-color="var(--ca)"/><stop offset="1" stop-color="var(--cb)"/></linearGradient></defs>') +
+      '<line class="bar ' + (near ? 'near' : 'far') + '" x1="' + la.toFixed(1) + '" y1="' + y + '" x2="' + lb.toFixed(1) + '" y2="' + y + '"' + (near ? '' : ' stroke="url(#' + id + ')"') + '/>';
+    var close = Math.abs(la - lb) < 9;
+    g += p4Mark('a', la, close ? y - 4 : y, 4.6) + p4Mark('b', lb, close ? y + 4 : y, 4.6);
+    return '<svg class="p4-dumb" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(x.ja + '　' + L.a.name + ' ' + x.a + '・' + L.b.name + ' ' + x.b) + '">' + g + '</svg>';
+  }
+  function p4DRow(x, L) {
+    return '<div class="p4-dr ' + (x.near ? 'near' : 'far') + '"><p class="k"><b>' + esc(x.ja) + '</b>' + (x.mean ? '<small>' + esc(x.mean) + '</small>' : '') + '</p>' + p4Dumb(x, L) +
+      '<p class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></p></div>';
+  }
+  function p4Texts(v) { return (v.texts || []).map(function (t) { return '<p class="p4-tx">' + p4Rich(t) + '</p>'; }).join(''); }
+  function p4Read(t) { return t ? '<p class="p4-read"><span>図の読み方</span>' + esc(t) + '</p>' : ''; }
+  function p4Basis(t) { return t ? '<p class="p4-basis">' + esc(t) + '</p>' : ''; }
   function p4Mark(w, x, y, r) { return w === 'b' ? '<path class="mk b" d="M' + x.toFixed(1) + ' ' + (y - r - 1).toFixed(1) + 'l' + (r + 1) + ' ' + (r + 1) + 'l' + -(r + 1) + ' ' + (r + 1) + 'l' + -(r + 1) + ' ' + -(r + 1) + 'z"/>' : '<circle class="mk a" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '"/>'; }
   // 見出し・凡例・表紙・フッター用の短い名前（本文は省略しない）
   function p4Short(n, k) { n = String(n || ''); k = k || 8; var a = Array.from(n); return a.length > k ? a.slice(0, k - 1).join('') + '…' : n; }
@@ -1572,13 +1607,14 @@
       (o.ends ? '<p class="p4-ends"><span>' + esc(o.ends[0]) + '</span><span>' + esc(o.ends[1]) + '</span></p>' : '');
   }
   function p4Ring(v, top, label) {
-    var r = 30, c = 2 * Math.PI * r, off = c * (1 - v / 100);
-    return '<div class="p4-ring' + (top ? ' top' : '') + '"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="bg" cx="36" cy="36" r="' + r + '"/><circle class="fg" cx="36" cy="36" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 36 36)"/></svg><b>' + v + '<small>％</small></b><span>' + esc(label) + '</span></div>';
+    var r = 30, c = 2 * Math.PI * r, off = c * (1 - v / 100), id = 'p4rg' + (++P4_ID);
+    var gd = top ? '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1C4"/><stop offset=".45" stop-color="#E9C46A"/><stop offset="1" stop-color="#B8862F"/></linearGradient></defs>' : '';
+    return '<div class="p4-ring' + (top ? ' top' : '') + '"><svg viewBox="0 0 72 72" aria-hidden="true">' + gd + '<circle class="bg" cx="36" cy="36" r="' + r + '"/><circle class="fg" cx="36" cy="36" r="' + r + '"' + (top ? ' stroke="url(#' + id + ')"' : '') + ' stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 36 36)"/></svg><b>' + v + '<small>％</small></b><span>' + esc(label) + (top ? '<em>いちばん近い</em>' : '') + '</span></div>';
   }
   // 01 表紙の星の軌道（横長）。中央に数字、両端に二人の紋章を置く
   function p4Orbit(cls) {
     var g = '<ellipse class="o1" cx="180" cy="100" rx="158" ry="70"/><ellipse class="o2" cx="180" cy="100" rx="124" ry="52"/><ellipse class="o3" cx="180" cy="100" rx="88" ry="36"/>';
-    [[-150, .35, 'g'], [-40, .5, 'a'], [20, .45, 'b'], [112, .6, 'g'], [236, .4, 'a'], [320, .5, 'b']].forEach(function (d) { var t = d[0] * Math.PI / 180; g += '<circle class="st ' + d[2] + '" cx="' + (180 + 158 * Math.cos(t)).toFixed(1) + '" cy="' + (100 + 70 * Math.sin(t)).toFixed(1) + '" r="' + (2 + d[1] * 2).toFixed(1) + '"/>'; });
+    [[-150, .35, 'g'], [-40, .5, 'a'], [20, .45, 'b'], [196, .6, 'g'], [236, .4, 'a'], [320, .5, 'b']].forEach(function (d) { var t = d[0] * Math.PI / 180; g += '<circle class="st ' + d[2] + '" cx="' + (180 + 158 * Math.cos(t)).toFixed(1) + '" cy="' + (100 + 70 * Math.sin(t)).toFixed(1) + '" r="' + (2 + d[1] * 2).toFixed(1) + '"/>'; });
     return '<svg class="p4-orbit ' + (cls || '') + '" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="p4og' + (++P4_ID) + '"><stop offset="0" stop-color="#9fb8d8" stop-opacity=".16"/><stop offset="1" stop-color="#9fb8d8" stop-opacity="0"/></radialGradient></defs><ellipse cx="180" cy="100" rx="120" ry="80" fill="url(#p4og' + P4_ID + ')"/>' + g + '</svg>';
   }
   function p4Crest(el, cls) { return el ? '<img class="p4-crest ' + (cls || '') + '" src="' + p3Crest(el) + '" alt="' + esc(el) + '">' : '<span class="p4-crest none ' + (cls || '') + '"></span>'; }
@@ -1606,7 +1642,7 @@
     var pt = function (i, v) { var t = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(t) * R * v / 100, cy + Math.sin(t) * R * v / 100]; };
     var g = '';
     [25, 50, 75, 100].forEach(function (lv) { g += '<polygon class="grid' + (lv === 100 ? ' out' : '') + '" points="' + rows.map(function (_, i) { return pt(i, lv).map(function (z) { return z.toFixed(1); }).join(','); }).join(' ') + '"/>'; });
-    rows.forEach(function (x, i) { var e = pt(i, 100), lb = pt(i, 121); g += '<line class="grid" x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '"/><text class="ax" x="' + lb[0].toFixed(1) + '" y="' + (lb[1] + 5).toFixed(1) + '" text-anchor="middle">' + esc(x.ja) + '</text>'; });
+    rows.forEach(function (x, i) { var e = pt(i, 100), lb = pt(i, 121); g += '<line class="grid" x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '"/><text class="ax" x="' + lb[0].toFixed(1) + '" y="' + (lb[1] + (lb[1] < cy - 20 ? -4 : 2)).toFixed(1) + '" text-anchor="middle">' + esc(x.ja) + '<tspan class="av" x="' + lb[0].toFixed(1) + '" dy="15"><tspan class="a">' + x.a + '</tspan><tspan class="sep">・</tspan><tspan class="b">' + x.b + '</tspan></tspan></text>'; });
     ['a', 'b'].forEach(function (w) { var ps = rows.map(function (x, i) { return pt(i, x[w]); }); g += '<polygon class="pl ' + w + '" points="' + ps.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>' + ps.map(function (p) { return p4Mark(w, p[0], p[1], 4); }).join(''); });
     return '<svg class="p4-radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(rows.map(function (x) { return x.ja + '　' + L.a.name + ' ' + x.a + '・' + L.b.name + ' ' + x.b; }).join('、')) + '">' + g + '</svg>';
   }
@@ -1621,7 +1657,11 @@
           '<div class="side b">' + p4Crest(pb.element) + '<b title="' + esc(B) + '">' + esc(p4Short(B, 6)) + '</b><span>' + esc(pb.type) + '</span></div></div>' +
           p4H(c.tagline, 'tagl') +
           '<div class="p4-rings">' + c.cats.map(function (k) { return p4Ring(k.v, k.top, k.ja); }).join('') + '</div>' +
-          '<p class="p4-tx">' + v.summary.map(esc).join('') + '</p><p class="p4-note">' + esc(v.formula) + '</p>';
+          '<div class="p4-points">' + (v.points || []).map(function (x) {
+            return '<div class="pt' + (x.far ? ' far' : '') + '"><p class="hd"><span class="lb">' + esc(x.label) + '</span><b>' + esc(x.ja) + '</b>' +
+              (x.n !== undefined ? '<span class="vv"><i class="k">' + x.n + '<small>／' + x.of + '</small></i></span>' : x.a !== undefined ? '<span class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span>' : '') + '</p>' +
+              '<p class="t">' + p4Rich(x.text) + '</p></div>';
+          }).join('') + '</div>';
         return h;
       }
       case 'diff':
@@ -1630,15 +1670,17 @@
           '<p class="p4-close">' + esc(v.close) + '</p>';
         return h;
       case 'partner':
-        h += '<div class="p4-portrait">' + p4Crest(v.element, 'lg') + '<p><b>' + esc(v.name) + '</b><span>' + esc(v.type) + '</span></p></div>' + p4H(v.head) +
-          '<div class="p4-fig p4-two"><p class="cap">' + esc(B) + 'さんの中にある二つの傾向</p>' + v.lines.map(function (x) { return '<div class="ln"><p class="k">' + esc(x.cat) + '<span>' + esc(x.ja) + '</span><b>' + x.v + '</b></p><p class="t">' + esc(x.text) + '</p></div>'; }).join('') + '</div>' +
-          '<p class="p4-tx">' + esc(v.body) + '</p>' +
-          '<div class="p4-aside"><p>' + esc(v.common.text) + '</p>' + (v.common.note ? '<p class="p4-note">' + esc(v.common.note) + '</p>' : '') + '</div>';
+        h += '<div class="p4-portrait">' + p4Crest(v.element, 'lg') + '<p><b class="cb">' + esc(v.name) + '</b><span>' + esc(v.type) + '</span></p></div>' + p4H(v.ask || v.head) + p4Legend(L) +
+          '<div class="p4-fig p4-bars">' + (v.bars || []).map(function (x) {
+            return '<div class="br"><p class="k"><span>' + esc(x.cat) + '</span>' + esc(x.ja) + (x.mean ? '<small>' + esc(x.mean) + '</small>' : '') + '</p>' +
+              ['b', 'a'].map(function (w) { return '<div class="bw ' + w + '"><span class="nm">' + esc(p4Short(w === 'a' ? A : B, 5)) + '</span><span class="tr"><i style="width:' + x[w] + '%"></i><em style="left:50%"></em></span><b>' + x[w] + '</b></div>'; }).join('') + '</div>';
+          }).join('') + '</div>' + p4Read(v.read) +
+          '<p class="p4-concl">' + esc(v.concl || '') + '</p>' + p4Texts(v);
         return h;
       case 'feel':
         h += p4H(v.head) + p4Legend(L) + '<div class="p4-fig p4-rows">' + v.rows.map(function (x) { return '<div class="p4-row"><p class="t">' + esc(x.label) + '<small>' + esc(x.ja) + '</small><span class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span></p>' + p4Line(x, L, { label: x.ja }) + '</div>'; }).join('') +
           (v.common ? '<div class="p4-row mini"><p class="t">共通　' + esc(v.common.label) + '<small>' + esc(v.common.ja) + '</small><span class="vv"><i class="a">' + v.common.a + '</i><i class="b">' + v.common.b + '</i></span></p>' + p4Line(v.common, L, { label: v.common.ja }) + '</div>' : '') + '</div>' +
-          '<p class="p4-tx">' + esc(v.body) + '</p><p class="p4-sub">' + esc(v.sub) + '</p><p class="p4-tx">' + esc(v.buyer) + '</p>';
+          p4Read(v.read) + (v.texts ? p4Texts(v) : '<p class="p4-tx">' + esc(v.body) + '</p><p class="p4-sub">' + esc(v.sub) + '</p><p class="p4-tx">' + esc(v.buyer) + '</p>');
         return h;
       case 'mirror':
         if (!c.ok) return p4H(v.head) + '<p class="p4-tx">片方、または二人の照合結果がないため、比べていません。</p>';
@@ -1646,13 +1688,13 @@
         if (v.common) h += '<div class="p4-fig p4-star"><svg viewBox="0 0 340 200" aria-hidden="true"><defs><radialGradient id="p4sg' + (++P4_ID) + '"><stop offset="0" stop-color="#f1e3bd" stop-opacity=".9"/><stop offset="1" stop-color="#f1e3bd" stop-opacity="0"/></radialGradient></defs>' +
           '<line class="cl" x1="56" y1="96" x2="170" y2="62"/><line class="cl" x1="284" y1="96" x2="170" y2="62"/><line class="cl f" x1="56" y1="96" x2="36" y2="26"/><line class="cl f" x1="284" y1="96" x2="310" y2="34"/><line class="cl f" x1="170" y1="62" x2="206" y2="16"/>' +
           '<circle cx="170" cy="62" r="40" fill="url(#p4sg' + P4_ID + ')"/><circle class="core" cx="170" cy="62" r="6"/><circle class="sa" cx="56" cy="96" r="7"/><path class="sb" d="M284 87l9 9l-9 9l-9 -9z"/><circle class="dim" cx="36" cy="26" r="2.2"/><circle class="dim" cx="310" cy="34" r="2.2"/><circle class="dim" cx="206" cy="16" r="1.8"/></svg>' +
-          '<p class="nm">' + esc(v.common.name) + '</p><p class="la">' + esc(p4Short(A, 5)) + 'から<b>' + v.common.a + '</b>％</p><p class="lb">' + esc(p4Short(B, 5)) + 'から<b>' + v.common.b + '</b>％</p></div><p class="p4-note c">' + esc(v.pool) + '</p>';
-        if (v.tops) h += '<div class="p4-tops"><p class="cap">それぞれの一位</p>' + v.tops.map(function (x) { return '<p class="' + x.who + '"><i></i>' + esc(p4Short(x.who === 'a' ? A : B, 6)) + '<b>' + esc(x.name) + '</b><span>' + x.v + '％</span></p>'; }).join('') + '</div>';
-        h += '<p class="p4-tx">' + esc(v.body) + '</p>';
+          '<p class="nm" style="color:' + p4CharColor(v.common.name) + '">' + esc(v.common.name) + '</p><p class="la">' + esc(p4Short(A, 5)) + 'から<b>' + v.common.a + '</b>％</p><p class="lb">' + esc(p4Short(B, 5)) + 'から<b>' + v.common.b + '</b>％</p></div><p class="p4-note c">' + esc(v.pool) + '</p>';
+        if (v.tops) h += '<div class="p4-tops"><p class="cap">それぞれの一位</p>' + v.tops.map(function (x) { return '<p class="' + x.who + '"><i></i>' + esc(p4Short(x.who === 'a' ? A : B, 6)) + '<b style="color:' + p4CharColor(x.name) + '">' + esc(x.name) + '</b><span>' + x.v + '％</span></p>'; }).join('') + '</div>';
+        h += '<p class="p4-tx">' + p4Rich(v.body) + '</p>' + (v.read ? '<p class="p4-note">' + esc(v.read) + '</p>' : '');
         return h;
       case 'attrs':
-        h += p4H(v.head) + '<div class="p4-pair">' + '<div>' + p4Crest(v.a.element, 'md') + '<b>' + esc(v.a.type) + '</b><span>' + esc(p4Short(A, 8)) + '</span></div><svg class="arc" viewBox="0 0 100 50" aria-hidden="true"><path d="M2 40 Q50 -4 98 40"/><path class="i" d="M14 42 Q50 12 86 42"/><circle cx="50" cy="18" r="2.6"/></svg><div>' + p4Crest(v.b.element, 'md') + '<b>' + esc(v.b.type) + '</b><span>' + esc(p4Short(B, 8)) + '</span></div></div>' +
-          '<div class="p4-fig p4-attrs">' + v.rows.map(function (x) { return '<div class="ar' + (x.same ? ' same' : '') + '"><p class="k">' + esc(x.ja) + '</p><div class="vs"><p><b>' + esc(x.a) + '</b><span>' + esc(x.sa) + '</span></p><p><b>' + esc(x.b) + '</b><span>' + esc(x.sb) + '</span></p></div></div>'; }).join('') + '</div>' +
+        h += p4H(v.head) + '<div class="p4-pair">' + '<div>' + p4Crest(v.a.element, 'md') + '<b class="ca">' + esc(v.a.type) + '</b><span>' + esc(p4Short(A, 8)) + '</span></div><svg class="arc" viewBox="0 0 100 50" aria-hidden="true"><path d="M2 40 Q50 -4 98 40"/><path class="i" d="M14 42 Q50 12 86 42"/><circle cx="50" cy="18" r="2.6"/></svg><div>' + p4Crest(v.b.element, 'md') + '<b class="cb">' + esc(v.b.type) + '</b><span>' + esc(p4Short(B, 8)) + '</span></div></div>' +
+          '<div class="p4-fig p4-attrs">' + v.rows.map(function (x) { return '<div class="ar' + (x.same ? ' same' : '') + '"><p class="k">' + esc(x.ja) + '</p><div class="vs"><p><b class="ca">' + esc(x.a) + '</b><span>' + esc(x.sa) + '</span></p><p><b class="cb">' + esc(x.b) + '</b><span>' + esc(x.sb) + '</span></p></div></div>'; }).join('') + '</div>' +
           '<p class="p4-close">' + esc(v.close) + '</p>';
         return h;
       case 'together':
@@ -1666,6 +1708,7 @@
         h += '<p class="p4-tx">' + esc(v.body) + '</p><p class="p4-note">' + esc(v.note) + '</p>';
         return h;
       case 'action': {
+        if (v.chips && v.chips.length) h += '<div class="p4-chips">' + v.chips.map(function (x) { return '<div class="ch' + (x.far ? ' far' : '') + '"><span>' + esc(x.label) + '</span><b>' + esc(x.ja) + '</b><p>' + (x.mins ? x.mins + '分' : '<i class="a">' + x.a + '</i><i class="b">' + x.b + '</i>') + '</p></div>'; }).join('') + '</div>';
         h += '<div class="p4-synth">' + p4Orbit('sm') + '<p>' + esc(v.synth).replace(/。(?=.)/g, '。<br>') + '</p></div>' +
           '<div class="p4-fig p4-reads">' + v.reads.map(function (x, i) { return '<div class="rd r' + i + '"><p class="k">' + esc(x.label) + '</p><p class="t">' + esc(x.text) + '</p></div>'; }).join('') + '</div>' +
           '<p class="p4-tx">' + esc(v.body) + '</p>';
@@ -1679,19 +1722,25 @@
         return h;
       }
       case 'bigfive':
-        h += p4H(v.head) + '<p class="p4-lead s">' + esc(v.sub) + '</p>' + p4Legend(L) + '<div class="p4-fig">' + p4Radar(v.rows, L) + '</div>' +
-          '<table class="p4-tb"><thead><tr><th>軸</th><th class="a">' + esc(p4Short(A, 4)) + '</th><th class="b">' + esc(p4Short(B, 4)) + '</th><th>読みどころ</th></tr></thead><tbody>' + v.rows.map(function (x) { return '<tr><th>' + esc(x.ja) + '</th><td class="a">' + x.a + '</td><td class="b">' + x.b + '</td><td>' + esc(x.read) + '</td></tr>'; }).join('') + '</tbody></table>' +
-          '<p class="p4-tx">' + esc(v.body) + '</p><p class="p4-note">' + esc(v.note) + '</p>' +
+        h += p4H(v.head) + p4Legend(L) + '<div class="p4-fig">' + p4Radar(v.rows, L) + '</div>' +
+          p4Read(v.read) +
+          p4Texts(v) + p4Basis(v.basis) + '<p class="p4-note">' + esc(v.note) + '</p>' +
           '<p class="p4-ver">診断日　' + esc(A) + ' ' + esc(dateJa(c.dates.a)) + '・' + esc(B) + ' ' + esc(dateJa(c.dates.b)) + '<br>版　' + esc(c.version.diagnosis) + ' / ' + esc(c.version.scoring) + ' / ' + esc(R.calcVersion) + '</p>';
         return h;
       case 'style':
-        h += p4H(v.head) + p4Legend(L) + '<div class="p4-fig p4-rows tight">' + v.rows.map(function (x) { return '<div class="p4-row' + (x.near ? ' near' : '') + '"><p class="t">' + esc(x.ja) + '<span class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span></p>' + p4Line(x, L, { label: x.ja }) + '<p class="r">' + esc(x.text) + '</p></div>'; }).join('') + '</div>' +
-          '<p class="p4-close">' + esc(v.close) + '</p>';
+        h += p4H(v.head) + p4Legend(L) + '<div class="p4-fig p4-rows tight">' + v.rows.map(function (x) { return '<div class="p4-row' + (x.near ? ' near' : ' far') + '"><p class="t">' + esc(x.ja) + '<span class="vv"><i class="a">' + x.a + '</i><i class="b">' + x.b + '</i></span></p>' + p4Line(x, L, { label: x.ja, ends: x.ends }) + '</div>'; }).join('') + '</div>' +
+          p4Read(v.read) + p4Texts(v) + p4Basis(v.basis);
+        return h;
+      case 'valuesfar':
+        h += p4H(v.head) + p4Legend(L) + '<div class="p4-fig p4-bars">' + v.rows.map(function (x) {
+            return '<div class="br"><p class="k"><span>差 ' + x.gap + '</span>' + esc(x.ja) + '<small>' + esc(x.mean) + '</small></p>' +
+              ['a', 'b'].map(function (w) { return '<div class="bw ' + w + '"><span class="nm">' + esc(p4Short(w === 'a' ? A : B, 5)) + '</span><span class="tr"><i style="width:' + x[w] + '%"></i><em style="left:50%"></em></span><b>' + x[w] + '</b></div>'; }).join('') + '</div>';
+          }).join('') + '</div>' + p4Read(v.read) + p4Texts(v) + p4Basis(v.basis);
         return h;
       case 'values':
-        h += p4H(v.head) + '<p class="p4-lead"><b>' + esc(v.lead.split('／')[0]) + '</b>／' + esc(v.lead.split('／')[1]) + '<small>' + esc(v.leadSub) + '</small></p>' +
-          '<table class="p4-tb vt"><thead><tr><th>価値観</th><th class="a">' + esc(p4Short(A, 4)) + '</th><th class="b">' + esc(p4Short(B, 4)) + '</th><th>差</th></tr></thead><tbody>' + v.rows.map(function (x) { var f = v.focus.indexOf(x.key) >= 0; return '<tr class="' + (x.near ? 'near' : '') + (f ? ' focus' : '') + '"><th>' + (x.near ? '<i class="star" aria-label="近い">✦</i>' : '<i class="star off"></i>') + esc(x.ja) + '</th><td class="a">' + x.a + '</td><td class="b">' + x.b + '</td><td class="gp"><div><em>' + x.gap + '</em><span style="--w:' + x.gap + '%"></span></div></td></tr>'; }).join('') + '</tbody></table>' +
-          '<p class="p4-close">' + esc(v.close1) + '</p><p class="p4-tx">' + esc(v.close2) + '</p><p class="p4-note">' + esc(v.explain) + '</p>';
+        h += p4H(v.head) + '<p class="p4-lead"><b>' + v.n + '</b>／10項目<small>二人の差が10点以内　・　価値観の近さ ' + v.score + '％</small></p>' + p4Legend(L) +
+          '<div class="p4-fig p4-drs">' + v.groups.map(function (g) { return '<p class="p4-gl ' + (g.rows[0].near ? 'near' : 'far') + '">' + esc(g.label) + '<span>' + g.n + '項目</span></p>' + g.rows.map(function (x) { return p4DRow(x, L); }).join(''); }).join('') + '</div>' +
+          p4Read(v.read) + p4Texts(v) + p4Basis(v.basis);
         return h;
       case 'mirrorall': {
         if (!c.ok) return p4H(v.head);
@@ -1699,12 +1748,12 @@
         var yA = {}, yB = {};
         v.colA.forEach(function (x, i) { yA[x.name] = top + i * rowH + rowH / 2; }); v.colB.forEach(function (x, i) { yB[x.name] = top + i * rowH + rowH / 2; });
         var lines = v.colA.map(function (x) { var hl = v.highlight.indexOf(x.name) >= 0; return '<line class="' + (hl ? 'hl' : '') + '" x1="122" y1="' + yA[x.name] + '" x2="218" y2="' + yB[x.name] + '"/>'; }).join('');
-        var col = function (list, w) { return list.map(function (x, i) { var hl = v.highlight.indexOf(x.name) >= 0; return '<text class="nm ' + w + (hl ? ' hl' : '') + '" x="' + (w === 'a' ? 6 : 334) + '" y="' + (top + i * rowH + rowH / 2 + 5) + '" text-anchor="' + (w === 'a' ? 'start' : 'end') + '">' + (w === 'a' ? x.rank + '　' + esc(x.name) + '　' + x.v : x.v + '　' + esc(x.name) + '　' + x.rank) + '</text>'; }).join(''); };
+        var col = function (list, w) { return list.map(function (x, i) { var hl = v.highlight.indexOf(x.name) >= 0; return '<text class="nm ' + w + (hl ? ' hl' : '') + '" style="fill:' + p4CharColor(x.name) + '" x="' + (w === 'a' ? 6 : 334) + '" y="' + (top + i * rowH + rowH / 2 + 5) + '" text-anchor="' + (w === 'a' ? 'start' : 'end') + '">' + (w === 'a' ? x.rank + '　' + esc(x.name) + '　' + x.v : x.v + '　' + esc(x.name) + '　' + x.rank) + '</text>'; }).join(''); };
         h += p4H(v.head) + '<p class="p4-lead s">' + esc(v.lead) + '</p>' +
           '<div class="p4-fig"><svg class="p4-rank" viewBox="0 0 340 ' + Hs + '" role="img" aria-label="' + esc(A + '順：' + v.colA.map(function (x) { return x.name + ' ' + x.v; }).join('、') + '。' + B + 'さん順：' + v.colB.map(function (x) { return x.name + ' ' + x.v; }).join('、')) + '">' +
           '<text class="cap" x="6" y="14">' + esc(p4Short(A, 6)) + '（あなた）順</text><text class="cap" x="334" y="14" text-anchor="end">' + esc(p4Short(B, 6)) + 'さん順</text>' + lines + col(v.colA, 'a') + col(v.colB, 'b') + '</svg></div>' +
-          v.body.map(function (t) { return '<p class="p4-tx">' + esc(t) + '</p>'; }).join('') + '<p class="p4-close">' + esc(v.close) + '</p><p class="p4-note">' + esc(v.rule) + (v.version ? '（' + esc(v.version) + '）' : '') + '</p>' +
-          '<div class="p4-web"><button class="btn line block" data-act="p3-top">総合結果に戻る</button></div>';
+          v.body.map(function (t) { return '<p class="p4-tx">' + p4Rich(t) + '</p>'; }).join('') + '<p class="p4-close">' + esc(v.close) + '</p><p class="p4-note">' + esc(v.rule) + (v.version ? '（' + esc(v.version) + '）' : '') + '</p>' +
+          '';
         return h;
       }
     }
@@ -1712,7 +1761,7 @@
   }
   function p4Report(R, opt) {
     var L = R.legend, o = opt || {}, ca = P4_EC[L.a.element] || '#9fc6e6', cb = P4_EC[L.b.element] || '#9ed8c6';
-    if (cb === ca) cb = '#DCE3EA';   // 同じ元素：相手は白銀＋破線・菱形
+    if (cb === ca) cb = p4Mix(ca, 255, 0.55);   // 同じ元素：相手は同じ色相で淡く（彩度を下げる）。形は破線・菱形
     var main = R.chapters.filter(function (c) { return c.part === 'main'; }), det = R.chapters.filter(function (c) { return c.part === 'detail'; }), N = R.chapters.length;
     var pg = function (c) { return p4Page(c, R, L, o, p4Body(c, R, L, o), c.no, N); };
     return '<div class="p4" id="p4-top" style="--ca:' + ca + ';--cb:' + cb + '">' + main.map(pg).join('') +

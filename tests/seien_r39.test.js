@@ -119,7 +119,7 @@ test('R39-10 空のプロフィール・DM未記載：例文を出さず、今�
   const r = build(who('灯', FA, 1, { profile: {} }), who('颯', FB, 2, { profile: {} }));
   const t = text(r);
   assert.equal(r.chapters.find((c) => c.id === 'together'), undefined);
-  assert.equal(r.chapters.filter((c) => c.part === 'main').length, 7);
+  assert.equal(r.chapters.length, 11, '第48回：すべて本編。空なら一緒に楽しめる面を省く');
   const act = r.chapters.find((c) => c.id === 'action');
   assert.equal(act.contact.state, 'react'); assert.ok(act.noProfile);
   assert.doesNotMatch(t, /一緒に.{0,10}しませんか/);

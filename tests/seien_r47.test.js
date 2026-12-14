@@ -18,22 +18,18 @@ const pg = (r, id) => r.chapters.find((c) => c.id === id);
 
 test('R47-01 版：レイアウト 2.0、算出版は変えない。12面すべてに表示用の値 v と英字の章名', () => {
   const r = sample();
-  assert.equal(r.layout, 'PAIR-STD-12P-2.0');
+  assert.equal(r.layout, 'PAIR-STD-3.0');
   assert.equal(r.calcVersion, 'SEIEN-PAIR-0.2.0');
   assert.equal(r.chapters.length, 12);
   r.chapters.forEach((c) => { assert.ok(c.v, c.id); assert.match(c.v.en, /^[A-Z ]+$/, c.id); });
-  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'COMMON GROUND', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'ELEMENTS', 'IN GAME', 'SYNTHESIS', 'BIG FIVE', 'STYLE', 'VALUES', 'MIRROR']);
+  assert.deepEqual(r.chapters.map((c) => c.v.en), ['PAIR REPORT', 'VALUES', 'VALUE GAP', 'BIG FIVE', 'STYLE', 'PORTRAIT', 'TOGETHER', 'CHARACTER MATCH', 'MIRROR', 'ELEMENTS', 'IN GAME', 'SYNTHESIS']);
 });
 
-test('R47-02 P1・P2：要約二文、価値観は 7／10 項目が近い', () => {
-  const r = sample();
-  const v1 = pg(r, 'result').v;
-  assert.equal(v1.summary.length, 2);
-  assert.match(v1.summary.join(''), /身近な人に喜んでもらえること/);
-  assert.match(v1.formula, /確率や好意は測っていません/);
-  const v2 = pg(r, 'diff').v;
-  assert.equal(v2.lead.n, 7); assert.equal(v2.lead.of, 10);
-  assert.equal(v2.rows.length, 3);
+test('R47-02 P1（第48回）：共通点と違いの二点に根拠の理論。算出の補足文は出さない', () => {
+  const v1 = pg(sample(), 'result').v;
+  assert.deepEqual(v1.points.map((x) => x.label), ['共通点', '違い']);
+  assert.match(v1.points[0].text, /類似性/);
+  assert.equal(v1.formula, null); assert.equal(v1.summary, null);
 });
 
 test('R47-03 P4：テーマは差の大きい軸から選び、「共通」は差が小さい軸だけ', () => {
@@ -78,7 +74,7 @@ test('R47-08 描画：見出し・凡例・表紙・フッターは長い名前�
   const app = read('js/seien-app.js');
   assert.match(app, /function p4Short\(/);
   assert.match(app, /星縁　' \+ esc\(p4Short\(L\.a\.name\)\)/);
-  assert.match(app, /R\.layout === 'PAIR-STD-12P-2\.0'\) return p4Report/);
+  assert.match(app, /R\.layout === 'PAIR-STD-3\.0'\) return p4Report/);
 });
 
 test('R47-09 印刷：幅 323pt、高さは 600／696／792pt から面ごとに選ぶ', () => {
