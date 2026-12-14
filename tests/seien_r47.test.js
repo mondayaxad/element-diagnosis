@@ -27,7 +27,7 @@ test('R47-01 版：レイアウト 2.0、算出版は変えない。13面すべ�
 
 test('R47-02 P1（第57回）：早見表の5行。最も違うことは差の最大の軸。算出の補足文は出さない', () => {
   const v1 = pg(sample(), 'result').v;
-  assert.deepEqual(v1.quick.map((x) => x.k), ['最も共感しやすいこと', '最も違うこと', '共通の楽しみ', '一緒に遊べる時間帯', '共通の人物像']);
+  assert.deepEqual(v1.quick.map((x) => x.k), ['二人とも最も重視する価値観', '最も違うこと', '共通の楽しみ', '一緒に遊べる時間帯', '共通の人物像']);
   assert.equal(v1.quick[1].v, '出発前の準備の量'); assert.ok(v1.quick[1].far);
   assert.deepEqual(v1.points, []);
   assert.equal(v1.formula, null); assert.equal(v1.summary, null);

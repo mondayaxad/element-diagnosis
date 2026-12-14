@@ -3177,3 +3177,32 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .p4.r52 .r5-say .k { font-size: 11px; color: #d9c79a; margin: 0 0 4px; }
 .p4.r52 .r5-say .v { margin: 0; color: #f4e6c0; font-size: 13px; line-height: 1.8; }
 .r5-cover .cvsub { margin: -4px 0 8px; font-size: 11px; letter-spacing: .2em; color: #d9c79a; }
+/* 第58回：早見表を上に（小さな星図＋％を一行）、価値観・距離感の比較表、関係マップの境界、総括の判断基準 */
+.p4.r52 .r5-p2top { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; }
+.p4.r52 .r5-p2top .r5-img.mini { flex: 0 0 132px; width: 132px; aspect-ratio: 1 / 1; margin: 0; border-radius: 50%; }
+.p4.r52 .r5-p2top .r5-big { flex: 1; text-align: left; margin: 0; }
+.p4.r52 .r5-p2top .r5-big b { font-size: 54px; }
+.p4.r52 .r5-tbl { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 13px; }
+.p4.r52 .r5-tbl th { font-size: 11px; font-weight: 500; color: #9aa6b1; text-align: right; padding: 4px 6px; border-bottom: 1px solid #2a2440; }
+.p4.r52 .r5-tbl th:first-child { text-align: left; }
+.p4.r52 .r5-tbl th.a, .p4.r52 .r5-tbl td.a { color: var(--al); } .p4.r52 .r5-tbl th.b, .p4.r52 .r5-tbl td.b { color: var(--bl); }
+.p4.r52 .r5-tbl td { padding: 6px; text-align: right; border-bottom: 1px solid #1c1830; color: #d4dce4; font-variant-numeric: tabular-nums; }
+.p4.r52 .r5-tbl td:first-child { text-align: left; }
+.p4.r52 .r5-tbl td b { font-weight: 600; color: #e8ecf0; } .p4.r52 .r5-tbl td small { margin-left: 6px; font-size: 11px; color: #9aa6b1; }
+.p4.r52 .r5-tbl tr.near td.g { color: #7fd0b8; } .p4.r52 .r5-tbl tr.far td.g { color: #f0a080; font-weight: 700; }
+.p4.r52 .r5-tbl tr.far td:first-child b { color: #f4e2b0; }
+.p4.r52 .r5-chipsv { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.p4.r52 .r5-chipsv span { display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 10px; border-radius: 14px; background: linear-gradient(90deg, #2a2210, #1a1626); border: 1px solid #c9a86055; font-size: 13px; }
+.p4.r52 .r5-chipsv b { color: #f0dca0; font-weight: 600; } .p4.r52 .r5-chipsv i { font-style: normal; font-size: 12px; } .p4.r52 .r5-chipsv i.a { color: var(--al); } .p4.r52 .r5-chipsv i.b { color: var(--bl); }
+.p4.r52 .r5-chipsv i.a::before { content: '●'; font-size: 9px; } .p4.r52 .r5-chipsv i.b::before { content: '◆'; font-size: 9px; }
+.p4.r52 .r5-dist .tk { position: relative; overflow: visible; margin-top: 18px; }
+.p4.r52 .r5-dist .tk em { position: absolute; top: -3px; width: 1px; height: 12px; background: #e8d8a0; opacity: .7; }
+.p4.r52 .r5-dist .tk em.t1 { left: 33.3%; } .p4.r52 .r5-dist .tk em.t2 { left: 66.7%; }
+.p4.r52 .r5-dist .tk u { position: absolute; top: -18px; transform: translateX(-50%); text-decoration: none; font-size: 11px; font-weight: 700; color: #f0dca0; }
+.p4.r52 .r5-dist .r5sc3 { display: grid; grid-template-columns: 1fr 0 1fr 0 1fr; margin: 4px 0 0; font-size: 11px; color: #9aa6b1; text-align: center; }
+.p4.r52 .r5-dist .r5sc3 .m { overflow: visible; white-space: nowrap; color: #e8d8a0; display: flex; justify-content: center; }
+.p4.r52 .r5-key { margin: 10px 0 14px; padding: 16px 16px 14px; border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--ap) 30%, #120f1c), #120f1c 70%); border: 1px solid #c9a86066; }
+.p4.r52 .r5-key .k { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; color: #c9a860; }
+.p4.r52 .r5-key .t { margin: 0 0 8px; font-family: var(--serif); font-size: 19px; line-height: 1.55; font-weight: 700; color: #f4e6c0; }
+.p4.r52 .r5-key .d { margin: 0; font-size: 12.5px; line-height: 1.75; color: #c3ccd5; }
+.p4.r52 .r5-lists + .r5-sub { margin-top: 18px; }
