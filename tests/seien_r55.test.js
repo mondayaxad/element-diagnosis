@@ -11,7 +11,7 @@ const studio = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8')
 
 test('R55-01 paid backgrounds exist and originals are kept out of the public list', () => {
   const { files } = require('../scripts/build-public.js').listPublicFiles();
-  for (const k of ['geo', 'hydro', 'dendro', 'cryo']) {
+  for (const k of ['geo', 'hydro', 'dendro', 'cryo', 'anemo', 'electro', 'pyro']) {
     assert.ok(files.includes(`assets/traveler/paid/${k}.webp`), k);
     assert.ok(fs.existsSync(path.join(ROOT, `docs/traveler/reference/paid-20261214/${k}.png`)), 'original ' + k);
   }
