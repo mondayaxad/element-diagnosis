@@ -23,13 +23,13 @@ function buyVia(s, buyer, key, t, op) {
   return { s: p.state, start: st };
 }
 
-test('R38-01 自分の解析：最新は購入可、過去の記録も選べる。本文のない旧記録は別の日で代用しない。完全は差額', () => {
+test('R38-01 自分の解析：最新は購入可、過去の記録も選べる。本文のない旧記録は別の日で代用しない。完全解析は常に3,000円', () => {
   const s = fresh();
   assert.equal(C.selfQuote(s, '', [], 'self_insight').status, 'login');
   assert.equal(C.selfQuote(s, 'A', [], 'self_insight').status, 'need_diag');
   assert.equal(C.selfQuote(s, 'A', recs('A'), 'self_insight', 'r1').status, 'owned', 'r1 は購入済み');
   const up = C.selfQuote(s, 'A', recs('A'), 'self_complete', 'r1');
-  assert.equal(up.status, 'buyable'); assert.equal(up.upgrade, true); assert.equal(up.priceJPY, C.SELF_UPGRADE_JPY);
+  assert.equal(up.status, 'buyable'); assert.ok(!up.upgrade); assert.equal(up.priceJPY, 3000, '完全解析は解析の購入済みでも 3,000円');
   const past = C.selfQuote(s, 'A', recs('A'), 'self_insight', 'r0');
   assert.equal(past.status, 'buyable'); assert.equal(past.record.id, 'r0'); assert.equal(past.priceJPY, C.PRODUCTS.self_insight.priceJPY);
   const old = C.selfQuote(s, 'A', recs('A'), 'self_insight', 'r00');
@@ -171,7 +171,7 @@ test('R38-09 画面：ショップが下部タブ、共通の購入画面、各�
 test('R38-10 既存の価格・購入権限は変えない', () => {
   assert.equal(C.PRODUCTS.self_insight.priceJPY, 1000);
   assert.equal(C.PRODUCTS.self_complete.priceJPY, 3000);
-  assert.equal(C.SELF_UPGRADE_JPY, 2000);
+  assert.equal(C.SELF_UPGRADE_JPY, undefined, '追加 2,000円は廃止');
   assert.equal(C.PAIR_PRICE_JPY, 1000);
   const idx = read('index.html');
   assert.ok(idx.indexOf('https://buy.stripe.com/3cIcMXdCy5VbavmgsK3Nm08') >= 0, '旧レポート用の決済リンクはそのまま');

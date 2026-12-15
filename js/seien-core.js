@@ -3002,8 +3002,8 @@
   //   購入できる商品と対象が決まっていれば、どの画面からも同じ見積→同じ確認画面（決済画面の代わり）へ1操作で進む。
   //   画面を開いただけでは注文を作らない。注文は支払いボタンで作る（同じ人・同じ対象の進行中注文は再利用）。
   // ======================================================================
-  // ---- 自分の解析・完全解析（既存商品。価格は既存の決済設定に合わせる：解析1,000円・完全3,000円・解析から完全への差額2,000円）----
-  var SELF_UPGRADE_JPY = 2000;
+  // ---- 自分の解析・完全解析（既存商品。価格は既存の決済設定に合わせる：解析1,000円・完全解析3,000円）----
+  //   第58回：完全解析は解析レポートの購入の有無にかかわらず 3,000円（元素診断の complete_13 と同じ。追加 2,000円は廃止）
   function selfKind(r) { return r && r.kind === 'jagan' ? 'jagan' : 'element'; }
   function applySelfGrants(state, me, records) {
     var g = (state.selfGrants || []).filter(function (x) { return x.buyer === me && x.status === 'active'; });
@@ -3025,7 +3025,6 @@
     if (r.noText) { out.reason = 'no_text'; return out; }   // 旧記録に対応する本文がない：別の日の結果で代用しない
     var tier = proofTier(r);
     if (tier === 'complete' || (product === 'self_insight' && tier === 'analyzed')) { out.status = 'owned'; return out; }
-    if (product === 'self_complete' && tier === 'analyzed') { out.upgrade = true; out.priceJPY = SELF_UPGRADE_JPY; }
     var pend = (state.selfOrders || []).filter(function (x) { return x.buyer === me && x.record === r.id && x.product === product && x.status === 'pending'; })[0];
     if (pend) { out.status = 'pending'; out.order = pend; return out; }
     if (!flagOn(state, 'checkout_enabled')) { out.reason = 'checkout_off'; return out; }
@@ -3297,7 +3296,7 @@
   return {
     // 第38回
     pairLib2: pairLib2, pairFacts: pairFacts, PAIR_CHAPTERS_V2: PAIR_CHAPTERS_V2,
-    latestRecordId: latestRecordId, sharedRecords: sharedRecords, recordEntry: recordEntry, sharedPriceOf: sharedPriceOf, TEST_PRICE_DEFAULTS: TEST_PRICE_DEFAULTS, SELF_UPGRADE_JPY: SELF_UPGRADE_JPY, applySelfGrants: applySelfGrants, selfQuote: selfQuote, selfStart: selfStart, selfConfirm: selfConfirm, pairDetailQuote: pairDetailQuote, pairDetailStart: pairDetailStart, typeReportQuoteCode: typeReportQuoteCode, typeReportStartCode: typeReportStartCode, SHOP_KEYS: SHOP_KEYS, SHOP_GROUP: SHOP_GROUP, SHOP_TITLE: SHOP_TITLE, SHOP_GROUP_JA: SHOP_GROUP_JA, shopOffer: shopOffer, shopStart: shopStart, shopPay: shopPay, shopOtherCandidates: shopOtherCandidates, shopFindPerson: shopFindPerson, shopPairCandidates: shopPairCandidates, makeIntent: makeIntent, readIntent: readIntent, INTENT_TTL_MS: INTENT_TTL_MS, setTestPrice: setTestPrice,
+    latestRecordId: latestRecordId, sharedRecords: sharedRecords, recordEntry: recordEntry, sharedPriceOf: sharedPriceOf, TEST_PRICE_DEFAULTS: TEST_PRICE_DEFAULTS, applySelfGrants: applySelfGrants, selfQuote: selfQuote, selfStart: selfStart, selfConfirm: selfConfirm, pairDetailQuote: pairDetailQuote, pairDetailStart: pairDetailStart, typeReportQuoteCode: typeReportQuoteCode, typeReportStartCode: typeReportStartCode, SHOP_KEYS: SHOP_KEYS, SHOP_GROUP: SHOP_GROUP, SHOP_TITLE: SHOP_TITLE, SHOP_GROUP_JA: SHOP_GROUP_JA, shopOffer: shopOffer, shopStart: shopStart, shopPay: shopPay, shopOtherCandidates: shopOtherCandidates, shopFindPerson: shopFindPerson, shopPairCandidates: shopPairCandidates, makeIntent: makeIntent, readIntent: readIntent, INTENT_TTL_MS: INTENT_TTL_MS, setTestPrice: setTestPrice,
     VIS_LEVELS: VIS_LEVELS, VIS_KEYS: VIS_KEYS, BLOCK_IDS: BLOCK_IDS, FILTERS: FILTERS, ELEMENT_KEYS: ELEMENT_KEYS, LIMITS: LIMITS, dataUriBytes: dataUriBytes, TYPE_ELEMENT: TYPE_ELEMENT, searchTravelers: searchTravelers,
     recommend: recommend, commonPoints: commonPoints, likeCount: likeCount, toggleLike: toggleLike, recordVisit: recordVisit, footprints: footprints,
     completeness: completeness, setProfile: setProfile,
