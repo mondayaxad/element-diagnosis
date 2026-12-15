@@ -1,6 +1,6 @@
 // normalize-report-input.js — 入力データ契約（指示書§6）の検証。欠損を0で補わない。
 'use strict';
-const { EXPECTED_VERSIONS, supportedVersions } = require('./engine');
+const { EXPECTED_VERSIONS } = require('./engine');
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -18,8 +18,7 @@ function normalizeReportInput(input, engine) {
     if (!v.valid) v.errors.forEach((x) => errors.push(`answers.${x.type}: ${x.items.slice(0, 5).join(',')}${x.items.length > 5 ? '…' : ''}`));
   }
   const vers = input.versions || {};
-  // キャラクター以外の4つは固定、キャラクター・MIRROR は生成できる組（2.1.0／2.2.0）のどれか
-  if (!supportedVersions(vers)) Object.keys(EXPECTED_VERSIONS).forEach((k) => errors.push(`versions.${k} must be a supported version (got ${vers[k]})`));
+  Object.keys(EXPECTED_VERSIONS).forEach((k) => { if (vers[k] !== EXPECTED_VERSIONS[k]) errors.push(`versions.${k} must be ${EXPECTED_VERSIONS[k]} (got ${vers[k]})`); });
   const g = input.mentor_goal;
   if (g !== null && g !== undefined) {
     if (typeof g !== 'object') errors.push('mentor_goal must be null or an object');
@@ -35,7 +34,7 @@ function normalizeReportInput(input, engine) {
   return {
     session_id: input.session_id, display_name: input.display_name, diagnosed_at: input.diagnosed_at, generated_at: input.generated_at,
     answers: Object.fromEntries(engine.Q.map((q) => [q.id, input.answers[q.id]])),
-    versions: Object.fromEntries(Object.keys(EXPECTED_VERSIONS).map((k) => [k, vers[k]])),
+    versions: { ...EXPECTED_VERSIONS },
     mentor_goal: g ? JSON.parse(JSON.stringify(g)) : null,
   };
 }

@@ -152,8 +152,7 @@ test('診断完了 → 固有リンク（/result#r=）→ 再読み込み・新�
   assert.equal(Buffer.from(tk, 'base64url').length, 32, '256bit');
   assert.equal(new URL(p.url()).hash, '#r=' + tk);
   assert.equal(new URL(p.url()).search, '', '問い合わせ文字列に何も入れない');
-  // 新しく診断した結果は MIRROR の版（ETI-MIRROR-2.2.0＝mv 2.2.0）を添える（サーバーはその版で保存値を作る）
-  assert.deepEqual(w.calls.filter((c) => c.op === 'result-link').map((c) => c.body), [{ code, token: tk, mv: '2.2.0' }]);
+  assert.deepEqual(w.calls.filter((c) => c.op === 'result-link').map((c) => c.body), [{ code, token: tk }]);
   const note = p.locator('#resumeNote');
   await note.waitFor();
   assert.equal((await note.innerText()).replace(/\s+/g, ''), 'この診断結果は、ブラウザの履歴からもう一度開けます。');

@@ -23,13 +23,13 @@ test('p の正規形：同じ見た目になる p は同じ文字列。範囲外
   }
   assert.equal(D.canonicalShareP(P(1, 0, 4, 10, 75).toUpperCase()), P(1, 0, 4, 10, 75));
   assert.equal(D.canonicalShareP('000' + P(1, 0, 4, 10, 75)), P(1, 0, 4, 10, 75));
-  // 範囲外の元素・武器・キャラクター番号（名簿は124人＝0〜123。125 は範囲外）：描かれる内容（既定）と同じ正規形へ
-  assert.equal(D.canonicalShareP(P(7, 6, 3, 125, 5)), P(4, 3, 3, 127, 5));
+  // 範囲外の元素・武器・キャラクター番号：描かれる内容（既定）と同じ正規形へ
+  assert.equal(D.canonicalShareP(P(7, 6, 3, 120, 5)), P(4, 3, 3, 127, 5));
   for (const bad of ['', 'abc!', 'x'.repeat(13), '-1']) assert.equal(D.canonicalShareP(bad), null, bad);
   // 旧形式の値から作る p も同じ正規形
   assert.equal(D.packShareParams('水', '片手剣', 'フォンテーヌ', 10, 75), P(1, 0, 4, 10, 75));
   // 正規形は、描く値が同じ
-  const a = D.unpackShareParams(P(7, 6, 3, 125, 5)), b = D.unpackShareParams(P(4, 3, 3, 127, 5));
+  const a = D.unpackShareParams(P(7, 6, 3, 120, 5)), b = D.unpackShareParams(P(4, 3, 3, 127, 5));
   assert.deepEqual([a.el, a.w, a.nat, D.CHAR_NAMES[a.charIdx] || '', a.match], [b.el, b.w, b.nat, D.CHAR_NAMES[b.charIdx] || '', b.match]);
 });
 

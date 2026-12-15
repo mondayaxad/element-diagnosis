@@ -78,21 +78,3 @@ test('旧 ¥1,000 購入権の参照値は verify.js・my-entitlements と同じ
   assert.equal(CE.isUuid('not-a-uuid'), false);
   assert.match(CE.incidentId(), /^[0-9a-f]{12}$/);
 });
-
-// ETI-CHAR-2.2.0（124名）への対応（complete_18）：2.1.0 の記録はこれまでどおり、2.2.0 の記録も完全解析の対象
-test('完全解析を作れる版の組は complete_18 の complete_rc1_required_versions() と同じ（2.1.0・2.2.0 の2組）', () => {
-  const SQL18 = fs.readFileSync(path.join(ROOT, 'docs/sql/20261215120000_complete_18_character_v22.sql'), 'utf8');
-  const rows = [...SQL18.matchAll(/select 'ETI-2\.0'::text, 'ETI-ITEM-2\.0\.0'::text, 'ETI-SCORE-2\.0\.0'::text,\s*'ETI-TRANS-2\.0\.0'::text, '(ETI-CHAR-[\d.]+)'::text, '(ETI-MIRROR-[\d.]+)'::text/g)]
-    .map((m) => [m[1], m[2]]);
-  assert.deepEqual(rows, [['ETI-CHAR-2.1.0', 'ETI-MIRROR-2.1.0'], ['ETI-CHAR-2.2.0', 'ETI-MIRROR-2.2.0']]);
-  assert.deepEqual(CE.SUPPORTED_RESULT_VERSIONS.map((v) => [v.character_profile_version, v.mirror_model_version]), rows);
-  for (const v of CE.SUPPORTED_RESULT_VERSIONS) {
-    assert.equal(CE.isSupportedResultVersions(v), true);
-    assert.deepEqual(CE.eligibilityOf('ETI-2.0', v), { eligible: true, reason: null });
-    assert.equal(CE.resultVersionsFor(v.mirror_model_version), v);
-  }
-  // 版の組が食い違う記録（キャラクターだけ 2.2.0 など）は対象外
-  assert.equal(CE.isSupportedResultVersions({ ...CE.RC1_REQUIRED_VERSIONS, character_profile_version: 'ETI-CHAR-2.2.0' }), false);
-  assert.equal(CE.eligibilityOf('ETI-2.0', { ...CE.RC1_REQUIRED_VERSIONS, mirror_model_version: 'ETI-MIRROR-2.2.0' }).reason, 'version_mismatch');
-  assert.equal(CE.resultVersionsFor('ETI-MIRROR-9.9.9'), null);
-});

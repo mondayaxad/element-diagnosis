@@ -347,15 +347,6 @@ function createHandler({ env, fetchImpl }) {
       // タイプ別レポート：report.html が主語・解説の文を切り替える（既存の解析レポートには付けない）
       if (kind === 'type') { responseBody.report_kind = 'type'; responseBody.type_code = data.t; }
       if (kind === 'mypage') responseBody.complete = perms.complete || null;
-      // MIRROR（キャラクター）の版：記録に保存した版で表示する（発行済みのレポートの人物を変えない）。
-      //   記録が分かるリンク（マイページ・ゲスト・納品）だけ。返すのは既知の版の文字列だけ（無ければ report.html は 2.1.0 で表示）
-      if ((kind === 'mypage' || kind === 'guest' || kind === 'delivery') && typeof data.sid === 'string' && UUID_RE.test(data.sid)) {
-        try {
-          const rows = await select(guard, `diagnosis_results?session_id=eq.${data.sid}&select=mirror_model_version&limit=1`);
-          const mv = rows && rows[0] && rows[0].mirror_model_version;
-          if (mv === 'ETI-MIRROR-2.2.0' || mv === 'ETI-MIRROR-2.1.0') responseBody.mirror_model_version = mv;
-        } catch (e) { /* 版が分からなければ 2.1.0 で表示する（閲覧は止めない） */ }
-      }
     }
 
     res.status(200).json(responseBody);

@@ -24,15 +24,14 @@ const fixtures = JSON.parse(read('tests/fixtures/eti_mirror_v21_fixtures.json'))
 const score = answers => ctx.E.computeResultsV2(Object.fromEntries(ctx.Q.map((q, i) => [q.id, answers[i]])),
   { elementPrototypes: ctx.EP, weaponPrototypes: ctx.WP, nationPrototypes: ctx.NP });
 
-test('版定数：診断・設問・採点・翻訳は維持、META のキャラ座標とMIRRORは2.1.0（新しい診断は resolver の CURRENT＝2.2.0、発行済みは 2.1.0）', () => {
+test('版定数：診断・設問・採点・翻訳は維持、キャラ座標とMIRRORは2.1.0', () => {
   assert.equal(ctx.META.diagnosisVersion, 'ETI-2.0');
   assert.equal(ctx.META.itemSetVersion, 'ETI-ITEM-2.0.0');
   assert.equal(ctx.META.scoringVersion, 'ETI-SCORE-2.0.0');
   assert.equal(ctx.META.translationModelVersion, 'ETI-TRANS-2.0.0');
   assert.equal(ctx.META.characterProfileVersion, 'ETI-CHAR-2.1.0');
   assert.equal(ctx.META.mirrorModelVersion, 'ETI-MIRROR-2.1.0');
-  assert.equal(R.CURRENT, 'ETI-MIRROR-2.2.0');
-  assert.equal(R.ISSUED_DEFAULT, 'ETI-MIRROR-2.1.0');
+  assert.equal(R.CURRENT, 'ETI-MIRROR-2.1.0');
 });
 
 test('ETI-CHAR-2.1.0：118名・JSON/CSVと20軸一致・事実メタデータと並び順は2.0.1と同一', () => {

@@ -28,7 +28,7 @@ const { calculateResult, REPORT_CONTENT_VERSION, REPORT_TEMPLATE_VERSION } = req
 const { buildClaims } = require('./rc1/src/build-claims');
 const { loadContent } = require('./rc1/src/content-store');
 const { render, TOTAL, CSP } = require('./rc1/src/templates/report-46p');
-const { loadEngine, EXPECTED_VERSIONS, supportedVersions } = require('./rc1/src/engine');
+const { loadEngine, EXPECTED_VERSIONS } = require('./rc1/src/engine');
 const MENTOR_GOALS = require('./rc1/src/content/mentor-goals.json');
 const CE = require('../../lib/complete-eligibility');
 const CP = require('../../lib/complete-payment');
@@ -77,10 +77,10 @@ function mentorGoalOf(goal) {
 function versionsOf(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) stop('invalid_versions');
   if (Object.keys(v).sort().join(',') !== Object.keys(VERSION_FIELDS).sort().join(',')) stop('invalid_versions');
-  // 販売側（lib/complete-eligibility.js）と生成側の両方が受け付ける版の組だけ
-  const engineVersions = Object.fromEntries(Object.entries(VERSION_FIELDS).map(([dbKey, engineKey]) => [engineKey, v[dbKey]]));
-  if (!CE.isSupportedResultVersions(v) || !supportedVersions(engineVersions)) stop('version_mismatch');
-  return engineVersions;
+  for (const [dbKey, engineKey] of Object.entries(VERSION_FIELDS)) {
+    if (v[dbKey] !== CE.RC1_REQUIRED_VERSIONS[dbKey] || v[dbKey] !== EXPECTED_VERSIONS[engineKey]) stop('version_mismatch');
+  }
+  return Object.fromEntries(Object.entries(VERSION_FIELDS).map(([dbKey, engineKey]) => [engineKey, v[dbKey]]));
 }
 
 const sameNumber = (a, b) => typeof a === 'number' && typeof b === 'number' && a === b;
@@ -103,12 +103,11 @@ function verifySaved(input, eng) {
   if (!r || typeof r !== 'object' || !same(r.element, res.elementRanking) || !same(r.weapon, res.weaponRanking) || !same(r.nation, res.nationRanking)) {
     stop('saved_rankings_mismatch');
   }
-  // 記録の版で MIRROR を計算し直し、保存した MIRROR・版と一致することを確かめる
-  const mir = eng.resolver.computeMirror(res, input.versions.mirror_model_version);
+  const mir = eng.resolver.computeMirror(res, EXPECTED_VERSIONS.mirror);
   const saved = eng.resolver.mirrorFromSnapshot(input.mirrorSnapshot);
   if (!saved || saved.selected !== true || saved.name !== mir.mirror.name) stop('saved_mirror_mismatch');
   const sel = saved.selection || {};
-  if (sel.mirror_model_version !== input.versions.mirror_model_version || sel.character_profile_version !== input.versions.character_profile_version) stop('saved_mirror_mismatch');
+  if (sel.mirror_model_version !== EXPECTED_VERSIONS.mirror || sel.character_profile_version !== EXPECTED_VERSIONS.characters) stop('saved_mirror_mismatch');
 }
 
 // 入力のハッシュ（complete_reports.input_sha256 と同じ規則。lib/complete-payment.js）

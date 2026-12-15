@@ -175,7 +175,6 @@
 <script src="js/eti_v2_engine.js"></script>
 <script src="js/characters118_v2.js"></script>
 <script src="js/characters118_v2_1.js"></script>
-<script src="js/characters124_v2_2.js"></script>
 <script src="js/eti_mirror_selection_v21.js"></script>
 <script src="js/eti_v2_mirror_resolver.js"></script>
 <script src="js/eti_v2_legacy_adapter.js"></script>
@@ -1283,14 +1282,11 @@ function getV2CharacterDisplayRegion(c) {
   var region = c.region || null; // null の3名は国家を出さない（以前の legacy.old_nation_field は誤りのため使わない）
   return NATION_REGION_ALIAS_V2[region] || region;
 }
-// レポートのMIRROR版：マイページから開いた場合はマイページで表示している版（mv）。mv が無い場合は、
-// レポートの閲覧 API が返す記録の版（mirror_model_version）。それも無い場合（旧形式・タイプ別レポートなど）は発行済みの版
-// （ETI-MIRROR-2.1.0）。2.2.0 で増えた人物が、発行済みのレポートに出ないようにする（js/eti_v2_mirror_resolver.js 参照）。
+// レポートのMIRROR版：マイページから開いた場合はマイページで表示している版（mv）。購入直後（Stripe→verify）など mv が無い場合は
+// 最新版（ETI-MIRROR-2.1.0）。レポートの購入トークンには MIRROR 版が含まれないため（js/eti_v2_mirror_resolver.js 参照）。
 function reportV2MirrorVersion() {
   var mv = new URLSearchParams(window.location.search).get('mv');
-  if (mv) return ETIv2MirrorResolver.versionFromUrlParam(mv);
-  if (window.__reportMirrorVersion) return ETIv2MirrorResolver.resolveVersion(window.__reportMirrorVersion);
-  return ETIv2MirrorResolver.ISSUED_DEFAULT;
+  return mv ? ETIv2MirrorResolver.versionFromUrlParam(mv) : ETIv2MirrorResolver.CURRENT;
 }
 function getV2CharactersNormalized() {
   return ETIv2MirrorResolver.normalizedCharacters(ETIv2MirrorResolver.resolveVersion(reportV2MirrorVersion()));
