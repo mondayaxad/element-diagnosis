@@ -63,7 +63,8 @@
   // parts：mypage.html が今と同じ関数で作った HTML（並びも今のまま）
   function shell(parts) {
     var P = parts || {};
-    return '<style>' + STYLE + '</style>' + appbarHtml() + (P.top || '') + '<h1 class="sc-title">私の記録</h1>' +
+    // 記録がある時は、今のマイページの見出し（MY ARCHIVE・あなたの記録）がそのまま題になる
+    return '<style>' + STYLE + '</style>' + appbarHtml() + (P.top || '') + (P.archive ? '' : '<h1 class="sc-title">私の記録</h1>') +
       (P.notes || '') + (P.archive || '') + (P.latest || '') + (P.collection || '') + (P.records || '') +
       '<div id="sc-pair-records"></div>' + (P.traveler || '') + (P.rediag || '') + (P.account || '') + (P.sheet || '') + tabbarHtml();
   }
@@ -104,7 +105,7 @@
   function start(root, ctx) {
     CTX.root = root; CTX.token = ctx && ctx.token;
     if (returnToSeien()) return;
-    var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.hidden = true;   // 上の見出し（星縁）があるので、TOPへの小さなリンクは出さない
+    var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.style.display = 'none';   // 上の見出し（星縁）があるので、TOPへの小さなリンクは出さない
     if (!root.__scWired) { root.__scWired = true; wire(root); }
     track('starconnect_page_records');
     loadPairList();
