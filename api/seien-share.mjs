@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { renderSeienShell } from '../lib/seien-page.mjs';
+import { loadPublicProfile, renderPublicProfile } from '../lib/starconnect-share.mjs';
 
 const require = createRequire(import.meta.url);
 const C = require('../js/seien-core.js');
@@ -29,14 +30,23 @@ export function buildSharePage({ slug, origin, appEnv }) {
   };
 }
 
-export default function handler(req, res) {
+export async function handleShare(req, res, { env = process.env, fetchImpl = fetch } = {}) {
   const host = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '').split(',')[0].trim();
   const origin = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `https://${host}` : '';
   const url = new URL(req.url || '/', 'http://x');
-  const out = buildSharePage({ slug: url.searchParams.get('slug'), origin, appEnv: process.env.VERCEL_ENV });
+  const slug = url.searchParams.get('slug');
+  let out;
+  if (env.STARCONNECT_ENABLED === 'true') {
+    // スターコネクト：DB の公開プロフィール（デモのデータは使わない）
+    let p = null;
+    try { p = await loadPublicProfile({ env, fetchImpl, host, slug }); } catch { p = null; }
+    out = { status: p ? 200 : 404, html: renderPublicProfile(p, origin) };
+  } else out = buildSharePage({ slug, origin, appEnv: env.VERCEL_ENV });
   res.statusCode = out.status;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
   res.end(out.html);
 }
+
+export default function handler(req, res) { return handleShare(req, res); }

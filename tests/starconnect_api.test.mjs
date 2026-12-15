@@ -214,3 +214,34 @@ test('診断記録 → 相性解析の入力：採点済みの値・元素／武
   assert.equal(recOf({ id: 'x', diagnosis_results: [] }), null);
   assert.match(tokyoDay(Date.parse('2026-12-15T16:00:00Z')), /^2026-12-16$/);
 });
+
+test('公開プロフィール /t/:slug：公開している人だけ（名前・ひとこと・OGP）。非公開・存在しない・旗なしは 404。本文は必ずエスケープ', async () => {
+  const { handleShare } = await import('../api/seien-share.mjs');
+  const env = setup();
+  await member(env, 'ta', 'テスト<旅人>', S1);
+  const r0 = await env.call('me', {}, 'ta');
+  const slug = r0.body.profile.slug;
+  async function open(s, e = ENV) {
+    const res = { statusCode: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b; } };
+    await handleShare({ url: `/api/seien-share?slug=${s}`, headers: { host: HOST } }, res, { env: e, fetchImpl: env.db.fetchImpl });
+    return res;
+  }
+  const a = await open(slug);
+  assert.equal(a.statusCode, 200);
+  assert.match(a.body, /テスト&lt;旅人&gt;さんの旅人ページ/);
+  assert.doesNotMatch(a.body, /テスト<旅人>/);
+  assert.match(a.body, /property="og:url" content="https:\/\/[^"]+\/t\//);
+  assert.match(a.body, /noindex/);
+  assert.equal(a.headers['x-robots-tag'], 'noindex, nofollow');
+  // 非公開にすると 404
+  await env.call('save', { published: false }, 'ta');
+  const b = await open(slug);
+  assert.equal(b.statusCode, 404);
+  assert.doesNotMatch(b.body, /og:/);
+  assert.equal((await open('nobody-here')).statusCode, 404);
+  // 旗が無ければ今のデモのまま（Preview のデモ、DB は見ない）
+  await env.call('save', { published: true }, 'ta');
+  const c = await open(slug, { ...ENV, STARCONNECT_ENABLED: 'false', VERCEL_ENV: 'production' });
+  assert.equal(c.statusCode, 404);
+  assert.doesNotMatch(c.body, /テスト/);
+});

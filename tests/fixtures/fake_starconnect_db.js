@@ -1,5 +1,5 @@
 // tests/fixtures/fake_starconnect_db.js — /api/starconnect の試験用の、メモリ上の PostgREST と Auth の模型。
-//   使う形だけを扱う：select（埋め込みは diagnosis_results・sc_pair_orders）、eq／in／is.null／gt、or=(…, and(…))、order、limit、
+//   使う形だけを扱う：select（埋め込みは diagnosis_results・sc_pair_orders）、eq／in／is.null／is.true／is.false／gt、or=(…, and(…))、order、limit、
 //   POST（一意制約は docs/sql/starconnect_01 と同じ）、PATCH、DELETE。実 PG での制約は tests/pg/starconnect_01.pg.test.js が確かめる。
 'use strict';
 const crypto = require('crypto');
@@ -36,6 +36,7 @@ function cond(col, expr) {
   if (op === 'eq') return (r) => String(r[col]) === val;
   if (op === 'gt') return (r) => String(r[col]) > val;
   if (op === 'is' && val === 'null') return (r) => r[col] === null || r[col] === undefined;
+  if (op === 'is' && (val === 'true' || val === 'false')) return (r) => r[col] === (val === 'true');
   if (op === 'in') { const set = new Set(splitTop(val.slice(1, -1)).map(unq)); return (r) => set.has(String(r[col])); }
   throw new Error('unsupported op ' + op);
 }
