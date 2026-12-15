@@ -768,3 +768,16 @@ test('素材ハッシュのスクリプト：通常実行は照合だけ（不�
   }
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'scripts/complete-materials.js'), 'utf8'), /GOLDEN_SHA256\s*=/);
 });
+
+// ETI-CHAR-2.2.0（124名）の記録：同じ生成器で作れ、MIRROR の照合人数の文言は記録の版に合わせる（2.1.0 の紙面は118名のまま）
+test('2.2.0 の記録：完全解析を作れ、MIRROR の定義文は124名。2.1.0 の紙面は118名のまま', () => {
+  const res = eng.E.computeResultsV2(FIXTURE.answers, { questions: eng.Q, meta: eng.META, elementPrototypes: eng.EP, weaponPrototypes: eng.WP, nationPrototypes: eng.NP });
+  const mir = eng.resolver.computeMirror(res, 'ETI-MIRROR-2.2.0');
+  const input = { ...clone(FIXTURE), mirrorSnapshot: eng.resolver.buildMirrorSnapshot(mir),
+    versions: { ...clone(FIXTURE.versions), character_profile_version: 'ETI-CHAR-2.2.0', mirror_model_version: 'ETI-MIRROR-2.2.0' } };
+  const out = G.generateCompleteReport(input);
+  assert.match(out.html, /124名の人物座標/);
+  assert.doesNotMatch(out.html, /118名の人物座標/);
+  assert.match(base.html, /118名の人物座標/);
+  assert.doesNotMatch(base.html, /124名の人物座標/);
+});

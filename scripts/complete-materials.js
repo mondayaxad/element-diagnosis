@@ -28,7 +28,7 @@ const TEMPLATE_VERSION = 'CORE1-TEMPLATE-46P-WEB-1.0.1';
 // 互換の生成器ハッシュ：以前の生成器で注文を受けた（complete_reports に凍結した）レポートも、今の生成器で作ってよいもの。
 //   2026-12-15 ETI-CHAR-2.2.0 対応の前の生成器（ETI-CHAR-2.1.0 の記録の46ページはバイト単位で同じ。
 //   tests/complete_report_generator.test.js の全12 fixture と GOLDEN_SHA256 で確かめる）。カンマ区切り
-const COMPATIBLE_TEMPLATE_SHA256 = ['3a77cd21495f0cfb3ba52937c9a903ea9ea20cdc5caaf2414fd325487cfe9c40'].join(',');
+const COMPATIBLE_TEMPLATE_SHA256 = ['3a77cd21495f0cfb3ba52937c9a903ea9ea20cdc5caaf2414fd325487cfe9c40', '853815cd79a7962bad0d5387bcb19c6024a92262696194eb6f3936c1accfd19a'].join(',');
 
 function walk(root, rel) {
   const abs = path.join(root, rel);
