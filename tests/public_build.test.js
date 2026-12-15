@@ -98,6 +98,8 @@ test('vercel.json：build で dist を作り、dist だけを配信する（clea
     // 邪眼診断の共有 URL の最短の形（/j/<4文字>。旧い8文字の形も同じ経路）
     { source: '/j/:k([0-9A-Za-z]{4,21})', destination: '/api/jagan-share-page?k=:k' },
     // 星縁（仮）交流デモの公開プロフィール（Preview 限定。api/seien-share.mjs が X-Robots-Tag と固有の OGP を返す）
+    // スターコネクト：公開中の人のプロフィールカードの画像（X のプレビュー用）
+    { source: '/t/:slug([a-z0-9-]{1,32})/card', destination: '/api/seien-share?slug=:slug&card=1' },
     { source: '/t/:slug([a-z0-9-]{1,32})', destination: '/api/seien-share?slug=:slug' }]);
   assert.deepEqual(byPathEarly(v, '/j/:k'), { 'X-Robots-Tag': 'noindex, nofollow' });
   const byPath = (src) => v.headers.filter((h) => sameSource(h, src)).flatMap((h) => h.headers).reduce((o, h) => Object.assign(o, { [h.key]: h.value }), {});

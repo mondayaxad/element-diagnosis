@@ -44,7 +44,8 @@ const DYNAMIC = [
   { pattern: '/jagan/s/:id',       policy: 'noindex', samples: ['/jagan/s/AUDIT0000'] },              // 邪眼の共有ページ（rewrite → /api/jagan-share-page）
   { pattern: '/jagan/share',       policy: 'noindex', samples: ['/jagan/share'] },
   { pattern: '/j/:k',              policy: 'noindex', samples: ['/j/AUDIT000'] },
-  { pattern: '/t/:slug',          policy: 'noindex', samples: ['/t/aster'], header: 'function' },     // 星縁の公開プロフィール（rewrite → /api/seien-share。X-Robots-Tag は関数が返す）
+  { pattern: '/t/:slug',          policy: 'noindex', samples: ['/t/aster'], header: 'function' },
+  { pattern: '/t/:slug/card',     policy: 'noindex', samples: ['/t/aster/card'], header: 'function' },  // 公開中の人のプロフィールカードの画像（X のプレビュー用。公開していなければ 404）     // 星縁の公開プロフィール（rewrite → /api/seien-share。X-Robots-Tag は関数が返す）
   { pattern: '/api/seien-share',   policy: 'noindex', samples: ['/api/seien-share'], header: 'function' },
   { pattern: '/api/share',         policy: 'noindex', samples: ['/api/share'], header: 'function' },  // 元素診断の共有ページ（api/share.js が X-Robots-Tag を返す）
   { pattern: '/api/jagan-share-page', policy: 'noindex', samples: ['/api/jagan-share-page'], header: 'function' }, // lib/jagan-api.mjs が返す
