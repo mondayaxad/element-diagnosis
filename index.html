@@ -524,6 +524,7 @@
 <script src="js/eti_v2_answer_collection.js"></script>
 <script src="js/characters118_v2.js"></script>
 <script src="js/characters118_v2_1.js"></script>
+<script src="js/characters124_v2_2.js"></script>
 <script src="js/eti_mirror_selection_v21.js"></script>
 <script src="js/eti_v2_mirror_resolver.js"></script>
 <script src="js/eti_v2_legacy_adapter.js"></script>
@@ -3951,7 +3952,7 @@ function setupResumeLink(root, code) {
   }
   var t = window.__resumePending.token;
   window.__resumeCreating = nonce;
-  EdGuestPurchase.resultLink(code, t).then(function (r) {
+  EdGuestPurchase.resultLink(code, t, ETIv2MirrorResolver.urlParamFor(currentV2MirrorVersion())).then(function (r) {
     if (!r || !r.ok) return; // 失敗しても表示・購入はそのまま（同じ診断では作り直さない）
     if ((window.__resultNonce || 0) !== nonce || window.__phase !== 'result') return;
     window.__edResumeToken = t;
