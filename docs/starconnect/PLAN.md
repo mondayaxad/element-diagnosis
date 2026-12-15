@@ -79,7 +79,9 @@ API：`/api/starconnect?op=…`（`me`・`save`・`people`・`person`・`heart`�
 
 - [x] SC0 起点ブランチと基準のテスト
 - [x] SC1 この計画
-- [ ] SC2 ページ構成（旗つき）
-- [ ] SC3 サーバー（SQL は Preview DB に適用済み 2026-12-15・既存26表の件数は不変／API・ハート／スター）
-- [ ] SC4 相性解析（公開範囲・逆視点・重複防止）、カードの OGP
+- [x] SC2 ページ構成（旗つき）。ブラウザ試験 tests/starconnect_mypage_ui.test.mjs（旗なし＝今のまま／旗あり＝6ページ・作成・設定・ハート／スター・購入・両方の視点）
+- [x] SC3 サーバー（SQL は Preview DB に適用済み 2026-12-15・既存26表の件数は不変／API・ハート／スター）
+- [x] SC4 相性解析（公開範囲・逆視点・重複防止）。確定は戻り時の pair-confirm（Stripe で照合）
+- [ ] SC4b 未着手：相性解析の Webhook での確定（戻らなかった時の取りこぼし対策）、カードの OGP（/t/:slug を sc_profiles から・画像は Storage）、画像の差し替え
 - [ ] SC5 全テスト・Preview への反映・Preview での確認・朝の報告
+  - Preview の旗（STARCONNECT_ENABLED・STARCONNECT_PAIR_SALES_OPEN、release-c-preview ブランチだけ）は Vercel の設定に承認が要るため未設定（2026-12-16 夜間）

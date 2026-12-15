@@ -232,7 +232,7 @@
       var body = { published: document.getElementById('sc-s-pub').checked, listed: document.getElementById('sc-s-list').checked, pairVisibility: pv };
       if (cs && cs.checked) body.pairConsent = true;
       var r = await api('save', body);
-      if (r.status === 200) { setHtml('sc-s-msg', '保存しました。'); await loadMe(true); } else setHtml('sc-s-msg', esc(errText(r.j)));
+      if (r.status === 200) { await loadMe(true); setHtml('sc-s-msg', '保存しました。'); } else setHtml('sc-s-msg', esc(errText(r.j)));
     });
   }
 
