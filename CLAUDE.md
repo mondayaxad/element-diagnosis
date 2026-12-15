@@ -13,6 +13,7 @@
 ## 星縁スターコネクト（旧称：星縁（仮））
 
 - **元素診断チームへの引き継ぎ書（2026-12-15・最初に読む）**：[docs/starconnect/HANDOFF_TO_GENSO_TEAM.md](docs/starconnect/HANDOFF_TO_GENSO_TEAM.md)
+- 引き継ぎ資料のHTML版（画面・カード・色と文字・引き継ぎ書・カードのデザインの決まり）：`docs/starconnect/handoff/index.html`。同じフォルダにデモの1枚HTML・相性レポート見本PDF。作り直しは `node scripts/build-starconnect-handoff.mjs`
 
 - 作業記録・朝の5分手順・接続状況：[docs/seien/STATUS.md](docs/seien/STATUS.md)（指示書は docs/seien/01_START.md・03_QA.md）
 - 権限と消費の判断は `js/seien-core.js` に集約（画面と API は同じ関数を使う）。`seien.html` は `node scripts/build-seien-html.mjs` で作る。
