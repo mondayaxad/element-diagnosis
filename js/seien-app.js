@@ -119,7 +119,7 @@
   function weaponOf(code) { var w = TD && TD.WEAPONS ? TD.WEAPONS.filter(function (x) { return x.code === String(code).slice(2); })[0] : null; return w ? w.ja : ''; }
   function typesOf(elKey) { if (!TD || !TD.TYPES) return []; return Object.keys(TD.TYPES).map(function (k) { return TD.TYPES[k]; }).filter(function (t) { return t.element === elKey; }); }
   // 一覧の小見出し：診断のタイプ（本人が公開している時だけ）か、好きな元素
-  function subLabel(p) { return p.diagnosis && p.diagnosis.label ? p.diagnosis.label : (p.element + '元素'); }
+  function subLabel(p) { return p.diagnosis && p.diagnosis.label ? p.diagnosis.label : p.element ? p.element + '元素' : 'ページは非公開'; }
   var ERR = {
     self_no_diag: '元素診断（ETI v2）を受けると、二人の相性解析を使えます。', subject_no_diag: '相手が元素診断（ETI v2）と連携していないため、詳しい比較はできません。',
     self_old: 'あなたの診断は以前の版のため、詳しい比較に使えません。もう一度診断すると使えます。', subject_old: '相手の診断が以前の版のため、詳しい比較に使えません。',
