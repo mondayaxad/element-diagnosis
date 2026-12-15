@@ -99,7 +99,8 @@
     track('starconnect_page_' + id);
     if (id === 'profile' || id === 'card' || id === 'settings') loadMe();
     if (id === 'connections') loadConnections();
-    if (id === 'records' && !loaded.pairs) { loaded.pairs = 1; loadPairList(); }
+    // 相性解析は相手の購入で届くことがあるので、「私の記録」を開くたびに読み直す
+    if (id === 'records') loadPairList();
   }
   function route() {
     var id = pageOf(location.hash);

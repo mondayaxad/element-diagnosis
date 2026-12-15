@@ -114,8 +114,11 @@ create table if not exists public.sc_payment_events (
 do $$ declare t text; begin
   foreach t in array array['sc_profiles','sc_hearts','sc_stars','sc_withdrawn','sc_blocks','sc_abuse_reports','sc_pair_orders','sc_pair_copies','sc_payment_events'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    -- サーバー（service_role）だけが読み書きする。取り消し・ブロック解除は行の削除（sc_hearts・sc_stars・sc_blocks）
+    execute format('grant select, insert, update on public.%I to service_role', t);
   end loop;
+  grant delete on public.sc_hearts, public.sc_stars, public.sc_blocks to service_role;
 end $$;
 
 commit;
