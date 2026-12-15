@@ -31,6 +31,7 @@
 <script src="js/eti_v2_save.js"></script>
 <script src="js/auth-providers.js"></script>
 <script src="js/jagan-mypage.js"></script>
+<script src="js/starconnect-mypage.js"></script>
 <!-- Xシェア（/api/share）のキャラクター番号を正本の並び順から取得するため読み込む（計算には使用しない） -->
 <script src="js/characters118_v2.js"></script>
 <!-- MIRROR上位4名を report.html と同じ正本（現行のキャラクター座標・ETIv2.computeMirrorV2）で表示するため読み込む。
@@ -1543,7 +1544,14 @@ function renderEmpty(root, user) {
     ${user ? mpAccountHtml(user) : ''}
     ${caSheetShellHtml([])}
   `;
+  // 星縁スターコネクト：記録がまだ無くても、プロフィール・つながり・設定は使える（記録の欄は今の案内のまま）
+  if (user && window.StarConnect && window.StarConnect.enabled()) {
+    const empty = root.querySelector('.empty');
+    root.innerHTML = logoutButtonHtml() + `<div class="archive-header__topline mp-empty-topline">${caTriggerHtml([])}</div>` + pageHeaderHtml()
+      + window.StarConnect.shell({ records: empty ? empty.outerHTML : '', traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
+  }
   caWireSheet([]);
+  if (user && window.StarConnect && window.StarConnect.enabled()) window.StarConnect.start(root, { token: mpAccessToken });
 }
 
 function purchasedReportButton(session, className, label) {
@@ -4307,7 +4315,18 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
   window.__mpRecords = records;
   mpHasJagan = records.some((r) => r.kind === 'jagan');
 
-  root.innerHTML = `
+  // 星縁スターコネクト（旗 starconnectEnabled）：同じ部品をページごとに並べ替える（js/starconnect-mypage.js）。旗が無ければ今のまま
+  if (window.StarConnect && window.StarConnect.enabled()) {
+    const latestEti = eti[0];
+    const latestJg = records.find((x) => x.kind === 'jagan');
+    const shopRows = (latestEti ? mpAnalysisRowHtml(latestEti, 'mp-btn full', 'mypage_shop') + mpCompleteRowHtml(latestEti, 'mp-btn full', 'mypage_shop') : '')
+      + (latestJg ? mpJaganRowA(latestJg, 'mp-btn full', 'mypage_shop') + mpJaganRowB(latestJg, 'mp-btn full', 'mypage_shop') : '');
+    root.innerHTML = window.StarConnect.shell({
+      notes: jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : '',
+      archive: mpArchiveHtml(records), latest: mpLatestHtml(records[0]), collection: mpCollectionHtml(records), records: mpRecordsHtml(records),
+      traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(userOrUid), sheet: caSheetShellHtml(records), shop: shopRows,
+    });
+  } else root.innerHTML = `
     ${jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : ''}
     ${mpArchiveHtml(records)}
     ${mpLatestHtml(records[0])}
@@ -4324,6 +4343,7 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
 
   const mpCol = document.getElementById('mp-collection');
   if (mpCol) { mpCol.addEventListener('scroll', mpCollectionUpdateHint, { passive: true }); mpCollectionUpdateHint(); }
+  if (window.StarConnect && window.StarConnect.enabled()) window.StarConnect.start(root, { token: mpAccessToken });
 
   trackEvent('mypage_view', {
     entry_point: 'mypage',

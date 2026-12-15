@@ -14,7 +14,11 @@
   var STANDALONE = !!window.__SEIEN_STANDALONE__;
   var root = document.getElementById('app');
   if (!root) return;
-  if (location.hostname === PRODUCTION_HOST) { root.innerHTML = '<div class="closed">ただいま準備中です。</div>'; return; }
+  // スターコネクト（実データ）：購入した・届いた相性解析レポートを読む（#/realpair/<注文ID>）。旗 starconnectEnabled の時だけ。
+  //   デモの状態（localStorage）は使わない。閲覧の権限はサーバー（/api/starconnect?op=pair-view）が決める
+  var SC_CFG = window.__ED_PUBLIC_CONFIG__ || null, SC_ON = !!(SC_CFG && SC_CFG.starconnectEnabled === true);
+  var REAL_PAIR = /^#\/realpair\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(location.hash || '');
+  if (location.hostname === PRODUCTION_HOST && !(SC_ON && REAL_PAIR)) { root.innerHTML = '<div class="closed">ただいま準備中です。</div>'; return; }
 
   var STORE_KEY = 'seien_demo_v4';
   var NEXT_KEY = 'seien_next';
@@ -5086,6 +5090,30 @@
     }
   });
   window.addEventListener('hashchange', function () { closeSheet(true); UI.themeDraft = ''; render(); });
+
+  // ---------- スターコネクト：実データの相性解析レポート ----------
+  var SC_ERR = { withdrawn: '相手が相性解析の公開を止めたため、いまは読めません。', blocked: 'このレポートは読めません。', record_changed: '診断の記録を確かめられないため、いまは読めません。', not_found: 'このレポートは見つかりません。', login_required: 'ログインしてください。' };
+  function realPairView(orderId) {
+    var back = '<a class="btn line block" href="/mypage#/connections">マイページ（つながり）へ戻る</a>';
+    var fail = function (code) { root.innerHTML = '<div class="page"><div class="notice">' + I.lock + '<span>' + esc(SC_ERR[code] || '読み込めませんでした。時間をおいて、もう一度開いてください。') + '</span></div>' + back + '</div>'; };
+    if (!SC_CFG || !window.supabase || typeof window.supabase.createClient !== 'function') return fail('');
+    var cl = window.supabase.createClient(SC_CFG.supabaseUrl, SC_CFG.supabaseAnonKey);
+    cl.auth.getSession().then(function (r) {
+      var tok = r && r.data && r.data.session ? r.data.session.access_token : '';
+      if (!tok) return fail('login_required');
+      return fetch('/api/starconnect?op=pair-view', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ orderId: orderId }) })
+        .then(function (res) { return res.json().then(function (j) { return { status: res.status, j: j }; }); })
+        .then(function (x) {
+          if (!x.j || !x.j.ok) return fail((x.j && x.j.error) || '');
+          var v = x.j, note = v.perspective === 'subject' ? '<div class="notice">' + I.info + '<span>' + esc(v.b.name) + 'さんが購入した相性解析の、あなたの視点のレポートです（無料でお届けしています）。</span></div>' : '';
+          root.innerHTML = '<div class="page pair-v2">' + note + p4Report(v.report, {}) +
+            '<div class="p2-actions"><button class="btn line block" id="sc-print">PDFで保存（印刷）</button>' + back + '</div>' +
+            '<p class="faint">購入時の診断（' + esc(v.a.date) + '・' + esc(v.b.date) + '）と、購入時に見えていたプロフィールで作っています（算出版 ' + esc(v.report.calcVersion || '') + '）。第三者への共有・転載はしないでください。</p></div>';
+          var pb = document.getElementById('sc-print'); if (pb) pb.addEventListener('click', function () { p3OpenAll(); window.print(); });
+        });
+    }).catch(function () { fail(''); });
+  }
+  if (REAL_PAIR) { if (SC_ON) realPairView(REAL_PAIR[1]); else root.innerHTML = '<div class="closed">ただいま準備中です。</div>'; return; }
 
   // ---------- 起動 ----------
   root.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:120px"></div>';

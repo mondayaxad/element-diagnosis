@@ -148,7 +148,10 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(r, /getItem\('seien_return'\)/);
   assert.match(r, /element-diagnosis-five\.vercel\.app/);
   const app = fs.readFileSync(require.resolve('../js/seien-app.js'), 'utf8');
-  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\))/, 'デモの固定データ以外は送受信しない');
+  // スターコネクト（実データの相性解析だけ）：#/realpair/<注文ID> の時に /api/starconnect?op=pair-view を1回だけ読む（デモの状態は送らない）
+  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\)|'\/api\/starconnect\?op=pair-view')/, 'デモの固定データ以外は送受信しない（実データの相性解析の閲覧を除く）');
+  assert.equal((app.match(/\bfetch\s*\('\/api\/starconnect/g) || []).length, 1);
+  assert.match(app, /body: JSON\.stringify\(\{ orderId: orderId \}\)/, '送るのは注文IDだけ');
   assert.match(app, /\['demo', 'profiles', 'eti-demo', 'pair-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の4ファイルだけ（第15回で相性解析の見本を追加）');
 });
 
