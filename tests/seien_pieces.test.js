@@ -11,8 +11,8 @@ const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('PC-01 編成のキャラクター表は正本（characters118_v2.js）から生成したものと一致する（二重管理しない）', () => {
-  const list = new Function(read('js/characters118_v2.js') + '\n;return ETI_V2_CHARACTERS;')();
+test('PC-01 編成のキャラクター表は正本（characters124_v2_2.js・ETI-CHAR-2.2.0）から生成したものと一致する（二重管理しない）', () => {
+  const list = new Function(read('js/characters124_v2_2.js') + '\n;return ETI_V2_CHARACTERS_2_2_0;')();
   const rows = require('../js/seien-characters.js');
   const EL = { '炎': 'pyro', '水': 'hydro', '風': 'anemo', '雷': 'electro', '草': 'dendro', '氷': 'cryo', '岩': 'geo' };
   const WP = { '片手剣': 'sword', '両手剣': 'claymore', '長柄': 'polearm', '弓': 'bow', '法器': 'catalyst' };

@@ -56,6 +56,8 @@ function render(vm, K) {
   const CH_EL = { '炎': '#e37551', '水': '#4da0d3', '氷': '#8ab4dc', '雷': '#b976ef', '風': '#57b885', '岩': '#ca9f51', '草': '#6dbd2f' };
   const TITLES = {};
   // 利用者向けの紙面には、モデル・素材・テンプレートの版を出さない（2026-10-09、TEMPLATE-46P-WEB-1.0.1）。版は DB・ハッシュ・manifest に残す
+  // MIRROR の照合人数は記録の版で決まる（2.1.0＝118名、2.2.0＝124名）。発行済みの 2.1.0 のレポートの文言は変わらない
+  const MIRROR_COUNT = S.mirror && S.mirror.model === 'ETI-MIRROR-2.2.0' ? 124 : 118;
   const diagDate = `診断日　${S.diagnosed_at.slice(0, 10)}`;
   const top = vm.top;
 
@@ -250,7 +252,7 @@ function render(vm, K) {
   // ================= P07–P09 人物像 TOP10 =================
   const M10 = S.mirror.top10, H10 = S.hidden.top10, T10 = S.mentor.top10;
   P[7] = page(7, 'character-ranking-page', 't-mirror', 'MIRROR TOP10', `
-    <div class="def-band"><span class="def-k">DEFINITION</span><p><b>MIRRORは、今のあなたの20軸と、118名の人物座標との絶対的な近さです。</b>PERSONALITY・STYLE・VALUESを4：3：3で統合します。キャラクター本人と同一であるという意味でも、そうなる確率でもありません。</p></div>
+    <div class="def-band"><span class="def-k">DEFINITION</span><p><b>MIRRORは、今のあなたの20軸と、${MIRROR_COUNT}名の人物座標との絶対的な近さです。</b>PERSONALITY・STYLE・VALUESを4：3：3で統合します。キャラクター本人と同一であるという意味でも、そうなる確率でもありません。</p></div>
     <div class="cr-grid">
       <div class="cr-list">${charRows(M10, 'mi', vm.lines.mirror)}</div>
       <aside class="cr-side">

@@ -62,6 +62,7 @@ const PUBLIC_FILES = [
   'js/auth-providers.js',
   'js/characters118_v2.js',
   'js/characters118_v2_1.js',
+  'js/characters124_v2_2.js',
   'js/diagnosis-record-check.js',
   'js/eti_mirror_selection_v21.js',
   'js/eti_v2_answer_collection.js',
