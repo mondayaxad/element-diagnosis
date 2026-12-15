@@ -20,6 +20,10 @@
       "destination": "/api/jagan-share-page?k=:k"
     },
     {
+      "source": "/t/:slug([a-z0-9-]{1,32})/card",
+      "destination": "/api/seien-share?slug=:slug&card=1"
+    },
+    {
       "source": "/t/:slug([a-z0-9-]{1,32})",
       "destination": "/api/seien-share?slug=:slug"
     }

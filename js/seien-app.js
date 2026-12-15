@@ -111,7 +111,7 @@
   function av(p, cls) { return '<span class="av' + (cls ? ' ' + cls : '') + '"' + pac(p) + '>' + (ELI[keyOf(p)] || '') + '</span>'; }
   // LIVE：カードの画像はまだ作らない（無地の札にする。壊れた画像を出さない）
   var LIVE_CARD = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a36"/><stop offset="1" stop-color="#0d151c"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>');
-  function cardSrc(p) { if (LIVE.on) return LIVE_CARD; var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
+  function cardSrc(p) { if (LIVE.on) return p.cardImage || LIVE_CARD; var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
   function publicUrl(p) { return STANDALONE ? location.href.split('#')[0] + '#/p/' + p.slug : location.origin + '/t/' + p.slug; }
   function publicHost(p) { return STANDALONE ? 'このファイル内 #/p/' + p.slug : location.host + '/t/' + p.slug; }
   function go(hash) { closeSheet(true); if (location.hash === hash) render(); else location.hash = hash; }
@@ -177,11 +177,11 @@
   // ---------- LIVE：操作を記録してサーバーへ ----------
   //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
   //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
-  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1,
+  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1,
     sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
   var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
   function liveCommit(fn) {
-    var C0 = C, calls = [], depth = 0, rec = Object.create(C0);
+    var C0 = C, calls = [], media = [], depth = 0, rec = Object.create(C0);
     Object.keys(C0).forEach(function (k) {
       if (typeof C0[k] !== 'function') return;
       rec[k] = function () {
@@ -189,6 +189,8 @@
         if (depth) return C0[k].apply(C0, args);
         depth++; var r; try { r = C0[k].apply(C0, args); } finally { depth--; }
         if (r && typeof r === 'object' && r.state && r.ok && args[0] && args[0].people) {
+          // プロフィール画像・表紙：画像は別に送る（サーバーが Storage に置く）。ギャラリーなどの画像はまだ受け付けない
+          if (k === 'addMedia') { if (args[4] === 'avatar' || args[4] === 'banner') { media.push({ kind: args[4], data: args[3] }); return r; } return { state: args[0], ok: false, error: 'preparing' }; }
           if (LIVE_FNS[k]) calls.push({ fn: k, args: JSON.parse(JSON.stringify(k === 'setProfile' ? args.slice(1, 4) : args.slice(1))) });
           else if (!LOCAL_FNS[k]) return { state: args[0], ok: false, error: 'preparing' };
         }
@@ -198,7 +200,7 @@
     var out;
     C = rec;
     try { out = fn(S); } finally { C = C0; }
-    if (out && out.state) { S = out.state; if (out.ok && calls.length) liveSend(calls); }
+    if (out && out.state) { S = out.state; if (out.ok && calls.length) liveSend(calls); if (out.ok && media.length) media.forEach(liveMediaSend); }
     return out || {};
   }
   function liveToken() {
@@ -222,6 +224,15 @@
       if (!x.j || !x.j.ok) { toast(errText(x.j && x.j.error) + '（保存されていません）'); return liveLoad().then(render); }
       if (social) return liveLoad().then(function () { rerenderKeep(); });
     }).catch(function () { LIVE.busy--; toast('通信できませんでした。保存されていない可能性があります。'); });
+  }
+  // 画像を送る（media-put）。送れたら、署名付きの URL で描き直す
+  function liveMediaSend(m) {
+    LIVE.busy++;
+    liveQueue = liveQueue.then(function () { return liveApi('media-put', m); }).then(function (x) {
+      LIVE.busy--;
+      if (!x.j || !x.j.ok) toast(errText(x.j && x.j.error) + '（画像は保存されていません）');
+      return liveLoad().then(function () { rerenderKeep(); });
+    }).catch(function () { LIVE.busy--; toast('通信できませんでした。画像は保存されていない可能性があります。'); });
   }
   function liveState(d) {
     var st = C.ensureCommerce(C.initialState({ people: d.people, catalog: (DEMO && DEMO.catalog) || {}, initialState: (DEMO && DEMO.initialState) || {} }, { me: d.me }));
@@ -682,7 +693,7 @@
     return h + '</header>';
   }
   function cardFigure(p, o) {
-    var owner = o.own && !UI.previewAs, img = hasCard(p) ? '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード" loading="lazy"></figure>' : (o.own ? ownCardHtml(p) : '');
+    var owner = o.own && !UI.previewAs, img = LIVE.on && o.own ? liveOwnCardHtml(p) : hasCard(p) ? '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード" loading="lazy"></figure>' : (o.own ? ownCardHtml(p) : '');
     if (!img) return '';
     var acts = owner && o.home && o.edit ? '<div class="card-acts"><button class="chip-btn" data-act="png">' + I.download + '画像を保存</button>' + makerLink(I.card + 'カードを編集', 'chip-btn') + '</div>' : '';
     return '<div class="card-wrap">' + img + acts + '</div>';
@@ -3955,8 +3966,31 @@
     return '<figure class="cover-card"><img src="' + esc(pv.src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' +
       (pv.fresh ? '' : '<p class="card-stale">' + I.info + '<span>カードの内容が変わりました。カード作成画面を開くと、新しい内容で描き直します。</span>' + makerLink('描き直す', 'btn line small') + '</p>');
   }
-  function hasCard(p) { if (LIVE.on) return false; return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
-  function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>' + esc(p.name || '旅人') + 'の旅人カード</b><span>' + (LIVE.on ? 'カードの画像は準備中です。カードは「旅人カード」の画面で作って保存できます。' : '作ったカードの画像がここに入ります（デモでは画像を同梱していません）') + '</span></div>'; }
+  // 実データ：保存したカード（サーバー）と、この端末で作ったカード（カード作成画面の縮小画像）。新しく作ったら「公開ページに使う」で保存する
+  var CARD_UP_KEY = 'sc_card_uploaded_sig';
+  function localCardPreview() {
+    try { var pv = JSON.parse(localStorage.getItem(CARD_PREVIEW_KEY) || 'null'); if (!pv || !/^data:image\/jpeg;base64,/.test(pv.src || '')) return null; return pv; } catch (e) { return null; }
+  }
+  function liveOwnCardHtml(p) {
+    var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
+    var src = p.cardImage || (pv ? pv.src : '');
+    var h = src ? '<figure class="cover-card"><img src="' + esc(src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' : cardPh(p);
+    if (pv && pv.sig !== up) h += '<p class="card-stale">' + I.info + '<span>' + (p.cardImage ? 'カード作成画面で作り直したカードがあります。' : 'この端末で作ったカードを、公開ページと X のプレビューに使えます。') + '画像はサーバーに保存されます。</span><button class="btn line small" data-act="live-card-up">' + (p.cardImage ? '差し替える' : 'このカードを使う') + '</button></p>';
+    else if (!src) h += '<p class="card-stale">' + I.info + '<span>カードは「旅人カード」の画面で作れます。</span>' + makerLink('カードを作る', 'btn line small') + '</p>';
+    return h;
+  }
+  function liveCardUp(el) {
+    var pv = localCardPreview(); if (!pv) { toast('カードが見つかりませんでした。カード作成画面で作り直してください。'); return; }
+    if (el) el.disabled = true;
+    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
+      if (!x.j || !x.j.ok) { if (el) el.disabled = false; toast(errText(x.j && x.j.error) + '（カードは保存されていません）'); return; }
+      try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次に開いた時も案内が出るだけ */ }
+      toast('カードを保存しました。公開ページと X のプレビューに使われます。');
+      return liveLoad().then(function () { rerenderKeep(); });
+    }).catch(function () { if (el) el.disabled = false; toast('通信できませんでした。'); });
+  }
+  function hasCard(p) { if (LIVE.on) return !!p.cardImage; return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
+  function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>' + esc(p.name || '旅人') + 'の旅人カード</b><span>' + (LIVE.on ? 'カードはまだありません。「旅人カード」の画面で作れます。' : '作ったカードの画像がここに入ります（デモでは画像を同梱していません）') + '</span></div>'; }
   var WEL_SHORT = { dm: 'DM歓迎', tame: 'タメ口OK', follow: '無言フォロー歓迎', multi: 'マルチ歓迎', vc: 'VC歓迎' };
   var WEL_OSHI = { same: '同担歓迎', other: '他担歓迎' };
   var TIER_STATUS = { diagnosed: '診断済み', analyzed: '解析解放済み', complete: '完全解析解放済み' };
@@ -4555,6 +4589,7 @@
     else if (a === 'rediag') { toast('診断は Preview 版のトップから受けられます。'); return; }
     else if (a === 'open-insight') { toast('既存の解析レポート画面で開きます（デモでは見本）'); return; }
     else if (a === 'link-x') { toast('X の連携は既存のログイン設定を使います（デモでは操作のみ）'); return; }
+    else if (a === 'live-card-up') { liveCardUp(el); return; }
     else if (a === 'live-logout') { if (REAL.client) REAL.client.auth.signOut().then(function () { location.href = '/'; }); return; }
     else if (a === 'logout') { commit(function (s) { s.guest = true; return { state: s }; }); if (REAL.client && REAL.user) { REAL.client.auth.signOut(); REAL.user = null; } toast('ログアウトしました'); go('#/card'); return; }
     else if (a === 'gal-del') { var gf = document.getElementById('secForm'); UI.draft = readSec(gf).gallery; UI.draft.splice(+el.getAttribute('data-i'), 1); secEditor('gallery'); return; }

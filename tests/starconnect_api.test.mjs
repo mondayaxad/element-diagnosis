@@ -393,3 +393,88 @@ test('承認済みの画面（LIVE）：ページを公開していない人か�
   assert.equal(p.slug, '');
   assert.equal(r.body.rel.starTransfers.filter((t) => t.from === a && t.to === b.id).length, 1);
 });
+
+// ---- 画像（プロフィール画像・表紙・プロフィールカード）：非公開の Storage（sc-media）に置き、見てよい人にだけ署名付き URL を渡す ----
+const JPEG = (n = 2000) => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n, 7)]).toString('base64');
+test('画像：JPEG・WebP だけ（先頭のバイトも確かめる）。大きさの上限。本人のフォルダにだけ置き、外したら消す', async () => {
+  const { decodeImage, cleanMedia } = await import('../lib/starconnect-media.mjs');
+  assert.ok(decodeImage(JPEG(), 100));
+  assert.equal(decodeImage(JPEG(120 * 1024), 100), null);   // 大きすぎ
+  assert.equal(decodeImage('data:image/jpeg;base64,' + Buffer.from('<svg></svg>').toString('base64'), 100), null);   // 中身が JPEG でない
+  assert.equal(decodeImage('data:image/png;base64,iVBORw0KGgo=', 100), null);
+  assert.equal(decodeImage('data:image/svg+xml;base64,PHN2Zz4=', 100), null);
+  const pid = '11111111-1111-4111-8111-111111111111';
+  const okRef = `sc:${pid}/avatar-${'a'.repeat(24)}.jpg`;
+  assert.deepEqual(cleanMedia({ id: pid, media: { m1: { src: okRef }, m2: { src: JPEG() }, m3: { src: `sc:22222222-2222-4222-8222-222222222222/avatar-${'a'.repeat(24)}.jpg` }, m4: { src: 'https://evil.example/x.jpg' } } }), { m1: { src: okRef } });
+
+  const e = setup();
+  await member(e, 'ta', '旅人A', S1);
+  await member(e, 'tb', '旅人B', S2);
+  // 形式が違う・大きすぎる・種類が違う
+  assert.equal((await e.call('media-put', { kind: 'avatar', data: 'data:image/png;base64,iVBORw0KGgo=' }, 'ta')).body.error, 'image');
+  assert.equal((await e.call('media-put', { kind: 'avatar', data: JPEG(110 * 1024) }, 'ta')).body.error, 'image');
+  assert.equal((await e.call('media-put', { kind: 'gallery', data: JPEG() }, 'ta')).statusCode, 400);
+  assert.equal(e.db.objects.size, 0);
+  // プロフィール画像を置く → 本人の state では署名付き URL、DB には参照だけ
+  let r = await e.call('media-put', { kind: 'avatar', data: JPEG() }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.match(r.body.url, /\/storage\/v1\/object\/sign\/sc-media\//);
+  const rowA = e.db.T.sc_profiles.find((x) => x.name === '旅人A');
+  assert.equal(e.db.objects.size, 1);
+  assert.match(JSON.stringify(rowA.body.media), /"sc:[0-9a-f-]{36}\/avatar-[0-9a-f]{24}\.jpg"/);
+  assert.doesNotMatch(JSON.stringify(rowA.body), /base64/);
+  const key1 = [...e.db.objects.keys()][0];
+  assert.ok(key1.startsWith(rowA.id + '/avatar-'));
+  let st = await e.call('state', {}, 'ta');
+  const selfA = st.body.people.find((p) => p.id === st.body.me);
+  assert.match(selfA.media[selfA.avatar].src, /\/object\/sign\/sc-media\//);
+  // 他の人（公開中）からは、プロフィール画像だけが見える
+  st = await e.call('state', {}, 'tb');
+  const aSeen = st.body.people.find((p) => p.id === rowA.id);
+  assert.ok(aSeen && aSeen.avatar && /\/object\/sign\//.test(aSeen.media[aSeen.avatar].src));
+  // 差し替えると古い画像は消える
+  r = await e.call('media-put', { kind: 'avatar', data: JPEG(3000) }, 'ta');
+  assert.equal(r.statusCode, 200);
+  assert.equal(e.db.objects.size, 1);
+  assert.ok(!e.db.objects.has(key1));
+  // 表紙も置ける。apply の setAvatar で外すと Storage からも消える
+  r = await e.call('media-put', { kind: 'banner', data: JPEG() }, 'ta');
+  assert.equal(e.db.objects.size, 2);
+  r = await e.call('apply', { calls: [{ fn: 'setAvatar', args: [rowA.id, rowA.id, { clearBanner: true }] }] }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(e.db.objects.size, 1);
+  // 他人の行に画像の参照を書き込むことはできない（setProfile などは media に触れない・保存時に自分のフォルダ以外は落とす）
+  r = await e.call('apply', { calls: [{ fn: 'setAvatar', args: [rowA.id, rowA.id, { clear: true }] }] }, 'tb');
+  assert.equal(r.statusCode, 403);
+});
+
+test('プロフィールカード：保存すると私の記録・公開ページ・X のプレビュー（/t/:slug/card）に使う。公開していない人のカードは返さない', async () => {
+  const { handleShare } = await import('../api/seien-share.mjs');
+  const e = setup();
+  await member(e, 'ta', '旅人A', S1);
+  const slug = (await e.call('me', {}, 'ta')).body.profile.slug;
+  assert.equal((await e.call('media-put', { kind: 'card', data: JPEG(500 * 1024) }, 'ta')).statusCode, 413);   // 受け取りの上限を超える
+  const r = await e.call('media-put', { kind: 'card', data: JPEG(50 * 1024) }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const me = (await e.call('me', {}, 'ta')).body.profile;
+  assert.match(me.cardImageUrl, /\/object\/sign\/sc-media\/[0-9a-f-]{36}\/card-/);
+  const st = await e.call('state', {}, 'ta');
+  assert.match(st.body.people.find((p) => p.id === st.body.me).cardImage, /\/object\/sign\//);
+  async function open(q) {
+    const res = { statusCode: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b; } };
+    await handleShare({ url: `/api/seien-share?slug=${slug}${q}`, headers: { host: HOST } }, res, { env: ENV, fetchImpl: e.db.fetchImpl });
+    return res;
+  }
+  const page = await open('');
+  assert.match(page.body, new RegExp(`property="og:image" content="https://[^"]+/t/${slug}/card\\?v=\\d+"`));
+  const img = await open('&card=1');
+  assert.equal(img.statusCode, 200);
+  assert.equal(img.headers['content-type'], 'image/jpeg');
+  assert.equal(img.body[0], 0xff);
+  // 差し替えると古いカードは消える
+  await e.call('media-put', { kind: 'card', data: JPEG(60 * 1024) }, 'ta');
+  assert.equal(e.db.objects.size, 1);
+  // 公開をやめるとカードも返さない
+  await e.call('save', { published: false }, 'ta');
+  assert.equal((await open('&card=1')).statusCode, 404);
+});

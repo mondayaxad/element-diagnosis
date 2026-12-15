@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { renderSeienShell } from '../lib/seien-page.mjs';
-import { loadPublicProfile, renderPublicProfile } from '../lib/starconnect-share.mjs';
+import { loadPublicProfile, renderPublicProfile, loadPublicCard } from '../lib/starconnect-share.mjs';
 
 const require = createRequire(import.meta.url);
 const C = require('../js/seien-core.js');
@@ -36,6 +36,19 @@ export async function handleShare(req, res, { env = process.env, fetchImpl = fet
   const url = new URL(req.url || '/', 'http://x');
   const slug = url.searchParams.get('slug');
   let out;
+  if (env.STARCONNECT_ENABLED === 'true' && url.searchParams.get('card') === '1') {
+    // プロフィールカードの画像（公開している人だけ）
+    let img = null;
+    try { img = await loadPublicCard({ env, fetchImpl, host, slug }); } catch { img = null; }
+    res.statusCode = img ? 200 : 404;
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (!img) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end('not found'); return; }
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    res.end(img.buf);
+    return;
+  }
   if (env.STARCONNECT_ENABLED === 'true') {
     // スターコネクト：DB の公開プロフィール（デモのデータは使わない）
     let p = null;

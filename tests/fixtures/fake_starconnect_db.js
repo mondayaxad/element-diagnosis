@@ -86,6 +86,7 @@ function createFakeDb() {
     if (table === 'sc_pair_copies' && /sc_pair_orders\(/.test(select)) r.sc_pair_orders = clone(T.sc_pair_orders.find((x) => x.id === row.order_id) || null);
     return r;
   }
+  const objects = new Map();
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
   async function fetchImpl(url, opts = {}) {
     const method = (opts.method || 'GET').toUpperCase();
@@ -93,6 +94,16 @@ function createFakeDb() {
       const a = (opts.headers && (opts.headers.Authorization || opts.headers.authorization)) || '';
       const uid = tokens[a.replace(/^Bearer /, '')];
       return uid ? res(200, { id: uid, email: null }) : res(401, {});
+    }
+    // Storage（sc-media）：置く・消す・署名・読む
+    const sm = /\/storage\/v1\/object\/(sign\/|authenticated\/)?sc-media(?:\/(.+))?$/.exec(url);
+    if (sm) {
+      const key = sm[2] ? decodeURIComponent(sm[2]) : '';
+      if (sm[1] === 'sign/') { const b = JSON.parse(opts.body); return res(200, b.paths.map((p) => (objects.has(p) ? { path: p, signedURL: `/object/sign/sc-media/${p}?token=t` } : { path: p, error: 'not found' }))); }
+      if (sm[1] === 'authenticated/') { const o = objects.get(key); return o ? { ok: true, status: 200, arrayBuffer: async () => o.buffer.slice(o.byteOffset, o.byteOffset + o.length) } : res(404, {}); }
+      if (method === 'POST') { if (objects.has(key)) return res(409, {}); objects.set(key, Buffer.from(opts.body)); return res(200, { Key: key }); }
+      if (method === 'DELETE') { JSON.parse(opts.body).prefixes.forEach((k) => objects.delete(k)); return res(200, []); }
+      return res(405, {});
     }
     const q = parse(url);
     const rows = T[q.table];
@@ -139,7 +150,7 @@ function createFakeDb() {
       mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: 'ETI-MIRROR-2.1.0' });
     return id;
   }
-  return { T, fetchImpl, addUser, addRecord };
+  return { T, fetchImpl, addUser, addRecord, objects };
 }
 
 module.exports = { createFakeDb };

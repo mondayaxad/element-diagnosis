@@ -37,7 +37,7 @@
   };
 
   // 見た目：assets/seien/seien.css の .appbar・.tabbar と同じ寸法と色（マイページ本体の見た目には触れないよう、sc- の名前の中だけ）
-  var STYLE = '.sc-appbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px;margin:0 0 14px;padding:10px 12px 10px 18px;background:rgba(10,15,21,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(214,224,232,.13)}' +
+  var STYLE = '.sc-appbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px;margin:0 -20px 14px;padding:10px 12px 10px 18px;background:rgba(10,15,21,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(214,224,232,.13)}' +
     '.sc-brand{font-family:"Cormorant Garamond","Noto Serif JP",serif;font-size:23px;font-weight:600;letter-spacing:.22em;text-decoration:none;color:#d9e1e7}.sc-sp{flex:1}' +
     '.sc-ib{position:relative;width:40px;height:40px;display:inline-grid;place-items:center;border-radius:50%;color:#a9b5be;text-decoration:none}.sc-ib svg{width:22px;height:22px}' +
     '.sc-title{margin:0 0 12px;font-family:"Cormorant Garamond","Noto Serif JP",serif;font-size:22px;font-weight:600;letter-spacing:.08em}' +
@@ -95,7 +95,7 @@
   function cardHtml() {
     return '<section class="mp-sec sc-card" aria-labelledby="sc-card-h"><div class="mp-sec-head" id="sc-card-h"><span class="mp-sec-en">PROFILE CARD</span><span class="mp-sec-ja">プロフィールカード</span></div>' +
       '<a class="sc-cardbox" href="' + SEIEN + '#/card" id="sc-cardbox"><span class="ph" id="sc-card-ph"><span><b>TRAVELER CARD</b>あなたの旅人プロフィールを、1枚のカードに。</span></span></a>' +
-      '<div class="sc-two"><a class="mp-btn" href="/traveler?from=mypage" onclick="trackEvent(\'traveler_mypage_click\',{})">カードを作る・編集する</a><a class="mp-btn" href="' + SEIEN + '#/me">私のページを見る</a></div></section>';
+      '<div class="sc-two"><a class="mp-btn" href="/traveler?from=seien" onclick="trackEvent(\'traveler_mypage_click\',{})">カードを作る・編集する</a><a class="mp-btn" href="' + SEIEN + '#/me">私のページを見る</a></div></section>';
   }
   // parts：mypage.html が今と同じ関数で作った HTML（並びも今のまま。旅人の記録の欄は、プロフィールカードの欄に置き換える）
   function shell(parts) {
@@ -132,7 +132,17 @@
     var r = await api('me');
     var p = r.status === 200 && r.j && r.j.profile;
     var box = document.getElementById('sc-cardbox');
-    if (!p || !box) return;
+    if (!box) return;
+    if (!p || !p.cardImageUrl) {
+      // この端末で作ったカード（カード作成画面の縮小画像）があれば見せ、私のページで使えることを案内する
+      var pv = null; try { pv = JSON.parse(localStorage.getItem('ed_traveler_card_preview_v1') || 'null'); } catch (e) { pv = null; }
+      if (pv && /^data:image\/jpeg;base64,/.test(pv.src || '')) {
+        box.innerHTML = '<img src="' + esc(pv.src) + '" alt="この端末で作ったカード">';
+        box.href = SEIEN + '#/me';
+        box.insertAdjacentHTML('afterend', '<p class="mp-rediag-note">この端末で作ったカードがあります。「私のページ」で「このカードを使う」を押すと、公開ページと X のプレビューに使われます。</p>');
+      }
+      return;
+    }
     if (p.cardImageUrl) box.innerHTML = '<img src="' + esc(p.cardImageUrl) + '" alt="' + esc((p.name || '') + 'さんのプロフィールカード') + '" loading="lazy">';
   }
 
