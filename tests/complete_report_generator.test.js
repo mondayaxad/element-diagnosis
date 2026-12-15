@@ -83,7 +83,7 @@ test('素材ハッシュ（lib/complete-materials.json）がサーバー生成�
   assert.equal(base.templateSha256, CP.MATERIALS.templateSha256);
 });
 
-test('rc1 は prototypes の複製：Web 版で変えたファイル（追加1・変更3・削除3）と判定規則4種の承認（変更7）以外はバイト単位で同一（本文素材・算出・画像・正本エンジン）', () => {
+test('rc1 は prototypes の複製：Web 版で変えたファイル（追加1・変更3・削除3）と判定規則4種の承認（変更7）・ETI-CHAR-2.2.0 対応（追加1・変更3）以外はバイト単位で同一（本文素材・算出・画像・正本エンジン）', () => {
   const walk = (dir, rel = '') => fs.readdirSync(path.join(dir, rel), { withFileTypes: true })
     .flatMap((d) => (d.isDirectory() ? walk(dir, path.join(rel, d.name)) : [path.join(rel, d.name)]));
   const proto = new Set(['src', 'assets', 'vendor'].flatMap((d) => walk(PROTO, d)));
@@ -91,8 +91,10 @@ test('rc1 は prototypes の複製：Web 版で変えたファイル（追加1�
   // 2026-10-08 判定規則4種の RC1 承認：版 1.0.0・TEXT-BANDS の定義の一元化・DOMAIN の同点順と注意書き（tests/complete_rules_rc1.test.js）
   const APPROVED_RULES = ['src/judgments.js', 'src/models/domains.js', 'src/content/axes.json', 'src/content/experiments.json',
     'src/content/pair-element-weapon.json', 'src/content/pair-element-nation.json', 'src/content/pair-weapon-nation.json'];
-  const CHANGED = ['src/templates/report-46p.js', 'src/calculate-result.js', 'src/build-claims.js', ...APPROVED_RULES];
-  const ADDED = ['src/templates/web.css'];
+  // 2026-12-15 ETI-CHAR-2.2.0（スネージナヤの6名を追加した124名）への対応：記録の版で人物の座標を選ぶ（2.1.0 の記録は従来どおり118名）
+  const V22_CHANGED = ['src/engine.js', 'src/normalize-report-input.js', 'vendor/eti-js/MANIFEST.json'];
+  const CHANGED = ['src/templates/report-46p.js', 'src/calculate-result.js', 'src/build-claims.js', ...APPROVED_RULES, ...V22_CHANGED];
+  const ADDED = ['src/templates/web.css', 'vendor/eti-js/js/characters124_v2_2.js'];
   const REMOVED = ['src/build-report.js', 'src/templates/viewer.js', 'src/templates/viewer.css']; // build-report.js は fixture から dist/ へ書き出す CLI（サーバーでは使わない）
   assert.deepEqual([...copy].filter((f) => !proto.has(f)).sort(), ADDED);
   assert.deepEqual([...proto].filter((f) => !copy.has(f)).sort(), REMOVED.sort());

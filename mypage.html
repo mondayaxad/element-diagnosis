@@ -39,6 +39,7 @@
 <script src="js/eti_v2_engine.js"></script>
 <!-- 保存時のMIRROR版（mirror_model_version）ごとに、当時のキャラクター座標・選択規則で表示する -->
 <script src="js/characters118_v2_1.js"></script>
+<script src="js/characters124_v2_2.js"></script>
 <script src="js/eti_v2_legacy_adapter.js"></script>
 <script src="js/eti_mirror_selection_v21.js"></script>
 <script src="js/eti_v2_mirror_resolver.js"></script>
@@ -1831,7 +1832,7 @@ function mpEmblemHtml(record, size) {
    履歴（THE RECORDS）に載る。未公開の診断は一切表示しない。
    ============================================================ */
 // v2のMIRROR：保存済みのスコア（パーソナリティ・行動スタイル・価値観）から計算する（js/eti_v2_mirror_resolver.js）。
-// Preview の v2 記録は保存時の版にかかわらず最新版（ETI-MIRROR-2.1.0 / ETI-CHAR-2.1.0）で表示する（displayVersionForSaved）。
+// v2 記録は保存した版で表示する（2.2.0 で保存した記録は 2.2.0、それ以外は 2.1.0。displayVersionForSaved）。発行済みの記録の人物を変えない。
 // 計算できない場合は保存時スナップショット（mirror_snapshot）を使う。
 function mpMirrorComputedV2(s) {
   const sc = s && s.v2Scores;
