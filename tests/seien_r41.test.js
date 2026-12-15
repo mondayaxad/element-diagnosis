@@ -25,10 +25,10 @@ test('R41-01 掲載順：完全解析（看板）→通常解析→相性→旅�
   assert.doesNotMatch(top, /pair_detail|shared_full/, 'トップに相性詳細・他人の完全解析を出さない');
 });
 
-test('R41-02 差額は見積から：解析購入済みの記録なら 2,000円、別の記録に替えると定価に戻る', () => {
+test('R41-02 完全解析は見積から：解析購入済みの記録でも 3,000円（追加 2,000円は廃止）', () => {
   const s = fresh();
   const up = C.shopOffer(s, ctx, 'A', 'self_complete', { record: 'r1' });
-  assert.equal(up.status, 'buyable'); assert.equal(up.upgrade, true); assert.equal(up.priceJPY, 2000);
+  assert.equal(up.status, 'buyable'); assert.ok(!up.upgrade); assert.equal(up.priceJPY, 3000);
   const other = C.shopOffer(s, ctx, 'A', 'self_complete', { record: 'r0' });
   assert.equal(other.upgrade, false); assert.equal(other.priceJPY, 3000);
   assert.match(shop, /差額 税込 ' \+ price \+ 'で' \+ esc\(o\.title\) \+ 'へ'/);
