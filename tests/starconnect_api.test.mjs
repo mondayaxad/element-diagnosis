@@ -278,4 +278,31 @@ test('Webhook：購入者が決済の後に戻らなくても、Stripe の通知
   assert.equal((await send()).code, 200);
   assert.equal(e.db.T.sc_pair_copies.length, 2);
   assert.equal((await e.call('pair-confirm', { orderId: buy.body.orderId }, 'ta')).body.state, 'paid');
+  // 異議申し立て：閲覧を止め、勝てば戻す。全額返金：閲覧を止め、同じ二人をもう一度買えるようにする
+  const sendObj = async (type, objectId) => {
+    const { req: rq } = eventRequest({ type, objectId, secret: WH });
+    rq.headers.host = HOST;
+    const out = { code: 0, body: null, status(c) { this.code = c; return this; }, json(x) { this.body = x; return this; }, setHeader() {} };
+    await wh(rq, out);
+    return out;
+  };
+  const order = () => e.db.T.sc_pair_orders.find((o) => o.id === buy.body.orderId);
+  const pay = e.stripe.pay(sess.id);
+  const du = e.stripe.dispute(pay.chargeId);
+  assert.equal((await sendObj('charge.dispute.created', du)).body.result, 'processed');
+  assert.equal(order().status, 'disputed');
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'ta')).statusCode, 404);
+  e.stripe.st.disputes[du].status = 'won';
+  assert.equal((await sendObj('charge.dispute.closed', du)).body.result, 'processed');
+  assert.equal(order().status, 'paid');
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'ta')).body.ok, true);
+  e.stripe.refund(pay.chargeId, 500);
+  await sendObj('charge.refunded', pay.chargeId);
+  assert.equal(order().status, 'paid', '一部の返金では止めない');
+  e.stripe.refund(pay.chargeId, 1000);
+  assert.equal((await sendObj('charge.refunded', pay.chargeId)).body.result, 'processed');
+  assert.equal(order().status, 'refunded');
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'tb')).statusCode, 404);
+  assert.deepEqual((await e.call('pair-list', {}, 'ta')).body.reports, []);
+  assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.canBuy, true);
 });

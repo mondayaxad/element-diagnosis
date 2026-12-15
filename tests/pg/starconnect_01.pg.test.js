@@ -63,3 +63,28 @@ test('sc_pair_orders：同じ二人の支払い済みは向きを問わず1件�
     pg.sql(db, `update public.sc_profiles set x_url = 'https://x.com/someone_1' where id = '${pa}'`);
   } finally { dropDb(db); }
 });
+
+test('starconnect_02：二度適用しても既存の表は変わらない。返金（refunded）・異議（disputed）の注文は支払い済みの1件から外れ、同じ二人をもう一度買える', { skip: SKIP }, () => {
+  const APPLY2 = path.join(__dirname, '..', '..', 'docs', 'sql', 'starconnect_02_DRAFT_PREVIEW_ONLY.sql');
+  const db = createPreviewLikeDb();
+  try {
+    pg.sqlFile(db, APPLY);
+    const ids = lines(db, `insert into auth.users (id) values (gen_random_uuid()), (gen_random_uuid()) returning id`);
+    const [pa, pb] = lines(db, `insert into public.sc_profiles (owner_user_id, slug, name) values ('${ids[0]}', 'aaa-1', 'A'), ('${ids[1]}', 'bbb-2', 'B') returning id`);
+    const key = [pa, pb].sort().join(':');
+    const ins = (status) => lines(db, `insert into public.sc_pair_orders (buyer_profile, subject_profile, pair_key, status, amount_jpy, calc_version, env)
+      values ('${pa}', '${pb}', '${key}', '${status}', 1000, 'SEIEN-PAIR-0.2.0', 'test') returning id`)[0];
+    const o1 = ins('paid');
+    assert.throws(() => pg.sql(db, `update public.sc_pair_orders set status = 'refunded' where id = '${o1}'`), /violates check constraint/);
+    const before = fingerprint(db);
+    pg.sqlFile(db, APPLY2);
+    pg.sqlFile(db, APPLY2);
+    const after = fingerprint(db);
+    assert.deepEqual(after.rows, before.rows);
+    assert.deepEqual(after.schema, before.schema);
+    pg.sql(db, `update public.sc_pair_orders set status = 'refunded', reversed_at = now() where id = '${o1}'`);
+    ins('paid');
+    assert.throws(() => ins('paid'), /duplicate key/);
+    assert.throws(() => ins('refund'), /violates check constraint/);
+  } finally { dropDb(db); }
+});
