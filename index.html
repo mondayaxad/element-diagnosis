@@ -4020,7 +4020,7 @@ window.addEventListener('DOMContentLoaded', function() {
       if (decodedV2) {
         answersV2 = decodedV2;
         window.__diagnosisVersion = 'ETI-2.0';
-        // mv の無いURLは最新版で表示する（Preview のデータは最新版へ更新する決定）
+        // mv の無いURLは 2.2.0 より前に発行された結果なので 2.1.0 で表示する（発行済みの結果を変えない）。新しい診断の URL には mv=2.2.0 が付く
         window.__mirrorVersion = ETIv2MirrorResolver.versionFromUrlParam(params.get('mv'));
         window.__phase = 'result';
         render();
