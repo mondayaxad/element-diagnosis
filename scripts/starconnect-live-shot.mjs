@@ -1,4 +1,4 @@
-// 実物の mypage.html を、旗（STARCONNECT_ENABLED）を立て、ログイン済みを模して開き、スターコネクトのページを順にたどる（実データではない）。
+// 実物の mypage.html・seien.html を、旗（STARCONNECT_ENABLED）を立て、ログイン済みを模して開き、スターコネクトの画面を順にたどる（実データではない）。
 //   /api/starconnect は本物の処理（lib/starconnect.mjs）を、メモリ上の DB（tests/fixtures/fake_starconnect_db.js）と偽の Stripe で動かす。
 //   supabase-js・その他の /api/* は模擬。出力の最後の行に JSON で確認結果を出す。
 import { createRequire } from 'node:module';
@@ -86,103 +86,78 @@ await page.route('**/*', async (route) => {
   return route.abort();
 });
 const shot = async (n) => { if (OUT) await page.screenshot({ path: `${OUT}-${n}.png`, fullPage: true }); };
-const visible = () => page.evaluate(() => { const s = [...document.querySelectorAll('[data-sc-page]')].filter((x) => !x.hidden); return s.map((x) => x.getAttribute('data-sc-page')); });
+const text = async () => (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
 const info = { errs };
+const STEP = process.env.STEP || 'explore';
 await page.goto(base + '/mypage.html', { waitUntil: 'load' });
 if (process.env.FLAG === '0') {
   await page.waitForTimeout(3000);
-  info.navs = await page.locator('[data-sc-nav]').count();
-  info.pages = await page.locator('[data-sc-page]').count();
+  info.appbar = await page.locator('.sc-appbar').count();
+  info.tabbar = await page.locator('.sc-tabbar').count();
   info.scCalls = scCalls;
   console.log(JSON.stringify(info)); await browser.close(); srv.close(); process.exit(0);
 }
-await page.waitForSelector('[data-sc-nav]', { timeout: 20000 });
-info.navs = await page.locator('[data-sc-nav]').evaluateAll((a) => a.map((x) => x.textContent));
-info.first = await visible();
-// プロフィールを作る
-await page.waitForSelector('#sc-create', { timeout: 10000 });
-await shot('1-create');
-await page.fill('#sc-c-name', 'テスト旅人A');
-await page.locator('#sc-create button[type=submit]').click();
-await page.waitForSelector('#sc-edit-open', { timeout: 10000 });
-info.profileText = (await page.locator('#sc-profile').innerText()).replace(/\s+/g, ' ').slice(0, 200);
-await shot('2-profile');
-// 編集：X の形の誤りは保存しない、正しい形は保存する
-await page.click('#sc-edit-open');
-await page.waitForSelector('#sc-edit-form');
-await page.fill('#sc-e-x', 'https://example.com/a');
-await page.locator('#sc-edit-form button[type=submit]').click();
-await page.waitForFunction(() => (document.getElementById('sc-e-msg') || {}).textContent, null, { timeout: 5000 });
-info.xBad = await page.locator('#sc-e-msg').textContent();
-await page.fill('#sc-e-x', '@tester_a');
-await page.fill('#sc-e-about', 'こんにちは');
-await page.locator('#sc-edit-form button[type=submit]').click();
-await page.waitForFunction(() => /x\.com\/tester_a/.test(document.getElementById('sc-profile').innerHTML), null, { timeout: 5000 });
-info.xSaved = true;
-// 各ページ
-for (const id of ['records', 'card', 'shop', 'settings', 'connections']) {
-  await page.click(`[data-sc-nav="${id}"]`); await page.waitForTimeout(400);
-  info['page_' + id] = await visible();
-  info['hash_' + id] = await page.evaluate(() => location.hash);
-}
-await shot('3-connections');
-// 設定：公開して一覧に載せる（同意なしで公開範囲を変えると止まる）
-await page.click('[data-sc-nav="settings"]'); await page.waitForSelector('#sc-s-pub');
-await page.check('#sc-s-pub'); await page.check('#sc-s-list');
-await page.locator('#sc-settings input[type=radio][value="members"]').check();
-await page.locator('#sc-settings button[type=submit]').click();
-await page.waitForFunction(() => (document.getElementById('sc-s-msg') || {}).textContent, null, { timeout: 5000 });
-info.noConsent = await page.locator('#sc-s-msg').textContent();
-await page.locator('#sc-settings input[type=radio][value="private"]').check();
-await page.locator('#sc-settings button[type=submit]').click();
-await page.waitForTimeout(800);
-info.settingsSaved = await page.locator('#sc-s-msg').textContent();
+await page.waitForSelector('.sc-tabbar', { timeout: 20000 });
+info.records = { appbar: await page.locator('.sc-appbar').count(), title: await page.locator('.sc-title').textContent(), tabs: await page.locator('.sc-tabbar a').allTextContents(), current: await page.locator('.sc-tabbar a.on').textContent() };
+await page.waitForSelector('#sc-pair-records .mp-sec', { timeout: 10000 });
+await shot('0-records');
+const B = JSON.parse((await call('me', {}, 't2')).body).profile;
+const go = async (h, wait = 2000) => { await page.goto(base + '/seien.html' + h, { waitUntil: 'load' }); await page.waitForTimeout(wait); };
+// 私のページ（はじめて）：公開する
+await go('#/me');
+info.meFirst = (await text()).slice(0, 160);
+await shot('1-me-first');
+await page.getByText('確認して公開する').first().click(); await page.waitForTimeout(1500);
+info.afterPublishClick = (await text()).slice(0, 300);
+await shot('2-publish');
+for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 300); await shot('3' + h.replace(/[#\/]+/g, '_')); }
+// 設定：X・相性解析の公開範囲（同意なしは止まる）
+await go('#/settings');
+await page.fill('#liveXForm input[name="x"]', 'https://example.com/a'); await page.locator('#liveXForm button[type=submit]').click(); await page.waitForTimeout(1200);
+info.xBad = await page.locator('.toast').textContent().catch(() => '');
+await page.fill('#liveXForm input[name="x"]', '@tester_a'); await page.locator('#liveXForm button[type=submit]').click(); await page.waitForTimeout(1500);
+info.xSaved = JSON.parse((await call('me', {}, 't')).body).profile.xUrl;
+await page.locator('#livePairForm input[value="members"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(800);
+info.pvNoConsent = await page.locator('.toast').textContent().catch(() => '');
+await page.locator('#livePairForm input[name="consent"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(1500);
+info.pvSaved = JSON.parse((await call('me', {}, 't')).body).profile.pairVisibility;
 await shot('4-settings');
-// つながり：B を開いてハート・スター・相性解析の申込
-await page.click('[data-sc-nav="connections"]');
-await page.waitForSelector('[data-sc-person]', { timeout: 10000 });
-info.people = await page.locator('[data-sc-person]').count();
-await page.locator('[data-sc-person]').first().click();
-await page.waitForSelector('[data-sc-heart]', { timeout: 10000 });
-await page.locator('[data-sc-heart]').click(); await page.waitForTimeout(500);
-info.heartBtn = await page.locator('[data-sc-heart]').textContent();
-await page.locator('[data-sc-star]').click(); await page.waitForTimeout(800);
-info.pairBtn = await page.locator('[data-sc-pairbuy]').count();
-info.pairText = (await page.locator('#sc-person-view').innerText()).replace(/\s+/g, ' ').slice(0, 300);
+// 相手のページ：ハート・スター
+await go('#/p/' + B.slug);
+info.pB = (await text()).slice(0, 300);
+await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
+info.heartToast = await page.locator('.toast').textContent().catch(() => '');
+await page.getByText('仲良くしたい', { exact: false }).first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+await page.getByRole('button', { name: 'スターを送る' }).click().catch((e) => { info.starErr2 = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
+info.starToast = await page.locator('.toast').textContent().catch(() => '');
+const rel = JSON.parse((await call('me', {}, 't')).body).reactions;
+info.dbHeartsOut = rel.heartsOut.length; info.dbStarsOut = rel.starsOut.length;
 await shot('5-person');
-let checkoutUrl = null;
-page.on('request', (r) => { if (/stripe|checkout/.test(r.url())) checkoutUrl = r.url(); });
-if (info.pairBtn) { await page.locator('[data-sc-pairbuy]').click(); await page.waitForTimeout(1500); }
-const buy = JSON.parse(lastBuy || '{}'); info.lastBuy = String(lastBuy).slice(0, 300);
-info.buyOk = !!(buy.checkoutUrl && /^https:\/\/checkout\.stripe\.com\//.test(buy.checkoutUrl) && buy.orderId);
+// 相性解析を買う
+await go('#/pair/' + B.slug, 2500);
+await shot('6-pair');
+info.pairText = (await page.locator('#sc-pq').innerText()).replace(/\s+/g, ' ');
+info.pairBtn = await page.locator('[data-act="pair-buy-live"]').count();
+if (info.pairBtn) await page.locator('[data-act="pair-buy-live"]').click().catch((e) => { info.buyErr = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
+const buy = JSON.parse(lastBuy || '{}'); info.buyOk = !!(buy.checkoutUrl && buy.orderId);
 if (info.buyOk) {
-  // 決済を済ませたことにして戻る
   stripe.pay(buy.checkoutUrl.split('/').pop());
-  await page.goto(base + '/mypage.html?sc_pair=' + buy.orderId + '#/connections', { waitUntil: 'load' });
-  await page.waitForSelector('[data-sc-pairread], a[href*="realpair"]', { timeout: 20000 }).catch(() => {});
-  info.afterPay = (await page.locator('#sc-pair-records, #sc-connections').allInnerTexts()).join(' ').replace(/\s+/g, ' ').slice(0, 400);
-  info.afterPayUrl = await page.evaluate(() => location.pathname + location.search + location.hash);
-  await shot('6-paid');
-  // 購入者として読む
-  await page.goto(base + '/seien.html#/realpair/' + buy.orderId, { waitUntil: 'load' });
-  await page.waitForTimeout(4000);
-  info.readBuyer = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 300);
-  info.readBuyerHasNames = /テスト旅人A/.test(info.readBuyer) && /テスト旅人B/.test(info.readBuyer);
-  await shot('7-report-buyer');
-  // 相手（B）として読む（無料の逆視点）
+  await page.goto(base + '/seien.html?sc_pair=' + buy.orderId, { waitUntil: 'load' }); await page.waitForTimeout(5000);
+  info.afterPay = (await text()).slice(0, 200); info.afterPayUrl = await page.evaluate(() => location.pathname + location.hash);
+  await shot('7-report');
   AS = 't2';
-  await page.goto(base + '/seien.html?x=1#/realpair/' + buy.orderId, { waitUntil: 'load' });
-  await page.waitForTimeout(4000);
-  info.readSubject = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 300);
-  await shot('8-report-subject');
-  // 2回目の申込はしない（同じ二人）
+  await page.goto(base + '/mypage.html', { waitUntil: 'load' }); await page.waitForTimeout(3500);
+  info.subjectRecords = (await page.locator('#sc-pair-records').innerText()).replace(/\s+/g, ' ');
+  await shot('8-subject-records');
+  await page.goto(base + '/seien.html?x=1#/realpair/' + buy.orderId, { waitUntil: 'load' }); await page.waitForTimeout(4000);
+  info.readSubject = (await text()).slice(0, 300);
+  await shot('9-report-subject');
   AS = null;
-  const again = await call('pair-quote', { slug: JSON.parse((await call('people', {}, 't')).body).people?.[0]?.slug }, 't');
-  info.quoteAgain = again.body.slice(0, 200);
-  // 禁止語が本文に無い
-  const banned = ['そうです', 'かもしれません', '可能性があります', 'から算出'];
-  info.banned = banned.filter((w) => (info.readBuyer + info.readSubject).includes(w));
+  await go('#/pair/' + B.slug, 2500);
+  info.pairAgain = (await page.locator('#sc-pq').innerText()).replace(/\s+/g, ' ');
 }
+const banned = ['そうです', 'かもしれません', '可能性があります', 'から算出'];
+info.banned = banned.filter((w) => ((info.afterPay || '') + (info.readSubject || '')).includes(w));
 info.overflowX = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 info.scCalls = [...new Set(scCalls)];
 console.log(JSON.stringify(info));

@@ -18,7 +18,11 @@
   //   デモの状態（localStorage）は使わない。閲覧の権限はサーバー（/api/starconnect?op=pair-view）が決める
   var SC_CFG = window.__ED_PUBLIC_CONFIG__ || null, SC_ON = !!(SC_CFG && SC_CFG.starconnectEnabled === true);
   var REAL_PAIR = /^#\/realpair\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(location.hash || '');
-  if (location.hostname === PRODUCTION_HOST && !(SC_ON && REAL_PAIR)) { root.innerHTML = '<div class="closed">ただいま準備中です。</div>'; return; }
+  if (location.hostname === PRODUCTION_HOST && !SC_ON) { root.innerHTML = '<div class="closed">ただいま準備中です。</div>'; return; }
+  // スターコネクト（実データ）：旗が立っている時、この画面はデモではなく、ログイン中の本人のデータで動く（LIVE）。
+  //   状態はサーバー（/api/starconnect?op=state）から読み、操作は同じ seien-core の関数名と引数をサーバー（op=apply）へ送る。
+  //   サーバーは本人に置き換えて同じ関数を当てる。他の人は、本人に見せてよい形（publicProfile）だけが届く
+  var LIVE = { on: SC_ON && !STANDALONE, token: '', account: null, pairSalesOpen: false, busy: 0 };
 
   var STORE_KEY = 'seien_demo_v4';
   var NEXT_KEY = 'seien_next';
@@ -105,7 +109,9 @@
   function litAccent(p) { return C.accentFor(accentOf(p), p.accent ? '' : keyOf(p), !!UI.pageLight); }
   function pac(p) { return ' style="--pac:' + esc(litAccent(p)) + '"'; }
   function av(p, cls) { return '<span class="av' + (cls ? ' ' + cls : '') + '"' + pac(p) + '>' + (ELI[keyOf(p)] || '') + '</span>'; }
-  function cardSrc(p) { var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
+  // LIVE：カードの画像はまだ作らない（無地の札にする。壊れた画像を出さない）
+  var LIVE_CARD = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a36"/><stop offset="1" stop-color="#0d151c"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>');
+  function cardSrc(p) { if (LIVE.on) return LIVE_CARD; var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
   function publicUrl(p) { return STANDALONE ? location.href.split('#')[0] + '#/p/' + p.slug : location.origin + '/t/' + p.slug; }
   function publicHost(p) { return STANDALONE ? 'このファイル内 #/p/' + p.slug : location.host + '/t/' + p.slug; }
   function go(hash) { closeSheet(true); if (location.hash === hash) render(); else location.hash = hash; }
@@ -133,7 +139,7 @@
     owned: '購入済みです。', storage: '画像の合計が上限を超えます。使っていない画像を消してください。', block_count: 'ブロックはこれ以上追加できません。', design: '選べない見た目です。', kind: '選べない種類です。', hidden: 'タイプは公開されていません。', no_type: 'タイプがありません。', auth: 'ログインが必要です。', blocked: 'この相手とは操作できません。', member: '会員（ETI DISCOVERY）の機能です。', daily_limit: '今日の詳細相性は使いました（日本時間の0時に戻ります）。',
     used: '今回の祈りは済んでいます。', shards: '星の欠片が足りません。', not_owned: 'まだ持っていません。', not_for_sale: '購入できない装飾です。', invites_off: '相手は招待を受け付けていません。',
     reason: '理由を選んでください。', version: '確認した文言の版が古くなっています。もう一度確認してください。', needs_show: '先に「診断タイプを表示」をオンにしてください。', not_linked: '相互リンクではありません。',
-    not_sellable: 'いまは購入できません。', refund_due: '購入は成立しませんでした（返金の対象）。',
+    not_sellable: 'いまは購入できません。', preparing: 'この機能は準備中です。', not_supported: 'この機能は準備中です。', profile_required: '先にページを作ってください。', too_large: '内容が多すぎて保存できません。', refund_due: '購入は成立しませんでした（返金の対象）。',
   };
   function errText(e) { return ERR[e] || '操作できませんでした。'; }
   function heartSent(to) { return S.hearts.some(function (x) { return x.from === S.me && x.to === to && x.day === C.today(); }); }
@@ -149,6 +155,7 @@
   // ---------- 保存（この端末だけ） ----------
   function fresh() { var s = C.initialState(DEMO, { sessionId: sid(), me: 'B', profiles: PROF, store: ETI }); s.guest = true; return seedR38(seedR36(C.ensureCommerce(s))); }
   function load() {
+    if (LIVE.on) return S;
     try { var raw = localStorage.getItem(STORE_KEY); if (raw) { var s = JSON.parse(raw); if (s && s.v === 1 && s.people && s.visits && s.etiPurchases) return seedR38(seedR36(C.ensureCommerce(s))); } } catch (e) { /* 読めなければ初期化 */ }
     return fresh();
   }
@@ -161,9 +168,76 @@
     x.r38 = 1; return x;
   }
   function seedR36(s) { if (s.r36) return s; s.r36 = 1; if (s.people.S6 && !C.shareConsentOf(s, 'S6', 'shared_basic')) { var r0 = C.setShareConsent(s, ETI, 'S6', 'S6', 'shared_basic', true, { confirmed: true, terms: C.SHARE_TERMS_VERSION, day: 'seed' }); if (r0.ok) { r0.state.r36 = 1; return r0.state; } } return s; }
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても画面は続ける */ } }
+  function save() { if (LIVE.on) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても画面は続ける */ } }
   // 複数タブで同時に操作しても重ならないよう、最新の状態を読み直してから1つの操作を当てる
-  function commit(fn) { S = load(); var r = fn(S); if (r && r.state) { S = r.state; save(); } return r || {}; }
+  function commit(fn) {
+    if (LIVE.on) return liveCommit(fn);
+    S = load(); var r = fn(S); if (r && r.state) { S = r.state; save(); } return r || {};
+  }
+  // ---------- LIVE：操作を記録してサーバーへ ----------
+  //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
+  //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
+  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1,
+    sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
+  var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
+  function liveCommit(fn) {
+    var C0 = C, calls = [], depth = 0, rec = Object.create(C0);
+    Object.keys(C0).forEach(function (k) {
+      if (typeof C0[k] !== 'function') return;
+      rec[k] = function () {
+        var args = Array.prototype.slice.call(arguments);
+        if (depth) return C0[k].apply(C0, args);
+        depth++; var r; try { r = C0[k].apply(C0, args); } finally { depth--; }
+        if (r && typeof r === 'object' && r.state && r.ok && args[0] && args[0].people) {
+          if (LIVE_FNS[k]) calls.push({ fn: k, args: JSON.parse(JSON.stringify(k === 'setProfile' ? args.slice(1, 4) : args.slice(1))) });
+          else if (!LOCAL_FNS[k]) return { state: args[0], ok: false, error: 'preparing' };
+        }
+        return r;
+      };
+    });
+    var out;
+    C = rec;
+    try { out = fn(S); } finally { C = C0; }
+    if (out && out.state) { S = out.state; if (out.ok && calls.length) liveSend(calls); }
+    return out || {};
+  }
+  function liveToken() {
+    if (!REAL.client) return Promise.resolve('');
+    return REAL.client.auth.getSession().then(function (r) { return r && r.data && r.data.session ? r.data.session.access_token : ''; });
+  }
+  function liveApi(op, body) {
+    return liveToken().then(function (tok) {
+      if (!tok) { location.replace('/mypage.html'); return { status: 401, j: { error: 'login_required' } }; }
+      return fetch('/api/starconnect?op=' + op, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body || {}) })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { return { status: res.status, j: j }; }); });
+    });
+  }
+  // 1つずつ順に送る（同じ本人の行を続けて書くため）
+  var liveQueue = Promise.resolve();
+  function liveSend(calls) {
+    var social = calls.some(function (c) { return LIVE_FNS[c.fn] === 2; });
+    LIVE.busy++;
+    liveQueue = liveQueue.then(function () { return liveApi('apply', { calls: calls.slice(0, 4) }); }).then(function (x) {
+      LIVE.busy--;
+      if (!x.j || !x.j.ok) { toast(errText(x.j && x.j.error) + '（保存されていません）'); return liveLoad().then(render); }
+      if (social) return liveLoad().then(function () { rerenderKeep(); });
+    }).catch(function () { LIVE.busy--; toast('通信できませんでした。保存されていない可能性があります。'); });
+  }
+  function liveState(d) {
+    var st = C.ensureCommerce(C.initialState({ people: d.people, catalog: (DEMO && DEMO.catalog) || {}, initialState: (DEMO && DEMO.initialState) || {} }, { me: d.me }));
+    st.hearts = d.rel.hearts || []; st.starTransfers = d.rel.starTransfers || []; st.withdrawn = d.rel.withdrawn || []; st.blocks = d.rel.blocks || [];
+    st.seq = [0].concat(st.hearts.map(function (h) { return h.at | 0; }), st.starTransfers.map(function (t) { return t.at | 0; })).reduce(function (a, b) { return Math.max(a, b); }) + 1;
+    var pv = st.people[d.me]; if (pv) pv.publicVersion = d.account.publicVersion | 0;
+    st.guest = false; st.auth = {}; st.auth[d.me] = 'real';
+    return st;
+  }
+  function liveLoad() {
+    return liveApi('state', {}).then(function (x) {
+      if (!x.j || !x.j.ok) throw new Error(x.j && x.j.error || 'state');
+      LIVE.account = x.j.account; LIVE.pairSalesOpen = !!x.j.pairSalesOpen;
+      S = liveState(x.j);
+    });
+  }
   window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) { S = load(); render(); } });
 
   // ---------- ログイン ----------
@@ -1316,6 +1390,7 @@
 
   // 相性（無料）＋詳細（有料）の入口
   V.compat = function (slug) {
+    if (LIVE.on) return livePairView(slug);
     var who = C.personBySlug(S, slug);
     if (!who) return V.p(slug);
     if (needAuth('#/compat/' + slug)) return null;
@@ -1381,6 +1456,7 @@
       '<button class="btn ' + (on ? 'quiet' : 'line') + ' block" data-act="pair-allow" data-to="' + esc(who.id) + '" data-on="' + (on ? '0' : '1') + '">' + (on ? 'あなたは許可しています（取り消す）' : esc(who.name) + 'さんとの詳細比較を許可する') + '</button></div>';
   }
   V.pair = function (slug) {
+    if (LIVE.on) return livePairView(slug);
     if (needAuth('#/pair/' + slug)) return null;
     var who = C.personBySlug(S, slug);
     if (!who) return { title: '二人の相性解析', back: '#/', body: '<div class="page">' + emptyState(I.info, errText('not_found')) + '</div>' };
@@ -1401,6 +1477,82 @@
     if (pend) h += '<details class="qa-panel"><summary>確認用（支払通知の遅延・重複）</summary><div class="row"><button class="btn line small" data-act="pair-webhook" data-id="' + esc(pend.id) + '" data-evt="evt_' + esc(pend.id) + '">通知を届ける</button><button class="btn line small" data-act="pair-webhook" data-id="' + esc(pend.id) + '" data-evt="evt_' + esc(pend.id) + '">同じ通知をもう一度</button></div><p class="faint">同じ通知は1回だけ処理します。権限は確定の通知のあとに付きます。</p></details>';
     return { title: '二人の相性解析', back: '#/compat/' + slug, body: h + '</div>' };
   };
+  V.realpair = function (id) { if (SC_ON && /^[0-9a-f-]{36}$/.test(id)) { realPairView(id); return null; } return V.me(''); };
+  // LIVE：設定（公開・X・相性解析の公開範囲・診断タイプの表示・ブロック）。公開範囲と同意はサーバーの列（op=save）
+  var LIVE_PV = [['private', '受け付けない（初期）', 'あなたとの相性解析は、誰も購入できません。'], ['companions', '旅の仲間だけ', 'お互いにスターを送り合った人だけが購入できます。'], ['members', 'ログインしている会員', 'あなたのページを見られる会員が購入できます。']];
+  function liveSettings() {
+    var m = me(), A = LIVE.account || {};
+    var h = '<div class="page"><h1 class="ttl">設定</h1>';
+    h += '<h2 class="sec-title">アカウント</h2><div class="panel"><div class="setting"><span class="t"><b>' + esc(m.name) + '</b><span>ログイン中</span></span></div>' +
+      '<a class="setting link" href="/mypage"><span class="t"><b>ログイン方法・アカウント</b><span>「私の記録」のいちばん下で、連携の追加やアカウントの設定ができます。</span></span>' + I.chev + '</a>' +
+      '<div class="setting"><span class="t"><b>ログアウト</b></span><button class="btn line small" data-act="live-logout">ログアウト</button></div></div>';
+    h += '<h2 class="sec-title">公開の設定</h2><form class="panel" id="flagsForm">' +
+      [['published', 'URL で公開する', publicHost(m) + ' を誰でも見られます'], ['listed', '「つながり」の紹介に載せる', 'URL の公開とは別に選べます（公開している時だけ）']]
+        .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], m[r[0]]) + '</div>'; }).join('') + '</form>';
+    h += '<h2 class="sec-title">X のプロフィール</h2><form class="panel" id="liveXForm"><div class="setting col"><span class="t"><b>あなたの X</b><span>@ユーザー名 か https://x.com/… の形。ページに「X を見る」が出ます。空にすると外します。</span></span>' +
+      '<input class="input" name="x" maxlength="60" value="' + esc(A.xUrl ? '@' + A.xUrl.replace(/^https:\/\/x\.com\//, '') : '') + '" placeholder="@your_id" autocomplete="off"></div><button class="btn line block" type="submit">保存する</button></form>';
+    h += '<h2 class="sec-title">二人の相性解析</h2><form class="panel" id="livePairForm"><p class="faint">相手があなたとの相性解析（1,000円）を購入すると、あなたにも、あなたの視点のレポートが無料で届きます。</p>' +
+      LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
+      (A.pairConsent ? '' : '<label class="setting"><span class="t"><b>同意する</b><span>購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めることに同意します（受け付けを止めると、それ以降は購入されません）。</span></span><input type="checkbox" name="consent"></label>') +
+      '<button class="btn line block" type="submit">保存する</button></form>';
+    var dg = m.diagnosis && m.diagnosis.consented && m.diagnosis.label;
+    h += '<h2 class="sec-title">診断タイプの表示</h2><div class="panel"><div class="setting"><span class="t"><b>ページに診断タイプを出す</b><span>' + (dg ? '表示中：' + esc(m.diagnosis.label) : '元素診断（ETI v2）の最新の記録から、タイプ名だけを出します。') + '</span></span>' + toggle('showDiag', !!dg, ' data-live-diag="1"') + '</div></div>';
+    var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
+    h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
+    return { title: '設定', back: '#/me', body: h + '</div>' };
+  }
+  function liveSave(body, okMsg) {
+    return liveApi('save', body).then(function (x) {
+      if (!x.j || !x.j.ok) { toast(({ consent_required: '公開範囲を変えるには、同意にチェックしてください。', x_url: 'X は @ユーザー名 か https://x.com/… の形で入れてください。', no_diagnosis: '表示できる元素診断の記録がありません（最新版の100問）。' })[x.j && x.j.error] || errText(x.j && x.j.error)); return liveLoad().then(rerenderKeep); }
+      toast(okMsg || '保存しました'); return liveLoad().then(rerenderKeep);
+    });
+  }
+  // LIVE：二人の相性解析の購入（買えるか・金額はサーバーが決める。決済は Stripe の画面）
+  var LIVE_PAIR_WHY = { 'private': 'この方は相性解析を受け付けていません。', companions_only: 'この方は、旅の仲間（相互スター）にだけ相性解析を許可しています。', sales_closed: '二人の相性解析は、いまは販売していません。', not_found: '見つかりません。', profile_required: '先にページを作ってください。', attempt_conflict: '処理中です。少し待ってから、もう一度お試しください。' };
+  function livePairView(slug) {
+    var who = C.personBySlug(S, slug);
+    if (!who) return { title: '二人の相性解析', back: '#/connect', body: '<div class="page">' + emptyState(I.info, errText('not_found')) + '</div>' };
+    var ch = (C.PAIR_CHAPTERS_V2 || []).slice(0, 17);
+    var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
+      '<dl class="facts"><dt>購入する人</dt><dd>' + esc(me().name) + '（あなた）</dd><dt>相手</dt><dd>' + esc(who.name) + '</dd>' +
+      '<dt>使う診断</dt><dd>お二人の最新の元素診断（ETI v2・100問）</dd>' +
+      (ch.length ? '<dt>入る内容</dt><dd><ol class="pair-ch">' + ch.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol></dd>' : '') +
+      '<dt>相手には</dt><dd>相手の視点のレポートが、相手に無料で届きます（相手は受け取らないこともできます）。</dd>' +
+      '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）。同じ二人は、どちらからでも1回だけです。</dd></dl><hr class="rule">' +
+      '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(1000) + '</span></div></div>' +
+      '<div id="sc-pq"><div class="skeleton" style="height:48px"></div></div></div>';
+    liveApi('pair-quote', { slug: slug }).then(function (x) {
+      var box = document.getElementById('sc-pq'); if (!box) return;
+      var j = x.j || {};
+      if (j.orderId && j.reason === 'owned') { box.innerHTML = '<a class="btn block" href="/seien.html#/realpair/' + esc(j.orderId) + '">二人の相性解析を読む</a>'; return; }
+      if (j.ok && j.canBuy) { box.innerHTML = '<button class="btn block" data-act="pair-buy-live" data-slug="' + esc(slug) + '">購入する（' + yen(j.amount || 1000) + '）</button><p class="faint">お支払いは Stripe の画面で行います。</p>'; return; }
+      box.innerHTML = '<div class="notice">' + I.info + '<span>' + esc(LIVE_PAIR_WHY[j.reason] || errText(j.reason || j.error)) + '</span></div>';
+    });
+    return { title: '二人の相性解析', back: '#/p/' + slug, body: h };
+  }
+  function livePairBuy(el) {
+    el.disabled = true;
+    liveApi('pair-buy', { slug: el.getAttribute('data-slug') }).then(function (x) {
+      var j = x.j || {};
+      if (j.checkoutUrl && /^https:\/\/checkout\.stripe\.com\//.test(j.checkoutUrl)) { track('checkout_started', { product: 'pair_report', value_jpy: 1000 }); location.href = j.checkoutUrl; return; }
+      if (j.error === 'owned' && j.orderId) { location.href = '/seien.html#/realpair/' + j.orderId; return; }
+      el.disabled = false; toast(LIVE_PAIR_WHY[j.error] || errText(j.error));
+    });
+  }
+  // 決済から戻った時（/seien?sc_pair=注文ID）：確定を確かめてからレポートを開く（Webhook が先に確定していても同じ結果）
+  function livePairReturn(orderId) {
+    root.innerHTML = '<div class="page"><div class="notice">' + I.clock + '<span>お支払いを確かめています…</span></div></div>';
+    var n = 0;
+    (function tryConfirm() {
+      liveApi('pair-confirm', { orderId: orderId }).then(function (x) {
+        var j = x.j || {};
+        if (j.ok && j.state === 'paid') { history.replaceState(null, '', '/seien.html#/realpair/' + orderId); realPairView(orderId); return; }
+        if (++n < 8 && (j.state === 'pending' || x.status >= 500 || !x.status)) { setTimeout(tryConfirm, 1500); return; }
+        var msg = j.state === 'pending' ? 'お支払いの確定を待っています。確定すると「私の記録」に届きます。' : j.state === 'duplicate' ? 'この二人の相性解析は、すでに購入されています（今回のお支払いは返金の対象です。運営が確認します）。' : j.state === 'canceled' ? errText('canceled') : '読み込めませんでした。「私の記録」から開けます。';
+        root.innerHTML = '<div class="page"><div class="notice">' + I.info + '<span>' + esc(msg) + '</span></div><a class="btn line block" href="/mypage">私の記録へ</a></div>';
+      });
+    })();
+  }
   function pairRing(v) {
     var r = 42, c = 2 * Math.PI * r, off = c * (1 - v / 100);
     return '<svg class="pr-ring" viewBox="0 0 100 100" role="img" aria-label="相性指標 ' + v + '%"><circle cx="50" cy="50" r="' + r + '" class="bg"/><circle cx="50" cy="50" r="' + r + '" class="fg" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 50 50)"/><text x="50" y="50" class="v">' + v + '%</text><text x="50" y="66" class="l">相性指標</text></svg>';
@@ -2260,6 +2412,7 @@
 
   // 設定（歯車）
   V.settings = function () {
+    if (LIVE.on) return liveSettings();
     var h = '<div class="page"><h1 class="ttl">設定</h1>';
     if (guest()) {
       h += '<div class="panel"><div class="setting"><span class="t"><b>アカウント</b><span>未登録</span></span><a class="btn line small" href="#/login">ログイン</a></div></div>';
@@ -3802,8 +3955,8 @@
     return '<figure class="cover-card"><img src="' + esc(pv.src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' +
       (pv.fresh ? '' : '<p class="card-stale">' + I.info + '<span>カードの内容が変わりました。カード作成画面を開くと、新しい内容で描き直します。</span>' + makerLink('描き直す', 'btn line small') + '</p>');
   }
-  function hasCard(p) { return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
-  function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>' + esc(p.name || '旅人') + 'の旅人カード</b><span>作ったカードの画像がここに入ります（デモでは画像を同梱していません）</span></div>'; }
+  function hasCard(p) { if (LIVE.on) return false; return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
+  function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>' + esc(p.name || '旅人') + 'の旅人カード</b><span>' + (LIVE.on ? 'カードの画像は準備中です。カードは「旅人カード」の画面で作って保存できます。' : '作ったカードの画像がここに入ります（デモでは画像を同梱していません）') + '</span></div>'; }
   var WEL_SHORT = { dm: 'DM歓迎', tame: 'タメ口OK', follow: '無言フォロー歓迎', multi: 'マルチ歓迎', vc: 'VC歓迎' };
   var WEL_OSHI = { same: '同担歓迎', other: '他担歓迎' };
   var TIER_STATUS = { diagnosed: '診断済み', analyzed: '解析解放済み', complete: '完全解析解放済み' };
@@ -3844,7 +3997,7 @@
     autoImportCard();
     var m = me(), p = ownProfile(m), edit = UI.edit && !UI.previewAs;
     var h = (!m.published && !UI.previewAs && !edit ? publishPanel(m) : '') + renderProfile(p, { own: true, edit: edit, home: true });
-    if (!UI.previewAs && !edit) h += '<div class="own-foot"><a href="#/settings">' + I.gear + '公開の設定</a><a href="#/connect">' + I.users + 'つながり</a><a href="#/archive">' + I.book + '私の記録</a></div><p class="faint center own-note">記録・購入状態・届いたリアクションは見本データです。</p>';
+    if (!UI.previewAs && !edit) h += '<div class="own-foot"><a href="#/settings">' + I.gear + '公開の設定</a><a href="#/connect">' + I.users + 'つながり</a><a href="#/archive">' + I.book + '私の記録</a></div>' + (LIVE.on ? '' : '<p class="faint center own-note">記録・購入状態・届いたリアクションは見本データです。</p>');
     return { title: '', body: '<div class="mine-wrap">' + h + '</div>', accent: litAccent(m) };
   }
   // 共有はワンタップのメニュー（専用の画面へ移らない）
@@ -3906,6 +4059,7 @@
     openSheet('<div class="center">' + MEM_EMB.replace('mem-emb', 'mem-emb lg') + '<h2 class="sheet-t">' + esc(mem.label) + '</h2><p>星縁を公開した日：' + esc(dateJa(mem.day)) + '</p><p class="faint">星縁の公開開始から' + C.MEMORIAL_DAYS + '日間（' + esc(dateJa(C.LAUNCH_DATE)) + '〜' + esc(dateJa(C.EARLY_UNTIL)) + '）に、初めてページを公開した人へ贈る記念の証です。1人1回。診断の証や購入とは関係ありません。期間と名前は仮です。</p></div><button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
   V.archive = function () {
+    if (LIVE.on) { location.assign('/mypage'); return null; }
     if (guest()) return { title: '', body: '<div class="page archive2"><p class="kicker">MY ARCHIVE</p><h1 class="ttl">私の記録</h1><p class="muted">元素診断・邪眼診断の結果と、解析で覚醒していく証が、ここに集まります。</p>' +
       '<div class="ak locked"><span class="ak-emb"><img class="lockimg" src="' + esc(emblemSrc('element', '風', false)) + '" alt=""></span><div class="t"><span class="en">ELEMENT</span><b>元素診断</b><span class="st">診断すると、最初の証が届きます</span></div></div>' +
       (STANDALONE ? '<button class="btn block" data-act="rediag">元素診断を受ける（無料）</button>' : '<a class="btn block" href="/">元素診断を受ける（無料）</a>') + '<a class="btn line block" href="#/login">ログインして記録を見る</a></div>' };
@@ -4252,7 +4406,7 @@
     if (!F('search')) tab = TAB1[r.name] || '';
     var newRx = !guest() && F('reactions') && !F('interaction') && r.name !== 'connect' ? (function (c) { return c.unreadStars + c.unreadHearts; })(C.connCounts(S, S.me)) : 0;
     var bar = '<header class="appbar">' + (out.back ? '<a class="icon-btn" href="' + esc(out.back) + '" aria-label="戻る">' + I.back + '</a><span class="title">' + esc(out.title) + '</span>' :
-      '<a class="brand" href="#/' + (guest() ? 'card' : 'me') + '">星縁</a><button class="demo-tag" data-act="demo-menu" aria-label="デモの操作">DEMO・' + esc(guest() ? 'はじめての人' : me().name) + '</button><span class="sp"></span>') +
+      '<a class="brand" href="#/' + (guest() ? 'card' : 'me') + '">星縁</a>' + (LIVE.on ? '' : '<button class="demo-tag" data-act="demo-menu" aria-label="デモの操作">DEMO・' + esc(guest() ? 'はじめての人' : me().name) + '</button>') + '<span class="sp"></span>') +
       (F('interaction') ? '<a class="icon-btn" href="#/connect/' + (unread ? 'stars' : 'friends') + '" aria-label="お知らせ' + (unread ? '（' + unread + '件）' : '') + '">' + I.bell + (unread ? '<span class="pip"></span>' : '') + '</a>' : '') +
       (['buy', 'login', 'setup', 'shop'].indexOf(r.name) < 0 && C.flagOn(S, 'shop') ? '<a class="icon-btn" href="#/shop" aria-label="ショップ">' + I.bag + '</a>' : '') +
       '<a class="icon-btn" href="#/settings" aria-label="設定">' + I.gear + '</a></header>';
@@ -4266,6 +4420,8 @@
     root.innerHTML = '<div class="shell' + (noNav ? ' nonav' : '') + '">' + bar + out.body + '</div>' + fab + (noNav ? '' : nav);
     if (!render.keep) window.scrollTo(0, 0);
     render.keep = false;
+    // LIVE：「私の記録」は今のマイページ（記録・購入・納品の処理をそのまま使う）
+    if (LIVE.on) Array.prototype.forEach.call(root.querySelectorAll('a[href^="#/archive"],a[href^="#/records"],a[href^="#/history"]'), function (a) { a.setAttribute('href', '/mypage'); });
     connSeenObserve(); writeUnlock();
     paintSheet();
     syncFab();
@@ -4360,6 +4516,7 @@
       var on15 = el.getAttribute('data-on') === '1';
       r = commit(function (s) { return C.setPairAllow(s, s.me, to, on15); });
       toast(r.ok ? (on15 ? '詳細比較を許可しました。いつでも取り消せます。' : '許可を取り消しました') : errText(r.error)); rerenderKeep(); return;
+    } else if (a === 'pair-buy-live') { livePairBuy(el); return;
     } else if (a === 'pair-buy') {
       var op15 = opId(); r = commit(function (s) { return C.pairStart(s, PAIR, s.me, to, op15); });
       if (!r.ok) { toast(errText(r.error)); render(); return; }
@@ -4398,6 +4555,7 @@
     else if (a === 'rediag') { toast('診断は Preview 版のトップから受けられます。'); return; }
     else if (a === 'open-insight') { toast('既存の解析レポート画面で開きます（デモでは見本）'); return; }
     else if (a === 'link-x') { toast('X の連携は既存のログイン設定を使います（デモでは操作のみ）'); return; }
+    else if (a === 'live-logout') { if (REAL.client) REAL.client.auth.signOut().then(function () { location.href = '/'; }); return; }
     else if (a === 'logout') { commit(function (s) { s.guest = true; return { state: s }; }); if (REAL.client && REAL.user) { REAL.client.auth.signOut(); REAL.user = null; } toast('ログアウトしました'); go('#/card'); return; }
     else if (a === 'gal-del') { var gf = document.getElementById('secForm'); UI.draft = readSec(gf).gallery; UI.draft.splice(+el.getAttribute('data-i'), 1); secEditor('gallery'); return; }
     else if (a === 'demo-link') { toast('デモのリンクです（外部には移動しません）'); return; }
@@ -4995,6 +5153,7 @@
       toast(r.ok ? (g.checked ? person(to).name + 'さんにだけ表示します' : '表示を取り消しました') : errText(r.error));
       return;
     }
+    if (LIVE.on && e.target.getAttribute('data-live-diag')) { liveSave({ showDiagnosis: !!e.target.checked }); return; }
     var ff = e.target.closest('#flagsForm');
     if (ff) {
       var flags = {}; flags[e.target.name] = e.target.checked;
@@ -5008,6 +5167,13 @@
   document.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
+    if (f.id === 'liveXForm') { liveSave({ x: (f.elements.x.value || '').trim() || null }); return; }
+    if (f.id === 'livePairForm') {
+      var pv = (f.querySelector('input[name="pv"]:checked') || {}).value || 'private';
+      var cs = f.elements.consent ? !!f.elements.consent.checked : false;
+      if (pv !== 'private' && !LIVE.account.pairConsent && !cs) { toast('公開範囲を変えるには、同意にチェックしてください。'); return; }
+      liveSave(cs ? { pairVisibility: pv, pairConsent: true } : { pairVisibility: pv }); return;
+    }
     if (f.getAttribute('data-form') === 'shop-find') { UI.shopQ = (f.elements.q.value || '').slice(0, 60); rerenderKeep(); return; }
     if (f.id === 'togForm') {
       var tp = Array.prototype.map.call(f.querySelectorAll('[data-multi="tpt"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
@@ -5094,7 +5260,7 @@
   // ---------- スターコネクト：実データの相性解析レポート ----------
   var SC_ERR = { withdrawn: '相手が相性解析の公開を止めたため、いまは読めません。', blocked: 'このレポートは読めません。', record_changed: '診断の記録を確かめられないため、いまは読めません。', not_found: 'このレポートは見つかりません。', login_required: 'ログインしてください。' };
   function realPairView(orderId) {
-    var back = '<a class="btn line block" href="/mypage#/connections">マイページ（つながり）へ戻る</a>';
+    var back = '<a class="btn line block" href="/mypage">私の記録へ戻る</a>';
     var fail = function (code) { root.innerHTML = '<div class="page"><div class="notice">' + I.lock + '<span>' + esc(SC_ERR[code] || '読み込めませんでした。時間をおいて、もう一度開いてください。') + '</span></div>' + back + '</div>'; };
     if (!SC_CFG || !window.supabase || typeof window.supabase.createClient !== 'function') return fail('');
     var cl = window.supabase.createClient(SC_CFG.supabaseUrl, SC_CFG.supabaseAnonKey);
@@ -5120,9 +5286,24 @@
   var data = window.__SEIEN_DEMO__ ? Promise.resolve([window.__SEIEN_DEMO__, window.__SEIEN_PROFILES__, window.__SEIEN_ETI__, window.__SEIEN_PAIR__]) :
     Promise.all(['demo', 'profiles', 'eti-demo', 'pair-demo'].map(function (n) { return fetch('/assets/seien/' + n + '.json').then(function (r) { return r.json(); }); }));
   data.then(function (d) {
-    DEMO = d[0]; PROF = d[1]; ETI = d[2]; PAIR = d[3] || { people: {} }; S = load();
+    DEMO = d[0]; PROF = d[1]; ETI = d[2]; PAIR = d[3] || { people: {} };
+    if (LIVE.on) return liveBoot();
+    S = load();
     try { var lv = localStorage.getItem('seien_last_visit'), td = new Date().toISOString().slice(0, 10); if (lv && lv !== td) track('return_visit', { source: 'boot' }); localStorage.setItem('seien_last_visit', td); } catch (e) { /* 続ける */ } save();
     if (!location.hash) { var start = root.getAttribute('data-start'); if (start) history.replaceState(null, '', '#/p/' + start); }
     render(); initReal();
   }).catch(function () { root.innerHTML = '<div class="closed">読み込めませんでした。通信を確かめて、もう一度開いてください。</div>'; });
+  // LIVE の起動：ログインは既存のマイページ（同意・初回の登録を含む）で行い、戻ってきたら本人の状態を読む
+  function liveBoot() {
+    var cfg = window.__ED_PUBLIC_CONFIG__;
+    if (!cfg || !window.supabase || typeof window.supabase.createClient !== 'function') { root.innerHTML = '<div class="closed">読み込めませんでした。通信を確かめて、もう一度開いてください。</div>'; return; }
+    REAL.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    return REAL.client.auth.getSession().then(function (r) {
+      REAL.user = r && r.data && r.data.session ? r.data.session.user : null; REAL.ready = true;
+      if (!REAL.user) { try { sessionStorage.setItem('seien_return', '1'); sessionStorage.setItem('seien_return_hash', location.hash || '#/me'); } catch (e) { /* 続ける */ } location.replace('/mypage.html'); return; }
+      var ret = /[?&]sc_pair=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(location.search);
+      if (ret) return livePairReturn(ret[1]);
+      return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); });
+    }).catch(function () { root.innerHTML = '<div class="closed">読み込めませんでした。時間をおいて、もう一度開いてください。</div>'; });
+  }
 })();

@@ -5,6 +5,8 @@
   'use strict';
   var flag = null;
   try { flag = sessionStorage.getItem('seien_return'); } catch (e) { return; }
+  // スターコネクト（実データ・旗あり）の時は js/starconnect-mypage.js が、登録の手続きが済んでから戻す
+  if (window.__ED_PUBLIC_CONFIG__ && window.__ED_PUBLIC_CONFIG__.starconnectEnabled === true) return;
   if (flag !== '1' || location.hostname === 'element-diagnosis-five.vercel.app') return;
   var tries = 0;
   (function wait() {

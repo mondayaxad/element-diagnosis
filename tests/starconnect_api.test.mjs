@@ -306,3 +306,75 @@ test('Webhook：購入者が決済の後に戻らなくても、Stripe の通知
   assert.deepEqual((await e.call('pair-list', {}, 'ta')).body.reports, []);
   assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.canBuy, true);
 });
+
+test('承認済みの画面（LIVE）：state は本人の全項目と、他の人は見せてよい形だけ。はじめての人は非公開の下書きを作る', async () => {
+  const e = setup();
+  e.db.addUser('tn');
+  let r = await e.call('state', {}, 'tn');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const meId = r.body.me;
+  const self = r.body.people.find((p) => p.id === meId);
+  assert.equal(self.published, false);
+  assert.equal(self.setupDone, false);
+  assert.equal(r.body.account.published, false);
+  // 2回目も同じ下書き（作り直さない）
+  r = await e.call('state', {}, 'tn');
+  assert.equal(r.body.me, meId);
+  // 他の人：非公開にした項目（サーバー）・旅の仲間だけの項目は届かない
+  const b = await member(e, 'tb', 'ひかり');
+  await e.call('save', { profile: { server: 'アジア', worldLevel: '8' }, visibility: { server: 'private', worldLevel: 'connected' } }, 'tb');
+  r = await e.call('state', {}, 'tn');
+  const other = r.body.people.find((p) => p.id === b.id);
+  assert.ok(other, '公開・一覧の人は届く');
+  assert.equal(other.name, 'ひかり');
+  assert.equal(other.server, undefined);
+  assert.equal(other.worldLevel, undefined);
+  assert.equal(JSON.stringify(other).includes('アジア'), false);
+  assert.equal(other.owner_user_id, undefined);
+  assert.deepEqual(other.visibility, {});
+  // 非公開の人は届かない
+  await e.call('save', { published: false }, 'tb');
+  r = await e.call('state', {}, 'tn');
+  assert.equal(r.body.people.some((p) => p.id === b.id), false);
+});
+
+test('承認済みの画面（LIVE）：apply は本人の操作だけを seien-core の同じ関数で当てて保存する', async () => {
+  const e = setup();
+  e.db.addUser('ta');
+  const st = await e.call('state', {}, 'ta');
+  const id = st.body.me;
+  // 名前・ひとこと・気分・付き合い方（ページの作り込みの項目も残る）
+  let r = await e.call('apply', { calls: [{ fn: 'setShared', args: [id, id, { name: 'そら', headline: 'よろしく' }] }, { fn: 'setMood', args: [id, id, 'multi', ''] }] }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  r = await e.call('state', {}, 'ta');
+  let me = r.body.people.find((p) => p.id === id);
+  assert.equal(me.name, 'そら');
+  assert.equal(me.headline, 'よろしく');
+  assert.equal(me.mood.key, 'multi');
+  // 公開（初回作成の完了）は列にも反映する
+  r = await e.call('apply', { calls: [{ fn: 'completeSetup', args: [id, id, {}] }] }, 'ta');
+  assert.equal(r.statusCode, 200);
+  assert.equal((await e.call('state', {}, 'ta')).body.account.published, true);
+  // 他人を名乗る・許可のない関数・診断の表示の書き換えは受け付けない
+  const b = await member(e, 'tb', 'ひかり');
+  assert.equal((await e.call('apply', { calls: [{ fn: 'setShared', args: [b.id, b.id, { name: 'x' }] }] }, 'ta')).statusCode, 403);
+  assert.equal((await e.call('apply', { calls: [{ fn: 'setFlag', args: ['admin', 'shop', false] }] }, 'ta')).body.error, 'not_supported');
+  assert.equal((await e.call('apply', { calls: [{ fn: 'addMedia', args: [id, id, {}] }] }, 'ta')).body.error, 'not_supported');
+  assert.equal((await e.call('apply', { calls: [{ fn: 'setOwnerFlags', args: [id, id, { published: true, minor: false, sample: true }] }] }, 'ta')).statusCode, 200);
+  me = (await e.call('state', {}, 'ta')).body.people.find((p) => p.id === id);
+  assert.equal(me.sample, false);
+  assert.equal(me.diagnosis && me.diagnosis.consented, false);
+  assert.equal((await e.call('apply', { calls: [] }, 'ta')).statusCode, 400);
+  assert.equal((await e.call('apply', { calls: [{ fn: 'setMood', args: [id, id, 'multi'] }], extra: 1 }, 'ta')).statusCode, 400);
+  // 相手のいる操作は既存の規則（ハート・スター）へ
+  r = await e.call('apply', { calls: [{ fn: 'sendHeart', args: [id, b.id, '2000-01-01'] }] }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  r = await e.call('apply', { calls: [{ fn: 'sendStar', args: [id, b.id, 'op1', '2000-01-01', ''] }] }, 'ta');
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const rel = (await e.call('state', {}, 'ta')).body.rel;
+  assert.equal(rel.hearts.filter((h) => h.from === id && h.to === b.id).length, 1);
+  assert.equal(rel.starTransfers.filter((t) => t.from === id && t.to === b.id).length, 1);
+  // 相手のいる操作を他の操作と一緒には送れない。本人以外の送り主も不可
+  assert.equal((await e.call('apply', { calls: [{ fn: 'sendHeart', args: [id, b.id] }, { fn: 'setMood', args: [id, id, 'multi'] }] }, 'ta')).statusCode, 400);
+  assert.equal((await e.call('apply', { calls: [{ fn: 'sendHeart', args: [b.id, id] }] }, 'ta')).statusCode, 403);
+});

@@ -1547,8 +1547,8 @@ function renderEmpty(root, user) {
   // 星縁スターコネクト：記録がまだ無くても、プロフィール・つながり・設定は使える（記録の欄は今の案内のまま）
   if (user && window.StarConnect && window.StarConnect.enabled()) {
     const empty = root.querySelector('.empty');
-    root.innerHTML = logoutButtonHtml() + `<div class="archive-header__topline mp-empty-topline">${caTriggerHtml([])}</div>` + pageHeaderHtml()
-      + window.StarConnect.shell({ records: empty ? empty.outerHTML : '', traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
+    root.innerHTML = window.StarConnect.shell({ top: `<div class="archive-header__topline mp-empty-topline">${caTriggerHtml([])}</div>`,
+      records: empty ? empty.outerHTML : '', traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
   }
   caWireSheet([]);
   if (user && window.StarConnect && window.StarConnect.enabled()) window.StarConnect.start(root, { token: mpAccessToken });
