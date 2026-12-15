@@ -245,3 +245,37 @@ test('公開プロフィール /t/:slug：公開している人だけ（名前�
   assert.equal(c.statusCode, 404);
   assert.doesNotMatch(c.body, /テスト/);
 });
+
+test('Webhook：購入者が決済の後に戻らなくても、Stripe の通知で相性解析を確定し2部を作る（ETI・邪眼・タイプ別の関数は呼ばない）', async () => {
+  const Webhook = require('../api/stripe-webhook.js');
+  const { eventRequest } = require('./fixtures/fake_stripe');
+  const WH = 'whsec_test_fake_secret_for_starconnect_tests';
+  const env2 = { ...ENV, STRIPE_COMPLETE_WEBHOOK_SECRET: WH };
+  const e = setup(env2);
+  await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  await e.call('save', { pairVisibility: 'members', pairConsent: true }, 'tb');
+  const buy = await e.call('pair-buy', { slug: b.slug }, 'ta');
+  const sess = Object.values(e.stripe.st.sessions)[0];
+  e.stripe.pay(sess.id);
+  const seen = [];
+  const wfetch = async (url, init) => { seen.push(new URL(url).pathname); return e.db.fetchImpl(url, init); };
+  const wh = Webhook.createHandler({ env: env2, fetchImpl: wfetch, stripeFactory: e.stripe.factory, logger: { error() {} }, waitUntil: () => {} });
+  const send = async () => {
+    const { req: rq } = eventRequest({ type: 'checkout.session.completed', objectId: sess.id, secret: WH });
+    rq.headers.host = HOST;
+    const out = { code: 0, body: null, status(c) { this.code = c; return this; }, json(x) { this.body = x; return this; }, setHeader() {} };
+    await wh(rq, out);
+    return out;
+  };
+  const r = await send();
+  assert.equal(r.code, 200, JSON.stringify(r.body));
+  assert.equal(r.body.result, 'processed', JSON.stringify(r.body));
+  assert.equal(e.db.T.sc_pair_orders.find((o) => o.id === buy.body.orderId).status, 'paid');
+  assert.equal(e.db.T.sc_pair_copies.length, 2);
+  assert.ok(!seen.some((p) => /rpc\/(complete_|jagan_|type_report_)/.test(p)), JSON.stringify(seen));
+  // 同じ通知がもう一度来ても増えない。戻り（pair-confirm）も同じ結果
+  assert.equal((await send()).code, 200);
+  assert.equal(e.db.T.sc_pair_copies.length, 2);
+  assert.equal((await e.call('pair-confirm', { orderId: buy.body.orderId }, 'ta')).body.state, 'paid');
+});
