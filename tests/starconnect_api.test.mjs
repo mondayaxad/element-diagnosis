@@ -1,0 +1,216 @@
+// 星縁スターコネクトの API（lib/starconnect.mjs）：旗・本人確認・プロフィールの保存・ハート／スターの規則（seien-core と同じ）・
+//   ブロック・相性解析（公開範囲・同意・逆視点の無料配布・同じ二人は1回だけ・受取拒否・撤回で閲覧停止）。
+//   DB はメモリ上の模型（tests/fixtures/fake_starconnect_db.js）、Stripe は偽物（tests/fixtures/fake_stripe.js）。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createHandler, xUrlOf, pairAllowedBy, recOf, tokyoDay } from '../lib/starconnect.mjs';
+
+const require = createRequire(import.meta.url);
+const { PREVIEW_ENV } = require('./fixtures/server_env');
+const { fakeStripe } = require('./fixtures/fake_stripe');
+const { createFakeDb } = require('./fixtures/fake_starconnect_db');
+
+const ORIGIN = 'https://element-diagnosis-git-release-c-preview-nmkw0322-4497s-projects.vercel.app';
+const HOST = new URL(ORIGIN).host;
+const ENV = { ...PREVIEW_ENV, STARCONNECT_ENABLED: 'true', STARCONNECT_PAIR_SALES_OPEN: 'true', COMPLETE_CHECKOUT_ORIGIN: ORIGIN };
+const S1 = { personality: { E: 60, O: 55, C: 70, A: 65, N: 30 }, style: { AGY: 50, REL: 70, ROL: 60, REF: 55, AUT: 40 }, values: { SD: 50, ST: 45, HE: 60, AC: 70, PO: 35, SE: 55, CO: 50, TR: 40, BE: 75, UN: 65 } };
+const S2 = { personality: { E: 40, O: 70, C: 45, A: 60, N: 50 }, style: { AGY: 65, REL: 45, ROL: 50, REF: 70, AUT: 60 }, values: { SD: 70, ST: 65, HE: 50, AC: 55, PO: 45, SE: 40, CO: 35, TR: 30, BE: 60, UN: 70 } };
+
+function setup(env = ENV) {
+  const db = createFakeDb();
+  const stripe = fakeStripe();
+  const h = createHandler({ env, fetchImpl: db.fetchImpl, stripeFactory: stripe.factory, logger: { error() {} } });
+  async function call(op, body, token, extra = {}) {
+    const res = { statusCode: 0, headers: {}, body: null, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b ? JSON.parse(b) : null; return this; } };
+    const req = { method: extra.method || 'POST', url: `/api/starconnect?op=${op}`, headers: { host: HOST, 'content-type': 'application/json', origin: extra.origin || ORIGIN, ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) };
+    await h(req, res, op);
+    return res;
+  }
+  return { db, stripe, call };
+}
+async function member(env, token, name, scores, extra) {
+  const uid = env.db.addUser(token);
+  if (scores) env.db.addRecord(uid, scores, extra);
+  const r = await env.call('save', { shared: { name }, published: true, listed: true }, token);
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  return r.body.profile;
+}
+
+test('旗が無ければ 404（今のマイページのまま）。未ログインは 401、別サイトからの送信は 403', async () => {
+  const off = setup({ ...ENV, STARCONNECT_ENABLED: '' });
+  assert.equal((await off.call('me', {}, 't')).statusCode, 404);
+  const e = setup();
+  assert.equal((await e.call('me', {})).statusCode, 401);
+  e.db.addUser('ta');
+  assert.equal((await e.call('me', {}, 'ta', { origin: 'https://evil.example' })).statusCode, 403);
+  assert.equal((await e.call('me', {}, 'ta', { method: 'GET' })).statusCode, 405);
+  const me = await e.call('me', {}, 'ta');
+  assert.equal(me.statusCode, 200);
+  assert.equal(me.body.profile, null);
+});
+
+test('プロフィール：作成・項目の保存（seien-core の規則で整える）・X は専用の1項目・公開をやめると一覧からも外れる', async () => {
+  const e = setup();
+  const p = await member(e, 'ta', 'あかり');
+  assert.match(p.slug, /^sc-[0-9a-f]{10}$/);
+  let r = await e.call('save', { profile: { about: '探索が好き', playstyle: ['探索', '存在しない選択肢'] }, x: '@akari_01' }, 'ta');
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.profile.profile.about, '探索が好き');
+  assert.deepEqual(r.body.profile.profile.playstyle, ['探索']);
+  assert.equal(r.body.profile.xUrl, 'https://x.com/akari_01');
+  assert.equal((await e.call('save', { x: 'https://evil.example/akari' }, 'ta')).body.error, 'x_url');
+  assert.equal((await e.call('save', { name: 'x' }, 'ta')).statusCode, 400); // 知らない項目は受け付けない
+  r = await e.call('save', { published: false }, 'ta');
+  assert.equal(r.body.profile.published, false);
+  assert.equal(r.body.profile.listed, false);
+  // 公開していない人は、他の人の一覧にも個別ページにも出ない
+  await member(e, 'tb', 'ぼたん');
+  const list = await e.call('people', {}, 'tb');
+  assert.equal(list.body.people.length, 0);
+  assert.equal((await e.call('person', { slug: p.slug }, 'tb')).statusCode, 404);
+  assert.equal(xUrlOf('https://twitter.com/abc_d/'), 'https://x.com/abc_d');
+  assert.equal(xUrlOf('javascript:alert(1)'), undefined);
+});
+
+test('ハート：同じ相手は1日1回・1日10人まで。スター：新しいスターは1日3人まで、返信は数えない。相互スターで旅の仲間', async () => {
+  const e = setup();
+  const a = await member(e, 'ta', 'あかり');
+  const others = [];
+  for (let i = 0; i < 11; i++) others.push(await member(e, 't' + i, '旅人' + i));
+  let r = await e.call('heart', { to: others[0].id }, 'ta');
+  assert.equal(r.statusCode, 200); assert.equal(r.body.left, 9);
+  assert.equal((await e.call('heart', { to: others[0].id }, 'ta')).body.duplicate, true);
+  for (let i = 1; i < 10; i++) assert.equal((await e.call('heart', { to: others[i].id }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('heart', { to: others[10].id }, 'ta')).body.error, 'limit');
+  for (let i = 0; i < 3; i++) assert.equal((await e.call('star', { to: others[i].id, reason: 'talk' }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('star', { to: others[3].id }, 'ta')).body.error, 'star_limit');
+  assert.equal((await e.call('star', { to: others[4].id, reason: 'free text' }, 'ta')).body.error, 'reason');
+  // 相手からの返信は無料で、相互スター＝旅の仲間
+  r = await e.call('star', { to: a.id }, 't0');
+  assert.equal(r.body.mutual, true);
+  const me = await e.call('me', {}, 'ta');
+  assert.equal(me.body.companions.length, 1);
+  assert.equal(me.body.companions[0].name, '旅人0');
+  assert.equal(me.body.reactions.starsOut.length, 3);
+  assert.equal(me.body.limits.starsLeft, 0);
+  // 旅の仲間になったスターは取り消せない。ハートは取り消せるが、その日の回数は戻らない
+  assert.equal((await e.call('withdraw', { to: others[0].id, kind: 'star' }, 'ta')).body.error, 'mutual');
+  assert.equal((await e.call('withdraw', { to: others[1].id, kind: 'heart' }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('heart', { to: others[10].id }, 'ta')).body.error, 'limit');
+  assert.equal(e.db.T.sc_withdrawn.length, 1);
+});
+
+test('ブロック：した側もされた側も、ハート・スター・個別ページ・相性解析ができない', async () => {
+  const e = setup();
+  const a = await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  assert.equal((await e.call('block', { to: b.id }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('heart', { to: a.id }, 'tb')).body.error, 'blocked');
+  assert.equal((await e.call('star', { to: b.id }, 'ta')).body.error, 'blocked');
+  assert.equal((await e.call('person', { slug: a.slug }, 'tb')).statusCode, 404);
+  assert.equal((await e.call('pair-quote', { slug: a.slug }, 'tb')).body.reason, 'blocked');
+  assert.equal((await e.call('report', { to: a.id, reason: 'spam', note: 'x' }, 'tb')).statusCode, 200);
+});
+
+test('相性解析の公開範囲：初期は非公開。全会員・相互スター限定は同意が必要。相互スターは companions の時だけ条件', async () => {
+  const e = setup();
+  const a = await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  assert.equal(b.pairVisibility, 'private');
+  assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.reason, 'private');
+  assert.equal((await e.call('save', { pairVisibility: 'members' }, 'tb')).body.error, 'consent_required');
+  assert.equal((await e.call('save', { pairVisibility: 'companions', pairConsent: true }, 'tb')).statusCode, 200);
+  assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.reason, 'companions_only');
+  await e.call('save', { pairVisibility: 'members' }, 'tb'); // 同意済みなら範囲だけ変えられる
+  const q = await e.call('pair-quote', { slug: b.slug }, 'ta');
+  assert.equal(q.body.canBuy, true);
+  assert.equal(q.body.amount, 1000);
+  assert.equal(pairAllowedBy({ published: false, pair_visibility: 'members' }, true), 'unpublished');
+  // 自分に診断記録が無ければ買えない
+  await member(e, 'tc', 'こはる');
+  assert.equal((await e.call('pair-quote', { slug: b.slug }, 'tc')).body.reason, 'self_no_diag');
+  assert.equal(a.pairVisibility, 'private');
+});
+
+test('相性解析の購入：1,000円・支払いをサーバーで確かめると2部（購入者・逆視点）。同じ二人は向きを問わず1回だけ', async () => {
+  const e = setup();
+  const a = await member(e, 'ta', 'あかり', S1, { element: '炎', weapon: '片手剣', nation: 'モンド' });
+  const b = await member(e, 'tb', 'ぼたん', S2, { element: '水', weapon: '長柄', nation: 'フォンテーヌ' });
+  await e.call('save', { pairVisibility: 'members', pairConsent: true }, 'tb');
+  await e.call('save', { pairVisibility: 'members', pairConsent: true }, 'ta');
+  const buy = await e.call('pair-buy', { slug: b.slug }, 'ta');
+  assert.equal(buy.statusCode, 200, JSON.stringify(buy.body));
+  assert.match(buy.body.checkoutUrl, /^https:\/\/checkout\.stripe\.com\//);
+  const sess = Object.values(e.stripe.st.sessions)[0];
+  assert.equal(sess.amount_total, 1000);
+  assert.equal(sess.metadata.order_id, buy.body.orderId);
+  // 同じ注文をもう一度押しても、決済画面は増えない
+  assert.equal((await e.call('pair-buy', { slug: b.slug }, 'ta')).body.checkoutUrl, buy.body.checkoutUrl);
+  // 未払いでは確定しない
+  assert.equal((await e.call('pair-confirm', { orderId: buy.body.orderId }, 'ta')).body.state, 'pending');
+  assert.equal((await e.call('pair-confirm', { orderId: buy.body.orderId }, 'tb')).statusCode, 404); // 購入者だけ
+  e.stripe.pay(sess.id);
+  assert.equal((await e.call('pair-confirm', { orderId: buy.body.orderId }, 'ta')).body.state, 'paid');
+  assert.equal(e.db.T.sc_pair_copies.length, 2);
+  // 購入者の視点
+  const va = await e.call('pair-view', { orderId: buy.body.orderId }, 'ta');
+  assert.equal(va.body.ok, true, JSON.stringify(va.body));
+  assert.equal(va.body.perspective, 'buyer');
+  assert.equal(va.body.a.name, 'あかり'); assert.equal(va.body.b.name, 'ぼたん');
+  // 解析対象者は無料で逆視点（自分＝ぼたん）
+  const vb = await e.call('pair-view', { orderId: buy.body.orderId }, 'tb');
+  assert.equal(vb.body.ok, true);
+  assert.equal(vb.body.perspective, 'subject');
+  assert.equal(vb.body.a.name, 'ぼたん'); assert.equal(vb.body.b.name, 'あかり');
+  assert.equal(va.body.report.total, vb.body.report.total); // 点数は入れ替えても同じ
+  // 第三者は読めない
+  await member(e, 'tc', 'こはる', S1);
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'tc')).statusCode, 404);
+  // 逆向き（ぼたん→あかり）は既に持っているので買わない
+  const q = await e.call('pair-quote', { slug: a.slug }, 'tb');
+  assert.equal(q.body.reason, 'owned');
+  assert.equal(q.body.orderId, buy.body.orderId);
+  assert.equal((await e.call('pair-buy', { slug: a.slug }, 'tb')).body.error, 'owned');
+  const list = await e.call('pair-list', {}, 'tb');
+  assert.equal(list.body.reports.length, 1);
+  assert.equal(list.body.reports[0].perspective, 'subject');
+  assert.equal(list.body.reports[0].otherName, 'あかり');
+});
+
+test('受取拒否と撤回：解析対象者は逆視点を拒否できる。公開範囲を非公開に戻すと二人とも閲覧が止まる（仮の決定）', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  await e.call('save', { pairVisibility: 'members', pairConsent: true }, 'tb');
+  const buy = await e.call('pair-buy', { slug: b.slug }, 'ta');
+  e.stripe.pay(Object.values(e.stripe.st.sessions)[0].id);
+  await e.call('pair-confirm', { orderId: buy.body.orderId }, 'ta');
+  assert.equal((await e.call('pair-refuse', { orderId: buy.body.orderId }, 'ta')).statusCode, 404); // 購入者は拒否するものが無い
+  assert.equal((await e.call('pair-refuse', { orderId: buy.body.orderId }, 'tb')).statusCode, 200);
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'tb')).statusCode, 404);
+  assert.equal((await e.call('pair-list', {}, 'tb')).body.reports.length, 0);
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'ta')).body.ok, true); // 購入者には拒否を知らせない
+  await e.call('save', { pairVisibility: 'private' }, 'tb');
+  assert.equal((await e.call('pair-view', { orderId: buy.body.orderId }, 'ta')).body.error, 'withdrawn');
+});
+
+test('販売の旗が無ければ買えない（見積もりは sales_closed）', async () => {
+  const e = setup({ ...ENV, STARCONNECT_PAIR_SALES_OPEN: '' });
+  await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  await e.call('save', { pairVisibility: 'members', pairConsent: true }, 'tb');
+  const q = await e.call('pair-quote', { slug: b.slug }, 'ta');
+  assert.equal(q.body.canBuy, false); assert.equal(q.body.reason, 'sales_closed');
+  assert.equal((await e.call('pair-buy', { slug: b.slug }, 'ta')).statusCode, 503);
+});
+
+test('診断記録 → 相性解析の入力：採点済みの値・元素／武器／国家・照合の上位。長柄は長柄武器に読み替え', () => {
+  const r = recOf({ id: 'r1', completed_at: '2026-12-01T00:00:00Z', diagnosis_results: [{ diagnosis_version: 'ETI-2.0', scoring_version: 'ETI-SCORE-2.0.0', v2_scores: S1,
+    v2_rankings: { element: [{ name: '炎' }], weapon: [{ name: '長柄' }], nation: [{ name: 'ナタ' }] }, mirror_snapshot: [{ name: 'キィニチ', match: 78 }], mirror_model_version: 'ETI-MIRROR-2.1.0' }] });
+  assert.equal(r.attrs.weapon, '長柄武器');
+  assert.equal(r.typeName, '殉衛者');
+  assert.deepEqual(r.mirror, { version: 'ETI-MIRROR-2.1.0', top: [{ name: 'キィニチ', match: 78 }] });
+  assert.equal(recOf({ id: 'x', diagnosis_results: [] }), null);
+  assert.match(tokyoDay(Date.parse('2026-12-15T16:00:00Z')), /^2026-12-16$/);
+});

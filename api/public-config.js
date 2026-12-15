@@ -61,6 +61,9 @@ function buildPublicConfig(env, { host } = {}) {
       typeReportSalesOpen: env.TYPE_REPORT_SALES_OPEN === 'true' && (sb.appEnv === 'preview' || sb.appEnv === 'production'),
       // GA4 の purchase をサーバー（Stripe の Webhook）から送っているか（lib/ga4-mp.js の enabled と同じ条件：本番で GA4_API_SECRET がある）。
       //   true の間、ブラウザは purchase を送らず、照合用の purchase_client を送る（同じ購入を二重に数えない）
+      // 星縁スターコネクト：マイページをプロフィール・私の記録・つながり…の構成にする（/api/starconnect と同じ旗）。未設定なら今のマイページのまま
+      starconnectEnabled: env.STARCONNECT_ENABLED === 'true',
+      starconnectPairSalesOpen: env.STARCONNECT_ENABLED === 'true' && env.STARCONNECT_PAIR_SALES_OPEN === 'true',
       ga4ServerPurchase: sb.appEnv === 'production' && typeof env.GA4_API_SECRET === 'string' && /^[A-Za-z0-9_-]{8,100}$/.test(env.GA4_API_SECRET),
     },
   };
