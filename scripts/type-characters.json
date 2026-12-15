@@ -2,14 +2,15 @@
   "purpose": "タイプ解説35ページの「{元素}×{武器種}のキャラクター」欄に載せる名前（表示用の補完データ）。診断用キャラマスター（スコア・MIRROR 判定）は変えない",
   "reference_date": "2026-11-26",
   "base": {
-    "file": "js/characters118_v2_1.js",
-    "count": 118,
+    "file": "js/characters124_v2_2.js",
+    "const": "ETI_V2_CHARACTERS_2_2_0",
+    "count": 124,
     "fields": [
       "name",
       "element",
       "weapon"
     ],
-    "note": "依頼に同梱の CSV（02_基準キャラクター一覧_118件.csv・118件）と、名前・元素・武器種が全件一致することを確認（差分0）。掲載順はこのファイルの並び順で固定"
+    "note": "診断用キャラマスター ETI-CHAR-2.2.0（124人）。先頭118人は ETI-CHAR-2.1.0 と同じ（依頼に同梱の CSV と全件一致を確認済み）。末尾6人は 2026-12-15 に追加したスネージナヤのキャラクター（docs/eti_mirror_v22/new_characters_v22.json）。掲載順はこのファイルの並び順で固定"
   },
   "additions": [],
   "corrections": [],

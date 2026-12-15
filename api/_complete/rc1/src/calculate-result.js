@@ -70,8 +70,9 @@ function calculateResult(rawInput, opts = {}) {
   const axisValue = (ax) => user.personality[ax] ?? user.style[ax] ?? user.values[ax];
 
   // MIRROR：正本 resolver の .mirror と .selectionMeta を使う（rankings[0] を MIRROR と決めつけない）
-  const mir = eng.resolver.computeMirror(res, 'ETI-MIRROR-2.1.0');
-  const C = eng.CHARS;
+  // 記録に保存した MIRROR の版で計算する（2.1.0 の記録は118名、2.2.0 の記録は124名）
+  const mir = eng.resolver.computeMirror(res, input.versions.mirror);
+  const C = eng.CHARS_BY_MIRROR[input.versions.mirror];
   const mirrorTop = mir.rankings.slice(0, TOP_N).map((r, i) => charRow({ rank: i + 1, canonicalIndex: r.canonicalIndex,
     extra: { raw: r.mirrorScoreRaw, display: r.mirrorScore, pSim: r.pSim, sSim: r.sSim, vSim: r.vSim, selected: r.canonicalIndex === mir.mirror.canonicalIndex } }, C[r.canonicalIndex], meta));
   const selRank = mir.rankings.findIndex((r) => r.canonicalIndex === mir.mirror.canonicalIndex) + 1;

@@ -67,7 +67,12 @@
     for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
     return global.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  function resultLink(code, token) { return call('result-link', { code: code, token: token }); }
+  // mv：表示している結果の MIRROR の版（'2.2.0' など）。サーバーはこの版で保存値を作る（無ければ 2.1.0）
+  function resultLink(code, token, mv) {
+    var body = { code: code, token: token };
+    if (mv === '2.2.0' || mv === '2.1.0') body.mv = mv;
+    return call('result-link', body);
+  }
   function resultOpen(token) { return call('result-open', { token: token }); }
   // 決済をやり直す・Stripe の画面で戻った：この端末の未払いの決済を閉じる（支払い済みならそのまま反映される）
   function cancel() { return call('guest-cancel', {}); }
@@ -103,6 +108,13 @@
     var body = { offer: offer, code: code };
     if (goalId) body.goal = goalId;
     if (resume()) body.resume = resume();
+    // 表示している結果の MIRROR の版（結果ページの関数がある時だけ。無ければサーバーは 2.1.0 で保存値を作る）
+    try {
+      if (typeof global.currentV2MirrorVersion === 'function' && global.ETIv2MirrorResolver) {
+        var mv = global.ETIv2MirrorResolver.urlParamFor(global.currentV2MirrorVersion());
+        if (mv === '2.2.0' || mv === '2.1.0') body.mv = mv;
+      }
+    } catch (e) { /* 版を添えられなくても申し込める */ }
     // ログイン中なら本人のトークンを添える（サーバーが決済画面のメール欄にアカウントの確認済みメールを入れ、
     //   マイページで確実に引き継げるようにする。価格・権利には使わない。取れない時は添えずに進む）
     var r = await call('guest-checkout', body, { token: await accountToken() });

@@ -53,12 +53,12 @@ const WEAPON_ORDER = ['SW', 'CM', 'PL', 'CT', 'BW'];
 const BIG5 = [['O', '開放性'], ['C', '誠実性'], ['E', '外向性'], ['A', '協調性'], ['N', '神経症傾向']];
 
 // 「{元素}×{武器種}のキャラクター」：原神で元素と武器種が共通するプレイアブルキャラ（性格タイプの判定ではない）。
-//   基準は診断用キャラマスター（js/characters118_v2_1.js）の名前・元素・武器種。scripts/type-characters.json の追加分を足す。
+//   基準は診断用キャラマスター（scripts/type-characters.json の base.file。いまは js/characters124_v2_2.js）の名前・元素・武器種。scripts/type-characters.json の追加分を足す。
 //   並びはマスターの順＋追加分の順で固定（生成のたびに変わらない）。同じページに同じ名前は1回だけ
 const CHAR_EXTRA = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/type-characters.json'), 'utf8'));
 const CHAR_MASTER = (() => {
   const ctx = {};
-  vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, CHAR_EXTRA.base.file), 'utf8')}\n;this.C = ETI_V2_CHARACTERS_2_1_0;`, ctx);
+  vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, CHAR_EXTRA.base.file), 'utf8')}\n;this.C = ${CHAR_EXTRA.base.const};`, ctx);
   return ctx.C.map((c) => ({ name: c.name, element: c.element, weapon: c.weapon }));
 })();
 export function charactersFor(code) {

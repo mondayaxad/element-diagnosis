@@ -3,28 +3,33 @@
 //
 // 版ごとの違い（設問・採点・翻訳＝ETI-ITEM/SCORE/TRANS-2.0.0 は共通で変えない）：
 //   ETI-MIRROR-2.0.2 … キャラクター座標 ETI-CHAR-2.0.1（js/characters118_v2.js）。MIRROR = 生スコア順位の1位。
+//   ETI-MIRROR-2.2.0 … キャラクター座標 ETI-CHAR-2.2.0（js/characters124_v2_2.js：2.1.0 の118名と同じ座標・順序＋
+//                      スネージナヤの6名を末尾に追加）。MIRROR の選び方は 2.1.0 と同じ（同率集合 → 元素 → 国家 → 武器 → 番号）。
 //   ETI-MIRROR-2.1.0 … キャラクター座標 ETI-CHAR-2.1.0（js/characters118_v2_1.js）。MIRROR は
 //                      js/eti_mirror_selection_v21.js（生スコア最大から 1e-10pt 以内の同率集合 →
 //                      元素 → 国家 → 武器 → canonical 番号）で1人を選ぶ。
 // どちらの版でも、一致率ランキング（rankings）は ETIv2.computeMirrorV2 の生スコア順のまま返す。
 // rankings[0] が MIRROR とは限らない（2.1.0 の同率時）。MIRROR 表示・保存には必ず .mirror を使う。
 //
-// 版の扱い（2026-10-03 決定）：
-//   - ETI v2 の結果・記録は Preview にしか存在しないため、保存済みの記録・mv の無い旧URL・レポートとも
-//     最新版（CURRENT）で表示する（displayVersionForSaved / versionFromUrlParam）。DB の保存行は書き換えない。
+// 版の扱い（2026-12-15 改定：発行済みの結果・レポートを変えない）：
+//   - 新しく診断した結果だけが最新版（CURRENT＝ETI-MIRROR-2.2.0）で計算・保存される。
+//   - 発行済みのもの（保存済みの記録・mv=2.1.0 や mv の無いURL・購入済みのレポート）は、これまでどおり
+//     ETI-MIRROR-2.1.0（ISSUED_DEFAULT）で表示する。保存済みの記録は、保存した版（2.2.0 なら 2.2.0）で表示する。
 //   - 旧版（ETI-MIRROR-2.0.2 / ETI-CHAR-2.0.1）の座標と計算はそのまま残し、computeMirror(…, 'ETI-MIRROR-2.0.2') で使える。
-//   - 新しい結果URL・共有URLには mv（例 mv=2.1.0）を付ける。将来の版で、mv 付きURLはその版のまま表示できる。
+//   - 結果URL・共有URLには mv（mv=2.2.0 / mv=2.1.0）を付ける。
 //
 // 依存：ETI_v2_QUESTIONS_100.js（ETI_V2_META）, eti_v2_prototypes.js, eti_v2_engine.js（ETIv2）,
 //       characters118_v2.js（ETI_V2_CHARACTERS）, characters118_v2_1.js（ETI_V2_CHARACTERS_2_1_0）,
+//       characters124_v2_2.js（ETI_V2_CHARACTERS_2_2_0）,
 //       eti_mirror_selection_v21.js（ETIMirrorSelectionV21）
 (function (root) {
   'use strict';
 
-  var CURRENT = 'ETI-MIRROR-2.1.0';
+  var CURRENT = 'ETI-MIRROR-2.2.0';        // 新しく診断した結果の版
+  var ISSUED_DEFAULT = 'ETI-MIRROR-2.1.0'; // 版の分からない発行済みの結果・レポート（mv の無いURL・購入済みのレポート）の版
   var LEGACY_V2 = 'ETI-MIRROR-2.0.2';
   // URL の mv パラメータ（短い表記）⇔ mirror_model_version
-  var URL_TOKEN = { '2.1.0': 'ETI-MIRROR-2.1.0', '2.0.2': 'ETI-MIRROR-2.0.2' };
+  var URL_TOKEN = { '2.2.0': 'ETI-MIRROR-2.2.0', '2.1.0': 'ETI-MIRROR-2.1.0', '2.0.2': 'ETI-MIRROR-2.0.2' };
   // 表示・辞書照合用の地域名の別表記（index.html / report.html の NATION_REGION_ALIAS_V2 と同じ既存の対応）
   var REGION_ALIAS = { 'ナド・クライ': 'ナドクライ' };
 
@@ -37,6 +42,7 @@
     switch (name) {
       case 'ETI_V2_CHARACTERS': return typeof ETI_V2_CHARACTERS !== 'undefined' ? ETI_V2_CHARACTERS : undefined;
       case 'ETI_V2_CHARACTERS_2_1_0': return typeof ETI_V2_CHARACTERS_2_1_0 !== 'undefined' ? ETI_V2_CHARACTERS_2_1_0 : undefined;
+      case 'ETI_V2_CHARACTERS_2_2_0': return typeof ETI_V2_CHARACTERS_2_2_0 !== 'undefined' ? ETI_V2_CHARACTERS_2_2_0 : undefined;
       case 'ETI_V2_META': return typeof ETI_V2_META !== 'undefined' ? ETI_V2_META : undefined;
       case 'ETIv2': return typeof ETIv2 !== 'undefined' ? ETIv2 : undefined;
       case 'ETIMirrorSelectionV21': return typeof ETIMirrorSelectionV21 !== 'undefined' ? ETIMirrorSelectionV21 : undefined;
@@ -52,28 +58,30 @@
     return {
       'ETI-MIRROR-2.0.2': { characterProfileVersion: 'ETI-CHAR-2.0.1', characters: g('ETI_V2_CHARACTERS'), selector: 'raw_top' },
       'ETI-MIRROR-2.1.0': { characterProfileVersion: 'ETI-CHAR-2.1.0', characters: g('ETI_V2_CHARACTERS_2_1_0'), selector: 'v21' },
+      'ETI-MIRROR-2.2.0': { characterProfileVersion: 'ETI-CHAR-2.2.0', characters: g('ETI_V2_CHARACTERS_2_2_0'), selector: 'v21' },
     };
   }
 
   // 保存済み・URL の版文字列を、計算できる版へ解決する。
-  // 2.1.0 以外（2.0.2 や、2.0.1 座標で表示していた過去の 2.0.0 等）は、これまでどおり ETI-CHAR-2.0.1 で計算する。
+  // 2.2.0・2.1.0 はその版で、それ以外（2.0.2 や、2.0.1 座標で表示していた過去の 2.0.0 等）はこれまでどおり ETI-CHAR-2.0.1 で計算する。
   function resolveVersion(mirrorModelVersion) {
-    return mirrorModelVersion === CURRENT ? CURRENT : LEGACY_V2;
+    return mirrorModelVersion === 'ETI-MIRROR-2.2.0' || mirrorModelVersion === 'ETI-MIRROR-2.1.0' ? mirrorModelVersion : LEGACY_V2;
   }
 
+  // mv 無し（または不明）のURLは、2.2.0 より前に発行された結果なので 2.1.0 のまま表示する（発行済みの結果を変えない）
   function versionFromUrlParam(mv) {
     if (mv && URL_TOKEN[mv]) return URL_TOKEN[mv];
-    return CURRENT; // mv 無し（または不明）のURLは最新版で表示する（Preview のデータは最新版へ更新する決定）
+    return ISSUED_DEFAULT;
   }
 
-  // 保存済みの記録を表示するときの版。Preview の v2 記録は保存時の版にかかわらず最新版で表示する。
-  function displayVersionForSaved(savedMirrorModelVersion) { // eslint-disable-line no-unused-vars
-    return CURRENT;
+  // 保存済みの記録を表示するときの版：2.2.0 で保存した記録は 2.2.0、それ以外の v2 記録はこれまでどおり 2.1.0
+  function displayVersionForSaved(savedMirrorModelVersion) {
+    return savedMirrorModelVersion === 'ETI-MIRROR-2.2.0' ? 'ETI-MIRROR-2.2.0' : ISSUED_DEFAULT;
   }
 
   function urlParamFor(mirrorModelVersion) {
     var v = resolveVersion(mirrorModelVersion);
-    return v === CURRENT ? '2.1.0' : '2.0.2';
+    return v === 'ETI-MIRROR-2.2.0' ? '2.2.0' : v === 'ETI-MIRROR-2.1.0' ? '2.1.0' : '2.0.2';
   }
 
   // 表示用：region が null の3名は表示だけ legacy.old_nation_field を使い、別表記を揃える（既存仕様と同じ）
@@ -120,7 +128,8 @@
         weaponPrototypes: deps.weaponPrototypes || g('WEAPON_PROTOTYPES_V2'),
       });
       mirror = rankings.find(function (r) { return r.canonicalIndex === sel.mirror.canonicalIndex; });
-      selectionMeta = sel.selectionMeta;
+      // 選び方は 2.1.0 と同じ部品（js/eti_mirror_selection_v21.js）。記録する版はこの計算の版にする
+      selectionMeta = Object.assign({}, sel.selectionMeta, { mirrorModelVersion: version, characterProfileVersion: model.characterProfileVersion });
     } else {
       mirror = rankings[0];
       selectionMeta = { mirrorModelVersion: version, characterProfileVersion: model.characterProfileVersion, selectedBy: 'highest_raw_score' };
@@ -167,6 +176,7 @@
 
   var api = {
     CURRENT: CURRENT,
+    ISSUED_DEFAULT: ISSUED_DEFAULT,
     LEGACY_V2: LEGACY_V2,
     resolveVersion: resolveVersion,
     versionFromUrlParam: versionFromUrlParam,
