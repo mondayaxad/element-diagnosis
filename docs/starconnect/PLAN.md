@@ -83,6 +83,7 @@ API：`/api/starconnect?op=…`（`me`・`save`・`people`・`person`・`heart`�
 - [x] SC3 サーバー（SQL は Preview DB に適用済み 2026-12-15・既存26表の件数は不変／API・ハート／スター）
 - [x] SC4 相性解析（公開範囲・逆視点・重複防止）。確定は戻り時の pair-confirm（Stripe で照合）
 - [x] SC4b-1 公開プロフィール /t/:slug（旗ありの時は sc_profiles の公開行だけ・OGP は名前とひとこと・画像はサイト共通・noindex）
-- [ ] SC4b-2 未着手：相性解析の Webhook での確定（戻らなかった時の取りこぼし対策）、カード画像（Storage）を OGP に使う
+- [x] SC4b-2 相性解析の Webhook での確定（api/stripe-webhook.js → handlePairWebhook。戻りの pair-confirm と同じ処理・何度来ても同じ）
+- [ ] SC4b-3 未着手：カード画像（Storage）を OGP に使う、相性解析の返金・dispute の反映（今は Stripe の管理画面で手動）
 - [ ] SC5 全テスト・Preview への反映・Preview での確認・朝の報告
   - Preview の旗（STARCONNECT_ENABLED・STARCONNECT_PAIR_SALES_OPEN、release-c-preview ブランチだけ）は Vercel の設定に承認が要るため未設定（2026-12-16 夜間）
