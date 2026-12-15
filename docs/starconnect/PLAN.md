@@ -84,7 +84,12 @@ API：`/api/starconnect?op=…`（`me`・`save`・`people`・`person`・`heart`�
 - [x] SC4 相性解析（公開範囲・逆視点・重複防止）。確定は戻り時の pair-confirm（Stripe で照合）
 - [x] SC4b-1 公開プロフィール /t/:slug（旗ありの時は sc_profiles の公開行だけ・OGP は名前とひとこと・画像はサイト共通・noindex）
 - [x] SC4b-2 相性解析の Webhook での確定（api/stripe-webhook.js → handlePairWebhook。戻りの pair-confirm と同じ処理・何度来ても同じ）
-- [x] SC4b-3 相性解析の返金（全額）・異議申し立ての反映（Webhook → refunded／disputed で閲覧を止める。異議で勝てば戻す）。SQL は docs/sql/starconnect_02_DRAFT_PREVIEW_ONLY.sql（**Preview DB には未適用**：承認待ち）
+- [x] SC4b-3 相性解析の返金（全額）・異議申し立ての反映（Webhook → refunded／disputed で閲覧を止める。異議で勝てば戻す）。SQL は docs/sql/starconnect_02_DRAFT_PREVIEW_ONLY.sql（Preview DB に適用済み 2026-12-16）
 - [ ] SC4b-4 未着手：カード画像（Storage）を OGP に使う
 - [ ] SC5 全テスト・Preview への反映・Preview での確認・朝の報告
-  - Preview の旗（STARCONNECT_ENABLED・STARCONNECT_PAIR_SALES_OPEN、release-c-preview ブランチだけ）は Vercel の設定に承認が要るため未設定（2026-12-16 夜間）
+  - Preview の旗（STARCONNECT_ENABLED・STARCONNECT_PAIR_SALES_OPEN）を release-c-preview ブランチだけに設定（2026-12-16 運営者承認）
+  - Preview での確認（2026-12-16・テスト用の2アカウント sc-e2e-a／b@example.com、診断記録は既存のテスト記録の写し）：
+    プロフィール作成・公開設定（同意）・私の記録に既存の診断記録・ハート／スター・相性解析のテスト決済（Stripe テストカード、決済画面まで約2秒）・
+    戻りで「届きました」・購入者の視点・相手の「私の記録」に無料の逆視点・同じ二人は「読む」だけ・公開プロフィール /t/… が 200。ページのエラー 0
+  - 見つかった不具合：sc_* に service_role の権限が無く、サーバーの読み書きが失敗 → 01 を修正、適用済みの環境向けに starconnect_03（Preview DB に適用済み）。
+    相手の「私の記録」で相性解析の一覧が古いまま → 開くたびに読み直すよう修正

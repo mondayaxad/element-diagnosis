@@ -40,6 +40,10 @@ test('starconnect_01：二度適用しても既存の表は変わらず、sc_* �
     sc.forEach((x) => assert.match(x, /:(t|true)$/, x));
     const grants = lines(db, "select count(*) from information_schema.role_table_grants where table_schema = 'public' and table_name like 'sc\\_%' and grantee in ('anon','authenticated')")[0];
     assert.equal(grants, '0');
+    // サーバー（service_role）は読み書きできる（Supabase の既定の付与に頼らない）。削除は取り消し・ブロック解除の3表だけ
+    const sr = lines(db, "select table_name || ':' || string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants where table_schema = 'public' and table_name like 'sc\\_%' and grantee = 'service_role' and privilege_type in ('SELECT','INSERT','UPDATE','DELETE') group by table_name order by 1");
+    assert.equal(sr.length, 9);
+    sr.forEach((x) => assert.match(x, /^(sc_hearts|sc_stars|sc_blocks):DELETE,INSERT,SELECT,UPDATE$|^sc_[a-z_]+:INSERT,SELECT,UPDATE$/, x));
   } finally { dropDb(db); }
 });
 
