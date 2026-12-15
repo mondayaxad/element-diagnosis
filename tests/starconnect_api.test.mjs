@@ -378,3 +378,18 @@ test('承認済みの画面（LIVE）：apply は本人の操作だけを seien-
   assert.equal((await e.call('apply', { calls: [{ fn: 'sendHeart', args: [id, b.id] }, { fn: 'setMood', args: [id, id, 'multi'] }] }, 'ta')).statusCode, 400);
   assert.equal((await e.call('apply', { calls: [{ fn: 'sendHeart', args: [b.id, id] }] }, 'ta')).statusCode, 403);
 });
+
+test('承認済みの画面（LIVE）：ページを公開していない人から届いたスターも、名前だけで一覧に出る（中身・URL は渡さない）', async () => {
+  const e = setup();
+  const b = await member(e, 'tb', 'ひかり');
+  e.db.addUser('ta');
+  const a = (await e.call('state', {}, 'ta')).body.me;
+  await e.call('apply', { calls: [{ fn: 'setShared', args: [a, a, { name: 'そら', headline: 'ひみつ' }] }] }, 'ta');
+  assert.equal((await e.call('star', { to: b.id }, 'ta')).statusCode, 200);
+  const r = await e.call('state', {}, 'tb');
+  const p = r.body.people.find((x) => x.id === a);
+  assert.deepEqual(Object.keys(p).sort(), ['id', 'listed', 'minor', 'name', 'published', 'sample', 'slug', 'stars']);
+  assert.equal(p.name, 'そら');
+  assert.equal(p.slug, '');
+  assert.equal(r.body.rel.starTransfers.filter((t) => t.from === a && t.to === b.id).length, 1);
+});

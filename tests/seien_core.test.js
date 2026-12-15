@@ -148,9 +148,14 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(r, /getItem\('seien_return'\)/);
   assert.match(r, /element-diagnosis-five\.vercel\.app/);
   const app = fs.readFileSync(require.resolve('../js/seien-app.js'), 'utf8');
-  // スターコネクト（実データの相性解析だけ）：#/realpair/<注文ID> の時に /api/starconnect?op=pair-view を1回だけ読む（デモの状態は送らない）
-  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\)|'\/api\/starconnect\?op=pair-view')/, 'デモの固定データ以外は送受信しない（実データの相性解析の閲覧を除く）');
-  assert.equal((app.match(/\bfetch\s*\('\/api\/starconnect/g) || []).length, 1);
+  // スターコネクト（実データ）：#/realpair/<注文ID> の閲覧と、旗がある時の本人のデータ（liveApi）だけ /api/starconnect を使う。デモの状態は送らない
+  assert.doesNotMatch(app, /\bfetch\s*\((?!'\/assets\/seien\/' \+ n \+ '\.json'\)|'\/api\/starconnect\?op=pair-view'|'\/api\/starconnect\?op=' \+ op,)/, 'デモの固定データ以外は送受信しない（実データの画面を除く）');
+  assert.equal((app.match(/\bfetch\s*\('\/api\/starconnect/g) || []).length, 2);
+  assert.match(app, /var LIVE = \{ on: SC_ON && !STANDALONE,/, '本人のデータで動くのは旗がある時だけ（単体版は動かない）');
+  assert.match(app, /function load\(\) \{\n    if \(LIVE\.on\) return S;/, '旗がある時はデモの保存（localStorage）を読まない');
+  assert.match(app, /function save\(\) \{ if \(LIVE\.on\) return;/, '旗がある時はデモの保存（localStorage）に書かない');
+  const ops = [...app.matchAll(/liveApi\('([a-z-]+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(ops)].sort(), ['apply', 'pair-buy', 'pair-confirm', 'pair-quote', 'save', 'state'], 'サーバーへ送る操作の種類');
   assert.match(app, /body: JSON\.stringify\(\{ orderId: orderId \}\)/, '送るのは注文IDだけ');
   assert.match(app, /\['demo', 'profiles', 'eti-demo', 'pair-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の4ファイルだけ（第15回で相性解析の見本を追加）');
 });
