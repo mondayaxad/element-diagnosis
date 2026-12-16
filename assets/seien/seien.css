@@ -3206,3 +3206,16 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .p4.r52 .r5-key .t { margin: 0 0 8px; font-family: var(--serif); font-size: 19px; line-height: 1.55; font-weight: 700; color: #f4e6c0; }
 .p4.r52 .r5-key .d { margin: 0; font-size: 12.5px; line-height: 1.75; color: #c3ccd5; }
 .p4.r52 .r5-lists + .r5-sub { margin-top: 18px; }
+
+/* 証の枠の素材（2026-12-16）：解析・完全解析は PNG の輪を紋章の背面に重ね、CSS の白い二重枠・四方の菱形・解析の輪は使わない。
+   邪眼の素材は輪が画像幅の約92%（元素は約86%）なので、枠の層だけ縮めて輪の径を揃える */
+.proof.framed .pr-frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; object-fit: contain; }
+.proof.framed.k-jagan .pr-frame { transform: scale(.935); }
+.proof.framed .pr-emb { width: 64%; height: 64%; }
+.proof.framed.k-jagan .pr-emb, .proof.k-jagan .pr-emb { width: 74%; height: 74%; }
+.proof.k-element:not(.framed) .pr-emb { width: 64%; height: 64%; }
+.proof.framed .pr-glow { inset: 14%; box-shadow: none; animation: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 24%, transparent), transparent 72%); }
+.proof.framed.t-analyzed .pr-glow { background: none; }
+.proof.framed img.pr-emb { filter: none; }
+.th-silver .proof.framed .pr-glow { box-shadow: none; }
+.proof.framed .pr-frame { filter: none; }

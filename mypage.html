@@ -2805,12 +2805,12 @@ function mpJaganBuyButton(r, product, cls, source) {
     + `<a class="mp-rec-sample" href="${isC ? '/jagan/complete-sample' : '/jagan/sample'}#r=${encodeURIComponent(r.jg.id)}&amp;from=mypage">${isC ? '完全解析' : '邪眼解析レポート'}のサンプルを見る</a>`;
 }
 // 解析レポート（A ¥1,000）の行・完全解析（B ¥3,000）の行（元素診断の mpAnalysisRowHtml・mpCompleteRowHtml と同じ考え方）
-function mpJaganRowA(r, cls, source) {
-  if (r.purchased) return `<a class="${cls}" href="/jagan/report?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_report_read',{source:'${source}'})">邪眼解析レポートを読む</a>`;
+function mpJaganRowA(r, cls, source, label) {
+  if (r.purchased) return `<a class="${cls}" href="/jagan/report?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_report_read',{source:'${source}'})">${label || '邪眼解析レポートを読む'}</a>`;
   return mpJaganBuyButton(r, 'report', cls, source);
 }
-function mpJaganRowB(r, cls, source) {
-  if (r.completeOwned) return `<a class="${cls}" href="/jagan/dipper?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_complete_read',{source:'${source}'})">完全解析「DIPPER」を読む</a>`;
+function mpJaganRowB(r, cls, source, label) {
+  if (r.completeOwned) return `<a class="${cls}" href="/jagan/dipper?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_complete_read',{source:'${source}'})">${label || '完全解析「DIPPER」を読む'}</a>`;
   return mpJaganBuyButton(r, 'complete', cls, source);
 }
 // 完全解析の三つの視点（元素診断の caLensBlockHtml と同じ並び・同じ部品。色線つきの3行と、統合の一文）
@@ -4298,42 +4298,56 @@ function mpWithoutSameResultDuplicates(sessions) {
   const ids = new Set(sessions.map((s) => s && s.id));
   return sessions.filter((s) => !(s && s.complete && s.complete.duplicateOf && ids.has(s.complete.duplicateOf)));
 }
-// 星縁スターコネクト「私の記録」の入口（証のカード・コレクション・購入済みレポート）に使う材料。
-//   段階・購入の行・価格は、今のマイページと同じ関数で決める（新しい判定は作らない）。
-//   購入状態を確かめられない時（mpEntitlementOk=false・邪眼の entKnown=false）は「診断済み」として出し、購入の導線は出さない。
+// 星縁スターコネクト「私の記録」の材料（証のカード・証のコレクションと詳細・購入済みレポートの本棚）。
+//   段階・購入の行・価格は、今のマイページと同じ関数で決める（新しい判定は作らない）。権利は記録（診断回）×商品の単位で見る。
+//   証の集約キーは「診断シリーズ × 正式な証の種類」（元素診断＝季節の紋章の組×元素、邪眼診断＝元素）。種類を確定できない記録は1件ずつ。
+//   購入状態を確かめられない時（mpEntitlementOk=false・邪眼の entKnown=false）は、段階を上げず、購入の導線を出さず、「購入状況を確認できません」と再読み込みを出す。
 function mpHubData(records) {
-  const tierOf = (r) => {
-    const known = r.kind === 'jagan' ? r.entKnown === true : mpEntitlementOk;
-    if (!known) return 'diagnosed';
-    return mpIsComplete(r) ? 'complete' : mpAwake(r) ? 'analyzed' : 'diagnosed';
-  };
   const rank = { diagnosed: 0, analyzed: 1, complete: 2 };
-  const item = (r, i) => ({ i, kind: r.kind === 'jagan' ? 'jagan' : 'element', el: r.el || '', color: r.color || '', tier: tierOf(r),
-    label: r.typeName || r.el || '', date: mpDate(r.date), emblem: mpEmblemSrc(r) });
-  const all = records.map(item);
-  const best = (kind) => {
-    let b = null;
-    all.forEach((x) => { if (x.kind === kind && (!b || rank[x.tier] > rank[b.tier])) b = x; });   // 新しい順なので、同じ段階なら新しい方
-    if (!b) return null;
-    const r = records[b.i];
-    const known = b.kind === 'jagan' ? r.entKnown === true : mpEntitlementOk;
-    let acts = '';
-    if (known && b.tier === 'diagnosed') acts = b.kind === 'jagan' ? mpJaganRowA(r, 'mp-btn sc-btn-s', 'mypage_archive') : mpAnalysisRowHtml(r, 'mp-btn sc-btn-s', 'mypage_archive');
-    else if (known && b.tier === 'analyzed') acts = b.kind === 'jagan' ? mpJaganRowB(r, 'mp-btn sc-btn-s', 'mypage_archive') : mpCompleteRowHtml(r, 'mp-btn sc-btn-s', 'mypage_archive');
-    return Object.assign({ acts }, b);
-  };
-  // 購入済みレポート：読める行だけ（今のマイページの行をそのまま使う）
-  const reports = [];
-  records.forEach((r, i) => {
-    const x = all[i];
-    if (x.tier === 'diagnosed') return;
+  const recs = records.map((r, i) => {
     const jg = r.kind === 'jagan';
-    const read = jg ? (r.purchased ? mpJaganRowA(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (r.completeOwned ? mpJaganRowB(r, 'mp-btn sc-btn-s', 'mypage_reports') : '')
-      : (r.purchased ? mpAnalysisRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (mpOwnsComplete(r) ? mpCompleteRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '');
-    const hasA = !!r.purchased, hasB = jg ? !!r.completeOwned : mpOwnsComplete(r);
-    reports.push(Object.assign({ read, title: (jg ? '邪眼診断' : '元素診断') + '・' + [hasA ? '解析レポート' : '', hasB ? '完全解析' : ''].filter(Boolean).join('・') }, x));
+    const kind = jg ? 'jagan' : 'element';
+    const known = jg ? r.entKnown === true : mpEntitlementOk;
+    const tier = !known ? 'diagnosed' : mpIsComplete(r) ? 'complete' : mpAwake(r) ? 'analyzed' : 'diagnosed';
+    const hasA = known && !!r.purchased;
+    const hasB = known && (jg ? !!r.completeOwned : mpOwnsComplete(r));
+    const rowA = (cls, label) => (jg ? mpJaganRowA(r, cls, 'mypage_archive', label) : mpAnalysisRowHtml(r, cls, 'mypage_archive'));
+    const rowB = (cls, label) => (jg ? mpJaganRowB(r, cls, 'mypage_archive', label) : mpCompleteRowHtml(r, cls, 'mypage_archive'));
+    // 読む：完全解析（邪眼は DIPPER）が主、両方ある時は解析レポートを副リンクに
+    const main = hasB ? rowB('mp-btn sc-read', 'DIPPERを読む') : hasA ? rowA('mp-btn sc-read', '解析レポートを読む') : '';
+    const sub = hasA && hasB ? rowA('sc-sublink', '解析レポートを読む') : '';
+    // 購入の案内（読む操作とは分ける）：まだ持っていない商品の、今のマイページと同じボタン
+    const buy = !known ? '' : !hasA ? rowA('mp-btn sc-btn-s') : !hasB ? rowB('mp-btn sc-btn-s') : '';
+    const ek = MP_JAGAN_EMBLEM[r.el] || '';
+    const group = !ek ? 'rec:' + i : jg ? 'jagan:' + ek : 'element:' + mpEmblemSeasonKey(r) + ':' + ek;
+    const id = jg ? (r.jg && r.jg.id) || '' : (r.session && r.session.id) || '';
+    return { i, id, kind, group, el: r.el || '', ek, color: r.color || '', tier, known, hasA, hasB,
+      label: r.typeName || '', code: r.code || '', date: mpDate(r.date), t: new Date(r.date).getTime() || 0,
+      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy,
+      product: !hasA && !hasB ? '' : jg ? (hasB ? '完全解析「DIPPER」' : '邪眼解析レポート') : (hasB ? '完全解析' : '解析レポート') };
   });
-  return { element: best('element'), jagan: best('jagan'), all, reports, count: records.length, latest: records[0] ? mpDate(records[0].date) : '' };
+  // 代表：最高段階 → 同じ段階は診断日の新しい順 → 同じ日時は記録 ID で固定
+  const better = (a, b) => (rank[a.tier] - rank[b.tier]) || (a.t - b.t) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  const groups = [];
+  const byKey = {};
+  recs.forEach((x) => {
+    let g = byKey[x.group];
+    if (!g) { g = byKey[x.group] = { key: x.group, kind: x.kind, recs: [] }; groups.push(g); }
+    g.recs.push(x.i);
+  });
+  groups.forEach((g) => {
+    g.recs.sort((a, b) => (recs[b].t - recs[a].t) || (recs[a].id < recs[b].id ? 1 : -1));
+    g.rep = g.recs.reduce((best, i) => (best === null || better(recs[i], recs[best]) > 0 ? i : best), null);
+  });
+  const top = (kind) => {
+    let best = null;
+    recs.forEach((x) => { if (x.kind === kind && (best === null || better(x, recs[best]) > 0)) best = x.i; });
+    return best;
+  };
+  return { recs, groups, top: { element: top('element'), jagan: top('jagan') },
+    shelf: recs.filter((x) => x.hasA || x.hasB).map((x) => x.i),
+    count: records.length, latest: records[0] ? mpDate(records[0].date) : '',
+    unknown: recs.some((x) => !x.known) };
 }
 // 邪眼診断の記録がある時だけ、これまでのあなた・右上の選択で「元素」「邪眼」の印を付ける
 let mpHasJagan = false;

@@ -2832,9 +2832,18 @@
   function emblemSrc(kind, element, tier) { return asset(C.emblemPath(kind, element, tier)); }
   var PROOF_KIND = { element: { ja: '元素の証', diag: '元素診断', mean: '元素診断で見つけた、あなたの元素を示す章です。' }, jagan: { ja: '邪眼の証', diag: '邪眼診断', mean: '邪眼診断で見つけた、内に秘めた元素を示す章です。' } };
   // 段階の重ね：診断済み＝章のみ／解析＝元素色の光と銀の細線／完全解析＝結晶の面・四方の銀飾り・深い光
+  // 証の枠（解析＝細い円弧、完全解析＝専用の円）は素材 PNG を紋章の背面に重ねる（マイページの「私の記録」と同じ素材・同じ配置）。
+  //   素材が読めない時は枠だけ消える（紋章・名前・段階はそのまま）
+  function proofFrameSrc(kind, element, tier) {
+    if (tier !== 'analyzed' && tier !== 'complete') return '';
+    var k = kind === 'jagan' ? 'jagan' : 'element', f = String(C.emblemPath(k, element, tier)).split('/').pop();
+    return asset('assets/emblems/frames/' + k + '/' + (tier === 'complete' ? 'complete' : 'analysis') + '/' + f);
+  }
   function proofEmb(pf, size) {
-    return '<span class="proof k-' + (pf.kind === 'jagan' ? 'jagan' : 'element') + ' t-' + pf.tier + (size ? ' ' + size : '') + '" style="--c:' + elColor(pf.element) + '"><i class="pr-glow"></i><img src="' + esc(emblemSrc(pf.kind, pf.element, pf.tier)) + '" alt="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja) + '">' +
-      (pf.tier === 'complete' ? '<i class="pr-facet"></i><i class="pr-orn"><b></b><b></b><b></b><b></b></i>' : '') + '</span>';
+    var fr = proofFrameSrc(pf.kind, pf.element, pf.tier);
+    return '<span class="proof k-' + (pf.kind === 'jagan' ? 'jagan' : 'element') + ' t-' + pf.tier + (fr ? ' framed' : '') + (size ? ' ' + size : '') + '" style="--c:' + elColor(pf.element) + '"><i class="pr-glow"></i>' +
+      (fr ? '<img class="pr-frame" src="' + esc(fr) + '" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
+      '<img class="pr-emb" src="' + esc(emblemSrc(pf.kind, pf.element, pf.tier)) + '" alt="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja) + '"></span>';
   }
   function proofsStrip(p, own, canEdit) {
     if (canEdit === undefined) canEdit = own;
