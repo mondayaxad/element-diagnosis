@@ -721,7 +721,10 @@ test('以前の形（タイプ名だけ）で表示中のページは、開い�
   const mine = st.people.find((p) => p.id === st.me);
   assert.ok(mine.diagnosis && mine.diagnosis.element, 'state でも足される');
   assert.equal(Object.keys(mine.diagnosis.params).length, 5);
-  // 以前の保存で傾向が空だったものも足す
+  // 以前の保存で傾向が空だったものも足す（本人がまだ選んでいない時も）
+  delete row.body.diagnosisDecided; row.body.diagnosis = Object.assign({}, mine.diagnosis, { params: {} });
+  assert.equal(Object.keys((await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.params).length, 5);
+  row.body.diagnosisDecided = true;
   row.body.diagnosis = Object.assign({}, mine.diagnosis, { params: {} });
   assert.equal(Object.keys((await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.params).length, 5);
   row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
