@@ -245,7 +245,7 @@
 
   // 代表の証（v52b の見せ方）：大きな証・タイプ名・段階の一言。下の行に「レポートを読む」・証を完成させる・ページに飾る
   var NOTE = { complete: 'この証は完成しています', analyzed: '完全解析で、証が完成します', diagnosed: 'レポートを読むと、証が育ちます' };
-  var SW = '<label class="sc-sw" data-sc-pubsw hidden><input type="checkbox" role="switch" data-sc-pubsw-in aria-label="この診断を私のページに飾る"><span class="tr" aria-hidden="true"></span><span class="lb">ページに飾る</span></label>';
+  function SW(kind) { return '<label class="sc-sw" data-sc-pubsw="' + kind + '" hidden><input type="checkbox" role="switch" data-sc-pubsw-in="' + kind + '" aria-label="この' + KIND[kind].ja + 'を私のページに飾る"><span class="tr" aria-hidden="true"></span><span class="lb">ページに飾る</span></label>'; }
   function akHtml(kind, H, rev) {
     var K = KIND[kind], i = H.top[kind], x = i == null ? null : H.recs[i];
     if (!x) return '<div class="sc-ak locked"><span class="sc-ak-emb"><img class="sc-lockimg" src="' + HUB_LOCK[kind] + '" alt="未解放の' + K.ja + 'の証"></span>' +
@@ -261,7 +261,7 @@
       '<button type="button" class="t" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) +
       '<span class="st">' + st + '</span><span class="nt">' + (x.known ? NOTE[x.tier] : '') + '</span></button>' +
       (!x.known ? '<div class="sc-ak-acts">' + unknownHtml() + '</div>' :
-        '<div class="sc-ak-acts">' + (x.main ? '<span class="sc-ak-read">' + x.main + '</span>' : '') + fin + (kind === 'element' ? SW : '') +
+        '<div class="sc-ak-acts">' + (x.main ? '<span class="sc-ak-read">' + x.main + '</span>' : '') + fin + SW(kind) +
         (!x.main && x.buy ? '<div class="sc-ak-buy">' + x.buy + '</div>' : '') + '</div>') + '</div>';
   }
   // コレクション：文字は「元素・段階」だけ。記録の数は丸で囲んだ数字の印。絞り込みは すべて／元素診断／邪眼診断／その他
@@ -443,15 +443,20 @@
 
   // 「公開する診断を確認」：私のページがある人だけ。保存の前に、公開される記録（日付・タイプ）と実際に出る文を見せる。
   //   公開するのはタイプ名だけ（同意の範囲）。サーバーは確かめた記録と違えば保存しない（save の diagnosisRecordId）
-  var PUB = { shown: null, p: null, pv: null };
-  function setPub(p, pv, shown) {
+  //   邪眼診断も任意で飾れる（初期値は出さない。出すのは名前・元素・異相の名前だけ）
+  var PUB = { shown: null, p: null, pv: null, jagan: { pv: null, shown: null } };
+  function setPub(p, pv, shown, jv, jshown) {
     PUB.p = p; PUB.pv = pv || null; PUB.shown = shown || null;
+    if (jv !== undefined) PUB.jagan = { pv: jv || null, shown: jshown || null };
     markShown();
-    var sw = CTX.root && CTX.root.querySelector('[data-sc-pubsw]');
-    if (!sw) return;
-    sw.hidden = !p || !PUB.pv;
-    var inp = sw.querySelector('input'); if (inp) inp.checked = !!PUB.shown;
+    [['element', PUB.pv, PUB.shown], ['jagan', PUB.jagan.pv, PUB.jagan.shown]].forEach(function (k) {
+      var sw = CTX.root && CTX.root.querySelector('[data-sc-pubsw="' + k[0] + '"]');
+      if (!sw) return;
+      sw.hidden = !p || !k[1];
+      var inp = sw.querySelector('input'); if (inp) inp.checked = !!k[2];
+    });
   }
+  function setPubMe(j) { setPub(j.profile || null, j.diagnosisPreview, j.shownRecordId, j.jaganPreview, j.shownJaganId); }
   // 私のページに出している記録（本人にだけ「展示中」と出す）
   var SHOWN_BADGE = '<b class="sc-badge sc-shown">私のページに展示中</b>';
   function markShown() {
@@ -465,23 +470,28 @@
   }
   // 「ページに飾る」：オンで最新の元素診断を私のページに出す（出すのはタイプ名・元素・武器・国と5つの傾向だけ）。オフで出さない
   async function savePubSwitch(inp) {
-    var on = !!inp.checked, sw = inp.closest('[data-sc-pubsw]');
+    var on = !!inp.checked, sw = inp.closest('[data-sc-pubsw]'), jg = inp.getAttribute('data-sc-pubsw-in') === 'jagan';
+    var cur = function () { return jg ? PUB.jagan.pv : PUB.pv; };
+    var body = function () { return jg ? (on ? { showJagan: true, jaganRecordId: cur() && cur().recordId } : { showJagan: false }) : (on ? { showDiagnosis: true, diagnosisRecordId: cur() && cur().recordId } : { showDiagnosis: false }); };
     inp.disabled = true;
-    var r = await api('save', on ? { showDiagnosis: true, diagnosisRecordId: PUB.pv && PUB.pv.recordId } : { showDiagnosis: false });
+    var r = await api('save', body());
     if (r.status !== 200 && r.j && r.j.error === 'record_changed' && on) {
-      var m = await api('me'); if (m.status === 200 && m.j) setPub(m.j.profile || null, m.j.diagnosisPreview, m.j.shownRecordId);
-      r = await api('save', { showDiagnosis: true, diagnosisRecordId: PUB.pv && PUB.pv.recordId });
+      var m = await api('me'); if (m.status === 200 && m.j) setPubMe(m.j);
+      r = await api('save', body());
     }
     inp.disabled = false;
     if (r.status === 200) {
       track(on ? 'starconnect_proof_show' : 'starconnect_proof_hide');
       if (r.j && r.j.profile) PUB.p = r.j.profile;
-      PUB.shown = on && PUB.pv ? PUB.pv.recordId : null; markShown();
-      flash(sw, on ? '私のページに飾りました' + (PUB.pv ? '（' + PUB.pv.type + '）' : '') : '私のページから外しました');
+      var pv = cur();
+      if (jg) PUB.jagan.shown = on && pv ? pv.recordId : null; else PUB.shown = on && pv ? pv.recordId : null;
+      markShown();
+      flash(sw, on ? '私のページに飾りました' + (pv ? '（' + pv.type + '）' : '') : '私のページから外しました');
       return;
     }
     inp.checked = !on;
-    flash(sw, r.j && r.j.error === 'no_diagnosis' ? '私のページに出せる元素診断の記録が見つかりませんでした' : '保存できませんでした。時間をおいてもう一度お試しください');
+    var none = r.j && (r.j.error === 'no_diagnosis' || r.j.error === 'no_jagan');
+    flash(sw, none ? '私のページに出せる' + (jg ? '邪眼診断' : '元素診断') + 'の記録が見つかりませんでした' : '保存できませんでした。時間をおいてもう一度お試しください');
   }
   function flash(near, text) {
     var box = near && near.closest('.sc-ak'); if (!box) return;
@@ -491,7 +501,7 @@
   async function loadCard() {
     var r = await api('me');
     var p = r.status === 200 && r.j && r.j.profile;
-    setPub(p || null, r.status === 200 && r.j ? r.j.diagnosisPreview : null, r.status === 200 && r.j ? r.j.shownRecordId : null);
+    if (r.status === 200 && r.j) setPubMe(r.j); else setPub(p || null, null, null, null, null);
     // カードの欄は私の記録から外した（私のページで作る）。ここでは「ページに飾る」の状態だけ読む
   }
 

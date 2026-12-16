@@ -717,6 +717,12 @@ test('記録は原則公開：選ぶ前は、開くたびに最新の元素診�
   assert.equal((await e.call('save', { published: true }, 'ta')).statusCode, 200);
   const pub = (await e.call('person', { slug }, 'tb')).body;
   assert.ok(!JSON.stringify(pub).includes(m2.shownRecordId));
+  // 「ページに飾る」を本人が選んだ後も、表示中なら再診断で最新へそろう
+  assert.equal((await e.call('save', { showDiagnosis: true }, 'ta')).statusCode, 200);
+  e.db.addRecord(uid, S1, { element: '水', weapon: '法器', completed_at: new Date(Date.now() + 3000).toISOString() });
+  const m25 = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m25.profile.profile.diagnosis.element, '水', '選んだ後の再診断も最新へ');
+  assert.equal(m25.shownRecordId, m25.diagnosisPreview.recordId);
   // 非表示を選ぶと、再診断しても戻さない
   assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
   e.db.addRecord(uid, S1, { completed_at: new Date(Date.now() + 5000).toISOString() });
@@ -743,4 +749,45 @@ test('以前の形（タイプ名だけ）で表示中のページは、開い�
   row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
   const m = (await e.call('me', {}, 'ta')).body;
   assert.ok(!m.profile.profile.diagnosis || !m.profile.profile.diagnosis.label);
+});
+
+test('邪眼診断は任意：初期値は出さない。「ページに飾る」で名前・元素・異相だけ出す（コード・購入段階・記録 ID は公開側に出さない）。再診断で最新へ・外すと戻さない', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  await member(e, 'tb', 'ぼたん', S2);
+  const uid = e.db.T.sc_profiles[0].owner_user_id;
+  const slug = e.db.T.sc_profiles[0].slug;
+  // 邪眼の記録が無いうちは飾れない
+  assert.equal((await e.call('save', { showJagan: true }, 'ta')).statusCode, 409);
+  const j1 = e.db.addJagan(uid, { element: '氷', name: '迷走者', type: '迷走', code: 'ANAX' }, new Date(Date.now() - 1000).toISOString());
+  let m = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m.jaganPreview.recordId, j1);
+  assert.equal(m.shownJaganId, null, '初期値は出さない');
+  assert.equal((await e.call('person', { slug }, 'tb')).body.person.jagan, null);
+  // 確かめた記録と違えば保存しない
+  assert.equal((await e.call('save', { showJagan: true, jaganRecordId: 'other' }, 'ta')).statusCode, 409);
+  assert.equal((await e.call('save', { showJagan: true, jaganRecordId: j1 }, 'ta')).statusCode, 200);
+  m = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m.shownJaganId, j1);
+  let pub = (await e.call('person', { slug }, 'tb')).body;
+  assert.deepEqual(pub.person.jagan, { label: '迷走者', element: '氷', type: '迷走' });
+  const raw = JSON.stringify(pub);
+  assert.ok(!raw.includes(j1) && !raw.includes('ANAX'), '記録 ID・コードは出さない');
+  // ほかの保存（apply）でも消えない
+  const st = (await e.call('state', {}, 'ta')).body;
+  assert.equal((await e.call('apply', { calls: [{ fn: 'setShared', args: [st.me, st.me, { headline: 'こんにちは' }] }] }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('person', { slug }, 'tb')).body.person.jagan.label, '迷走者');
+  // 元素診断の表示とは別に扱う
+  assert.ok((await e.call('person', { slug }, 'tb')).body.person.diagnosis.label);
+  // 再診断の後は最新へ
+  const j2 = e.db.addJagan(uid, { element: '雷', name: '疑潮者', type: '疑潮', code: 'HYSU' });
+  m = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m.shownJaganId, j2);
+  assert.equal((await e.call('person', { slug }, 'tb')).body.person.jagan.element, '雷');
+  // 外すと、再診断しても戻さない
+  assert.equal((await e.call('save', { showJagan: false }, 'ta')).statusCode, 200);
+  e.db.addJagan(uid, { element: '炎' }, new Date(Date.now() + 5000).toISOString());
+  m = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m.shownJaganId, null);
+  assert.equal((await e.call('person', { slug }, 'tb')).body.person.jagan, null);
 });
