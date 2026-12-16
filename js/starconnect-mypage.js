@@ -153,7 +153,7 @@
     '.sc-sheet .hd{display:grid;justify-items:center;gap:6px;text-align:center;padding:6px 0 14px;border-bottom:1px solid var(--line)}.sc-sheet .hd .sc-nm{justify-content:center}' +
     '.sc-sheet .x{position:sticky;top:0;float:right;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.06);color:var(--text);font-size:20px;cursor:pointer}' +
     '.sc-srec{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.sc-srec .m{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--sub)}.sc-srec .m b{color:var(--text);font-weight:500;font-size:14px}' +
-    '.sc-srec .reads{display:grid;gap:6px}.sc-srec .reads .mp-btn{width:100%}.sc-srec details.mp-rec{margin:4px 0 0}' +
+    '.sc-srec.sc-hl{box-shadow:inset 3px 0 0 var(--gold,#c9a96e);padding-left:12px;background:rgba(201,169,110,.06)}.sc-srec .reads{display:grid;gap:6px}.sc-srec .reads .mp-btn{width:100%}.sc-srec details.mp-rec{margin:4px 0 0}' +
     // 購入済みレポートの本棚（スマホ1列・PC 2列）
     '.sc-shelf{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:720px){.sc-shelf{grid-template-columns:1fr 1fr}html.sc-theme .wrap{max-width:760px}}' +
     '.sc-book{display:grid;grid-template-columns:76px 1fr;gap:10px 14px;align-items:center;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}' +
@@ -209,7 +209,7 @@
       '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b><span class="dt">未診断・診断すると証が届きます</span></div>' +
       '<div class="sc-ak-acts"><a class="mp-btn sc-btn-s" href="' + K.start + '">' + K.ja + 'を受ける（無料）</a></div></div>';
     return '<div class="sc-ak t-' + x.tier + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
-      '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) + tierHtml(x) + '<span class="dt">' + esc(x.date) + '</span></div>' +
+      '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) + tierHtml(x) + '<span class="dt">' + (kind === 'element' && PUB.shown !== undefined ? '代表の証・' : '') + esc(x.date) + '</span></div>' +
       (!x.known ? unknownHtml() : x.main ? '<div class="sc-ak-read">' + x.main + x.sub + '</div>' : '') +
       '<div class="sc-ak-acts"><button type="button" class="sc-more-link" data-sc-group="' + esc(x.group) + '">記録を見る ›</button>' +
       (kind === 'element' ? '<button type="button" class="sc-more-link" data-sc-pub hidden>公開する診断を確認 ›</button>' : '') +
@@ -266,7 +266,7 @@
       '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].ja + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + tierHtml(x) + '</div>';
     h += g.recs.map(function (i) {
       var y = H.recs[i];
-      return '<div class="sc-srec" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + '<span>' + y.summary + '</span></div>' +
+      return '<div class="sc-srec" data-sc-rid="' + esc(y.id) + '" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + '<span>' + y.summary + '</span></div>' +
         '<div class="sc-kv"><span class="k">証の段階</span>' + tierHtml(y) + '</div>' +
         '<div class="sc-kv"><span class="k">読めるレポート</span>' + (!y.known ? unknownHtml() : (y.main ? '<div class="reads">' + y.main + y.sub + '</div>' : '<span class="v">まだありません</span>')) + '</div>' +
         (y.known && y.buy ? '<div class="sc-kv"><span class="k">購入できるもの</span><div class="reads">' + y.buy + '</div></div>' : '') +
@@ -393,9 +393,10 @@
     var h = '<div class="in" role="document"><button type="button" class="x" data-sc-pub-close aria-label="閉じる">×</button><div class="hd"><b style="font-size:16px">公開する診断を確認</b>' +
       '<span class="sc-tier"><i aria-hidden="true"></i>' + (on ? '私のページで公開中：' + esc(d.label) : '今は公開していません') + '</span></div>';
     if (pv) {
-      h += '<div class="sc-srec"><div class="m"><b>公開される記録</b><span>元素診断 ／ ' + esc(pv.date) + ' ／ ' + esc(pv.type) + '</span></div>' +
+      h += '<div class="sc-srec"><div class="m"><b>公開される記録（最新の元素診断）</b><span>元素診断 ／ ' + esc(pv.date) + ' ／ ' + esc(pv.type) + '</span></div>' +
         '<div class="m"><b>私のページに出る文</b></div><p style="margin:0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px">診断から分かる私：' + esc(pv.text) + '</p>' +
-        '<p class="sc-empty-note">出るのはタイプ名だけです。診断コード・購入した段階・邪眼診断の結果は出ません。あとで再診断しても、ここで公開し直すまで切り替わりません。</p></div>';
+        '<p class="sc-empty-note">上の「代表の証」は、いちばん進んだ段階の記録です。私のページに出すのは、最新の元素診断です。そのため名前が違うことがあります。</p>' +
+        '<p class="sc-empty-note">出るのはタイプ名・元素・武器・国と5つの傾向です。診断コード・点数・購入した段階・邪眼診断の結果は出ません。</p></div>';
     } else h += '<p class="sc-empty-note">私のページに出せる元素診断の記録が見つかりませんでした。</p>';
     h += '<div class="reads" style="display:grid;gap:8px;margin-top:14px">' + (pv ? '<button type="button" class="mp-btn" data-sc-pub-save="1">' + (on ? 'この内容で公開し直す' : 'この内容で公開する') + '</button>' : '') +
       (on ? '<button type="button" class="mp-btn sc-btn-s" data-sc-pub-save="0">公開をやめる</button>' : '') + '<p class="sc-pub-msg sc-empty-note" role="status"></p></div></div>';
@@ -511,10 +512,53 @@
     return true;
   }
 
+  // ショップ・カード（/seien）へ渡す、本人の記録の要約（私の記録と同じ計算の結果）。
+  //   診断回・段階・購入済みの商品だけ。回答・点数・メールは入れない。同じ端末の同じ本人だけが読む（uid で照合）
+  var SNAP_KEY = 'sc_records_v1';
+  function uidOf(tok) {
+    try { var p = String(tok || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return String(JSON.parse(decodeURIComponent(escape(atob(p)))).sub || ''); } catch (e) { return ''; }
+  }
+  function writeSnap(ctx) {
+    var H = CTX.H, tk = ctx && ctx.token;
+    if (!H || typeof tk !== 'function') return Promise.resolve(false);
+    return Promise.resolve(tk()).then(function (tok) {
+      var uid = uidOf(tok); if (!uid) return false;
+      var recs = H.recs.map(function (x) {
+        return { id: x.id, kind: x.kind, date: x.date, t: x.t, label: x.label, code: x.code, el: x.el, ek: x.ek, color: x.color, tier: x.tier, known: x.known, hasA: x.hasA, hasB: x.hasB, emblem: x.emblem };
+      });
+      try { localStorage.setItem(SNAP_KEY, JSON.stringify({ v: 1, uid: uid, at: Date.now(), recs: recs })); } catch (e) { return false; }
+      return true;
+    }).catch(function () { return false; });
+  }
+  // ショップから記録を確かめに来た時：要約を書いたら、元のショップの画面へ戻す
+  function snapBack() {
+    var h = ''; try { h = sessionStorage.getItem('sc_snap_back') || ''; sessionStorage.removeItem('sc_snap_back'); } catch (e) { return false; }
+    if (!/^#\/[\w\/%\-.:]*$/.test(h)) return false;
+    location.replace(SEIEN + h);
+    return true;
+  }
+  // ショップの「購入へ」「読む」から：その診断回の証の詳細を開き、該当の行を見せる（購入・閲覧は今のボタンのまま）
+  function openFromHash(root) {
+    var m = /^#sc-rec=([A-Za-z0-9_-]{1,80})(?:&p=(a|b))?$/.exec(location.hash || '');
+    if (!m || !CTX.H) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 続ける */ }
+    var x = null; CTX.H.recs.forEach(function (y) { if (y.id === m[1]) x = y; });
+    if (!x) return;
+    showView(root, 'hub');
+    openGroup(root, x.group);
+    var sh = document.getElementById('sc-proof-sheet'), row = sh && sh.querySelector('[data-sc-rid="' + m[1].replace(/"/g, '') + '"]');
+    if (!row) return;
+    row.classList.add('sc-hl');
+    try { row.scrollIntoView({ block: 'center' }); } catch (e) { /* 続ける */ }
+  }
+
   // mypage.html から：描画した後に呼ぶ
   function start(root, ctx) {
     CTX.root = root; CTX.token = ctx && ctx.token;
+    if (ctx && ctx.empty) CTX.H = { recs: [], groups: [], top: { element: null, jagan: null }, shelf: [], count: 0, latest: '', unknown: false };
     if (returnToSeien()) return;
+    var snapP = writeSnap(ctx);
+    if ((function () { try { return !!sessionStorage.getItem('sc_snap_back'); } catch (e) { return false; } })()) { snapP.then(function () { snapBack(); }); return; }
     var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.style.display = 'none';   // 上の見出し（星縁）があるので、TOPへの小さなリンクは出さない
     if (!root.__scWired) {
       root.__scWired = true; wire(root);
@@ -531,6 +575,7 @@
     if (msg && msg.textContent.trim() && CTX.view === 'hub') showView(root, 'account');
     track('starconnect_page_records');
     if (enabled()) { loadPairList(); loadCard(); }
+    openFromHash(root);
   }
   // 診断履歴の各回：日付・診断名・タイプ（コード）・読める商品を見出しに添える（記録そのもの・購入の導線は今のまま）
   function decorateRecords(root) {

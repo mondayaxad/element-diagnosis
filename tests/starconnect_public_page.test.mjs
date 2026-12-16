@@ -8,10 +8,10 @@ const C = require('../js/seien-core.js');
 
 const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
 
-test('公開ページ：名前 → ひとこと → 活動時間 → 遊び方 → 好きなキャラ → 自己紹介 → 交流の操作の順。noindex', () => {
+test('公開ページ：名前 → ひとこと → 一緒にできること → 交流の操作（この人と交流する・自分も無料でカードを作る）→ 好きなキャラ → 自己紹介の順。noindex', () => {
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<dt>好きなキャラ</dt>', '<h2>私について</h2>', 'ログインしてハート・スターを送る'].map(at);
+  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>一緒にできること</h2>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', 'この人と交流する', '自分も無料でカードを作る', '<dt>好きなキャラ</dt>', '<h2>私について</h2>'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });
@@ -35,4 +35,22 @@ test('本人・会員の画面：保存済みのプロフィールカード（�
   // https 以外（javascript: など）は受け取らない
   const st2 = C.initialState({ people: [{ id: 'b', name: 'b', published: true, cardImage: 'javascript:alert(1)' }] }, {});
   assert.equal(C.publicProfile(st2, 'b', 'b').cardImage, undefined);
+});
+
+test('公開ページ：声のかけ方・リンク（決まったサイトの https だけ）・診断の5つの傾向と、同じ診断への入口', async () => {
+  const { publicView, snsUrl } = await import('../lib/starconnect-share.mjs');
+  const { miniState } = await import('../lib/starconnect.mjs');
+  const st0 = C.initialState({ people: [{ id: 'a', slug: 'sc-abc123', name: 'あかり', published: true, welcome: { dm: 'yes', vc: 'later' }, blocks: [{ id: 'welcome', show: true }, { id: 'battle', show: true }], battle: ['reaction'],
+    links: [{ kind: 'x', handle: '@akari_g' }, { kind: 'instagram', handle: 'https://evil.example/x' }], diagnosis: { consented: true, label: '包容者', element: '岩', weapon: '片手剣', nation: '璃月', params: { E: 2, O: 4, C: 3, A: 5, THINK: 1 } } }] }, {});
+  assert.equal(C.publicProfile(st0, 'a', null).diagnosis, null);   // デモの同意のままでは出ない（サーバーは本人の選択で出す）
+  const st = miniState([{ id: 'a', slug: 'sc-abc123', name: 'あかり', published: true, listed: true, body: st0.people.a }]);
+  const v = publicView(C.publicProfile(st, 'a', null), { slug: 'sc-abc123', public_version: 2, card_image_path: '' });
+  assert.deepEqual(v.welcome.open, ['DM']); assert.deepEqual(v.welcome.later, ['VC']);
+  assert.deepEqual(v.links, [{ kind: 'x', url: 'https://x.com/akari_g' }]);
+  assert.deepEqual(v.battle, ['元素反応']);
+  assert.equal(v.diag.params.length, 5);
+  const h = renderPublicProfile(v, 'https://example.test');
+  assert.match(h, /<h2>声のかけ方<\/h2>/); assert.match(h, /href="https:\/\/x\.com\/akari_g"/); assert.doesNotMatch(h, /evil\.example/);
+  assert.match(h, /自分の元素を調べる（無料）/); assert.match(h, /href="\/jagan\/"/);
+  assert.equal(snsUrl('x', 'javascript:alert(1)'), ''); assert.equal(snsUrl('blog', 'http://a.test'), '');
 });
