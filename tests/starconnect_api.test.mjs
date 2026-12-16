@@ -654,3 +654,26 @@ test('D：診断の公開はタイプ名だけ（元素×武器・コードは�
   row.body.diagnosis = { typeCode: '', label: '包容者（岩×片手剣）', summary: '', consented: true };
   assert.equal((await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.label, '包容者');
 });
+
+test('D：私のページに出している記録の印（展示中）は本人の me だけ。公開側・他の会員には記録 ID を出さない。ほかの保存でも消えない', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  await member(e, 'tb', 'ぼたん');
+  const me = (await e.call('me', {}, 'ta')).body;
+  assert.equal(me.shownRecordId, null, '公開する前は印なし');
+  const rid = me.diagnosisPreview.recordId;
+  assert.equal((await e.call('save', { showDiagnosis: true, diagnosisRecordId: rid, published: true }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, rid);
+  // ほかの保存（プロフィールの書き換え）でも残る
+  assert.equal((await e.call('save', { profile: { hitokoto: 'よろしく' } }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, rid);
+  // 公開側・他の会員には出さない
+  const slug = e.db.T.sc_profiles[0].slug;
+  const pub = await e.call('person', { slug }, 'tb');
+  assert.equal(pub.statusCode, 200);
+  assert.ok(!JSON.stringify(pub.body).includes(rid), '公開ページに記録 ID を出さない');
+  assert.ok(!JSON.stringify((await e.call('state', {}, 'tb')).body).includes(rid));
+  // 公開をやめると印も消える
+  assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, null);
+});

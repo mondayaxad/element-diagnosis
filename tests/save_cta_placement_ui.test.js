@@ -2,6 +2,8 @@
 // Supabase・API・フォントはすべて偽物。Stripe・Kit・DB へは接続しない。Playwright が無い環境では skip する。
 //   実行: node --test tests/save_cta_placement_ui.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -154,7 +156,7 @@ async function openPage(url, { supa = {}, hint = false, pendingV2 = false, seed 
     Object.keys(seed).forEach((k) => localStorage.setItem(k, typeof seed[k] === 'function' ? seed[k]() : seed[k]));
   }, { hint, pendingV2, seed, HINT });
   if (before) await before(p);
-  await p.goto(base + url);
+  await p.goto(base + mpRecordsUrl(url));
   p.__ctx = ctx; p.__errors = errors; p.__popups = popups; p.__gtag = gtagEvents; p.__authorize = authorizeCalls;
   return p;
 }
@@ -457,7 +459,8 @@ test('トップ右上の「マイページ」：ログインの有無に関わ�
     await a.click();
     await p.waitForURL((u) => u.pathname === '/mypage.html');
     if (signedIn) {
-      await p.waitForSelector('#mpUpgradeTrigger');
+      // ログイン中は私の記録（入口）の画面
+      await p.waitForSelector('[data-sc-view="hub"]');
       assert.equal(await p.locator('#historyGateArea').count(), 0, 'ログイン中は登録画面を出さない');
     } else {
       await p.waitForSelector('#historyGateArea');

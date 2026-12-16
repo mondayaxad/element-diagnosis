@@ -12,9 +12,10 @@ function run(env) {
   return JSON.parse(text.trim().split('\n').pop());
 }
 
-test('旗が無ければ、今のマイページのまま（星縁の見出し・メニューも /api/starconnect への通信も無い）', { timeout: 240000 }, () => {
+test('旗が無ければ、私の記録（入口）だけ（星縁の画面への導線・メニュー・/api/starconnect への通信は無い）', { timeout: 240000 }, () => {
   const i = run({ FLAG: '0' });
-  assert.deepEqual(i, { errs: [], appbar: 0, tabbar: 0, scCalls: [] });
+  // 旧マイページは廃止。上の帯はロゴと設定だけ（星縁の画面へは行かない）
+  assert.deepEqual(i, { errs: [], appbar: 1, tabbar: 0, scCalls: [], seienLinks: 0, title: '私の記録', cards: 2 });
 });
 
 test('旗あり：私の記録（今のマイページ）＋承認済みの画面。公開・X・公開範囲（同意が要る）・ハート／スター・相性解析の購入と両方の視点・同じ二人は二度買えない', { timeout: 240000 }, () => {

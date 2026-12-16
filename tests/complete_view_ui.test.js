@@ -3,6 +3,8 @@
 // Playwright が無い環境では skip する。
 //   実行: node --test tests/complete_view_ui.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -200,7 +202,7 @@ async function open(w, opts = {}) {
     if (w.postReply) return r.fulfill({ status: w.postReply.status, contentType: 'application/json', body: JSON.stringify(w.postReply.body) });
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ viewUrl: `/api/complete-status?view=${TOKEN}`, expiresIn: 300 }) });
   });
-  await p.goto(base + '/mypage.html' + query);
+  await p.goto(base + mpRecordsUrl('/mypage.html' + query));
   await p.waitForSelector(opts.empty ? '.empty' : '.mp-latest', { state: 'attached' });
   await p.evaluate(() => document.querySelectorAll('details.mp-latest-fold, details.mp-rec').forEach((d) => { d.open = true; }));
   p.__errors = errors; p.__console = consoleLines; p.__ctx = ctx;
@@ -497,7 +499,8 @@ test('320・390・1280px：全状態で横スクロールなし、操作は 44px
       const w = world({ records: { 'sess-B': st, 'sess-A': rec() } });
       const p = await open(w, { width, height: 800 });
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} ${st.completeEntitlement}/${st.completeStatus}`);
-      const hs = await p.locator('[data-ca-view] button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      // 表示中の画面（診断履歴）の操作だけを測る（私の記録の入口・マイレポートの画面は hidden）
+      const hs = await p.locator('[data-ca-view] button').evaluateAll((els) => els.filter((e) => !e.closest('[hidden]')).map((e) => e.getBoundingClientRect().height));
       assert.ok(hs.every((h) => h >= 44), `${width}: ${hs}`);
       assert.deepEqual(p.__errors, []);
       await p.__ctx.close();

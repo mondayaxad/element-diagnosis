@@ -95,6 +95,9 @@ if (process.env.FLAG === '0') {
   info.appbar = await page.locator('.sc-appbar').count();
   info.tabbar = await page.locator('.sc-tabbar').count();
   info.scCalls = scCalls;
+  info.seienLinks = await page.locator('a[href^="/seien"]').count();
+  info.title = await page.locator('[data-sc-view="hub"] .sc-ttl').first().textContent().catch(() => null);
+  info.cards = await page.locator('.sc-ak').count();
   console.log(JSON.stringify(info)); await browser.close(); srv.close(); process.exit(0);
 }
 await page.waitForSelector('.sc-tabbar', { timeout: 20000 });

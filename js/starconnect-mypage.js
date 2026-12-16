@@ -1,5 +1,7 @@
 // js/starconnect-mypage.js — 星縁スターコネクト：マイページ（/mypage）を、スターコネクトの「私の記録」として表示する。
-//   ・旗（/api/public-config の starconnectEnabled）が true の時だけ動く。false なら今のマイページのまま（mypage.html は何も変えない）。
+//   ・旧マイページの画面は廃止。/mypage はいつもこの「私の記録」（入口・診断履歴 #records・マイレポート #reports・アカウント #account）。
+//   ・旗（/api/public-config の starconnectEnabled）は、私のページ・つながり・ショップ・設定・相性解析・プロフィールカード（/seien 側）の表示だけを切り替える。
+//     旗が無い時も、記録・購入・納品・閲覧・ログイン方法はこの画面で使える（旧画面には戻らない）。
 //   ・中身（記録・購入・納品・ゲスト引き継ぎ・ログイン方法）は、今のマイページが作った HTML をそのまま置く。決済と記録の処理は変えない。
 //   ・上の見出し（星縁）と下のメニュー（私のページ／私の記録／つながり／ショップ）は、承認済みの画面（seien.html・assets/seien/seien.css）と同じ形。
 //     私のページ・つながり・ショップ・設定は /seien（js/seien-app.js を本人のデータで動かす）。
@@ -80,12 +82,14 @@
   }
 
   function appbarHtml() {
+    if (!enabled()) return '<header class="sc-appbar"><a class="sc-brand" href="/">星縁</a><span class="sc-sp"></span><a class="sc-ib" href="#account" aria-label="アカウント">' + I.gear + '</a></header>';
     return '<header class="sc-appbar"><a class="sc-brand" href="' + SEIEN + '#/me">星縁</a><span class="sc-sp"></span>' +
       '<a class="sc-ib" href="' + SEIEN + '#/connect/friends" aria-label="お知らせ">' + I.bell + '</a>' +
       '<a class="sc-ib" href="' + SEIEN + '#/shop" aria-label="ショップ">' + I.bag + '</a>' +
       '<a class="sc-ib" href="' + SEIEN + '#/settings" aria-label="設定">' + I.gear + '</a></header>';
   }
   function tabbarHtml() {
+    if (!enabled()) return '';
     var tabs = [[SEIEN + '#/me', '私のページ', I.user, ''], ['/mypage', '私の記録', I.book, 'on'], [SEIEN + '#/connect', 'つながり', I.users, ''], [SEIEN + '#/shop', 'ショップ', I.bag, '']];
     return '<nav class="sc-tabbar" aria-label="メニュー"><div class="in">' + tabs.map(function (t) {
       return '<a href="' + t[0] + '"' + (t[3] ? ' class="on" aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>';
@@ -93,6 +97,7 @@
   }
   // プロフィールカード：作成画面（/traveler）で作ったカードの画像を出す。無ければ作る案内
   function cardHtml() {
+    if (!enabled()) return '';
     return '<section class="mp-sec sc-card" aria-labelledby="sc-card-h"><div class="mp-sec-head" id="sc-card-h"><span class="mp-sec-en">PROFILE CARD</span><span class="mp-sec-ja">プロフィールカード</span></div>' +
       '<a class="sc-cardbox" href="' + SEIEN + '#/card" id="sc-cardbox"><span class="ph" id="sc-card-ph"><span><b>TRAVELER CARD</b>あなたの旅人プロフィールを、1枚のカードに。</span></span></a>' +
       '<div class="sc-two"><a class="mp-btn" href="/traveler?from=seien" onclick="trackEvent(\'traveler_mypage_click\',{})">カードを作る・編集する</a><a class="mp-btn" href="' + SEIEN + '#/me">私のページを見る</a></div></section>';
@@ -155,7 +160,13 @@
     '.sc-book .cover{width:76px;height:96px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#0b1117),#0b1117 78%);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}' +
     '.sc-book .t{min-width:0;display:grid;gap:4px}.sc-book .t b{font-size:15.5px;font-weight:600;color:var(--text)}.sc-book .t span{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}' +
     '.sc-book .acts{grid-column:1/-1;display:grid;gap:6px}.sc-book .acts .mp-btn{width:100%}.sc-empty-note{font-size:13px;color:var(--sub);margin:4px 0 0}' +
-    '.sc-person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(214,224,232,.13)}';
+    '.sc-person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(214,224,232,.13)}' +
+    // 診断履歴の先頭（最新の結果）と各回の見出し
+    'html.sc-theme details.mp-rec > summary{flex-wrap:wrap}details.mp-rec > summary .sc-rmeta{order:9;flex-basis:100%;font-size:13px;color:var(--sub);line-height:1.6;overflow-wrap:anywhere}.sc-badge{font-weight:600;color:var(--text);border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:12px}' +
+    '.sc-frow-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 4px;cursor:pointer;color:var(--text)}.sc-frow-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}' +
+    '.sc-frow-btn svg{width:22px;height:22px;flex:none;color:var(--sub)}.sc-frow-btn .t{flex:1;min-width:0;display:grid;gap:2px}.sc-frow-btn .t b{font-weight:500;font-size:15px}.sc-frow-btn .t span{font-size:13px;color:var(--sub)}.sc-state{font-size:12.5px;color:var(--sub)}' +
+    '@media (max-width:340px){.sc-ak .sc-nm .code{flex-basis:100%}}.sc-kv{display:grid;gap:6px;margin:8px 0}.sc-kv .k{font-size:12px;letter-spacing:.08em;color:var(--faint)}.sc-kv .v{font-size:13.5px;color:var(--sub)}.sc-shown{background:transparent;border:1px solid var(--line2)}' +
+    '.sc-acc-link{margin-top:22px}.sc-htop{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-htop .sc-ttl{margin:0}';
 
   var HUB_LOCK = { element: '/assets/emblems/2026-autumn/record/anemo.png', jagan: '/assets/emblems/jagan/record/anemo.png' };
   var KIND = { element: { en: 'ELEMENT', ja: '元素診断', start: '/?start=1' }, jagan: { en: 'JAGAN', ja: '邪眼診断', start: '/jagan/' } };
@@ -212,16 +223,20 @@
     }).join('');
     return '<div class="sc-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + H.groups.length + '</span></div>' +
       (kinds.element && kinds.jagan ? '<div class="sc-filter" role="group" aria-label="証の絞り込み"><button type="button" data-sc-filter="all" aria-pressed="true">すべて</button><button type="button" data-sc-filter="element" aria-pressed="false">元素診断</button><button type="button" data-sc-filter="jagan" aria-pressed="false">邪眼診断</button></div>' : '') +
-      '<div class="sc-pcoll" id="sc-pcoll">' + tiles + '<span class="pc-lock">' + LOCK + '<span>次の証</span></span></div>';
+      (tiles ? '<div class="sc-pcoll" id="sc-pcoll">' + tiles + '</div>' : '<p class="sc-empty-note">診断を受けると、ここに証が並びます。</p>');
   }
   function hubHtml(H, P, rev) {
     var h = '<p class="sc-kicker">MY ARCHIVE</p><h1 class="sc-ttl">私の記録</h1><p class="sc-lead">これまでに見つめてきた、あなた自身。</p>' + (P.notes || '');
-    h += akHtml('element', H, rev) + akHtml('jagan', H, rev) + collectionHtml(H);
+    h += akHtml('element', H, rev) + akHtml('jagan', H, rev);
+    // 診断回を選んで買う：今と同じ購入シート（#latest-upgrade-dialog）を直接開く（caOpenSheet）
+    var buyRow = P.trigger ? '<div class="sc-frow"><button type="button" class="sc-frow-btn" data-sc-buy-open aria-haspopup="dialog" aria-controls="latest-upgrade-dialog">' + I.bag +
+      '<span class="t"><b>過去の診断から購入</b><span>日付・タイプを選んで解析・完全解析へ</span></span>' + CHEV + '</button></div>' : '';
     h += '<div class="sc-flist">' +
       '<div class="sc-frow"><a href="#records">' + I.book + '<span class="t"><b>診断履歴</b><span>' + H.count + ' 件' + (H.latest ? '・最新 ' + esc(H.latest) : '') + '</span></span>' + CHEV + '</a></div>' +
-      (H.count ? '<div class="sc-frow"><a href="#records" data-sc-upgrade>' + I.bag + '<span class="t"><b>過去の診断から購入</b><span>日付・タイプを選んで解析・完全解析へ</span></span>' + CHEV + '</a></div>' : '') +
-      '<div class="sc-frow"><a href="#reports">' + LAYERS + '<span class="t"><b>マイレポート</b><span>自己解析 ' + H.shelf.length + ' 件・相性 <span id="sc-pair-count">…</span> 件</span></span>' + CHEV + '</a></div>' +
-      '<div class="sc-frow"><a href="' + SEIEN + '#/settings">' + EYE + '<span class="t"><b>ページに出す傾向</b><span>私のページに出す診断の内容を選ぶ</span></span>' + CHEV + '</a></div></div>';
+      '<div class="sc-frow"><a href="#reports">' + LAYERS + '<span class="t"><b>マイレポート</b><span>自己解析 ' + H.shelf.length + ' 件' + (enabled() ? '・相性 <span id="sc-pair-count">…</span> 件' : '') + '</span></span>' + CHEV + '</a></div>' +
+      buyRow +
+      (enabled() ? '<div class="sc-frow"><a href="' + SEIEN + '#/settings">' + EYE + '<span class="t"><b>ページに出す傾向</b><span>私のページに出す診断の内容を選ぶ</span></span>' + CHEV + '</a></div>' : '') + '</div>';
+    h += collectionHtml(H);
     return h;
   }
   function metaText(x) { return KIND[x.kind].ja + ' ／ ' + [x.label, x.code ? esc(x.code) : ''].filter(Boolean).join(' ') + ' ／ ' + esc(x.date); }
@@ -233,7 +248,7 @@
         return '<div class="sc-book" style="--c:' + esc(x.color) + '"><span class="cover">' + proofHtml(x, 'sm') + '</span><div class="t"><b>' + esc(x.product) + '</b><span>' + metaText(x) + '</span></div><div class="acts">' + x.main + x.sub + '</div></div>';
       }).join('') + '</div>' : '<p class="sc-empty-note">購入済みレポートはまだありません。</p>') +
       (H.unknown ? unknownHtml() : '') +
-      '<div id="sc-pair-records"></div>';
+      (enabled() ? '<div id="sc-pair-records"></div>' : '');
   }
 
   // 証の詳細：同じ証を得た全診断回。各回の詳しい内容（スコア・異相など）は、診断履歴の記録そのもの（details#mp-rec-N）をここへ移して見せ、閉じたら元へ戻す
@@ -250,8 +265,11 @@
       '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].ja + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + tierHtml(x) + '</div>';
     h += g.recs.map(function (i) {
       var y = H.recs[i];
-      return '<div class="sc-srec" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + tierHtml(y) + '<span>' + y.summary + '</span></div>' +
-        (!y.known ? unknownHtml() : (y.main ? '<div class="reads">' + y.main + y.sub + '</div>' : '')) + '<div class="sc-slot" data-sc-slot="' + i + '"></div></div>';
+      return '<div class="sc-srec" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + '<span>' + y.summary + '</span></div>' +
+        '<div class="sc-kv"><span class="k">証の段階</span>' + tierHtml(y) + '</div>' +
+        '<div class="sc-kv"><span class="k">読めるレポート</span>' + (!y.known ? unknownHtml() : (y.main ? '<div class="reads">' + y.main + y.sub + '</div>' : '<span class="v">まだありません</span>')) + '</div>' +
+        (y.known && y.buy ? '<div class="sc-kv"><span class="k">購入できるもの</span><div class="reads">' + y.buy + '</div></div>' : '') +
+        '<div class="sc-slot" data-sc-slot="' + i + '"></div></div>';
     }).join('');
     sh.innerHTML = h + '</div>';
     g.recs.forEach(function (i) {
@@ -292,21 +310,26 @@
     var rev = revealSet(H);
     theme();
     return '<style>' + STYLE + HUB_CSS + '</style>' + appbarHtml() +
-      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P, rev) + cardHtml() + (P.rediag || '') +
-      (P.account ? '<details class="sc-fold" id="sc-acc-fold"' + (CTX.accOpen ? ' open' : '') + '><summary>アカウント・ログイン方法</summary>' + P.account + '</details>' : '') + '</div>' +
-      '<div class="sc-v" data-sc-view="records" hidden><a class="sc-back" href="#">‹ 私の記録</a>' + (P.top || '') + (P.archive ? '' : '<h1 class="sc-title">診断履歴</h1>') +
-      (P.archive || '') + (P.latest || '') + (P.collection || '') + (P.records || '') + '</div>' +
+      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P, rev) + (enabled() ? cardHtml() : (P.traveler || '')) + (P.rediag || '') +
+      '<div class="sc-flist sc-acc-link"><div class="sc-frow"><a href="#account">' + I.gear + '<span class="t"><b>アカウント・ログイン方法</b><span>ログイン方法の連携・解除、ログアウト</span></span>' + CHEV + '</a></div></div></div>' +
+      '<div class="sc-v" data-sc-view="records" hidden><a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">HISTORY</p><div class="sc-htop"><h1 class="sc-ttl">診断履歴</h1>' + (P.trigger || '') + '</div>' + (P.latest || '') + historyHtml(H) + (P.records || '') + '</div>' +
       '<div class="sc-v" data-sc-view="reports" hidden>' + reportsHtml(H) + '</div>' +
+      '<div class="sc-v" data-sc-view="account" hidden><a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">ACCOUNT</p><h1 class="sc-ttl">アカウント・ログイン方法</h1>' + (P.account || '') + '</div>' +
       '<div class="sc-sheet" id="sc-proof-sheet" role="dialog" aria-modal="true" aria-label="証の詳細" hidden></div>' +
       '<div class="sc-sheet" id="sc-pub-sheet" role="dialog" aria-modal="true" aria-label="公開する診断を確認" hidden></div>' +
       (P.sheet || '') + tabbarHtml();
   }
-
+  // 診断履歴：最新の結果（今の LATEST の部品）の下に、日付の新しい順の全記録
+  function historyHtml(H) {
+    if (!H.recs.length) return '';
+    return '<div class="sc-label"><span class="en">ALL RECORDS</span><span class="ja">日付の新しい順 ' + H.recs.length + ' 件</span></div>';
+  }
   // 画面の切り替え（URL の # で。購入・ログインの往復から戻った時は診断履歴を出す）
   function viewOf() {
     var h = location.hash || '';
     if (h === '#records') return 'records';
     if (h === '#reports') return 'reports';
+    if (h === '#account') return 'account';
     if (location.search.length > 1 || /reg=|recover|buy/.test(h)) return 'records';
     return 'hub';
   }
@@ -339,17 +362,29 @@
     var force = location.search.length > 1 || /reg=|recover/.test(location.hash || '');
     if (recs.length <= SHOW || CTX.showAll || force) return;
     sec.classList.add('sc-collapsed');
-    sec.insertAdjacentHTML('beforeend', '<button type="button" class="mp-btn full sc-more">これまでの記録をすべて見る（全' + recs.length + '件）</button>');
+    sec.insertAdjacentHTML('beforeend', '<button type="button" class="mp-btn full sc-more">残り' + (recs.length - SHOW) + '件を見る</button>');
   }
 
   // 「公開する診断を確認」：私のページがある人だけ。保存の前に、公開される記録（日付・タイプ）と実際に出る文を見せる。
   //   公開するのはタイプ名だけ（同意の範囲）。サーバーは確かめた記録と違えば保存しない（save の diagnosisRecordId）
-  var PUB = { p: null, pv: null };
-  function setPub(p, pv) {
-    PUB.p = p; PUB.pv = pv || null;
+  var PUB = { shown: null, p: null, pv: null };
+  function setPub(p, pv, shown) {
+    PUB.p = p; PUB.pv = pv || null; PUB.shown = shown || null;
+    markShown();
     var b = CTX.root && CTX.root.querySelector('[data-sc-pub]');
     if (!b) return;
     b.hidden = !p;
+  }
+  // 私のページに出している記録（本人にだけ「展示中」と出す）
+  var SHOWN_BADGE = '<b class="sc-badge sc-shown">私のページに展示中</b>';
+  function markShown() {
+    var root = CTX.root, H = CTX.H; if (!root || !H) return;
+    var old = root.querySelectorAll('.sc-shown'); for (var k = 0; k < old.length; k++) old[k].remove();
+    if (!PUB.shown) return;
+    H.recs.forEach(function (x) {
+      if (x.kind !== 'element' || x.id !== PUB.shown) return;
+      var m = root.querySelector('#mp-rec-' + x.i + ' > summary .sc-rmeta'); if (m) m.insertAdjacentHTML('beforeend', ' ' + SHOWN_BADGE);
+    });
   }
   function pubSheet() {
     var sh = document.getElementById('sc-pub-sheet'); if (!sh) return;
@@ -376,16 +411,17 @@
     if (r.status === 200) {
       track(on ? 'starconnect_proof_show' : 'starconnect_proof_hide');
       if (PUB.p && r.j && r.j.profile) PUB.p = r.j.profile;
+      PUB.shown = on && PUB.pv ? PUB.pv.recordId : null; markShown();
       if (msg) msg.textContent = on ? '保存しました。私のページに「' + (PUB.pv ? PUB.pv.text : '') + '」が出ます。' : '保存しました。私のページに診断は出ません。';
       return;
     }
-    if (r.j && r.j.error === 'record_changed') { var m = await api('me'); if (m.status === 200 && m.j) { setPub(m.j.profile || null, m.j.diagnosisPreview); pubSheet(); } msg = document.querySelector('#sc-pub-sheet .sc-pub-msg'); if (msg) msg.textContent = '最新の診断が変わりました。内容を確かめてから、もう一度保存してください。'; return; }
+    if (r.j && r.j.error === 'record_changed') { var m = await api('me'); if (m.status === 200 && m.j) { setPub(m.j.profile || null, m.j.diagnosisPreview, m.j.shownRecordId); pubSheet(); } msg = document.querySelector('#sc-pub-sheet .sc-pub-msg'); if (msg) msg.textContent = '最新の診断が変わりました。内容を確かめてから、もう一度保存してください。'; return; }
     if (msg) msg.textContent = r.j && r.j.error === 'no_diagnosis' ? '私のページに出せる元素診断の記録が見つかりませんでした。' : '保存できませんでした。時間をおいてもう一度お試しください。';
   }
   async function loadCard() {
     var r = await api('me');
     var p = r.status === 200 && r.j && r.j.profile;
-    setPub(p || null, r.status === 200 && r.j ? r.j.diagnosisPreview : null);
+    setPub(p || null, r.status === 200 && r.j ? r.j.diagnosisPreview : null, r.status === 200 && r.j ? r.j.shownRecordId : null);
     var box = document.getElementById('sc-cardbox');
     if (!box) return;
     if (!p || !p.cardImageUrl) {
@@ -432,18 +468,14 @@
       if (grp) { e.preventDefault(); openGroup(root, grp.getAttribute('data-sc-group')); return; }
       var flt = tg.closest('[data-sc-filter]');
       if (flt) { e.preventDefault(); filterColl(root, flt.getAttribute('data-sc-filter')); return; }
-      var up = tg.closest('[data-sc-upgrade]');
-      if (up) {
-        e.preventDefault(); go(root, 'records');
-        var trg = document.getElementById('mpUpgradeTrigger'); if (trg) trg.click();
-        return;
-      }
       var pub = tg.closest('[data-sc-pub]');
       if (pub) { e.preventDefault(); pubSheet(); return; }
       if (tg.closest('[data-sc-pub-close]') || tg.id === 'sc-pub-sheet') { e.preventDefault(); closePub(); return; }
       var ps = tg.closest('[data-sc-pub-save]');
       if (ps) { e.preventDefault(); savePub(ps); return; }
       if (tg.closest('[data-sc-pair-retry]')) { e.preventDefault(); loadPairList(); return; }
+      var bo = tg.closest('[data-sc-buy-open]');
+      if (bo) { e.preventDefault(); if (typeof window.caOpenSheet === 'function') window.caOpenSheet({ returnFocus: bo }); return; }
       var more = e.target && e.target.closest ? e.target.closest('.sc-more') : null;
       if (more) { e.preventDefault(); showAllRecords(root); track('starconnect_records_all'); return; }
       var t = e.target && e.target.closest ? e.target.closest('[data-sc-refuse]') : null;
@@ -458,7 +490,6 @@
       var d = e.target;
       if (!d || !d.classList) return;
       if (d.classList.contains('sc-rest') && d.open) showAllRecords(root);
-      if (d.id === 'sc-acc-fold') CTX.accOpen = d.open;
     }, true);
   }
 
@@ -497,13 +528,25 @@
     // 描き直し（購入状態の確認など）の時は、今の画面のまま・位置もそのまま
     showView(root, CTX.view && CTX.redraw ? CTX.view : viewOf(), !!CTX.redraw);
     CTX.redraw = true;
+    decorateRecords(root);
     collapseRecords(root);
-    // ログイン方法の連携・解除の知らせがある時は、畳んだ欄を開いて見せる
-    var msg = document.getElementById('mpLoginMsg'), fold = document.getElementById('sc-acc-fold');
-    if (fold && msg && msg.textContent.trim()) fold.open = true;
+    // ログイン方法の連携・解除の知らせがある時（連携から戻った時）は、アカウントの画面を開いて見せる
+    var msg = document.getElementById('mpLoginMsg');
+    if (msg && msg.textContent.trim() && CTX.view === 'hub') showView(root, 'account');
     track('starconnect_page_records');
-    loadPairList();
-    loadCard();
+    if (enabled()) { loadPairList(); loadCard(); }
+  }
+  // 診断履歴の各回：日付・診断名・タイプ（コード）・読める商品を見出しに添える（記録そのもの・購入の導線は今のまま）
+  function decorateRecords(root) {
+    var H = CTX.H; if (!H) return;
+    H.recs.forEach(function (x) {
+      var d = root.querySelector('#mp-rec-' + x.i + ' > summary');
+      if (!d || d.querySelector('.sc-rmeta')) return;
+      var reads = !x.known ? '購入状況を確認できません' : [x.hasB ? (x.kind === 'jagan' ? 'DIPPER' : '完全解析') : '', x.hasA ? (x.kind === 'jagan' ? '邪眼解析レポート' : '解析レポート') : ''].filter(Boolean).join('・');
+      d.insertAdjacentHTML('beforeend', '<span class="sc-rmeta">' + KIND[x.kind].ja + (x.label ? ' ／ ' + x.label + (x.code ? ' ' + esc(x.code) : '') : '') +
+        (reads ? ' ／ 読める：' + esc(reads) : '') + (x.i === 0 ? ' <b class="sc-badge">最新</b>' : '') + '</span>');
+    });
+    markShown();
   }
 
   window.StarConnect = { enabled: enabled, shell: shell, start: start, proofHtml: proofHtml, css: function () { return HUB_CSS; } };

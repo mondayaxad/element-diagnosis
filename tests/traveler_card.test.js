@@ -226,7 +226,9 @@ test('マイページの入口：本番ドメインでは出さず、診断デ�
   assert.match(m[0], /if \(location\.hostname === 'element-diagnosis-five\.vercel\.app'\) return '';/);
   assert.match(m[0], /href="\/traveler\?from=mypage"/);
   assert.doesNotMatch(m[0], /\$\{[^}]*(record|session|type|code|purchase|uid)/i);
-  assert.match(html, /\$\{mpRecordsHtml\(records\)\}\n\s*\$\{mpTravelerHtml\(\)\}/);
+  // 旧マイページは廃止：私の記録（入口）の画面に渡す（旗が無い時はカードの欄の代わりに出す）
+  assert.match(html, /traveler: mpTravelerHtml\(\), account: mpAccountHtml\(userOrUid\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/starconnect-mypage.js'), 'utf8'), /enabled\(\) \? cardHtml\(\) : \(P\.traveler \|\| ''\)/);
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /get\('from'\) === 'mypage'/);
 });
