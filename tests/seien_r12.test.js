@@ -51,8 +51,8 @@ test('R12-04 付き合い方：同じ条件をまとめる（気軽にどうぞ�
   assert.match(app, /var areaName = Object\.keys\(C\.AREAS\)/);
 });
 
-test('R12-05 画像の上限：ギャラリー6枚・画像付きの作品3件・公開ページの画像は合計11枚。容量の上限は変えない', () => {
-  assert.equal(C.LIMITS.galleryMax, 6);
+test('R12-05 画像の上限：ギャラリー3枚・画像付きの作品3件・公開ページの画像は合計11枚。容量の上限は変えない', () => {
+  assert.equal(C.LIMITS.galleryMax, 3); assert.equal(C.ILLUST_MAX, 3);
   assert.equal(C.MEDIA_LIMITS.publicImages, 11); assert.equal(C.MEDIA_LIMITS.imageWorks, 3); assert.equal(C.MEDIA_LIMITS.links, 8);
   assert.equal(C.MEDIA_LIMITS.totalKB, 750); assert.equal(C.LIMITS.perUserKB, 950);
   const s = fresh();
@@ -61,7 +61,7 @@ test('R12-05 画像の上限：ギャラリー6枚・画像付きの作品3件�
   assert.ok(C.setProfile(s, 'B', 'B', { works: works.slice(0, 3) }, profiles.options).ok);   // 同じ画像の使い回しは可
   // 公開ページの画像が11枚に達していたら、新しい画像は足せない
   const t = JSON.parse(JSON.stringify(s)); const p = t.people.B;
-  p.gallery = [1, 2, 3, 4, 5, 6].map(() => ({ src: jpg(1), caption: '' }));
+  p.gallery = [1, 2, 3].map(() => ({ src: jpg(1), caption: '' }));
   for (let i = 0; Object.keys(p.media).length + p.gallery.length < 11; i++) p.media['mx' + i] = { src: jpg(1) };
   assert.equal(C.addMedia(t, 'B', 'B', jpg(1), 'image').error, 'image_count');
 });
@@ -81,9 +81,9 @@ test('R12-07 プロフィール画像のトリミング：拡大・縮小、左�
   assert.match(app, /c\.width = c\.height = CROP_OUT/);
 });
 
-test('R12-08 長いページは折り畳む：好きなもの6つ・ギャラリー3枚の先は「もっと見る」', () => {
+test('R12-08 長いページは折り畳む：好きなもの6つの先は「もっと見る」。ギャラリーは3枚まで（運営者の指示で上限を3枚にしたため、もっと見るは無い）', () => {
   const app = read('js/seien-app.js');
-  assert.match(app, /rest\.length > 6/); assert.match(app, /p\.gallery\.length > 3/);
+  assert.match(app, /rest\.length > 6/); assert.match(app, /p\.gallery\.slice\(0, C\.ILLUST_MAX\)/); assert.equal(C.ILLUST_MAX, 3);
   assert.equal(C.VALUES_SHOW_MAX, 3);
 });
 

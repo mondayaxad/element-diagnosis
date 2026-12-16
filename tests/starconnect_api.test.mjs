@@ -635,7 +635,7 @@ test('C：決済を開いたあとに受付が止まると、新しい決済は�
   assert.deepEqual(v.report.scores, o.snapshot.buyer.report.scores, '注文を作った時の内容');
 });
 
-test('D：診断の公開はタイプ名だけ（元素×武器・コードは出さない）。確認した記録と違えば保存しない。以前の保存の（元素×武器）も出さない', async () => {
+test('D：診断の公開は、タイプ名と、確かめた記録の元素・武器・国・5つの傾向（運営者の指示で追加）。コードは出さない。確認した記録と違えば保存しない。以前の保存の（元素×武器）はタイプ名に戻す', async () => {
   const e = setup();
   await member(e, 'ta', 'あかり', S1);
   const me = (await e.call('me', {}, 'ta')).body;
@@ -648,7 +648,13 @@ test('D：診断の公開はタイプ名だけ（元素×武器・コードは�
   const r = await e.call('save', { showDiagnosis: true, diagnosisRecordId: me2.diagnosisPreview.recordId }, 'ta');
   assert.equal(r.statusCode, 200);
   assert.equal(r.body.profile.profile.diagnosis.label, me2.diagnosisPreview.type);
-  assert.doesNotMatch(JSON.stringify(r.body.profile.profile.diagnosis), /×|片手剣/);
+  const dg = r.body.profile.profile.diagnosis;
+  assert.doesNotMatch(dg.label, /×|片手剣/, 'タイプ名の欄には元素×武器を混ぜない');
+  assert.equal(dg.typeCode, '', '診断コードは出さない');
+  assert.equal(dg.element, '岩'); assert.equal(dg.weapon, '片手剣', '確かめた（再診断後の）記録の元素・武器');
+  assert.ok(dg.params && typeof dg.params === 'object');
+  for (const v of Object.values(dg.params)) assert.ok(Number.isInteger(v) && v >= 1 && v <= 5, '5つの傾向は1〜5の段階だけ（点数は出さない）');
+  assert.doesNotMatch(JSON.stringify(dg), /HYSW|PYSW|[A-Z]{4}-[A-Z]/, 'コードの形の文字を出さない');
   // 以前の形で保存されたもの
   const row = e.db.T.sc_profiles[0];
   row.body.diagnosis = { typeCode: '', label: '包容者（岩×片手剣）', summary: '', consented: true };
@@ -660,8 +666,9 @@ test('D：私のページに出している記録の印（展示中）は本人�
   await member(e, 'ta', 'あかり', S1);
   await member(e, 'tb', 'ぼたん');
   const me = (await e.call('me', {}, 'ta')).body;
-  assert.equal(me.shownRecordId, null, '公開する前は印なし');
+  // 記録は原則公開（運営者の指示）：本人がまだ選んでいなければ、最初の保存で最新の記録を出す
   const rid = me.diagnosisPreview.recordId;
+  assert.equal(me.shownRecordId, rid, '選ぶ前は最新の記録を出す（原則公開）');
   assert.equal((await e.call('save', { showDiagnosis: true, diagnosisRecordId: rid, published: true }, 'ta')).statusCode, 200);
   assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, rid);
   // ほかの保存（プロフィールの書き換え）でも残る
@@ -673,7 +680,34 @@ test('D：私のページに出している記録の印（展示中）は本人�
   assert.equal(pub.statusCode, 200);
   assert.ok(!JSON.stringify(pub.body).includes(rid), '公開ページに記録 ID を出さない');
   assert.ok(!JSON.stringify((await e.call('state', {}, 'tb')).body).includes(rid));
-  // 公開をやめると印も消える
+  // 公開をやめると印も消え、ほかの保存をしても勝手には戻らない（本人の選択を守る）
   assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
   assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, null);
+  assert.equal((await e.call('save', { profile: { hitokoto: 'またね' } }, 'ta')).statusCode, 200);
+  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, null);
+  assert.ok(!(await e.call('me', {}, 'ta')).body.profile.profile.diagnosis || !(await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.label);
+});
+
+test('記録は原則公開：選ぶ前は、開くたびに最新の元素診断（タイプ・元素・武器・国・5段階）にそろう。本人が非表示を選んだら戻さない', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  const uid = e.db.T.sc_profiles[0].owner_user_id;
+  const d1 = (await e.call('me', {}, 'ta')).body.profile.profile.diagnosis;
+  assert.ok(d1 && d1.label && d1.element, '作った時点で最新の記録を出す');
+  e.db.addRecord(uid, S2, { element: '岩', weapon: '片手剣', completed_at: new Date(Date.now() + 1000).toISOString() }); // 再診断
+  const m2 = (await e.call('me', {}, 'ta')).body;
+  assert.equal(m2.profile.profile.diagnosis.element, '岩', '再診断の後は最新へ');
+  assert.equal(m2.shownRecordId, m2.diagnosisPreview.recordId);
+  // 公開側にも同じものが出る（記録 ID・コードは出さない）
+  await member(e, 'tb', 'ぼたん');
+  const slug = e.db.T.sc_profiles[0].slug;
+  assert.equal((await e.call('save', { published: true }, 'ta')).statusCode, 200);
+  const pub = (await e.call('person', { slug }, 'tb')).body;
+  assert.ok(!JSON.stringify(pub).includes(m2.shownRecordId));
+  // 非表示を選ぶと、再診断しても戻さない
+  assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
+  e.db.addRecord(uid, S1, { completed_at: new Date(Date.now() + 5000).toISOString() });
+  const m3 = (await e.call('me', {}, 'ta')).body;
+  assert.ok(!m3.profile.profile.diagnosis || !m3.profile.profile.diagnosis.label);
+  assert.equal(m3.shownRecordId, null);
 });

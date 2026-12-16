@@ -94,7 +94,7 @@ test('SO-06 話しかけるきっかけ：共通の好きなもの・推しか�
 test('SO-07 旅人カードの内容を公開ページに取り込める（同じことを二度入力させない）。見本のカードは取り込まない', () => {
   const card = profiles.newcomerCard;
   const x = C.cardToProfile(card);
-  assert.deepEqual(x, { name: '朔', headline: 'のんびり景色を集めています。', oshi: ['風の詩人', '月影の歌い手'], likes: ['世界探索', '写真', 'カフェ巡り'], hours: '21:00–23:30', platform: 'PC・iOS', vc: 'VC 時々', element: '風' });
+  assert.deepEqual(x, { name: '朔', headline: 'のんびり景色を集めています。', oshi: ['風の詩人', '月影の歌い手'], likes: ['世界探索', '写真', 'カフェ巡り'], hours: '21:00–23:30', platform: 'PC・iOS', vc: 'VC 時々', element: '風', elements: ['風'] });
   assert.deepEqual(C.cardToProfile(Object.assign({}, card, { sample: true })), {});
   assert.equal(C.cardToProfile(Object.assign({}, card, { timeShow: false })).hours, undefined, '時間を出さない設定なら取り込まない');
   let s = fresh();

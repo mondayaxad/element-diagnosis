@@ -8,10 +8,10 @@ const C = require('../js/seien-core.js');
 
 const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
 
-test('公開ページ：名前 → ひとこと → 活動時間 → 遊び方 → 推し → 自己紹介 → 交流の操作の順。noindex', () => {
+test('公開ページ：名前 → ひとこと → 活動時間 → 遊び方 → 好きなキャラ → 自己紹介 → 交流の操作の順。noindex', () => {
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<dt>推し</dt>', '<h2>私について</h2>', 'ログインしてハート・スターを送る'].map(at);
+  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<dt>好きなキャラ</dt>', '<h2>私について</h2>', 'ログインしてハート・スターを送る'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });

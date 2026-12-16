@@ -4248,6 +4248,25 @@ function mpWithoutSameResultDuplicates(sessions) {
 //   段階・購入の行・価格は、今のマイページと同じ関数で決める（新しい判定は作らない）。権利は記録（診断回）×商品の単位で見る。
 //   証の集約キーは「診断シリーズ × 正式な証の種類」（元素診断＝季節の紋章の組×元素、邪眼診断＝元素）。種類を確定できない記録は1件ずつ。
 //   購入状態を確かめられない時（mpEntitlementOk=false・邪眼の entKnown=false）は、段階を上げず、購入の導線を出さず、「購入状況を確認できません」と再読み込みを出す。
+// プロフィールカード（traveler.html）へ、本人の元素診断の結果を渡す（同じ端末の localStorage だけ。見た目の点灯にだけ使い、購入の判定には使わない）
+//   形と名前＝最新の元素診断のタイプ、点灯＝その記録の段階（診断済み3・解析5・完全解析6）、背景＝元素ごとの最高段階
+function mpCardUnlock(hub) {
+  try {
+    const TIER = { diagnosed: 3, analyzed: 5, complete: 6 };
+    const els = ((hub && hub.recs) || []).filter((x) => x.kind === 'element' && x.ek);
+    if (!els.length) return hub;
+    const latest = els.slice().sort((a, b) => b.t - a.t)[0];
+    const code = (String(latest.code || '').match(/^[A-Z]{4}/) || [''])[0];
+    const bg = {};
+    els.forEach((x) => { bg[x.ek] = Math.max(bg[x.ek] | 0, TIER[x.tier] || 3); });
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem('ed_traveler_unlock_v1') || 'null'); } catch (e) { prev = null; }
+    const themes = prev && prev.src === 'seien-preview' && Array.isArray(prev.themes) ? prev.themes : [];
+    const want = prev && prev.src === 'seien-preview' && prev.want && typeof prev.want === 'object' ? prev.want : {};
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: TIER[latest.tier] || 3, bg, want, themes }));
+  } catch (e) { /* 書けなくても続ける */ }
+  return hub;
+}
 function mpHubData(records) {
   const rank = { diagnosed: 0, analyzed: 1, complete: 2 };
   const recs = records.map((r, i) => {
@@ -4316,7 +4335,7 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
   //   記録・購入・納品・閲覧は、今と同じ関数が作る部品（各回の記録・購入の行・購入シート）をそのまま使う
   root.innerHTML = window.StarConnect.shell({
     notes: jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : '',
-    hub: mpHubData(records), trigger: caTriggerHtml(records), latest: mpLatestHtml(records[0]), records: mpRecordsHtml(records),
+    hub: mpCardUnlock(mpHubData(records)), trigger: caTriggerHtml(records), latest: mpLatestHtml(records[0]), records: mpRecordsHtml(records),
     rediag: mpRediagHtml(), traveler: mpTravelerHtml(), account: mpAccountHtml(userOrUid), sheet: caSheetShellHtml(records),
   });
   caWireSheet(records);

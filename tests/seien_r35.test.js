@@ -11,17 +11,17 @@ const profiles = require('../assets/seien/profiles.json');
 const fresh = () => C.initialState(demo, { sessionId: 't', profiles });
 const read = (f) => fs.readFileSync(f, 'utf8');
 
-test('R35-01 螺旋挑戦・高難度挑戦は「ボス戦・腕試し」へ。戦闘スタイルの高難度攻略にはしない', () => {
+test('R35-01 螺旋挑戦・高難度挑戦・ボス戦・腕試し（旧名）は、原神で好きなことの「高難度攻略」へ（運営者の指示で改名）', () => {
   for (const t of ['螺旋挑戦', '高難度挑戦']) {
-    assert.equal(C.CARD_TAG_ALIAS[t], 'ボス戦・腕試し');
-    assert.equal(D.TAG_ALIAS[t], 'ボス戦・腕試し');
-    assert.deepEqual(T.normalizeState({ tags: [t] }, D).tags, ['ボス戦・腕試し']);
+    assert.equal(C.CARD_TAG_ALIAS[t], '高難度攻略');
+    assert.equal(D.TAG_ALIAS[t], '高難度攻略');
+    assert.deepEqual(T.normalizeState({ tags: [t] }, D).tags, ['高難度攻略']);
     assert.deepEqual(C.cardToProfile({ name: 'A', tags: [t] }).battle || [], []);
   }
   assert.equal(C.battleById('abyss').label, '高難度攻略', '戦闘スタイルの高難度攻略は残す');
   // 両方選んでもそれぞれの欄に残る
-  const p = C.cardToProfile({ name: 'A', tags: ['ボス戦・腕試し'], battle: ['abyss'] });
-  assert.ok(p.likes.includes('ボス戦・腕試し')); assert.deepEqual(p.battle, ['abyss']);
+  const p = C.cardToProfile({ name: 'A', tags: ['高難度攻略'], battle: ['abyss'] });
+  assert.ok(p.likes.includes('高難度攻略')); assert.deepEqual(p.battle, ['abyss']);
 });
 
 test('R35-02 戦闘スタイルは3つまで。保存済みの4つは消さない（次の編集で3つに選び直す）', () => {

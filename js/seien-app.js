@@ -133,7 +133,7 @@
     pending: '支払いの確定を待っています。', withdrawn: '相手が公開を停止したか、相性の利用への同意を取り消したため、本文を表示できません。',
     canceled: 'この購入はキャンセルされました。', input: '目的と時間帯を入れてください。', not_found: '見つかりません。', amount_mismatch: '金額が一致しません。',
     featured: '代表の好きなことは外せません。先に代表を変えてください。',
-    image: '画像を保存できませんでした（JPEG/WebP・1枚150KBまで）。', image_count: '画像はページ全体で11枚まで（ギャラリーは6枚まで）です。使っていない画像を外すと追加できます。', image_works: '写真付きで大きく紹介できるのは3件までです。',
+    image: '画像を保存できませんでした（JPEG/WebP・1枚150KBまで）。', image_count: '画像はページ全体で11枚まで（ギャラリーは3枚まで）です。使っていない画像を外すと追加できます。', illust_count: 'イラスト・画像（ギャラリーと画像のブロック）は、ページ全体で3枚までです。どれかを外すと追加できます。', image_works: '写真付きで大きく紹介できるのは3件までです。',
     self_selected: '自分で選んだタイプからは、ETI情報を作りません。', old_version: '旧版の診断からは、ETI情報を作りません。', missing: 'ETI情報を作れる診断の記録がありません。',
     no_diagnosis: '元素診断（100問）を受けると作れます。', age: '成年の確認ができていないため、この機能は使えません。', consent_version: '提供の確認が古い版のため、いまは購入できません。',
     owned: '購入済みです。', storage: '画像の合計が上限を超えます。使っていない画像を消してください。', block_count: 'ブロックはこれ以上追加できません。', design: '選べない見た目です。', kind: '選べない種類です。', hidden: 'タイプは公開されていません。', no_type: 'タイプがありません。', auth: 'ログインが必要です。', blocked: 'この相手とは操作できません。', member: '会員（ETI DISCOVERY）の機能です。', daily_limit: '今日の詳細相性は使いました（日本時間の0時に戻ります）。',
@@ -177,7 +177,7 @@
   // ---------- LIVE：操作を記録してサーバーへ ----------
   //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
   //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
-  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1,
+  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
     sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
   var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
   function liveCommit(fn) {
@@ -417,7 +417,7 @@
       '<a class="btn block" href="#/published">' + I.share + 'X で共有する</a>' +
       '<h2 class="sec-title">カードに載っている内容</h2><dl class="facts">' +
       '<dt>名前</dt><dd>' + esc(m.name) + '</dd><dt>元素</dt><dd>' + esc(m.element) + '</dd><dt>活動時間</dt><dd>' + esc(m.hours) + '</dd><dt>プレイ環境</dt><dd>' + esc(m.platform) + '</dd><dt>好きなこと</dt><dd>' + esc(m.likes.slice(0, 3).map(function (l) { return '#' + l; }).join('　')) + '</dd></dl>' +
-      '<p class="faint">年齢・性別・UID はカードに入りません。名前・ひとこと・推し・好きなこと・活動時間は、公開ページと共通です（同じことを二度入力しません）。</p>' +
+      '<p class="faint">年齢・性別・UID はカードに入りません。名前・ひとこと・好きなキャラ・好きなこと・活動時間は、公開ページと共通です（同じことを二度入力しません）。</p>' +
       '<button class="btn line block" data-act="shared-edit">' + I.edit + '共通の情報を直す（カードとページの両方に反映）</button>' +
       '<a class="next" href="#/profile"' + pac(m) + '><span class="n">STEP 02</span><span class="t"><b>自分のページを育てる</b><span>自己紹介・好きなこと・価値観・作品を並べる</span></span>' + I.chev + '</a>' +
       '<h2 class="sec-title">みんなの旅人カード</h2>' + cardShelf(m.id) + '</div>';
@@ -571,9 +571,26 @@
     if (edit) return '<button class="hero-ava' + (p.avatar ? '' : ' glyph') + ' ava-edit" data-act="ava-menu" aria-label="写真と背景を変える"' + pac(p) + '>' + (p.avatar ? avaImg(p) : (ELI[keyOf(p)] || '')) + '<i class="ava-cam">' + I.image + '</i></button>';
     return p.avatar ? '<span class="hero-ava">' + avaImg(p) + '</span>' : '<span class="hero-ava glyph quiet"' + pac(p) + ' aria-hidden="true">' + (ELI[keyOf(p)] || '') + '</span>';
   }
+  // SNS・リンク：入力（@ユーザー名か URL）から、飛び先の URL を作る。決まった形だけ受け付ける（javascript: などは作らない）
+  var SNS_FIELDS = [['x', 'X', '@ユーザー名 か https://x.com/…'], ['instagram', 'Instagram', '@ユーザー名 か URL'], ['youtube', 'YouTube', '@チャンネル か URL'], ['twitch', 'Twitch', 'ユーザー名 か URL'], ['hoyolab', 'HoYoLAB', 'https://www.hoyolab.com/… の URL'], ['blog', 'ブログ・サイト', 'https:// から始まる URL']];
+  var SNS_HOSTS = { x: ['x.com', 'twitter.com'], instagram: ['instagram.com'], youtube: ['youtube.com', 'youtu.be'], twitch: ['twitch.tv'], hoyolab: ['hoyolab.com'] };
+  var SNS_BASE = { x: 'https://x.com/', instagram: 'https://www.instagram.com/', youtube: 'https://www.youtube.com/@', twitch: 'https://www.twitch.tv/' };
+  function snsUrl(kind, v) {
+    v = String(v || '').trim(); if (!v) return '';
+    if (/^https:\/\//i.test(v)) {
+      var host = ''; try { host = new URL(v).hostname.replace(/^(www|m)\./, '').toLowerCase(); } catch (e) { return ''; }
+      var ok = SNS_HOSTS[kind] ? SNS_HOSTS[kind].some(function (h) { return host === h || host.slice(-h.length - 1) === '.' + h; }) : true;
+      return ok ? v.slice(0, 200) : '';
+    }
+    var id = v.replace(/^@/, '');
+    if (!SNS_BASE[kind] || !/^[A-Za-z0-9_.-]{1,30}$/.test(id)) return '';
+    return SNS_BASE[kind] + id;
+  }
+  function snsOf(p, kind) { var l = (p.links || []).filter(function (x) { return x && x.kind === kind; })[0]; return l ? l.handle || '' : ''; }
   function heroLinks(p, on) {
     var ls = on ? (p.links || []).filter(function (l) { return l && l.kind; }).slice(0, 5) : [];
     if (!ls.length) return '';
+    if (LIVE.on) return '<div class="hero-links">' + ls.map(function (l) { var u = snsUrl(l.kind, l.handle); return u ? '<a class="hl-ic" href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" aria-label="' + esc((PROF.options.linkKinds[l.kind] || 'リンク') + 'を開く') + '">' + linkIcon(l.kind) + '</a>' : ''; }).join('') + '</div>';
     return '<div class="hero-links">' + ls.map(function (l) { return '<button class="hl-ic" data-act="demo-link" aria-label="' + esc((PROF.options.linkKinds[l.kind] || 'リンク') + '：' + (l.handle || l.label || '')) + '">' + linkIcon(l.kind) + '</button>'; }).join('') + '</div>';
   }
   // 第8回：横並びの人物欄（写真｜名前・@・年代／元素とタイプ名）。上は背景か本人が選んだ一枚。
@@ -603,24 +620,56 @@
     var body = '<i class="' + (md.key === 'rest' ? 'off' : '') + '"></i><span class="k">今の気分</span><b>' + esc(C.MOODS[md.key]) + '</b>' + (md.note ? '<span class="n">' + esc(md.note) + '</span>' : '');
     return own && o.home ? '<button class="mood-line" data-act="mood-edit" aria-label="今の気分を変える">' + body + '</button>' : '<p class="mood-line">' + body + '</p>';
   }
+  // 好きなキャラ：キャラクターの元素の色で出す（一覧にない名前は色なし）。旅人の記録と同じく3人まで
+  var FAV_CHAR_MAX = 3;
+  function charColor(name) { var c = C.charOf(name); return c && EL_BY[c.el] ? EL_BY[c.el].color : ''; }
+  function favChip(name, tag) {
+    var col = charColor(name);
+    return '<' + (tag || 'span') + ' class="chip oshi fc' + (col ? ' has-el' : '') + '"' + (col ? ' style="--c:' + col + '"' : '') + '>' + (col ? '<i class="fc-dot" aria-hidden="true"></i>' : '') + esc(name) + '</' + (tag || 'span') + '>';
+  }
+  function favPickRow(name) {
+    var col = charColor(name);
+    return '<span class="fc-item' + (col ? ' has-el' : '') + '"' + (col ? ' style="--c:' + col + '"' : '') + '><input type="hidden" name="fav" value="' + esc(name) + '">' + (col ? '<i class="fc-dot" aria-hidden="true"></i>' : '') + '<b>' + esc(name) + '</b><button type="button" class="fc-x" data-act="fc-del" aria-label="' + esc(name) + 'を外す">' + I.x + '</button></span>';
+  }
+  function favPicker(list) {
+    var cur = (list || []).slice(0, FAV_CHAR_MAX);
+    return '<div class="field fc-pick"><span>好きなキャラ <em>' + FAV_CHAR_MAX + '人まで・名前で選ぶ</em></span><div class="fc-list" id="fcList">' + cur.map(favPickRow).join('') + '</div>' +
+      '<div class="fc-add"><input id="fcIn" list="fcChars" maxlength="20" autocomplete="off" placeholder="キャラの名前（例：タルタリヤ）" aria-label="好きなキャラの名前"><button type="button" class="btn line small" data-act="fc-add">' + I.plus + '追加</button></div>' +
+      '<datalist id="fcChars">' + C.CHARACTERS.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>' +
+      '<p class="faint">選んだキャラの元素の色で表示します。</p></div>';
+  }
+  function favRead(f) { return Array.prototype.map.call(f.querySelectorAll('input[name="fav"]'), function (x) { return x.value; }).filter(Boolean).slice(0, FAV_CHAR_MAX); }
+  function favAdd() {
+    var inp = document.getElementById('fcIn'), list = document.getElementById('fcList'); if (!inp || !list) return;
+    var v = String(inp.value || '').replace(/[、,，]/g, ' ').trim().slice(0, 20);
+    if (!v) { inp.focus(); return; }
+    var cur = Array.prototype.map.call(list.querySelectorAll('input[name="fav"]'), function (x) { return x.value; });
+    if (cur.indexOf(v) >= 0) { toast('もう入っています'); inp.value = ''; return; }
+    if (cur.length >= FAV_CHAR_MAX) { toast('好きなキャラは' + FAV_CHAR_MAX + '人までです'); return; }
+    list.insertAdjacentHTML('beforeend', favPickRow(v)); inp.value = ''; inp.focus();
+  }
+  // 好きな元素（複数選べる・元素の色）
+  function elementPicker(cur) {
+    return '<div class="field"><span>好きな元素 <em>複数選べます</em></span><div class="chips el-pick">' + EL.map(function (e) { return '<button type="button" class="chip elc" data-multi="elements" data-v="' + e.ja + '" style="--c:' + e.color + '" aria-pressed="' + ((cur || []).indexOf(e.ja) >= 0) + '">' + (ELI[e.key] || '') + e.ja + '</button>'; }).join('') + '</div></div>';
+  }
+  function elementsOf(p) { return Array.isArray(p.elements) && p.elements.length ? p.elements : p.element ? [p.element] : []; }
   // 第35回：「旅人のプロフィール」は「原神での私」の先頭にまとめる。推しキャラ → 原神で好きなこと → 基本情報（一行ずつ小さく）。
   //   VC は「私との付き合い方」で決めてある時はそちらだけに出す（二重に出さない）。空の項目は出さない
   function journeyHead(p, o) {
     var vc = String(p.vc || '').replace(/^VC\s*/, ''), wel = (p.welcome || {}).vc;
     var tt = (p.likes || []).filter(function (l) { return l === '朝型' || l === '夜型'; });   // 第35回：朝型・夜型は活動時間の欄に
-    var basics = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['活動時間', [p.hours || ''].concat(tt).filter(Boolean).join('・')], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['VC', wel ? '' : vc], ['好きな元素', p.element || '']].filter(function (r) { return r[1]; });
+    var basics = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['活動時間', [p.hours || ''].concat(tt).filter(Boolean).join('・')], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['VC', wel ? '' : vc], ['好きな元素', elementsOf(p).join('・')], ['交流の希望', C.GENDER_PREFS[p.genderPref] || '']].filter(function (r) { return r[1]; });
     var oshi = (p.oshi || []).slice(0, 8), play = C.playOf(p), ed = o.own && o.edit && o.home;
-    if (!basics.length && !oshi.length && !play.length) return ed ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '推しキャラ・原神で好きなことを入れる</button>' : '';
+    if (!basics.length && !oshi.length && !play.length) return ed ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '好きなキャラ・原神で好きなことを入れる</button>' : '';
     var h = '';
-    if (oshi.length) h += '<div class="jh-row"><p class="jh-k">推しキャラ</p><div class="chips jh-oshi">' + oshi.map(function (x) { return '<span class="chip oshi">' + esc(x) + '</span>'; }).join('') + '</div></div>';
+    if (oshi.length) h += '<div class="jh-row"><p class="jh-k">好きなキャラ</p><div class="chips jh-oshi">' + oshi.map(function (x) { return favChip(x); }).join('') + '</div></div>';
     if (play.length) h += '<div class="jh-row"><p class="jh-k">原神で好きなこと</p><div class="chips">' + play.map(function (l) { return likeChip(l, guest() || p.id === S.me ? [] : me().likes); }).join('') + '</div></div>';
     if (basics.length) h += '<dl class="jh-basic">' + basics.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
-    return ed ? '<button class="journey-head as-btn" data-act="shared-edit" aria-label="推しキャラ・原神で好きなこと・基本情報を直す">' + h + '</button>' : '<div class="journey-head">' + h + '</div>';
+    return ed ? '<button class="journey-head as-btn" data-act="shared-edit" aria-label="好きなキャラ・原神で好きなこと・基本情報を直す">' + h + '</button>' : '<div class="journey-head">' + h + '</div>';
   }
-  // 名前の欄から「旅人の記録」と「作品・リンク」へ（ある時だけ）
+  // 名前の欄から「作品・リンク」へ（ある時だけ）。プロフィールカードは下の欄にあり、項目ごとに直せるので飛ぶ印は出さない
   function heroJumps(p, o) {
     var j = [];
-    if (cardFigure(p, o)) j.push('<a class="jump" href="#pf-record" data-act="jump" data-to="pf-record">' + I.card + '旅人の記録</a>');
     if ((p.works || []).length || (p.links || []).length) j.push('<a class="jump" href="#pf-works" data-act="jump" data-to="pf-works">' + I.layers + '作品・リンク</a>');
     // 第38回：販売中の解析・相性は、名前の欄から1操作で購入画面へ（見本は下の枠で任意）
     if (p.id === S.me && !guest() && !UI.previewAs) {   // 本人：名前の近くに本人の商品を1件（未診断は診断、通常保有は完全、完全保有は読む）
@@ -695,11 +744,11 @@
         (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
       '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (ag ? '<span class="pf-ag">' + esc(ag) + '</span>' : '') + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + dg + '</div>' + share + '</div>' +
-      (p.headline ? '<p class="pf-hl">' + esc(p.headline) + '</p>' : o.own && !UI.previewAs && LIVE.on ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '一緒に遊びたいことをひとこと書く</button>' : '') +
+      (p.headline ? '<p class="pf-hl ml">' + esc(p.headline) + '</p>' : o.own && !UI.previewAs && LIVE.on ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '一緒に遊びたいことをひとこと書く</button>' : '') +
       (sp && sp.quote && !paras.length ? '<p class="pf-quote">' + esc(sp.quote) + '</p>' : '') +
       (paras.length ? '<div class="hero-about">' + paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
       heroMood(p, o) + hl + heroJumps(p, o) +
-      (rx || '') + heroLinks(p, has.links);
+      (rx || '') + heroLinks(p, has.links || LIVE.on);
     if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年齢・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
     return h + '</header>';
   }
@@ -718,7 +767,7 @@
       var VJ = { public: '他の人からの見え方', linked: '相互リンクからの見え方', connected: '旅の仲間からの見え方' };
       if (prev) h += '<div class="pf-bar prev"><span class="tag">' + I.eye + VJ[UI.previewAs] + '</span><span class="sp"></span><button class="mode" data-act="preview-cycle">切り替え</button><button class="btn small" data-act="preview-end">戻る</button></div>';
       else if (o.edit) h += '<div class="pf-bar edit-bar"><b>編集中</b><span class="sp"></span><button class="tool" data-act="design-open">' + PALETTE + '<span>見た目</span></button><button class="tool" data-act="edit-menu">' + I.layers + '<span>項目</span></button><button class="btn small" data-act="edit-mode">完了</button></div>';
-      else h += '<div class="pf-bar"><span class="mp-status' + (m.published ? ' on' : '') + '">' + (m.published ? '公開中' : '未公開') + '</span><span class="sp"></span><button class="mode" data-act="preview-public">公開ページを確認</button><button class="icon-btn" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="共有">' + I.share + '</button><button class="mode" data-act="edit-mode">' + I.edit + '編集</button></div>';
+      else h += '<div class="pf-bar"><span class="mp-status' + (m.published ? ' on' : '') + '">' + (m.published ? '公開中' : '未公開') + '</span><span class="sp"></span><button class="mode" data-act="preview-public">公開ページを確認</button></div>';
     } else if (o.own) {
       h += '<div class="pf-bar"><span class="label">マイページ</span>' + (UI.previewAs ? '<span class="tag">' + (UI.previewAs === 'public' ? '他の人からの見え方' : UI.previewAs === 'linked' ? '相互リンクからの見え方' : '仲間からの見え方') + '</span>' : '') +
         '<span class="sp"></span><button class="icon-btn" data-act="design-open" aria-label="見た目を変える">' + PALETTE + '</button><button class="icon-btn" data-act="starter-open" aria-label="はじめ方を選ぶ">' + I.layers + '</button><button class="mode" data-act="preview-cycle" aria-label="見え方を切り替える">' + I.eye + '</button>' +
@@ -731,7 +780,10 @@
     // どのブロックが見えているか（上部に出すものは、本人が隠していない時だけ）
     var vis = o.edit ? m.blocks.filter(function (b) { return b.show; }).map(function (b) { return b.id; }) : p.blocks.slice();
     var has = { about: vis.indexOf('about') >= 0, likes: vis.indexOf('likes') >= 0, welcome: vis.indexOf('welcome') >= 0, links: vis.indexOf('links') >= 0 };
-    h += heroHtml(p, o, has, !o.own || prev ? reactStrip(p, prev) : '') + togetherHtml(p, o) + commonCard(p, o) + talkHtml(p, o);
+    h += heroHtml(p, o, has, !o.own || prev ? reactStrip(p, prev) : '');
+    // 本人：X のプロフィールのように、名前の欄のすぐ下に「編集」と「共有」
+    if (owner && P1 && o.home && !o.edit) h += '<div class="pf-own-acts"><button class="btn line" data-act="shared-edit">' + I.edit + 'プロフィールを編集</button><button class="btn line" data-act="share" data-slug="' + esc(p.slug) + '">' + I.share + 'プロフィールを共有</button></div>';
+    h += togetherHtml(p, o) + commonCard(p, o) + talkHtml(p, o);
     if (!o.own && F('interaction')) h += relationPanel(p);
     // 5つの領域：ブロックの並びは本人のまま。領域が変わる所で、まだ出していない領域の見出しを出す
     var raw = o.edit ? m.blocks.map(function (b) { return { id: b.id, show: b.show }; }) : p.blocks.map(function (id) { return { id: id, show: true }; });
@@ -835,8 +887,8 @@
     gallery: function (p) {
       if (!p.gallery.length) return '';
       var fig = function (g) { return '<figure><img src="' + esc(asset(g.src)) + '" alt="' + esc(g.caption) + '" loading="lazy"><figcaption>' + esc(g.caption) + '</figcaption></figure>'; };
-      return '<div class="gallery">' + p.gallery.slice(0, 3).map(fig).join('') + '</div>' +   // 第12回：代表3枚＋もっと見る（最大6枚）
-        (p.gallery.length > 3 ? '<details class="more-gal"><summary>もっと見る（' + (p.gallery.length - 3) + '）</summary><div class="gallery">' + p.gallery.slice(3).map(fig).join('') + '</div></details>' : '') + (p.sample ? '<p class="faint">見本の画像です。</p>' : '');
+      // イラストはページ全体で3枚まで（運営者の指示。以前に4枚以上を保存した人も、表示は先頭の3枚）
+      return '<div class="gallery">' + p.gallery.slice(0, C.ILLUST_MAX).map(fig).join('') + '</div>' + (p.sample ? '<p class="faint">見本の画像です。</p>' : '');
     },
     works: function (p) { var w = linksHost(p) === 'works' ? worksAndLinks(p) : ''; return w ? '<span id="pf-works"></span>' + w : ''; },
     links: function (p) { var w = worksAndLinks(p); return w ? '<span id="pf-works"></span>' + w : ''; },   // 空なら見出しごと出さない
@@ -883,7 +935,7 @@
     var m = me(), o = PROF.options, f = '';
     if (sec === 'works') sec = 'links';
     var title = sec === 'basic' ? 'ひとこと' : o.blocks[sec];
-    if (sec === 'basic') f = '<label class="field"><span>ひとこと <em>40字まで・名前の下</em></span><input name="headline" maxlength="40" value="' + esc(m.headline) + '"></label><p class="faint">名前・元素・活動時間などカードに載る内容は、旅人カードで変えられます。</p>';
+    if (sec === 'basic') f = '<label class="field"><span>ひとこと <em>' + C.HEADLINE_LINES + '行・' + C.HEADLINE_MAX + '字まで・名前の下</em></span><textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '">' + esc(m.headline) + '</textarea></label><p class="faint">名前・元素・活動時間などカードに載る内容は、旅人カードで変えられます。</p>';
     else if (sec === 'about') f = easyPanel(m) + '<label class="field"><span>自己紹介 <em>400字まで・改行はそのまま表示</em></span><textarea name="about" rows="6" maxlength="400">' + esc(m.about) + '</textarea></label><p class="mini">性格タグ（6つまで）</p>' + multi('personality', o.personality, m.personality);
     else if (sec === 'diagnosis') f = '<p class="muted">元素診断のタイプ：<b>' + esc(m.diagnosis.label || '未受検') + '</b></p><label class="field"><span>公開範囲 ' + visSel('diagnosis') + '</span></label><p class="faint">診断結果をページに出すかどうかは、診断の同意設定に従います（デモでは変更不可）。</p>';
     else if (sec === 'journey') f = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].map(function (k) {
@@ -891,7 +943,7 @@
     }).join('');
     else if (sec === 'playstyle') f = '<p class="mini">旅の楽しみ方</p>' + multi('playstyle', o.playstyle, m.playstyle) + '<p class="mini">どんな仲間と出会いたい？</p>' + multi('lookingFor', o.lookingFor, m.lookingFor) + '<p class="faint">どんなふうに仲良くなりたいかは「私との付き合い方」で選べます。</p>';
     else if (sec === 'likes') f = '<label class="field"><span>いちばん好きなこと</span>' + sel('featured', m.likes, m.featured) + '</label><label class="field"><span>その理由 <em>80字まで</em></span><textarea name="reason" rows="2" maxlength="80">' + esc(m.reason) + '</textarea></label>' +
-      '<label class="field"><span>推し・好きなもの <em>読点で区切る</em></span><input name="oshi" maxlength="120" value="' + esc(m.oshi.join('、')) + '"></label><a class="btn line small" href="#/search">好みカードを追加・外す</a>';
+      favPicker(m.oshi) + '<a class="btn line small" href="#/search">好みカードを追加・外す</a>';
     else if (sec === 'values') f = '<p class="faint">答えたい質問だけで大丈夫です。候補を押すと入ります。ページに飾るのは ' + C.VALUES_SHOW_MAX + ' つまでです。</p>' + valueQs(m).map(function (q, i) {
       var cur = m.values.filter(function (v) { return v.q === q.q; })[0];
       return '<div class="field vq"><span>' + esc(q.q) + '</span>' + (q.opts.length ? '<div class="chips">' + q.opts.map(function (a) { return '<button type="button" class="chip" data-act="val-sug" data-i="' + i + '" data-t="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div>' : '') +
@@ -899,12 +951,12 @@
     }).join('');
     else if (sec === 'gallery') {
       if (!UI.draft) UI.draft = m.gallery.map(function (g) { return Object.assign({}, g); });
-      var L = C.LIMITS, left = L.galleryMax - UI.draft.length;
+      var L = C.LIMITS, inBlocks = C.illustrations(m) - m.gallery.length, left = Math.max(0, C.ILLUST_MAX - inBlocks - UI.draft.length);   // ほかのブロックの画像と合わせて3枚まで
       f = '<label class="field"><span>公開範囲 ' + visSel('gallery') + '</span></label>' + UI.draft.map(function (g, i) {
         var kb = C.dataUriBytes(g.src);
         return '<div class="galrow" data-row="' + i + '"><img src="' + esc(asset(g.src)) + '" alt=""><div><input name="gc_' + i + '" maxlength="30" placeholder="説明" value="' + esc(g.caption) + '"><span class="faint">' + (kb > 0 ? Math.round(kb / 1024) + 'KB（この端末で縮小済み）' : '見本の画像（共有素材・容量を使わない）') + '</span></div><button type="button" class="pen" data-act="gal-del" data-i="' + i + '" aria-label="削除">' + I.x + '</button></div>';
       }).join('') +
-        (left > 0 ? '<label class="btn line small upl">' + I.plus + '画像を追加（あと ' + left + ' 枚）<input type="file" accept="image/*" data-upload="gallery" hidden></label>' : '<p class="faint">上限の ' + L.galleryMax + ' 枚に達しています。</p>') +
+        (left > 0 ? '<label class="btn line small upl">' + I.plus + '画像を追加（あと ' + left + ' 枚）<input type="file" accept="image/*" data-upload="gallery" hidden></label>' : '<p class="faint">画像はページ全体で ' + C.ILLUST_MAX + ' 枚までです' + (inBlocks ? '（ほかの欄に ' + inBlocks + ' 枚あります）' : '') + '。</p>') +
         '<p class="faint">選んだ画像はこの端末で長辺1280px・' + L.galleryImageKB + 'KB 以下に縮めてから保存します（JPEG/WebP）。高画質の元画像はサーバーに置きません。</p>';
     }
     else if (sec === 'links') {
@@ -925,7 +977,7 @@
     if (sec === 'about') { x.about = fd.about; x.personality = picked('personality'); }
     if (sec === 'journey') ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { x[k] = fd[k]; });
     if (sec === 'playstyle') { x.playstyle = picked('playstyle'); x.lookingFor = picked('lookingFor'); }
-    if (sec === 'likes') { x.oshi = String(fd.oshi || '').split(/[、,]/); x._featured = fd.featured; x._reason = fd.reason; }
+    if (sec === 'likes') { x.oshi = favRead(f); x._featured = fd.featured; x._reason = fd.reason; }
     if (sec === 'values' && f.querySelectorAll('input[name^="vshow_"]:checked').length > C.VALUES_SHOW_MAX) return { _err: 'ページに飾るのは ' + C.VALUES_SHOW_MAX + ' つまでです' };
     if (sec === 'values') x.values = valueQs(me()).map(function (q, i) { return { q: q.q, a: fd['val_' + i] || '', show: !!(f.elements['vshow_' + i] && f.elements['vshow_' + i].checked) }; }).filter(function (v) { return v.a.trim(); });
     if (sec === 'gallery') x.gallery = Array.prototype.map.call(f.querySelectorAll('[data-row]'), function (r) { var i = +r.getAttribute('data-row'); return { src: UI.draft[i].src, caption: fd['gc_' + i] || '' }; });
@@ -1125,7 +1177,7 @@
     var h = '<div class="page buy shop2"><p class="kicker">CHECKOUT</p><h1 class="ttl sh-ttl">購入内容の確認</h1>' + (chg ? '<div class="notice warn" role="alert">' + I.info + '<span>' + esc(chg) + '</span></div>' : '') +
       '<div class="sh-buyhead">' + buyArt(o) + '<div><b>' + esc(SHOP_NAME[o.key] || o.title) + (o.upgrade ? '（差額）' : '') + '</b><span>' + esc(C.SHOP_GROUP_JA[o.group]) + '</span></div></div>' +
       '<div class="panel"><dl class="facts">' +
-      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
+      '<dt>' + (o.group === 'type' ? 'タイプ' : o.group === 'pair' ? '二人' : '対象') + '</dt><dd>' + targetLine(o) + '</dd><dt>受け取るもの</dt><dd>' + esc(contentLine(o)) + (o.key === 'pair_report' ? '<br>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・はじめの3面）</a>' : '') + '</dd><dt>特典</dt><dd>' + esc(benefitLine(o)) + '</dd>' +
       '</dl><hr class="rule">' +
       (o.upgrade && o.fullJPY ? '<dl class="sh-break"><dt>通常価格</dt><dd>' + yenT(o.fullJPY) + '</dd><dt>購入済みの分</dt><dd>−' + yenT(o.fullJPY - o.priceJPY) + '</dd></dl>' : '') +
       '<div class="total"><span class="muted">税込の支払総額</span><span class="price">' + (priceT || '—') + '</span></div>' +
@@ -1207,9 +1259,9 @@
     insight: [{ src: '/assets/seien/shop/insight-factors.webp', cap: 'あなたの元素（気質）特性 — 強み・弱みとスコアの根拠' }]
   };
   var SHOP_PROD = {
-    complete: { key: 'self_complete', name: 'ETI完全解析', copy: '気質・行動・価値観を深く知る', cover: '/assets/seien/shop/complete-cover.webp', more: '診断回を選ぶ',
+    complete: { key: 'self_complete', name: 'ETI完全解析', copy: '気質・行動・価値観を深く知る', cover: '/assets/seien/shop/complete-cover.webp', more: '内容を詳しく見る',
       know: ['気質・行動・価値観の三層が、どこで一致し、どこで引っ張り合うか', '20項目の山と谷、近い人物（MIRROR）上位3名との交わり', '曖昧な場面で、三つの層がどう表れるか（観察候補）'] },
-    insight: { key: 'self_insight', name: 'ETI解析', copy: '自分の強みや傾向を知る', cover: '/assets/seien/shop/insight-cover.webp', more: '診断回を選ぶ',
+    insight: { key: 'self_insight', name: 'ETI解析', copy: '自分の強みや傾向を知る', cover: '/assets/seien/shop/insight-cover.webp', more: '詳しく見る',
       know: ['元素・武器種・国家それぞれの特性と、強み・弱み', 'それぞれの判定に、どのスコアが寄与しているか', '近い人物と、行動スタイル・価値観のプロフィール'] }
   };
   var SHOP_COMPARE = [['読める範囲', '元素・行動・価値観の各特性', '解析の内容＋三層統合と全体像'], ['人物との比較', '近い人物', 'MIRROR 上位3名との交わり'], ['特典', '本人の元素の背景 3/4', '本人の元素の背景 4/4']];
@@ -1219,7 +1271,7 @@
   // 状態ごとの主操作（1画面に1つ）。label は購入前の文言
   function shopMain(o, key, t, from, opt) {
     var x = opt || {}, price = o.priceJPY > 0 ? yenT(o.priceJPY) : '', href = buyHash(key, t, from);
-    if (o.status === 'buyable' || o.status === 'login') return '<a class="btn block sh-go buy-cta" data-buy="' + esc(key) + '" href="' + esc(href) + '">' + (o.upgrade ? '差額 税込 ' + price + 'で' + esc(o.title) + 'へ' : esc(x.buyLabel || '税込 ' + price + 'で購入へ')) + '</a>';
+    if (o.status === 'buyable' || o.status === 'login') return '<a class="' + (x.cls ? x.cls + ' buy-cta' : 'btn block sh-go buy-cta') + '" data-buy="' + esc(key) + '" href="' + esc(href) + '">' + (o.upgrade ? '差額 税込 ' + price + 'で' + esc(o.title) + 'へ' : esc(x.buyLabel || '税込 ' + price + 'で購入へ')) + '</a>';
     if (o.status === 'pending') return '<a class="btn block sh-go buy-cta" data-buy="' + esc(key) + '" href="' + esc(href) + '">決済を再開</a>';
     if (o.status === 'owned') return '<a class="btn block sh-go" href="' + readHref(o) + '">' + esc(x.readLabel || 'レポートを読む') + '</a>';
     if (o.status === 'need_diag') return STANDALONE ? '<button class="btn block sh-go" data-act="rediag">無料で診断する</button>' : '<a class="btn block sh-go" href="/">無料で診断する</a>';
@@ -1254,7 +1306,7 @@
   // S1 トップ
   function shopTop() {
     var oc = offerOf('self_complete', {}), oi = offerOf('self_insight', {}), P1 = SHOP_PROD.complete, P2 = SHOP_PROD.insight;
-    var heroBtn = oc.status === 'owned' ? '<a class="btn block sh-go" href="' + readHref(oc) + '">レポートを読む</a>' : oc.status === 'pending' ? '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('self_complete', {}, 'shop')) + '">決済を再開</a>' : '<a class="btn block sh-go" href="#/shop/complete">' + P1.more + '</a>';
+    var heroBtn = oc.status === 'owned' ? '<a class="btn block sh-go" href="' + readHref(oc) + '">レポートを読む</a>' : oc.status === 'pending' ? '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('self_complete', {}, 'shop')) + '">決済を再開</a>' : '<a class="sh-more" href="#/shop/complete"><span>' + P1.more + '</span><small>対象の診断はこの先で選べます</small>' + I.chev + '</a>';
     var rowGo = oi.status === 'owned' ? ['レポートを読む', readHref(oi)] : oi.status === 'pending' ? ['決済を再開', esc(buyHash('self_insight', {}, 'shop'))] : [P2.more, '#/shop/insight'];
     var h = '<div class="page shop2"><div class="sh-top"><div>' + shopHead('ショップ', 'ETI REPORT SHOP') + '</div>' + (guest() ? '' : '<a class="sh-rec" href="#/archive">' + I.book + '私の記録</a>') + '</div>' +
       '<section class="sh-hero"><a class="sh-hero-art" href="#/shop/complete" aria-label="' + P1.name + 'の詳細"><img class="b" src="' + asset('/assets/seien/shop/complete-portrait.webp') + '" alt=""><img class="f" src="' + asset(P1.cover) + '" alt="' + P1.name + 'の表紙（見本）"></a>' +
@@ -1330,7 +1382,7 @@
         (sb.contact && sb.contact.scene ? '<blockquote class="sh-quote"><span>関わり方（見本からの抜粋）</span>' + esc(sb.contact.scene.title) + '</blockquote>' : '') +
         '<p class="faint">数値は架空の二人の見本です。実際の二人のレポートは、購入するまで作りません。</p></div>';
     }
-    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>';
+    h += '<a class="btn quiet block p2-sample" href="#/pairsample">見本を読む（架空の二人・はじめの3面）</a>';
     var cta = '';
     if (!on) { h += '<div class="notice">' + I.info + '<span>二人の相性解析は準備中です。見本はいつでも読めます。</span></div>'; cta = '<button class="btn line block sh-go" disabled>準備中</button>'; }
     else if (guest()) cta = '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('pair_report', {}, 'shop')) + '">相手を選ぶ</a>';
@@ -1373,17 +1425,25 @@
     }
     return { title: '旅人の解析', back: '#/shop', body: h + '</div>' };
   }
-  // S4 タイプ解説
+  // S4 タイプ解説（元素の色と紋章で並べる。購入の操作は1つだけ）
   function shopType(sel) {
     var els = ['PY', 'HY', 'AN', 'EL', 'DE', 'CR', 'GE'], ELJ = { PY: '炎', HY: '水', AN: '風', EL: '雷', DE: '草', CR: '氷', GE: '岩' }, f = UI.typeEl || '';
-    var h = '<div class="page shop2 sh-detail">' + shopHead('タイプ解説', 'TYPE GUIDE') + '<p class="muted">35タイプそれぞれに共通する解説（5章・税込' + yenT(C.PRODUCTS.eti_type_report.priceJPY) + '）。<b>個人の診断データや背景特典は含みません。</b>自分と違うタイプも購入できます。</p>' +
-      '<div class="chips shop-el">' + [''].concat(els).map(function (e) { return '<button class="chip' + (f === e ? ' on' : '') + '" data-act="type-el" data-v="' + e + '">' + (e ? ELJ[e] : 'すべて') + '</button>'; }).join('') + '</div>';
-    if (sel && TD && TD.TYPES[sel]) {
-      var o = offerOf('type_report', { code: sel }), pv = TR.preview(sel, TD.TYPES);
-      h += '<div class="shop-item sel sh-typesel"><div class="si-h"><b>' + esc(TD.TYPES[sel].name) + '</b><span>' + ELJ[sel.slice(0, 2)] + '・タイプ共通の解説</span></div>' + (pv && pv.sample ? '<p class="sh-excerpt"><span>解説の抜粋</span>' + esc(pv.sample) + '</p>' : '') + shopPriceTag(o, C.PRODUCTS.eti_type_report.priceJPY) +
-        shopMain(o, 'type_report', { code: sel }, 'shop', { buyLabel: 'このタイプの解説を購入へ（税込 ' + yenT(o.priceJPY || C.PRODUCTS.eti_type_report.priceJPY) + '）', readLabel: '解説を読む' }) + '</div>';
+    var T = (TD && TD.TYPES) || {}, price = C.PRODUCTS.eti_type_report.priceJPY;
+    var emb = function (k, cls) { var ej = ELJ[k.slice(0, 2)]; return '<img class="' + (cls || 'tg-emb') + '" src="' + esc(emblemSrc('element', ej, 'diagnosed')) + '" alt="" loading="lazy">'; };
+    var h = '<div class="page shop2 sh-detail sh-types">' + shopHead('タイプ解説', 'TYPE GUIDE') +
+      '<p class="muted">35タイプそれぞれに共通する解説です（5章・税込' + yenT(price) + '）。<b>個人の診断データや背景特典は含みません。</b>自分と違うタイプも購入できます。</p>' +
+      '<div class="tg-els" role="group" aria-label="元素で絞り込む">' + [''].concat(els).map(function (e) {
+        return '<button class="tg-el' + (f === e ? ' on' : '') + '" data-act="type-el" data-v="' + e + '"' + (e ? ' style="--c:' + elColor(ELJ[e]) + '"' : '') + ' aria-pressed="' + (f === e) + '">' + (e ? '<i></i>' + ELJ[e] : 'すべて') + '</button>'; }).join('') + '</div>';
+    if (sel && T[sel]) {
+      var o = offerOf('type_report', { code: sel }), pv = TR.preview(sel, T), ej = ELJ[sel.slice(0, 2)];
+      h += '<section class="tg-sel" style="--c:' + elColor(ej) + '"><div class="tg-sel-h">' + emb(sel, 'tg-sel-emb') + '<div><p class="tg-code">' + esc(sel) + '</p><h2>' + esc(T[sel].name) + '</h2><p class="tg-sub">' + esc(ej) + '元素・' + esc(weaponOf(sel)) + '</p></div></div>' +
+        (T[sel].keywords ? '<p class="tg-kw">' + esc(T[sel].keywords) + '</p>' : '') +
+        (pv && pv.sample ? '<blockquote class="tg-ex"><span>解説の抜粋</span>' + esc(pv.sample) + '</blockquote>' : '') +
+        '<div class="tg-buy">' + shopPriceTag(o, price) + shopMain(o, 'type_report', { code: sel }, 'shop', { cls: 'tg-go', buyLabel: '購入へ進む', readLabel: '解説を読む' }) + '</div></section>';
     }
-    h += '<div class="type-grid">' + Object.keys((TD && TD.TYPES) || {}).filter(function (k) { return !f || k.indexOf(f) === 0; }).map(function (k) { return '<a class="type-pick' + (k === sel ? ' on' : '') + '" href="#/shop/type/' + k + '"><b>' + esc(TD.TYPES[k].name) + '</b><span>' + ELJ[k.slice(0, 2)] + '</span></a>'; }).join('') + '</div>';
+    h += '<div class="tg-grid">' + Object.keys(T).filter(function (k) { return !f || k.indexOf(f) === 0; }).map(function (k) {
+      var ej = ELJ[k.slice(0, 2)];
+      return '<a class="tg-pick' + (k === sel ? ' on' : '') + '" href="#/shop/type/' + k + '" style="--c:' + elColor(ej) + '"' + (k === sel ? ' aria-current="true"' : '') + '>' + emb(k) + '<b>' + esc(T[k].name) + '</b><span>' + esc(ej) + '・' + esc(weaponOf(k)) + '</span></a>'; }).join('') + '</div>';
     return { title: 'タイプ解説', back: '#/shop', body: h + '</div>' };
   }
   V.shop = function (arg) {
@@ -1465,7 +1525,7 @@
     else if (o1.reason === 'self_opt_out') h += '<p class="mini">' + esc(errText('self_opt_out')) + '</p><a class="btn line block" href="#/settings">設定を開く</a>';
     else {
       if (o1.dates) h += '<p class="faint">使う診断：あなた ' + esc(o1.dates.buyer) + '・' + esc(o1.types.buyer) + '／' + esc(who.name) + 'さん ' + esc(o1.dates.subject) + '・' + esc(o1.types.subject) + '</p>';
-      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
+      h += '<p>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・はじめの3面）</a>' + '</p>' + buyBtn('pair_report', t, fr, { label: '相性レポート', ownedLabel: '相性レポートを読む' }) + buyBtn('pair_detail', t, fr, { label: '相性詳細', cls: 'btn line block', ownedLabel: '相性詳細を読む', hidePrep: true });
       if (o1.status === 'buyable') h += '<p class="faint">旅の仲間なので購入できます。相手に通知は届きません。</p>';
     }
     h += '<p class="faint">タイプに共通の解説（500円）・相手が共有した通常解析とは別の商品です。</p>' +
@@ -1490,7 +1550,7 @@
     var h = '<div class="page"><p class="kicker">PAIR REPORT</p><h1 class="ttl">二人の相性解析</h1><div class="panel"><div class="pair">' + av(me(), 'md') + '<span class="pair-line"></span>' + av(who, 'md') + '</div>' +
       '<dl class="facts"><dt>購入する人</dt><dd>' + esc(q.buyer) + '（あなた）・' + esc(q.types.buyer) + '</dd><dt>相手</dt><dd>' + esc(q.subject) + '・' + esc(q.types.subject) + '</dd>' +
       '<dt>使う診断</dt><dd>あなた：' + dateJa(q.dates.buyer) + '／' + esc(q.subject) + '：' + dateJa(q.dates.subject) + '（元素診断 ETI v2）</dd>' +
-      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・17面）</a>' + '</dd>' +
+      '<dt>入る内容</dt><dd><ol class="pair-ch">' + q.chapters.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ol>' + '<a class="mini p2-sample" href="#/pairsample">見本を読む（架空の二人・はじめの3面）</a>' + '</dd>' +
       '<dt>お支払い</dt><dd>1回のみ・買い切り（自動の更新はありません）</dd><dt>読み返し</dt><dd>' + esc(q.reread) + '</dd><dt>許可の取り消し</dt><dd>' + esc(q.withdraw) + '</dd></dl><hr class="rule">' +
       '<div class="total"><span class="muted">税込総額</span><span class="price">' + yen(q.totalJPY) + '</span></div><p class="faint">' + esc(q.excludes) + '</p></div>' +
       '<div class="notice">' + I.info + '<span>テスト決済の模擬です（Preview 専用）。実際の請求は起きません。<span class="tag mock">模擬</span></span></div>';
@@ -1512,14 +1572,13 @@
       [['published', 'URL で公開する', 'ページを URL で誰でも見られるようにします。公開をやめると、紹介への掲載もオフになります。'], ['listed', '「つながり」の紹介に載せる', 'ほかの会員への紹介に出します（URL で公開している時だけ選べます）']]
         .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], m[r[0]]) + '</div>'; }).join('') +
       (m.published ? '<div class="setting"><span class="t" style="min-width:0"><b>公開 URL</b><span style="overflow-wrap:anywhere">' + esc(publicHost(m)) + '</span></span><button type="button" class="btn line small" data-act="copy">コピー</button><a class="btn line small" href="/t/' + esc(m.slug) + '">公開画面を確認</a></div>' : '') + '</form>';
-    h += '<h2 class="sec-title">X のプロフィール</h2><form class="panel" id="liveXForm"><div class="setting col"><span class="t"><b>あなたの X</b><span>@ユーザー名 か https://x.com/… の形。ページに「X を見る」が出ます。空にすると外します。</span></span>' +
-      '<input class="input" style="width:100%;max-width:100%;box-sizing:border-box" name="x" maxlength="60" value="' + esc(A.xUrl ? '@' + A.xUrl.replace(/^https:\/\/x\.com\//, '') : '') + '" placeholder="@your_id" autocomplete="off"></div><button class="btn line block" type="submit">保存する</button></form>';
+    h += '<h2 class="sec-title">X・SNS のリンク</h2><div class="panel"><p class="faint">X・Instagram・YouTube などは、私のページの「プロフィールを編集」で入れられます。入れたものは名前の欄のマークから開けます。</p><a class="btn line block" href="#/me" data-act="open-shared">プロフィールを編集する</a></div>';
     h += '<h2 class="sec-title">今後の相性解析の受付</h2><form class="panel" id="livePairForm"><p class="faint">受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。</p><p class="faint">相手があなたとの相性解析（税込1,000円）を購入すると、あなたにも、あなたの視点のレポートが無料で届きます。届いたレポートの受け取りを断っても、受付の設定は変わりません。</p>' +
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
       (A.pairConsent ? '' : '<label class="setting"><span class="t"><b>同意する</b><span>購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めることに同意します。</span></span><input type="checkbox" name="consent"></label>') +
       '<button class="btn line block" type="submit">保存する</button></form>';
     var dg = m.diagnosis && m.diagnosis.consented && m.diagnosis.label;
-    h += '<h2 class="sec-title">診断タイプの表示</h2><div class="panel"><div class="setting"><span class="t"><b>ページに診断タイプを出す</b><span>' + (dg ? '表示中：' + esc(m.diagnosis.label) : '元素診断（ETI v2）の最新の記録から、タイプ名だけを出します。') + '</span></span>' + toggle('showDiag', !!dg, ' data-live-diag="1"') + '</div></div>';
+    h += '<h2 class="sec-title">診断タイプの表示</h2><div class="panel"><div class="setting"><span class="t"><b>ページに診断タイプを出す</b><span>' + (dg ? '表示中：' + esc(m.diagnosis.label) + '（最新の元素診断）' : '元素診断（ETI v2）の最新の記録から出します。') + '<br>タイプ名・元素・武器・国と、5つの傾向（5段階）を出します。点数・回答・診断コードは出しません。はじめは表示する設定です。' + '</span></span>' + toggle('showDiag', !!dg, ' data-live-diag="1"') + '</div></div>';
     var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
     h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
     return { title: '設定', back: '#/me', body: h + '</div>' };
@@ -1690,7 +1749,7 @@
     if (c.id === 'together') {
       var t = c.time, tl = t && t.from ? '<p class="p3-time"><span>共通の活動時間</span><b>' + esc(t.from) + '〜' + esc(t.to) + '</b><em>（' + esc(durOf(t.minutes)) + '）</em></p>' : t && t.none ? '<p class="p3-time none">公開している時間帯に重なりはありません</p>' : '<p class="p3-time none">活動時間は' + (c.hours.a || c.hours.b ? 'どちらかしか公開されていません' : 'まだ分かりません') + '</p>';
       var line = function (k, v) { return v && v.length ? '<div><dt>' + k + '</dt><dd>' + v.map(esc).join('・') + '</dd></div>' : ''; };
-      var oshi = c.oshi.both.length ? '<div><dt>二人の推し</dt><dd>' + c.oshi.both.map(esc).join('・') + '</dd></div>' : (c.oshi.a.length || c.oshi.b.length ? '<div><dt>推し</dt><dd>' + (c.oshi.a.length ? esc(L.a.name) + '：' + c.oshi.a.map(esc).join('・') : '') + (c.oshi.a.length && c.oshi.b.length ? '　' : '') + (c.oshi.b.length ? esc(L.b.name) + '：' + c.oshi.b.map(esc).join('・') : '') + '</dd></div>' : '');
+      var oshi = c.oshi.both.length ? '<div><dt>二人の好きなキャラ</dt><dd>' + c.oshi.both.map(esc).join('・') + '</dd></div>' : (c.oshi.a.length || c.oshi.b.length ? '<div><dt>推し</dt><dd>' + (c.oshi.a.length ? esc(L.a.name) + '：' + c.oshi.a.map(esc).join('・') : '') + (c.oshi.a.length && c.oshi.b.length ? '　' : '') + (c.oshi.b.length ? esc(L.b.name) + '：' + c.oshi.b.map(esc).join('・') : '') + '</dd></div>' : '');
       return p3Head(c) + tl + p3Hours(t && !t.unknown && !t.none ? t : (t && t.none ? t : null), L) + (t && (t.from || t.none) ? '<p class="p3-legend sm">' + p3Who(L, 'a') + '<span class="ln a">' + esc(c.hours.a) + '</span>' + p3Who(L, 'b') + '<span class="ln b">' + esc(c.hours.b) + '</span></p>' : '') +
         '<dl class="p3-prof">' + line('二人とも', c.both) + line(Bs + 'の希望', c.wish) + line('まだ分からない', c.unknown) + oshi + '</dl>' + (c.bottom ? '<p class="p3-bottom">' + esc(c.bottom) + '</p>' : '') + '<p class="p3-note">' + p3Src('プロフィール') + esc(c.note) + '</p>';
     }
@@ -2125,7 +2184,7 @@
           '<p class="r5-legend"><span class="a"><i></i>' + esc(p4Short(A, 6)) + '<small>' + esc(v.time.ha) + '</small></span><span class="b"><i></i>' + esc(p4Short(B, 6)) + '<small>' + esc(v.time.hb) + '</small></span></p>';
         else h += p5Quote(v.head, P.a.p);
         if (v.likes.length) h += '<p class="r5-sub" style="color:' + P.a.l + '">二人とも好き</p><p class="r5-chips">' + v.likes.map(function (l) { var ic = C.likeIcon(l); return '<span>' + (ic ? lg(ic) : '') + esc(l) + '</span>'; }).join('') + '</p>';
-        if (v.oshi.length) h += '<p class="r5-kv"><span>二人の推し</span>' + esc(v.oshi.join('・')) + '</p>';
+        if (v.oshi.length) h += '<p class="r5-kv"><span>二人の好きなキャラ</span>' + esc(v.oshi.join('・')) + '</p>';
         if (v.wishA && v.wishA.length) h += '<p class="r5-kv"><span>' + esc(A) + 'さんが探している人</span>' + esc(v.wishA.join('・')) + '</p>';
         var wb = v.wishB2 || v.wish; if (wb && wb.length) h += '<p class="r5-kv"><span>' + esc(B) + 'さんが探している人</span>' + esc(wb.join('・')) + '</p>';
         if (v.vc) h += '<p class="r5-kv"><span>通話の希望</span>' + esc(p4Short(A, 6) + '：' + v.vc.a + '・' + p4Short(B, 6) + '：' + v.vc.b) + '</p>';
@@ -2211,7 +2270,11 @@
       (pn ? '<p class="pn">' + esc(pn) + '</p>' : '') +
       '<p class="who"><span class="a">' + esc(p4Short(L.a.name, 8)) + (ppl.a && ppl.a.type ? '（' + esc(ppl.a.type) + '）' : '') + '</span><i>×</i><span class="b">' + esc(p4Short(L.b.name, 8)) + (ppl.b && ppl.b.type ? '（' + esc(ppl.b.type) + '）' : '') + '</span></p></div>';
     var vars = '--ca:' + P.a.l + ';--cb:' + P.b.l + ';--ap:' + P.a.p + ';--ad:' + P.a.d + ';--bp:' + P.b.p + ';--bd:' + P.b.d + ';--al:' + P.a.l + ';--bl:' + P.b.l + ';--k:#f0dca0';
-    return '<div class="p4 ser r52" id="p4-top" style="' + vars + '">' + cover + p5MarkNums(R.chapters.map(pg).join(''), L) +
+    // 見本：はじめの数面だけを読める形で出し、残りは章の名前だけ（運営者の指示：全面の見本は出さない）
+    var shown = o.sampleLimit ? R.chapters.slice(0, o.sampleLimit) : R.chapters, rest = o.sampleLimit ? R.chapters.slice(o.sampleLimit) : [];
+    var lock = rest.length ? '<section class="p4-lock" aria-label="見本で読めない面"><p class="k">ここから先は、購入したレポートで読めます</p><ol start="' + (shown.length + 1) + '">' + rest.map(function (c) {
+      return '<li><span class="s-no">' + ('0' + c.no).slice(-2) + '</span><b>' + esc((c.v && c.v.en) || '') + '</b>' + I.lock + '</li>'; }).join('') + '</ol><p class="faint">全' + N + '面。二人の診断と公開プロフィールから作ります。</p></section>' : '';
+    return '<div class="p4 ser r52" id="p4-top" style="' + vars + '">' + cover + p5MarkNums(shown.map(pg).join(''), L) + lock +
       '<button class="p3-back" data-act="p3-back" hidden>元の位置に戻る</button></div>';
   }
   // 印刷：PDF 幅 323pt。各面を同じ高さ 600pt で組み、収まらない面だけ 696／792pt に伸ばす
@@ -2272,8 +2335,8 @@
     var R = p2Sample();
     if (!R.ok) return { title: '相性解析の見本', body: '<div class="page"><p class="faint">見本を表示できません。</p></div>' };
     track('product_preview', { product: 'pair_report', source: 'sample' });
-    return { title: '相性解析の見本', back: '#/shop/pair', body: '<div class="page pair-v2"><div class="notice">' + I.info + '<span>架空の二人（灯・颯）による見本です。実際のレポートは、あなたと旅の仲間の診断・公開プロフィールから作ります。</span></div>' + p3Report(R, { sample: true }) +
-      '<div class="p2-actions"><button class="btn line block" data-act="p2-print">PDFで保存（印刷）</button><a class="btn block" href="#/shop/pair">旅の仲間と相性解析を見る</a></div></div>' };
+    return { title: '相性解析の見本', back: '#/shop/pair', body: '<div class="page pair-v2"><div class="notice">' + I.info + '<span>架空の二人（灯・颯）による見本です。実際のレポートは、あなたと旅の仲間の診断・公開プロフィールから作ります。</span></div>' + p3Report(R, { sample: true, sampleLimit: 3 }) +
+      '<div class="p2-actions"><a class="btn block" href="#/shop/pair">旅の仲間と相性解析を見る</a></div></div>' };
   };
   V.pairreport = function (pid) {
     if (needAuth('#/pairreport/' + pid)) return null;
@@ -2573,7 +2636,10 @@
         '<span class="eti1-t"><span class="eti1-k">' + (m.kind === 'element' ? 'ELEMENT TYPE' : 'JAGAN') + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(m.label || '') + '</b><span class="eti1-s">' + sub + '</span>' +
         (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></button>' +
         (own1 ? '<p class="eti1-line">' + esc(own1) + '</p>' : pv ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '<p class="eti1-line">' + esc(own ? PROOF_KIND[m.kind].mean : PROOF_KIND[m.kind].mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>');
-    } else if (p.diagnosis) h += etiHead(p);
+    } else if (LIVE.on && p.diagnosis && p.diagnosis.label && p.diagnosis.element) h += liveDiagMain(p);
+    else if (p.diagnosis) h += etiHead(p);
+    // LIVE：傾向はサーバーが確かめた記録の5段階（点数は来ない）
+    if (!prm.length && LIVE.on && p.diagnosis && p.diagnosis.params) prm = C.PARAM_FIVE.filter(function (k) { var v = p.diagnosis.params[k]; return v >= 1 && v <= 5; }).map(function (k) { return { key: k, level: p.diagnosis.params[k], public: true }; });
     // 第12回：傾向は5項目を既定で表示（本人が隠した項目は出さない）
     if (prm.length) h += '<div class="prm5">' + prm.map(paramRow5).join('') + '</div><p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p>';
     if (edit) h += '<div class="eti1-tools"><button class="btn line small" data-act="proof-edit">' + I.edit + '紹介する証</button><button class="btn line small" data-act="param-edit">' + I.edit + '表示する傾向</button></div>';
@@ -2583,6 +2649,22 @@
       return '<button class="sp-tile" data-act="proof" data-owner="' + esc(p.id) + '" data-rec="' + esc(pf.record) + '" aria-label="' + esc(pf.element + 'の' + PROOF_KIND[pf.kind].ja + '・' + C.PROOF_TIER_JA[pf.tier] + '（押すと詳細）') + '">' + proofEmb(pf) + '<b>' + esc(pf.label || '') + '</b><span>' + esc(PROOF_KIND[pf.kind].ja) + '</span></button>';
     }).join('') + '</div></details>';
     return h + (own ? '' : sharedOfferBlock(p));
+  }
+  // LIVE の「診断から分かる私」：サーバーが確かめた最新（または本人が選んだ）元素診断の記録から。タイプ名からタイプのコード（35種の公開のもの）を引く
+  function liveTypeCode(label) {
+    var t = TD && TD.TYPES, hit = '';
+    if (!t || !label) return '';
+    (Array.isArray(t) ? t : Object.keys(t).map(function (k) { return [k, t[k]]; })).forEach(function (e) { if (!hit && e[1] && e[1].name === label) hit = e[0]; });
+    return hit;
+  }
+  function liveDiagMain(p) {
+    var d = p.diagnosis, code = liveTypeCode(d.label), nat = d.nation || '', full = code ? C.fullTypeCode(code, nat) : '';
+    var pv = code && TR ? TR.preview(code, TD && TD.TYPES) : null;
+    var pf = { kind: 'element', element: d.element, tier: 'diagnosed' };
+    return '<div class="eti1-main live">' + proofEmb(pf) +
+      '<span class="eti1-t"><span class="eti1-k">ELEMENT TYPE' + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(d.label) + '</b><span class="eti1-s">' + esc(d.element) + '元素' + (d.weapon ? '・' + esc(d.weapon) : '') + '</span>' +
+      (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></div>' +
+      (pv && pv.sample ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '');
   }
   function paramRow5(x) {
     var d = C.PARAM_SHOW[x.key];
@@ -3909,11 +3991,11 @@
       h += '<h1 class="ttl">まずは、あなたのこと</h1>' + (UI.imported && UI.imported.length ? '<p class="imported">' + I.card + '旅人カードから取り込みました：名前・ひとこと・推し・好きなこと・活動時間。カードとページは同じ情報を使います。</p>' : '') +
         '<div class="setup-ava">' + (m.avatar ? '<span class="av lg img"><img src="' + esc(asset(m.media && m.media[m.avatar] ? m.media[m.avatar].src : '')) + '" alt=""></span>' : av(m, 'lg')) + '<label class="btn line small upl">' + I.image + 'アイコンの画像（任意）<input type="file" accept="image/*" data-mupload="avatar" hidden></label></div>' +
         '<label class="field"><span>名前 <em>必須・24字まで</em></span><input name="name" maxlength="24" required value="' + esc(m.name) + '" placeholder="旅人の名前"></label>' +
-        '<label class="field"><span>ひとこと <em>40字まで・任意</em></span><input name="headline" maxlength="40" value="' + esc(m.headline) + '" placeholder="例：寄り道しながら、のんびり。"></label>';
+        '<label class="field"><span>ひとこと <em>任意・' + C.HEADLINE_LINES + '行・' + C.HEADLINE_MAX + '字まで</em></span><textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '" placeholder="例：寄り道しながら、のんびり。">' + esc(m.headline) + '</textarea></label>';
     } else if (st === 'likes') {
       var ch = likeChoices(m), o = m.oshi.concat(['', '', '']).slice(0, 3);
       h += '<h1 class="ttl">好きなもの</h1><p class="faint">全部書かなくて大丈夫です。あとから増やせます。</p>' +
-        '<p class="mini">推しキャラ（3つまで）</p><div class="oshi-in">' + o.map(function (v, n) { return '<input name="oshi" maxlength="20" value="' + esc(v) + '" placeholder="推し ' + (n + 1) + '">'; }).join('') + '</div>' +
+        favPicker(m.oshi.filter(Boolean)) +
         '<p class="mini">原神で好きなこと（任意・' + C.PLAY_MAX + 'つまで）</p>' + multi('play', C.GAME_LIKES, C.playOf(m)) +
         '<p class="mini">ゲーム以外の好きなこと・趣味</p>' + multi('likes', ch, m.likes) +
         '<div class="row"><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '" placeholder="21:00–23:00"></label><label class="field"><span>遊ぶ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '" placeholder="PC・iOS"></label></div>' +
@@ -3942,7 +4024,7 @@
     if (st === 'basic') r = commit(function (s) { var a = C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value }); return a; });
     else if (st === 'likes') {
       var likes = Array.prototype.map.call(f.querySelectorAll('[data-multi="likes"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
-      var oshi = Array.prototype.map.call(f.querySelectorAll('input[name="oshi"]'), function (x) { return x.value; });
+      var oshi = favRead(f);
       var play = Array.prototype.map.call(f.querySelectorAll('[data-multi="play"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
       // 好きなものの欄に出ていない選択（原神で好きなことなど）は消さない
       var shownL = Array.prototype.map.call(f.querySelectorAll('[data-multi="likes"]'), function (b) { return b.getAttribute('data-v'); });
@@ -3956,19 +4038,27 @@
   // 旅人カードと共通の情報（カードの画面から直す）
   var MBTI = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
   function sharedEditor() {
-    var m = me();
-    openSheet('<form id="sharedForm"><h2 class="sheet-t">' + I.card + '共通の情報</h2><p class="faint">旅人カードと公開ページの両方に使われます。ここで直すと、両方に反映されます。</p>' +
+    var m = me(), minor = m.minor || m.age === '10代';
+    var opt = function (list, v, none) { return '<option value="">' + (none || '未設定') + '</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+    openSheet('<form id="sharedForm"><h2 class="sheet-t">' + I.card + 'プロフィールを編集</h2><p class="faint">プロフィールカード（旅人の記録）と私のページの両方に使われます。ここで直すと、両方に反映されます。</p>' +
+      '<p class="mini sf-h">基本</p>' +
       '<label class="field"><span>名前</span><input name="name" maxlength="24" value="' + esc(m.name) + '"></label>' +
-      '<label class="field"><span>ひとこと</span><input name="headline" maxlength="40" value="' + esc(m.headline) + '"></label>' +
-      '<label class="field"><span>推しキャラ <em>読点で区切る</em></span><input name="oshi" value="' + esc(m.oshi.join('、')) + '"></label>' +
+      '<label class="field"><span>ひとこと <em>' + C.HEADLINE_LINES + '行・' + C.HEADLINE_MAX + '字まで</em></span><textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '" placeholder="例：気軽に一緒に旅を。&#10;タルタリヤ推し。">' + esc(m.headline) + '</textarea></label>' +
+      '<div class="row"><label class="field"><span>年齢の表示</span><select name="age">' + opt(C.AGE_BANDS, m.age) + '</select></label><label class="field"><span>性別</span><select name="gender">' + opt(C.GENDERS, m.gender) + '</select></label></div>' +
+      '<div class="row sf-pub"><label class="chk"><input type="checkbox" name="agePublic"' + (m.agePublic && !minor ? ' checked' : '') + (minor ? ' disabled' : '') + '> 年齢をページに出す</label><label class="chk"><input type="checkbox" name="genderPublic"' + (m.genderPublic ? ' checked' : '') + '> 性別をページに出す</label></div>' +
+      (minor ? '<p class="faint">10代の方は、年齢をページに出せません。</p>' : '') +
+      '<label class="field"><span>交流したい相手 <em>任意・選んだ時だけページに出ます</em></span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + (m.genderPref === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>MBTI <em>自己申告・任意</em></span><select name="mbti"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (m.mbti === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+      '<p class="mini sf-h">原神での私</p>' +
+      favPicker(m.oshi) +
       '<div class="field"><span>原神で好きなこと <em>任意・' + C.PLAY_MAX + 'つまで</em></span><div class="seg-chips" id="playPick">' + C.GAME_LIKES.map(function (l) { var on = C.playOf(m).indexOf(l) >= 0; return '<button type="button" class="chip" data-act="play-tap" data-v="' + esc(l) + '" aria-pressed="' + on + '">' + esc(l) + '</button>'; }).join('') + '</div></div>' +
+      elementPicker(elementsOf(m)) +
+      '<div class="row"><label class="field"><span>冒険ランク</span><input name="ar" inputmode="numeric" maxlength="2" value="' + esc(m.ar || '') + '" placeholder="1〜60"></label><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '" placeholder="21:00–24:00"></label></div>' +
+      '<div class="row"><label class="field"><span>プレイ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '" placeholder="PC・iOS"></label><label class="field"><span>VC</span><input name="vc" maxlength="30" value="' + esc(m.vc) + '" placeholder="VC 可"></label></div>' +
       '<div class="field"><span>好きなもの</span><button type="button" class="lp-open" data-act="like-pick">' + lg('heart') + '<span><b>' + (m.likes.length ? m.likes.length + '個選択中' : 'タップで選ぶ') + '</b><span>' + esc(m.likes.slice(0, 4).join('・')) + '</span></span>' + I.chev + '</button></div>' +
-      '<div class="row"><label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours) + '"></label><label class="field"><span>遊ぶ環境</span><input name="platform" maxlength="30" value="' + esc(m.platform) + '"></label></div>' +
-      '<div class="row"><label class="field"><span>VC</span><input name="vc" maxlength="30" value="' + esc(m.vc) + '"></label><label class="field"><span>冒険ランク</span><input name="ar" inputmode="numeric" maxlength="2" value="' + esc(m.ar || '') + '" placeholder="1〜60"></label></div>' +
-      '<div class="row"><label class="field"><span>好きな元素</span><select name="element"><option value="">選ばない</option>' + EL.map(function (e) { return '<option' + (m.element === e.ja ? ' selected' : '') + '>' + e.ja + '</option>'; }).join('') + '</select></label>' +
-      '<label class="field"><span>MBTI <em>自己申告・任意</em></span><select name="mbti"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (m.mbti === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label></div>' +
-      '<p class="faint">MBTI は自己申告です。元素診断の結果とは別のものです。</p>' +
-      '<p class="faint">本番では、保存するとカードの画像も描き直します（デモは同梱の画像のまま）。</p>' +
+      '<p class="mini sf-h">SNS・リンク</p><p class="faint">入れたものは、名前の欄のマークから開けます。空にすると外します。</p>' +
+      SNS_FIELDS.map(function (r) { var v = r[0] === 'x' ? (snsOf(m, 'x') || (LIVE.on && LIVE.account && LIVE.account.xUrl ? '@' + LIVE.account.xUrl.replace(/^https:\/\/x\.com\//, '') : '')) : snsOf(m, r[0]); return '<label class="field sns-f"><span class="sns-k">' + linkIcon(r[0]) + esc(r[1]) + '</span><input name="sns_' + r[0] + '" maxlength="200" autocomplete="off" value="' + esc(v) + '" placeholder="' + esc(r[2]) + '"></label>'; }).join('') +
+      '<p class="faint">MBTI は自己申告です。元素診断の結果とは別のものです。年齢・性別は「ページに出す」を選んだ時だけ公開されます。</p>' +
       '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
   }
   var splitList = function (v) { return String(v || '').split(/[、,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean); };
@@ -4057,7 +4147,7 @@
   // 第31回：カードから来た人は、もうページができている。上には小さく「公開する」だけ（好きなもの・付き合い方は下の「育てる」案内から、選んだ時だけ）
   function publishPanel(m) {
     return '<div class="pub-panel slim"' + pac(m) + '><p class="mini">' + I.spark + (UI.autoImpNow ? '旅人カードから、あなたのページを作りました' : 'あなたのページができています') + '</p>' +
-      '<p class="faint">カードに入れた名前・ひとこと・推し・冒険ランク・活動時間などを使っています。自己紹介や付き合い方は、あなたが選ぶまで空のまま。年代・性別はページに出していません。</p>' +
+      '<p class="faint">カードに入れた名前・ひとこと・好きなキャラ・冒険ランク・活動時間などを使っています。自己紹介や付き合い方は、あなたが選ぶまで空のまま。年代・性別はページに出していません。</p>' +
       '<button class="btn block" data-act="publish-now">' + I.globe + '確認して公開する</button></div>';
   }
 
@@ -4079,7 +4169,7 @@
     var text = '旅人カードとページを作りました。' + (m.featured ? m.featured + 'が好きな人、' : '') + '気軽に話しかけてください！';
     openSheet('<div class="share-menu"><div class="sm-head">' + (hasCard(m) ? '<img src="' + esc(cardSrc(m)) + '" alt="">' : '<span class="sm-ph">' + I.card + '</span>') + '<div><b>' + esc(m.name) + 'のページ</b><span>' + esc(publicHost(m)) + '</span></div></div>' +
       '<div class="sm-grid"><button data-act="share-x" data-text="' + esc(text) + '">' + ICHAT + '<b>X でシェア</b></button><button data-act="copy">' + ILINK + '<b>URL をコピー</b></button>' +
-      '<button data-act="png">' + I.download + '<b>画像を保存</b></button><button data-act="preview-public">' + I.eye + '<b>他の人からの見え方</b></button></div>' +
+      '<button data-act="png">' + I.download + '<b>画像を保存</b></button><button data-act="preview-public">' + I.eye + '<b>他の人からの見え方</b></button>' + (navigator.share ? '<button data-act="share-native">' + I.share + '<b>ほかのアプリで共有</b></button>' : '') + '</div>' +
       '<p class="faint">X の投稿画面は、文と URL が入った状態で開きます。URL だけでもカード画像付きで表示されます。</p><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
   }
   // 名前・ひとことのすぐ下：訪れた人がまず目にする交流の入口
@@ -4409,7 +4499,7 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
   document.addEventListener('input', function (e) { if (e.target && e.target.form && e.target.form.id === 'hlForm') hlPreview(); });
   document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('zooming')) { closeZoom(); return; } if (document.body.classList.contains('zooming') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { openZoom(UI.zoomSet, (UI.zoomI | 0) + (e.key === 'ArrowRight' ? 1 : -1)); return; } if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('zooming')) { closeZoom(); return; } if (document.body.classList.contains('zooming') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { openZoom(UI.zoomSet, (UI.zoomI | 0) + (e.key === 'ArrowRight' ? 1 : -1)); return; } if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); if (e.target && e.target.id === 'fcIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); favAdd(); } });
   // 自分の言葉に書き換えたら、選んでいた選択肢の印を外す
   document.addEventListener('input', function (e) { var n = e.target && e.target.name; if (n && /^iq_/.test(n)) { var fm = e.target.form; Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + n.slice(3) + '"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === e.target.value)); }); } });
   function editActFor(id) { return ({ welcome: 'welcome-edit', likes: 'like-pick', battle: 'battle-pick', party: 'party-edit' })[id] || 'sec-edit'; }
@@ -4835,6 +4925,10 @@
     }
     else if (a === 'x') { track('card_shared', { source: 'x' }); window.open('https://x.com/intent/post?text=' + encodeURIComponent(document.getElementById('postText').value) + '&url=' + encodeURIComponent(publicUrl(me())), '_blank', 'noopener'); return; }
     else if (a === 'copy') { copyText(publicUrl(me()), 'URL をコピーしました'); return; }
+    else if (a === 'share-native') { var mn = me(); try { navigator.share({ title: mn.name + 'のページ', url: publicUrl(mn) }).catch(function () {}); } catch (e2) { copyText(publicUrl(mn), 'URL をコピーしました'); } return; }
+    else if (a === 'fc-add') { favAdd(); return; }
+    else if (a === 'open-shared') { go('#/me'); setTimeout(sharedEditor, 60); return; }
+    else if (a === 'fc-del') { var it = el.closest('.fc-item'); if (it) it.remove(); return; }
     else if (a === 'copy-text') { copyText(el.getAttribute('data-text'), 'コピーしました'); return; }
     else if (a === 'png') { savePng(me()); return; }
     else if (a === 'share-x') { track('card_shared', { source: 'x' }); window.open('https://x.com/intent/post?text=' + encodeURIComponent(el.getAttribute('data-text')) + '&url=' + encodeURIComponent(publicUrl(me())), '_blank', 'noopener'); return; }
@@ -5295,8 +5389,19 @@
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
       var playSel = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
-      var rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: splitList(f.elements.oshi.value), play: playSel, hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value, ar: /^\d{1,2}$/.test(f.elements.ar.value) ? f.elements.ar.value : '', mbti: f.elements.mbti.value }); });
-      if (rsh.ok && f.elements.element.value) rsh = commit(function (s) { return C.setShared(s, s.me, s.me, { element: f.elements.element.value }); });
+      var elSel = Array.prototype.map.call(f.querySelectorAll('[data-multi="elements"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var snsBad = '', snsLinks = [];
+      SNS_FIELDS.forEach(function (r) { var v = String(f.elements['sns_' + r[0]].value || '').trim(); if (!v) return; if (!snsUrl(r[0], v)) { snsBad = snsBad || r[1]; return; } snsLinks.push({ kind: r[0], label: r[1], handle: v.slice(0, 200) }); });
+      if (snsBad) { toast(snsBad + ' は @ユーザー名 か https:// から始まる URL で入れてください'); return; }
+      var keepLinks = (me().links || []).filter(function (l) { return !SNS_FIELDS.some(function (r) { return r[0] === l.kind; }); });
+      var xNew = (snsLinks.filter(function (l) { return l.kind === 'x'; })[0] || {}).handle || '';
+      var rsh = commit(function (s) {
+        var a1 = C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, oshi: favRead(f), play: playSel, elements: elSel, genderPref: f.elements.genderPref.value, hours: f.elements.hours.value, platform: f.elements.platform.value, vc: f.elements.vc.value, ar: /^\d{1,2}$/.test(f.elements.ar.value) ? f.elements.ar.value : '', mbti: f.elements.mbti.value });
+        var a2 = a1.ok ? C.setAgeGender(a1.state, s.me, s.me, { age: f.elements.age.value, gender: f.elements.gender.value, agePublic: !!f.elements.agePublic.checked, genderPublic: !!f.elements.genderPublic.checked }) : a1;
+        return a2.ok ? C.setProfile(a2.state, s.me, s.me, { links: snsLinks.concat(keepLinks).slice(0, 8) }, PROF.options) : a2;
+      });
+      // X は「X を開く」・連絡先にも使う（サーバーの X の欄も同じ値に）
+      if (rsh.ok && LIVE.on) { var xOld = LIVE.account && LIVE.account.xUrl ? LIVE.account.xUrl : ''; var xUrlNew = snsUrl('x', xNew); if ((xUrlNew || '') !== xOld) liveSave({ x: xNew || null }, 'X も保存しました'); }
       if (rsh.ok) cardWriteBack();
       toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'setupForm') {
