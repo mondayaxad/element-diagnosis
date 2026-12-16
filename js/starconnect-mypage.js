@@ -165,6 +165,7 @@
     'html.sc-theme details.mp-rec > summary{flex-wrap:wrap}details.mp-rec > summary .sc-rmeta{order:9;flex-basis:100%;font-size:13px;color:var(--sub);line-height:1.6;overflow-wrap:anywhere}.sc-badge{font-weight:600;color:var(--text);border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:12px}' +
     '.sc-frow-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 4px;cursor:pointer;color:var(--text)}.sc-frow-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}' +
     '.sc-frow-btn svg{width:22px;height:22px;flex:none;color:var(--sub)}.sc-frow-btn .t{flex:1;min-width:0;display:grid;gap:2px}.sc-frow-btn .t b{font-weight:500;font-size:15px}.sc-frow-btn .t span{font-size:13px;color:var(--sub)}.sc-state{font-size:12.5px;color:var(--sub)}' +
+    '.sc-sublink,.sc-more-link,.sc-back{display:inline-flex;align-items:center;min-height:44px}html.sc-theme .mp-rec-sample,html.sc-theme .mp-detail-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px}' +
     '@media (max-width:340px){.sc-ak .sc-nm .code{flex-basis:100%}}.sc-kv{display:grid;gap:6px;margin:8px 0}.sc-kv .k{font-size:12px;letter-spacing:.08em;color:var(--faint)}.sc-kv .v{font-size:13.5px;color:var(--sub)}.sc-shown{background:transparent;border:1px solid var(--line2)}' +
     '.sc-acc-link{margin-top:22px}.sc-htop{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-htop .sc-ttl{margin:0}';
 

@@ -1511,7 +1511,7 @@
     h += '<h2 class="sec-title">公開の設定</h2><form class="panel" id="flagsForm">' +
       [['published', 'URL で公開する', 'ページを URL で誰でも見られるようにします。公開をやめると、紹介への掲載もオフになります。'], ['listed', '「つながり」の紹介に載せる', 'ほかの会員への紹介に出します（URL で公開している時だけ選べます）']]
         .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], m[r[0]]) + '</div>'; }).join('') +
-      (m.published ? '<div class="setting"><span class="t"><b>公開 URL</b><span>' + esc(publicHost(m)) + '</span></span><button type="button" class="btn line small" data-act="copy">コピー</button><a class="btn line small" href="/t/' + esc(m.slug) + '">公開画面を確認</a></div>' : '') + '</form>';
+      (m.published ? '<div class="setting"><span class="t" style="min-width:0"><b>公開 URL</b><span style="overflow-wrap:anywhere">' + esc(publicHost(m)) + '</span></span><button type="button" class="btn line small" data-act="copy">コピー</button><a class="btn line small" href="/t/' + esc(m.slug) + '">公開画面を確認</a></div>' : '') + '</form>';
     h += '<h2 class="sec-title">X のプロフィール</h2><form class="panel" id="liveXForm"><div class="setting col"><span class="t"><b>あなたの X</b><span>@ユーザー名 か https://x.com/… の形。ページに「X を見る」が出ます。空にすると外します。</span></span>' +
       '<input class="input" name="x" maxlength="60" value="' + esc(A.xUrl ? '@' + A.xUrl.replace(/^https:\/\/x\.com\//, '') : '') + '" placeholder="@your_id" autocomplete="off"></div><button class="btn line block" type="submit">保存する</button></form>';
     h += '<h2 class="sec-title">今後の相性解析の受付</h2><form class="panel" id="livePairForm"><p class="faint">受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。</p><p class="faint">相手があなたとの相性解析（税込1,000円）を購入すると、あなたにも、あなたの視点のレポートが無料で届きます。届いたレポートの受け取りを断っても、受付の設定は変わりません。</p>' +
@@ -1993,7 +1993,7 @@
         if (v.quick && v.quick.length) h += p5Desc(v.lead2) +
           '<dl class="r5-quick">' + v.quick.map(function (x) { return '<div class="' + (x.far ? 'far' : '') + '"><dt>' + esc(x.k) + '</dt><dd><b>' + esc(x.v) + '</b>' + (x.n ? '<small>' + esc(x.n) + '</small>' : '') + '</dd></div>'; }).join('') + '</dl>';
         h += '<p class="r5-sub" style="color:' + P.a.l + '">三つの層の近さ</p>' +
-          '<div class="r5-rings">' + c.cats.map(function (k, i) { return p5Ring(k.v, k.top ? '' : cols[i % 2], k.ja, k.top); }).join('') + '</div>' + p5Quote(c.tagline, P.a.p) + p5Note(v.disc);
+          '<div class="r5-rings">' + c.cats.map(function (k, i) { return p5Ring(k.v, k.top ? '' : cols[i % 2], k.ja, k.top); }).join('') + '</div>' + p5Quote(c.tagline, P.a.p) + (PAIR_TOTAL_SHOWN ? p5Note(v.disc) : '');
         return h;
       }
       case 'mesh': {
@@ -2207,7 +2207,7 @@
       '<circle cx="84" cy="110" r="62" fill="none" stroke="' + P.a.p + '" stroke-width=".9" opacity=".7"/><circle cx="136" cy="110" r="62" fill="none" stroke="' + P.b.p + '" stroke-width=".9" opacity=".7"/>' + dots +
       '<text x="70" y="120" text-anchor="middle" font-family="serif" font-size="28" fill="' + P.a.l + '">' + esc(L.a.element || '') + '</text><text x="150" y="120" text-anchor="middle" font-family="serif" font-size="28" fill="' + P.b.l + '">' + esc(L.b.element || '') + '</text></svg></div>' +
       '<p class="k">PAIR DIAGNOSIS — ' + esc(L.a.element || '') + ' × ' + esc(L.b.element || '') + '</p><h1>相性解析<br>レポート</h1>' +
-      (tot != null ? '<p class="code" style="background-image:linear-gradient(90deg,' + P.a.l + ',' + P.b.l + ');text-shadow:none">' + tot + '%</p><p class="cvsub">ETI傾向の近さ</p>' : '') +
+      (PAIR_TOTAL_SHOWN && tot != null ? '<p class="code" style="background-image:linear-gradient(90deg,' + P.a.l + ',' + P.b.l + ');text-shadow:none">' + tot + '%</p><p class="cvsub">ETI傾向の近さ</p>' : '') +
       (pn ? '<p class="pn">' + esc(pn) + '</p>' : '') +
       '<p class="who"><span class="a">' + esc(p4Short(L.a.name, 8)) + (ppl.a && ppl.a.type ? '（' + esc(ppl.a.type) + '）' : '') + '</span><i>×</i><span class="b">' + esc(p4Short(L.b.name, 8)) + (ppl.b && ppl.b.type ? '（' + esc(ppl.b.type) + '）' : '') + '</span></p></div>';
     var vars = '--ca:' + P.a.l + ';--cb:' + P.b.l + ';--ap:' + P.a.p + ';--ad:' + P.a.d + ';--bp:' + P.b.p + ';--bd:' + P.b.d + ';--al:' + P.a.l + ';--bl:' + P.b.l + ';--k:#f0dca0';
