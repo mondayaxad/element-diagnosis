@@ -239,6 +239,8 @@
     st.hearts = d.rel.hearts || []; st.starTransfers = d.rel.starTransfers || []; st.withdrawn = d.rel.withdrawn || []; st.blocks = d.rel.blocks || [];
     st.seq = [0].concat(st.hearts.map(function (h) { return h.at | 0; }), st.starTransfers.map(function (t) { return t.at | 0; })).reduce(function (a, b) { return Math.max(a, b); }) + 1;
     var pv = st.people[d.me]; if (pv) pv.publicVersion = d.account.publicVersion | 0;
+    // 診断タイプの表示の許可は、サーバーが本人の選択（showDiagnosis・原則公開）で決めて渡す。画面の ETI の同意（デモ用）で隠さない
+    if (st.eti && st.eti.people) Object.keys(st.people).forEach(function (id) { var e = st.eti.people[id], dg = st.people[id].diagnosis; if (e && e.consent) e.consent.show = !!(dg && dg.consented && dg.label); });
     st.guest = false; st.auth = {}; st.auth[d.me] = 'real';
     return st;
   }

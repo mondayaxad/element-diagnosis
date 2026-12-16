@@ -652,7 +652,7 @@ test('D：診断の公開は、タイプ名と、確かめた記録の元素・�
   assert.doesNotMatch(dg.label, /×|片手剣/, 'タイプ名の欄には元素×武器を混ぜない');
   assert.equal(dg.typeCode, '', '診断コードは出さない');
   assert.equal(dg.element, '岩'); assert.equal(dg.weapon, '片手剣', '確かめた（再診断後の）記録の元素・武器');
-  assert.ok(dg.params && typeof dg.params === 'object');
+  assert.deepEqual(Object.keys(dg.params).sort(), ['A', 'C', 'E', 'O', 'THINK'], '5つの傾向がそろう');
   for (const v of Object.values(dg.params)) assert.ok(Number.isInteger(v) && v >= 1 && v <= 5, '5つの傾向は1〜5の段階だけ（点数は出さない）');
   assert.doesNotMatch(JSON.stringify(dg), /HYSW|PYSW|[A-Z]{4}-[A-Z]/, 'コードの形の文字を出さない');
   // 以前の形で保存されたもの
@@ -720,6 +720,10 @@ test('以前の形（タイプ名だけ）で表示中のページは、開い�
   const st = (await e.call('state', {}, 'ta')).body;
   const mine = st.people.find((p) => p.id === st.me);
   assert.ok(mine.diagnosis && mine.diagnosis.element, 'state でも足される');
+  assert.equal(Object.keys(mine.diagnosis.params).length, 5);
+  // 以前の保存で傾向が空だったものも足す
+  row.body.diagnosis = Object.assign({}, mine.diagnosis, { params: {} });
+  assert.equal(Object.keys((await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.params).length, 5);
   row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
   const m = (await e.call('me', {}, 'ta')).body;
   assert.ok(!m.profile.profile.diagnosis || !m.profile.profile.diagnosis.label);
