@@ -500,11 +500,6 @@
     try { history.pushState(null, '', v === 'hub' ? location.pathname + location.search : '#' + v); } catch (e) { /* 続ける */ }
     showView(root, v);
   }
-  function openRecord(root, i) {
-    go(root, 'records');
-    if (i >= SHOW) showAllRecords(root);
-    if (typeof window.mpOpenRecord === 'function') window.mpOpenRecord(i);
-  }
 
   // スターコネクトの画面からログインに来た人：登録の手続き（同意など）が済んで、ここが描かれた後に元の画面へ戻す
   function returnToSeien() {

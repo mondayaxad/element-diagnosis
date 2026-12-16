@@ -2689,28 +2689,6 @@ function mpShare(idx) {
 /* ============================================================
    各セクション
    ============================================================ */
-function mpArchiveHtml(records) {
-  const pad = n => String(n).padStart(2, '0');
-  // INSIGHTSは「画面上でINSIGHT状態になっている診断記録の数」（THE RECORDS／YOUR COLLECTIONの表示と一致させる）。
-  // 購入状態を確認できなかった場合は数を出さない（0件と誤認させない）。
-  const insightNum = mpEntitlementOk
-    ? `<span class="mp-stat-num">${pad(records.filter(mpAwake).length)}</span>`
-    : `<span class="mp-stat-num unknown" aria-label="確認できませんでした">--</span>`;
-  return `
-    <section class="mp-archive archive-header" aria-labelledby="mp-archive-title">
-      <div class="archive-header__topline">
-        <div class="mp-archive-eyebrow archive-header__eyebrow">MY ARCHIVE</div>
-        ${caTriggerHtml(records)}
-      </div>
-      <h1 class="mp-archive-title" id="mp-archive-title">あなたの記録</h1>
-      <p class="mp-archive-desc">これまでに見つめてきた、いくつもの「自分」が<br>ここに記録されています。</p>
-      <div class="mp-stats"${records[0] ? ` style="--sc:${mpElText(records[0].el)};--sc2:${MP_EL_GLOW_END[records[0].el] || records[0].color}"` : ''}>
-        <div class="mp-stat"><div class="mp-stat-top"><span class="mp-stat-en">RECORDS</span><span class="mp-stat-num">${pad(records.length)}</span></div><div class="mp-stat-ja">残してきた自分</div></div>
-        <div class="mp-stat"><div class="mp-stat-top"><span class="mp-stat-en">INSIGHTS</span>${insightNum}</div><div class="mp-stat-ja">深く読み解いた自分</div></div>
-      </div>
-      ${mpEntitlementOk ? '' : mpEntitlementUnknownHtml()}
-    </section>`;
-}
 
 // CTAの優先順位（§23）：未購入＝解析レポート導線 > 結果を見る > Xシェア、
 // 購入済み＝解析レポートを読む > 結果を見る > Xシェア（控えめ）。再診断は下のRE-DIAGNOSIS。
@@ -3004,40 +2982,7 @@ function mpJaganSheetHtml(r) {
 }
 
 // 記録章：存在する記録だけを新しい順に左から並べる（最新が最初に目に入る）。
-function mpCollectionHtml(records) {
-  return `
-    <section class="mp-sec" aria-labelledby="mp-col-h">
-      <div class="mp-sec-head" id="mp-col-h"><span class="mp-sec-en">YOUR COLLECTION</span><span class="mp-sec-ja">集めてきた記録章</span>${records.length >= 4 ? `<span class="mp-col-count">全${records.length}件</span>` : ''}</div>
-      <div class="mp-col-wrap${records.length >= 4 ? ' has-more' : ''}" id="mp-col-wrap">
-      <div class="mp-collection" id="mp-collection" role="list">
-        ${records.map((r, i) => `
-          <button type="button" role="listitem"
-            class="mp-badge state-${mpAwake(r) ? 'insight' : 'record'}${mpIsComplete(r) ? ' is-complete' : ''}"
-            style="--badge-c:${r.color};--badge-c2:${MP_EL_GLOW_END[r.el] || r.color}"
-            onclick="mpOpenRecord(${i})"
-            aria-label="${mpDate(r.date)}の${MP_KINDS[r.kind].label}の記録（${mpIsComplete(r) ? 'COMPLETE・解析レポートと完全解析の記録' : mpAwake(r) ? 'INSIGHT・深く読み解いた記録' : mpEntitlementOk ? '記録' : '購入状態未確認'}）">
-            ${mpAwake(r) && mpEntitlementOk ? mpOrnHtml(r, r.color, MP_EL_GLOW_END[r.el] || r.color) : ''}
-            ${mpEmblemHtml(r)}
-            <span class="nm" style="color:${mpElText(r.el)}">${r.name}</span>
-            <span class="dt">${mpDate(r.date)}</span>
-          </button>`).join('')}
-      </div>
-      ${records.length >= 4 ? `<button type="button" class="mp-col-next" onclick="mpCollectionNext()" aria-label="記録章の続きを見る（全${records.length}件）">›</button>` : ''}
-      </div>
-    </section>`;
-}
 // 4件以上のときだけ：右端の見切れ（フェード）と小さな矢印で、続きがあることを示す。末尾まで来たら隠す。
-function mpCollectionUpdateHint() {
-  const wrap = document.getElementById('mp-col-wrap'), col = document.getElementById('mp-collection');
-  if (!wrap || !col) return;
-  wrap.classList.toggle('at-end', col.scrollLeft + col.clientWidth >= col.scrollWidth - 4);
-}
-function mpCollectionNext() {
-  const col = document.getElementById('mp-collection');
-  if (!col) return;
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  col.scrollBy({ left: Math.round(col.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
-}
 function mpOpenRecord(i) {
   const d = document.getElementById('mp-rec-' + i);
   if (!d) return;
@@ -4378,8 +4323,6 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
   caViewWire();
   caViewReturnCheck(eti);
 
-  const mpCol = document.getElementById('mp-collection');
-  if (mpCol) { mpCol.addEventListener('scroll', mpCollectionUpdateHint, { passive: true }); mpCollectionUpdateHint(); }
   window.StarConnect.start(root, { token: mpAccessToken });
 
   trackEvent('mypage_view', {
