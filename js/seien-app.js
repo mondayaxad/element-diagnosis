@@ -217,13 +217,32 @@
   }
   // 1つずつ順に送る（同じ本人の行を続けて書くため）
   var liveQueue = Promise.resolve();
+  //   サーバーは1回に4件まで（交流の操作は1件ずつ）。それより多い時は順に分けて送る（5件目以降を落とさない）
+  function liveBatches(calls) {
+    var out = [], cur = [];
+    calls.forEach(function (c) {
+      if (LIVE_FNS[c.fn] === 2) { if (cur.length) out.push(cur); cur = []; out.push([c]); return; }
+      cur.push(c); if (cur.length === 4) { out.push(cur); cur = []; }
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
   function liveSend(calls) {
     var social = calls.some(function (c) { return LIVE_FNS[c.fn] === 2; });
+    var parts = liveBatches(calls);
     LIVE.busy++;
-    liveQueue = liveQueue.then(function () { return liveApi('apply', { calls: calls.slice(0, 4) }); }).then(function (x) {
+    liveQueue = liveQueue.then(function () {
+      var i = 0;
+      function next(prev) {
+        if (prev && (!prev.j || !prev.j.ok)) return prev;
+        if (i >= parts.length) return prev;
+        return liveApi('apply', { calls: parts[i++] }).then(next);
+      }
+      return next(null);
+    }).then(function (x) {
       LIVE.busy--;
-      if (!x.j || !x.j.ok) { toast(errText(x.j && x.j.error) + '（保存されていません）'); return liveLoad().then(render); }
-      if (social) return liveLoad().then(function () { rerenderKeep(); });
+      if (!x || !x.j || !x.j.ok) { toast(errText(x && x.j && x.j.error) + '（保存されていません）'); return liveLoad().then(render); }
+      if (social || parts.length > 1) return liveLoad().then(function () { rerenderKeep(); });
     }).catch(function () { LIVE.busy--; toast('通信できませんでした。保存されていない可能性があります。'); });
   }
   // 画像を送る（media-put）。送れたら、署名付きの URL で描き直す
