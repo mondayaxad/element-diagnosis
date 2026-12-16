@@ -97,97 +97,210 @@
       '<a class="sc-cardbox" href="' + SEIEN + '#/card" id="sc-cardbox"><span class="ph" id="sc-card-ph"><span><b>TRAVELER CARD</b>あなたの旅人プロフィールを、1枚のカードに。</span></span></a>' +
       '<div class="sc-two"><a class="mp-btn" href="/traveler?from=seien" onclick="trackEvent(\'traveler_mypage_click\',{})">カードを作る・編集する</a><a class="mp-btn" href="' + SEIEN + '#/me">私のページを見る</a></div></section>';
   }
-  // ---------- 私の記録（v52b）：証のカード・コレクション・入口 ----------
-  //   材料（段階・購入の行・価格）は mypage.html の mpHubData が今のマイページの関数で作る。ここでは並べるだけ。
+  // ---------- 私の記録：証のカード・証のコレクションと詳細・購入済みレポートの本棚 ----------
+  //   材料（段階・購入の行・価格・権利）は mypage.html の mpHubData が今のマイページの関数で作る。ここでは並べるだけ。
+  //   証の描画は proofHtml 1つ（上段・詳細・コレクション・本棚）。解析＝細い円弧、完全解析＝専用の円（素材 PNG を紋章の背面に重ねる）。
   var HUB_CSS =
     'html.sc-theme{--line:rgba(214,224,232,.13);--line2:rgba(214,224,232,.24);--surface:#101921;--surface3:#1a2833;--silver:#d9e1e7;--text:#e8edf1;--sub:#a9b5be;--faint:#72818d;--ac:#9fb4c2;--sc-bg:#0a0f15;--serif:"Cormorant Garamond","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}' +
     '.sc-v[hidden]{display:none!important}' +
     '.sc-kicker{font-size:11px;letter-spacing:.24em;color:var(--faint);margin:16px 0 2px}.sc-ttl{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.06em;margin:4px 0 6px;line-height:1.35;color:var(--text)}.sc-lead{margin:0 0 6px;font-size:13.5px;color:var(--sub)}' +
     '.sc-back{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px;color:var(--sub);text-decoration:none;font-size:13px}' +
-    '.sc-proof{position:relative;display:inline-grid;place-items:center;width:52px;height:52px;flex:none;isolation:isolate}.sc-proof img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;display:block}' +
-    '.sc-proof .pr-glow{position:absolute;inset:-6%;border-radius:50%;z-index:0;pointer-events:none}.sc-proof.t-diagnosed img{filter:saturate(.85) brightness(.92)}' +
-    '.sc-proof.t-analyzed .pr-glow{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%);box-shadow:0 0 0 1px rgba(217,225,231,.34)}.sc-proof.t-analyzed img{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 45%,transparent))}' +
-    '.sc-proof.t-complete .pr-glow{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);box-shadow:0 0 0 1px rgba(236,241,245,.7),0 0 0 4px var(--sc-bg),0 0 0 5px rgba(222,230,236,.34)}.sc-proof.t-complete img{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--c) 55%,transparent))}' +
-    '.sc-proof .pr-orn{position:absolute;inset:-12%;z-index:2;pointer-events:none}.sc-proof .pr-orn b{position:absolute;width:5px;height:5px;background:#e6edf2;transform:rotate(45deg)}' +
-    '.sc-proof .pr-orn b:nth-child(1){top:0;left:calc(50% - 2.5px)}.sc-proof .pr-orn b:nth-child(2){bottom:0;left:calc(50% - 2.5px)}.sc-proof .pr-orn b:nth-child(3){left:0;top:calc(50% - 2.5px)}.sc-proof .pr-orn b:nth-child(4){right:0;top:calc(50% - 2.5px)}' +
-    '.sc-proof.sm{width:44px;height:44px}.sc-proof.sm .pr-orn b{width:3.5px;height:3.5px}' +
+    // 証：正方形の枠。枠の素材（輪）は背面、紋章は中央。邪眼の素材は輪が画像幅の約92%（元素は約86%）なので、枠の層だけ縮めて輪の径を揃える
+    '.sc-proof{position:relative;display:inline-grid;place-items:center;width:52px;height:52px;flex:none;isolation:isolate}' +
+    '.sc-proof .pr-frame{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.sc-proof.k-jagan .pr-frame{transform:scale(.935)}' +
+    '.sc-proof .pr-emb{position:relative;z-index:1;width:64%;height:64%;object-fit:contain;display:block}.sc-proof.k-jagan .pr-emb{width:74%;height:74%}' +
+    '.sc-proof.t-diagnosed .pr-emb{filter:saturate(.85) brightness(.92)}' +
+    '.sc-proof .pr-glow{position:absolute;inset:14%;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 26%,transparent),transparent 72%)}' +
+    '.sc-proof.k-jagan .pr-glow{inset:20%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),transparent 78%)}' +
+    '.sc-proof.sm{width:46px;height:46px}.sc-proof.lg{width:96px;height:96px}.sc-proof.xl{width:132px;height:132px}' +
+    // 初回の完全解析だけ：約1秒（0–250ms 光を集める／250–650ms 外周へ／650–1000ms 完成で落ち着く）
+    '@keyframes scRevFrame{0%{opacity:0;transform:scale(.8)}25%{opacity:.15;transform:scale(.86)}65%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}' +
+    '@keyframes scRevFrameJ{0%{opacity:0;transform:scale(.75)}25%{opacity:.15;transform:scale(.8)}65%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:scale(.935)}}' +
+    '@keyframes scRevEmb{0%{filter:brightness(1)}25%{filter:brightness(1.45)}65%{filter:brightness(1.15)}100%{filter:brightness(1)}}' +
+    '.sc-proof.sc-reveal .pr-frame{animation:scRevFrame 1s cubic-bezier(.2,.7,.2,1) both}.sc-proof.k-jagan.sc-reveal .pr-frame{animation-name:scRevFrameJ}.sc-proof.sc-reveal .pr-emb{animation:scRevEmb 1s ease both}' +
+    '@media (prefers-reduced-motion:reduce){.sc-proof.sc-reveal .pr-frame,.sc-proof.sc-reveal .pr-emb{animation:none}}' +
+    // 上段のカード
     '.sc-ak{display:grid;grid-template-columns:96px 1fr;gap:6px 14px;align-items:center;margin:14px 0;padding:16px;border:1px solid var(--line2);border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--c,var(--ac)) 10%,var(--surface)),var(--surface) 70%)}' +
-    '.sc-ak-emb{width:96px;height:96px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}.sc-ak-emb .sc-proof{width:92px;height:92px}.sc-lockimg{width:78px;height:78px;filter:grayscale(1) brightness(.45);opacity:.7}' +
-    '.sc-ak .t{display:grid;gap:2px;min-width:0}.sc-ak .en{font-family:var(--serif);font-size:11px;letter-spacing:.24em;color:var(--faint)}.sc-ak .t b{font-size:13px;color:var(--sub);font-weight:400}' +
-    '.sc-ak .type{font-family:var(--serif);font-size:21px;letter-spacing:.06em;color:var(--text);overflow-wrap:anywhere}.sc-ak .st{font-size:12.5px;color:var(--silver)}.sc-ak.t-analyzed .st,.sc-ak.t-complete .st{color:color-mix(in srgb,var(--c) 60%,white)}.sc-ak .nx{font-size:11.5px;color:var(--faint)}' +
-    '.sc-ak-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:10px;border-top:1px solid var(--line);margin-top:6px}.sc-ak.locked .sc-ak-acts{border-top:0;padding-top:0}' +
-    '.sc-ak-acts .sc-more-link{display:inline-flex;align-items:center;border:0;background:transparent;color:var(--text);font-size:13.5px;padding:0;cursor:pointer}' +
+    '.sc-ak-emb{width:96px;height:96px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}.sc-lockimg{width:64px;height:64px;filter:grayscale(1) brightness(.45);opacity:.7}' +
+    '.sc-ak .t{display:grid;gap:3px;min-width:0}.sc-ak .en{font-family:var(--serif);font-size:11px;letter-spacing:.24em;color:var(--faint)}.sc-ak .dg{font-size:12.5px;color:var(--sub);font-weight:400}' +
+    '.sc-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}.sc-nm .type{font-family:"Noto Serif JP",var(--serif);font-size:22px;font-weight:600;letter-spacing:.04em;color:var(--text);overflow-wrap:anywhere;line-height:1.3}' +
+    '.sc-nm .code{font-family:var(--serif);font-size:14px;font-weight:500;letter-spacing:.14em;color:var(--sub);overflow-wrap:anywhere}' +
+    '.sc-tier{display:inline-flex;align-items:center;gap:6px;width:max-content;font-size:11.5px;letter-spacing:.06em;color:var(--silver);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}' +
+    '.sc-tier i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.sc-tier.t-analyzed i{background:color-mix(in srgb,var(--c) 70%,white)}.sc-tier.t-complete{border-color:color-mix(in srgb,var(--c) 55%,var(--line2))}.sc-tier.t-complete i{background:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}' +
+    '.sc-ak .dt{font-size:11.5px;color:var(--faint)}' +
+    '.sc-ak-read{grid-column:1/-1;display:grid;gap:8px;margin-top:6px}.sc-ak-read .mp-btn,.sc-read{width:100%}.sc-ak-read .mp-rec-mentor{margin:0}' +
+    '.sc-sublink{justify-self:center;border:0;background:transparent;color:var(--sub);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:4px;cursor:pointer;font-family:inherit}' +
+    '.sc-ak-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:10px;border-top:1px solid var(--line);margin-top:4px}.sc-ak.locked .sc-ak-acts{border-top:0;padding-top:0}' +
+    '.sc-ak-acts .sc-more-link{display:inline-flex;align-items:center;border:0;background:transparent;color:var(--text);font-size:13.5px;padding:0;cursor:pointer;font-family:inherit}' +
     '.sc-ak-buy{flex-basis:100%;display:grid;gap:6px}.sc-ak-buy .mp-btn{width:100%}.sc-ak-buy .mp-rec-sample{font-size:12px;color:var(--sub);text-align:center}' +
-    '.sc-pub{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:4px 0;cursor:pointer}' +
+    '.sc-unknown{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--sub);margin:4px 0 0}' +
+    '.sc-pub{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:4px 0;cursor:pointer;font-family:inherit}' +
     '.sc-pub i{position:relative;width:34px;height:20px;border-radius:999px;background:var(--surface3);border:1px solid var(--line2);transition:background .2s}.sc-pub i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--sub);transition:transform .2s}' +
     '.sc-pub[aria-pressed="true"]{color:var(--text)}.sc-pub[aria-pressed="true"] i{background:color-mix(in srgb,var(--c,var(--ac)) 45%,var(--surface3))}.sc-pub[aria-pressed="true"] i::after{transform:translateX(14px);background:#fff}' +
     '.sc-label{display:flex;align-items:baseline;gap:10px;margin:30px 0 12px}.sc-label .en{font-family:var(--serif);font-size:14px;letter-spacing:.22em;color:var(--silver)}.sc-label .ja{font-size:12px;color:var(--faint);padding-left:10px;border-left:1px solid var(--line2)}' +
-    '.sc-pcoll{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 18px}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:10.5px;cursor:pointer;font-family:inherit}' +
-    '.sc-pcoll .pc-lock{border-style:dashed;justify-content:center;color:var(--faint);cursor:default}.sc-pcoll .pc-lock svg{width:18px;height:18px}' +
+    // 証のコレクション（絞り込み・1つの証＝1枚）
+    '.sc-filter{display:flex;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}.sc-filter button{border:1px solid var(--line2);background:transparent;color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}.sc-filter button[aria-pressed="true"]{background:var(--silver);border-color:var(--silver);color:#0c141b}' +
+    '.sc-pcoll{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:0 0 18px}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:10.5px;cursor:pointer;font-family:inherit;line-height:1.35;text-align:center}' +
+    '.sc-pcoll > button[hidden]{display:none}.sc-pcoll .cnt{color:var(--faint);font-size:10px}.sc-pcoll .pc-lock{border-style:dashed;justify-content:center;color:var(--faint);cursor:default}.sc-pcoll .pc-lock svg{width:18px;height:18px}' +
     '.sc-flist{border-top:1px solid var(--line);margin:4px 0 10px}.sc-frow{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}' +
     '.sc-frow > a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 0;text-decoration:none;color:var(--text)}.sc-frow > a > svg{width:22px;height:22px;color:var(--sub);flex:none}.sc-frow > a > svg:last-child{margin-left:auto;width:18px;height:18px;color:var(--faint)}' +
     '.sc-frow .t{flex:1;min-width:0}.sc-frow .t b{display:block;font-size:16px;font-weight:500}.sc-frow .t > span{display:block;font-size:13px;color:var(--sub);margin-top:2px}' +
-    '.sc-rep{display:grid;grid-template-columns:48px 1fr;gap:4px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.sc-rep .t b{display:block;font-size:15.5px;font-weight:500;color:var(--text)}.sc-rep .t span{font-size:13px;color:var(--sub)}' +
-    '.sc-rep .acts{grid-column:1/-1;display:grid;gap:6px}.sc-rep .acts .mp-btn{width:100%}.sc-empty-note{font-size:13px;color:var(--sub);margin:4px 0 0}';
+    // 証の詳細シート
+    '.sc-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,9,.62)}.sc-sheet[hidden]{display:none}' +
+    '.sc-sheet .in{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#0d141b;border:1px solid var(--line2);border-bottom:0;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}' +
+    '.sc-sheet .hd{display:grid;justify-items:center;gap:6px;text-align:center;padding:6px 0 14px;border-bottom:1px solid var(--line)}.sc-sheet .hd .sc-nm{justify-content:center}' +
+    '.sc-sheet .x{position:sticky;top:0;float:right;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.06);color:var(--text);font-size:20px;cursor:pointer}' +
+    '.sc-srec{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.sc-srec .m{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--sub)}.sc-srec .m b{color:var(--text);font-weight:500;font-size:14px}' +
+    '.sc-srec .reads{display:grid;gap:6px}.sc-srec .reads .mp-btn{width:100%}.sc-srec details.mp-rec{margin:4px 0 0}' +
+    // 購入済みレポートの本棚（スマホ1列・PC 2列）
+    '.sc-shelf{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:720px){.sc-shelf{grid-template-columns:1fr 1fr}html.sc-theme .wrap{max-width:760px}}' +
+    '.sc-book{display:grid;grid-template-columns:76px 1fr;gap:10px 14px;align-items:center;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}' +
+    '.sc-book .cover{width:76px;height:96px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#0b1117),#0b1117 78%);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}' +
+    '.sc-book .t{min-width:0;display:grid;gap:4px}.sc-book .t b{font-size:15.5px;font-weight:600;color:var(--text)}.sc-book .t span{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}' +
+    '.sc-book .acts{grid-column:1/-1;display:grid;gap:6px}.sc-book .acts .mp-btn{width:100%}.sc-empty-note{font-size:13px;color:var(--sub);margin:4px 0 0}' +
+    '.sc-person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(214,224,232,.13)}';
 
   var HUB_LOCK = { element: '/assets/emblems/2026-autumn/record/anemo.png', jagan: '/assets/emblems/jagan/record/anemo.png' };
   var KIND = { element: { en: 'ELEMENT', ja: '元素診断', start: '/?start=1' }, jagan: { en: 'JAGAN', ja: '邪眼診断', start: '/jagan/' } };
-  var TIER_STATUS = { diagnosed: '診断済み', analyzed: '解析解放済み', complete: '完全解析解放済み' };
-  var TIER_NEXT = { diagnosed: '解析すると、証が覚醒します', analyzed: '完全解析で、証が完成します', complete: 'この証は完成しています' };
-  var TIER_SHORT = { diagnosed: '診断済み', analyzed: '解析', complete: '完全解析' };
+  var TIER = { diagnosed: '診断済み', analyzed: '解析', complete: '完全解析' };
   var CHEV = svg('<path d="m9 6 6 6-6 6"/>');
   var LOCK = svg('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>');
   var LAYERS = svg('<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/>');
   var EYE = svg('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>');
 
-  function proofHtml(x, size) {
-    return '<span class="sc-proof t-' + x.tier + (size ? ' ' + size : '') + '" style="--c:' + esc(x.color) + '"><i class="pr-glow"></i><img src="' + esc(x.emblem) + '" alt="' + esc(x.el + 'の証・' + TIER_SHORT[x.tier]) + '">' +
-      (x.tier === 'complete' ? '<i class="pr-orn"><b></b><b></b><b></b><b></b></i>' : '') + '</span>';
+  // 1つの証の描画。枠の素材が読めなくても、紋章・タイプ名・段階・操作はそのまま使える（枠だけ消す）
+  function proofHtml(x, size, reveal) {
+    var frame = x.tier !== 'diagnosed' && x.ek ? '<img class="pr-frame" src="/assets/emblems/frames/' + x.kind + '/' + (x.tier === 'complete' ? 'complete' : 'analysis') + '/' + esc(x.ek) + '.png" alt="" aria-hidden="true" onerror="this.remove()">' : '';
+    return '<span class="sc-proof k-' + x.kind + ' t-' + x.tier + (size ? ' ' + size : '') + (reveal ? ' sc-reveal' : '') + '" style="--c:' + esc(x.color) + '">' +
+      (x.tier === 'complete' ? '<i class="pr-glow" aria-hidden="true"></i>' : '') + frame +
+      '<img class="pr-emb" src="' + esc(x.emblem) + '" alt="' + esc((x.el ? x.el + 'の' : '') + KIND[x.kind].ja + 'の証・' + TIER[x.tier]) + '"></span>';
   }
-  function akHtml(kind, x) {
-    var K = KIND[kind];
+  function tierHtml(x) { return '<span class="sc-tier t-' + x.tier + '" style="--c:' + esc(x.color) + '"><i aria-hidden="true"></i>' + TIER[x.tier] + '</span>'; }
+  function nameHtml(x) { return '<span class="sc-nm">' + (x.label ? '<span class="type">' + x.label + '</span>' : '') + (x.code ? '<span class="code">' + esc(x.code) + '</span>' : '') + '</span>'; }
+  function unknownHtml() { return '<p class="sc-unknown" role="status">購入状況を確認できません。<button type="button" class="mp-btn sc-btn-s" data-mp-refresh>再読み込み</button></p>'; }
+
+  // 初回の完全解析解放：この端末で前に見た段階を覚えておき、完全解析に上がった記録だけ1回演出する。
+  //   覚えた段階が無い（初めて開いた・保存できない）時は、今ある購入を静止のまま覚えるだけ。
+  var SEEN_KEY = 'sc_proof_tiers_v1';
+  function revealSet(H) {
+    var prev = null, next = {}, out = {};
+    try { prev = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (e) { prev = null; }
+    H.recs.forEach(function (x) {
+      if (!x.id || !x.known) return;
+      next[x.id] = x.tier;
+      if (prev && x.tier === 'complete' && prev[x.id] !== 'complete') out[x.i] = true;
+    });
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(Object.assign({}, prev || {}, next))); } catch (e) { /* 演出なしで続ける */ }
+    return out;
+  }
+
+  function akHtml(kind, H, rev) {
+    var K = KIND[kind], i = H.top[kind], x = i == null ? null : H.recs[i];
     if (!x) return '<div class="sc-ak locked"><span class="sc-ak-emb"><img class="sc-lockimg" src="' + HUB_LOCK[kind] + '" alt="未解放の' + K.ja + 'の証"></span>' +
-      '<div class="t"><span class="en">' + K.en + '</span><b>' + K.ja + '</b><span class="st">未診断・診断すると証が届きます</span></div>' +
+      '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b><span class="dt">未診断・診断すると証が届きます</span></div>' +
       '<div class="sc-ak-acts"><a class="mp-btn sc-btn-s" href="' + K.start + '">' + K.ja + 'を受ける（無料）</a></div></div>';
-    return '<div class="sc-ak t-' + x.tier + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-rec="' + x.i + '" aria-label="' + K.ja + 'の記録を開く">' + proofHtml(x) + '</button>' +
-      '<div class="t"><span class="en">' + K.en + '</span><b>' + K.ja + '</b><span class="type">' + x.label + '</span><span class="st">' + TIER_STATUS[x.tier] + '</span><span class="nx">' + TIER_NEXT[x.tier] + '</span></div>' +
-      '<div class="sc-ak-acts"><button type="button" class="sc-more-link" data-sc-rec="' + x.i + '">' + (x.tier === 'diagnosed' ? '記録を見る' : 'レポートを読む') + ' ›</button>' +
+    return '<div class="sc-ak t-' + x.tier + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
+      '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) + tierHtml(x) + '<span class="dt">' + esc(x.date) + '</span></div>' +
+      (!x.known ? unknownHtml() : x.main ? '<div class="sc-ak-read">' + x.main + x.sub + '</div>' : '') +
+      '<div class="sc-ak-acts"><button type="button" class="sc-more-link" data-sc-group="' + esc(x.group) + '">記録を見る ›</button>' +
       (kind === 'element' ? '<button type="button" class="sc-pub" data-sc-pub aria-pressed="false" hidden><i></i>ページに飾る</button>' : '') +
-      (x.acts ? '<div class="sc-ak-buy">' + x.acts + '</div>' : '') + '</div></div>';
+      (x.buy ? '<div class="sc-ak-buy">' + x.buy + '</div>' : '') + '</div></div>';
   }
-  function hubHtml(H, P) {
+  function collectionHtml(H) {
+    var kinds = {}; H.groups.forEach(function (g) { kinds[g.kind] = 1; });
+    var tiles = H.groups.map(function (g) {
+      var x = H.recs[g.rep];
+      return '<button type="button" data-sc-group="' + esc(g.key) + '" data-kind="' + g.kind + '" aria-label="' + esc((x.el || '') + 'の' + KIND[g.kind].ja + 'の証・' + TIER[x.tier] + '・記録' + g.recs.length + '件') + '">' +
+        proofHtml(x, 'sm') + '<span>' + esc(x.el || '—') + '・' + TIER[x.tier] + '</span><span class="cnt">記録' + g.recs.length + '件</span></button>';
+    }).join('');
+    return '<div class="sc-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + H.groups.length + '</span></div>' +
+      (kinds.element && kinds.jagan ? '<div class="sc-filter" role="group" aria-label="証の絞り込み"><button type="button" data-sc-filter="all" aria-pressed="true">すべて</button><button type="button" data-sc-filter="element" aria-pressed="false">元素診断</button><button type="button" data-sc-filter="jagan" aria-pressed="false">邪眼診断</button></div>' : '') +
+      '<div class="sc-pcoll" id="sc-pcoll">' + tiles + '<span class="pc-lock">' + LOCK + '<span>次の証</span></span></div>';
+  }
+  function hubHtml(H, P, rev) {
     var h = '<p class="sc-kicker">MY ARCHIVE</p><h1 class="sc-ttl">私の記録</h1><p class="sc-lead">これまでに見つめてきた、あなた自身。</p>' + (P.notes || '');
-    h += akHtml('element', H.element) + akHtml('jagan', H.jagan);
-    h += '<div class="sc-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + H.all.length + '</span></div><div class="sc-pcoll">' +
-      H.all.map(function (x) { return '<button type="button" data-sc-rec="' + x.i + '">' + proofHtml(x, 'sm') + '<span>' + esc(x.el) + '・' + TIER_SHORT[x.tier] + '</span></button>'; }).join('') +
-      '<span class="pc-lock">' + LOCK + '<span>次の証</span></span></div>';
+    h += akHtml('element', H, rev) + akHtml('jagan', H, rev) + collectionHtml(H);
     h += '<div class="sc-flist">' +
       '<div class="sc-frow"><a href="#records">' + I.book + '<span class="t"><b>診断履歴</b><span>' + H.count + ' 件' + (H.latest ? '・最新 ' + esc(H.latest) : '') + '</span></span>' + CHEV + '</a></div>' +
       (H.count ? '<div class="sc-frow"><a href="#records" data-sc-upgrade>' + I.bag + '<span class="t"><b>過去の診断から購入</b><span>日付・タイプを選んで解析・完全解析へ</span></span>' + CHEV + '</a></div>' : '') +
-      '<div class="sc-frow"><a href="#reports">' + LAYERS + '<span class="t"><b>購入済みレポート</b><span>解析・完全解析・相性 <span id="sc-rep-count">' + H.reports.length + '</span> 件</span></span>' + CHEV + '</a></div>' +
+      '<div class="sc-frow"><a href="#reports">' + LAYERS + '<span class="t"><b>購入済みレポート</b><span>解析・完全解析・相性 <span id="sc-rep-count">' + H.shelf.length + '</span> 件</span></span>' + CHEV + '</a></div>' +
       '<div class="sc-frow"><a href="' + SEIEN + '#/settings">' + EYE + '<span class="t"><b>ページに出す傾向</b><span>私のページに出す診断の内容を選ぶ</span></span>' + CHEV + '</a></div></div>';
     return h;
   }
+  function metaText(x) { return KIND[x.kind].ja + ' ／ ' + [x.label, x.code ? esc(x.code) : ''].filter(Boolean).join(' ') + ' ／ ' + esc(x.date); }
   function reportsHtml(H) {
     return '<a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">INSIGHTS</p><h1 class="sc-ttl">購入済みレポート</h1>' +
       '<div class="sc-label"><span class="en">SELF</span><span class="ja">自己解析</span></div>' +
-      (H.reports.length ? H.reports.map(function (x) {
-        return '<div class="sc-rep">' + proofHtml(x, 'sm') + '<div class="t"><b>' + esc(x.title) + '</b><span>' + (x.label ? x.label + '・' : '') + esc(x.date) + '</span></div><div class="acts">' + x.read + '</div></div>';
-      }).join('') : '<p class="sc-empty-note">まだありません。診断履歴の各記録から購入できます。</p>') +
+      (H.shelf.length ? '<div class="sc-shelf">' + H.shelf.map(function (i) {
+        var x = H.recs[i];
+        return '<div class="sc-book" style="--c:' + esc(x.color) + '"><span class="cover">' + proofHtml(x, 'sm') + '</span><div class="t"><b>' + esc(x.product) + '</b><span>' + metaText(x) + '</span></div><div class="acts">' + x.main + x.sub + '</div></div>';
+      }).join('') + '</div>' : '<p class="sc-empty-note">購入済みレポートはまだありません。</p>') +
+      (H.unknown ? unknownHtml() : '') +
       '<div id="sc-pair-records"></div>';
   }
+
+  // 証の詳細：同じ証を得た全診断回。各回の詳しい内容（スコア・異相など）は、診断履歴の記録そのもの（details#mp-rec-N）をここへ移して見せ、閉じたら元へ戻す
+  var SHEET = { open: false, moved: [], scroll: 0, focus: null };
+  function openGroup(root, key) {
+    var H = CTX.H, g = null;
+    if (!H) return;
+    H.groups.forEach(function (x) { if (x.key === key) g = x; });
+    if (!g) return;
+    var sh = document.getElementById('sc-proof-sheet'); if (!sh) return;
+    var x = H.recs[g.rep];
+    SHEET.scroll = window.scrollY; SHEET.focus = document.activeElement;
+    var h = '<div class="in" role="document"><button type="button" class="x" data-sc-close aria-label="閉じる">×</button><div class="hd">' + proofHtml(x, 'xl') +
+      '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].ja + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + tierHtml(x) + '</div>';
+    h += g.recs.map(function (i) {
+      var y = H.recs[i];
+      return '<div class="sc-srec" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + tierHtml(y) + '<span>' + y.summary + '</span></div>' +
+        (!y.known ? unknownHtml() : (y.main ? '<div class="reads">' + y.main + y.sub + '</div>' : '')) + '<div class="sc-slot" data-sc-slot="' + i + '"></div></div>';
+    }).join('');
+    sh.innerHTML = h + '</div>';
+    g.recs.forEach(function (i) {
+      var d = document.getElementById('mp-rec-' + i), slot = sh.querySelector('[data-sc-slot="' + i + '"]');
+      if (!d || !slot) return;
+      var mark = document.createComment('sc-rec-' + i);
+      d.parentNode.insertBefore(mark, d); slot.appendChild(d); d.classList.remove('sc-rest');
+      SHEET.moved.push([d, mark]);
+    });
+    sh.hidden = false; SHEET.open = true; document.documentElement.style.overflow = 'hidden';
+    var c = sh.querySelector('[data-sc-close]'); if (c) c.focus();
+    track('starconnect_proof_open');
+  }
+  function closeGroup() {
+    var sh = document.getElementById('sc-proof-sheet');
+    if (!SHEET.open || !sh) return;
+    SHEET.moved.forEach(function (p) { if (p[1].parentNode) { p[1].parentNode.insertBefore(p[0], p[1]); p[1].remove(); } });
+    SHEET.moved = []; sh.hidden = true; sh.innerHTML = ''; SHEET.open = false; document.documentElement.style.overflow = '';
+    if (CTX.root) collapseAgain(CTX.root);
+    window.scrollTo(0, SHEET.scroll);
+    if (SHEET.focus && SHEET.focus.focus) try { SHEET.focus.focus({ preventScroll: true }); } catch (e) { /* 続ける */ }
+  }
+  function filterColl(root, kind) {
+    var bs = root.querySelectorAll('[data-sc-filter]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-sc-filter') === kind ? 'true' : 'false');
+    var ts = root.querySelectorAll('#sc-pcoll > button[data-kind]');
+    for (var j = 0; j < ts.length; j++) ts[j].hidden = kind !== 'all' && ts[j].getAttribute('data-kind') !== kind;
+  }
+
   // parts：mypage.html が今と同じ関数で作った HTML。
   //   入口（私の記録）・診断履歴（#records：今のマイページの記録と購入の導線すべて）・購入済みレポート（#reports）の3画面
   function shell(parts) {
     var P = parts || {};
-    var H = P.hub || { element: null, jagan: null, all: [], reports: [], count: 0, latest: '' };
+    var H = P.hub || { recs: [], groups: [], top: { element: null, jagan: null }, shelf: [], count: 0, latest: '', unknown: false };
+    CTX.H = H;
+    SHEET.open = false; SHEET.moved = [];
+    document.documentElement.style.overflow = '';
+    var rev = revealSet(H);
     theme();
     return '<style>' + STYLE + HUB_CSS + '</style>' + appbarHtml() +
-      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P) + cardHtml() + (P.rediag || '') +
+      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P, rev) + cardHtml() + (P.rediag || '') +
       (P.account ? '<details class="sc-fold" id="sc-acc-fold"' + (CTX.accOpen ? ' open' : '') + '><summary>アカウント・ログイン方法</summary>' + P.account + '</details>' : '') + '</div>' +
       '<div class="sc-v" data-sc-view="records" hidden><a class="sc-back" href="#">‹ 私の記録</a>' + (P.top || '') + (P.archive ? '' : '<h1 class="sc-title">診断履歴</h1>') +
       (P.archive || '') + (P.latest || '') + (P.collection || '') + (P.records || '') + '</div>' +
       '<div class="sc-v" data-sc-view="reports" hidden>' + reportsHtml(H) + '</div>' +
+      '<div class="sc-sheet" id="sc-proof-sheet" role="dialog" aria-modal="true" aria-label="証の詳細" hidden></div>' +
       (P.sheet || '') + tabbarHtml();
   }
 
@@ -213,6 +326,12 @@
     CTX.showAll = true;
     var sec = root.querySelector('.sc-collapsed'); if (sec) sec.classList.remove('sc-collapsed');
     var b = root.querySelector('.sc-more'); if (b) b.remove();
+  }
+  function collapseAgain(root) {
+    var sec = document.getElementById('mp-rec-h'); sec = sec && sec.closest('section');
+    if (!sec) return;
+    var recs = sec.querySelectorAll(':scope > details.mp-rec');
+    for (var i = SHOW; i < recs.length; i++) recs[i].classList.add('sc-rest');
   }
   function collapseRecords(root) {
     var sec = document.getElementById('mp-rec-h'); sec = sec && sec.closest('section');
@@ -278,8 +397,11 @@
     root.addEventListener('click', async function (e) {
       var tg = e.target && e.target.closest ? e.target : null;
       if (!tg) return;
-      var rec = tg.closest('[data-sc-rec]');
-      if (rec) { e.preventDefault(); openRecord(root, Number(rec.getAttribute('data-sc-rec'))); return; }
+      if (tg.closest('[data-sc-close]') || tg.id === 'sc-proof-sheet') { e.preventDefault(); closeGroup(); return; }
+      var grp = tg.closest('[data-sc-group]');
+      if (grp) { e.preventDefault(); openGroup(root, grp.getAttribute('data-sc-group')); return; }
+      var flt = tg.closest('[data-sc-filter]');
+      if (flt) { e.preventDefault(); filterColl(root, flt.getAttribute('data-sc-filter')); return; }
       var up = tg.closest('[data-sc-upgrade]');
       if (up) {
         e.preventDefault(); go(root, 'records');
@@ -335,7 +457,8 @@
     var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.style.display = 'none';   // 上の見出し（星縁）があるので、TOPへの小さなリンクは出さない
     if (!root.__scWired) {
       root.__scWired = true; wire(root);
-      window.addEventListener('hashchange', function () { showView(root, viewOf()); });
+      window.addEventListener('hashchange', function () { closeGroup(); showView(root, viewOf()); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && SHEET.open) closeGroup(); });
     }
     // 描き直し（購入状態の確認など）の時は、今の画面のまま・位置もそのまま
     showView(root, CTX.view && CTX.redraw ? CTX.view : viewOf(), !!CTX.redraw);
@@ -349,5 +472,5 @@
     loadCard();
   }
 
-  window.StarConnect = { enabled: enabled, shell: shell, start: start };
+  window.StarConnect = { enabled: enabled, shell: shell, start: start, proofHtml: proofHtml, css: function () { return HUB_CSS; } };
 })();
