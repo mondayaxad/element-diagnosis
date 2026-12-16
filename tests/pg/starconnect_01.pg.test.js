@@ -92,3 +92,62 @@ test('starconnect_02：二度適用しても既存の表は変わらない。返
     assert.throws(() => ins('refund'), /violates check constraint/);
   } finally { dropDb(db); }
 });
+
+test('starconnect_05：二度適用しても既存の表・関数は変わらない。sc_pair_settle は1つのトランザクションで paid 化と両視点を作り、不足分だけ補い、拒否・返金を戻さない', { skip: SKIP }, () => {
+  const APPLY2 = path.join(__dirname, '..', '..', 'docs', 'sql', 'starconnect_02_DRAFT_PREVIEW_ONLY.sql');
+  const APPLY3 = path.join(__dirname, '..', '..', 'docs', 'sql', 'starconnect_03_DRAFT_PREVIEW_ONLY.sql');
+  const APPLY5 = path.join(__dirname, '..', '..', 'docs', 'sql', 'starconnect_05_DRAFT_PREVIEW_ONLY.sql');
+  const db = createPreviewLikeDb();
+  try {
+    pg.sqlFile(db, APPLY); pg.sqlFile(db, APPLY2); pg.sqlFile(db, APPLY3);
+    const ids = lines(db, `insert into auth.users (id) values (gen_random_uuid()), (gen_random_uuid()), (gen_random_uuid()) returning id`);
+    const [pa, pb, pc] = lines(db, `insert into public.sc_profiles (owner_user_id, slug, name) values ('${ids[0]}', 'aaa-1', 'A'), ('${ids[1]}', 'bbb-2', 'B'), ('${ids[2]}', 'ccc-3', 'C') returning id`);
+    const key = (x, y) => [x, y].sort().join(':');
+    const ins = (buyer, subject, status) => lines(db, `insert into public.sc_pair_orders (buyer_profile, subject_profile, pair_key, status, amount_jpy, calc_version, env)
+      values ('${buyer}', '${subject}', '${key(buyer, subject)}', '${status}', 1000, 'SEIEN-PAIR-0.2.0', 'test') returning id`)[0];
+    const old = ins(pa, pc, 'paid');
+    pg.sql(db, `insert into public.sc_pair_copies (order_id, viewer_profile, perspective) values ('${old}', '${pa}', 'buyer')`);
+    const fns = () => lines(db, `select p.proname||':'||md5(pg_get_functiondef(p.oid)) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname <> 'sc_pair_settle' order by 1`);
+    const before = fingerprint(db), fn0 = fns();
+    const cols0 = lines(db, `select table_name||'.'||column_name from information_schema.columns where table_schema = 'public' and table_name like 'sc\\_%' order by 1`);
+    pg.sqlFile(db, APPLY5);
+    pg.sqlFile(db, APPLY5);
+    assert.deepEqual(fingerprint(db).rows, before.rows);
+    assert.deepEqual(fns(), fn0);
+    const cols1 = lines(db, `select table_name||'.'||column_name from information_schema.columns where table_schema = 'public' and table_name like 'sc\\_%' order by 1`);
+    assert.deepEqual(cols1.filter((c) => !cols0.includes(c)).sort(), ['sc_pair_copies.content', 'sc_pair_copies.fixed_at', 'sc_pair_orders.snapshot']);
+    assert.ok(cols0.every((c) => cols1.includes(c)), '既存の列は残る');
+    // anon・authenticated は呼べない
+    assert.equal(lines(db, `select has_function_privilege('authenticated', 'public.sc_pair_settle(uuid, text, timestamptz)', 'execute')::text`)[0], 'false');
+    assert.equal(lines(db, `select has_function_privilege('anon', 'public.sc_pair_settle(uuid, text, timestamptz)', 'execute')::text`)[0], 'false');
+    assert.equal(lines(db, `select has_function_privilege('service_role', 'public.sc_pair_settle(uuid, text, timestamptz)', 'execute')::text`)[0], 'true');
+    const settle = (o, ev) => lines(db, `select public.sc_pair_settle('${o}', ${ev ? `'${ev}'` : 'null'}, now())`)[0];
+    const copies = (o) => lines(db, `select perspective||':'||(refused_at is not null)||':'||coalesce(content->>'k','') from public.sc_pair_copies where order_id = '${o}' order by 1`);
+    // 新しい注文：照合ID が無ければ pending のまま。あれば paid と両視点（固定した本文つき）
+    const o1 = ins(pa, pb, 'pending');
+    pg.sql(db, `update public.sc_pair_orders set snapshot = '{"buyer":{"k":"b1"},"subject":{"k":"s1"}}' where id = '${o1}'`);
+    assert.equal(settle(o1, null), 'pending');
+    assert.deepEqual(copies(o1), []);
+    assert.equal(settle(o1, 'confirm:cs_test_1'), 'paid');
+    assert.equal(settle(o1, 'confirm:cs_test_1'), 'paid');
+    assert.deepEqual(copies(o1), ['buyer:false:b1', 'subject:false:s1']);
+    assert.equal(lines(db, `select count(*) from public.sc_payment_events where order_id = '${o1}'`)[0], '1');
+    // 以前の処理で片方だけ残った paid：不足分だけ補う
+    assert.equal(settle(old, null), 'paid');
+    assert.deepEqual(copies(old), ['buyer:false:', 'subject:false:']);
+    // 受取拒否は上書きしない
+    pg.sql(db, `update public.sc_pair_copies set refused_at = now() where order_id = '${o1}' and perspective = 'subject'`);
+    pg.sql(db, `update public.sc_pair_copies set content = null where order_id = '${o1}' and perspective = 'buyer'`);
+    pg.sql(db, `delete from public.sc_pair_copies where order_id = '${o1}' and perspective = 'buyer'`);
+    assert.equal(settle(o1, null), 'paid');
+    assert.deepEqual(copies(o1), ['buyer:false:b1', 'subject:true:s1']);
+    // 返金済みは戻さない。同じ二人の支払い済みがあれば duplicate（注文は pending のまま）
+    pg.sql(db, `update public.sc_pair_orders set status = 'refunded' where id = '${old}'`);
+    assert.equal(settle(old, 'confirm:cs_test_x'), 'refunded');
+    const dup = ins(pb, pa, 'pending');
+    assert.equal(settle(dup, 'confirm:cs_test_2'), 'duplicate');
+    assert.equal(lines(db, `select status from public.sc_pair_orders where id = '${dup}'`)[0], 'pending');
+    assert.deepEqual(copies(dup), []);
+    assert.equal(settle('00000000-0000-0000-0000-000000000000', 'x'), 'not_found');
+  } finally { dropDb(db); }
+});

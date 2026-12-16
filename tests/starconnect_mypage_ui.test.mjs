@@ -12,9 +12,10 @@ function run(env) {
   return JSON.parse(text.trim().split('\n').pop());
 }
 
-test('旗が無ければ、今のマイページのまま（星縁の見出し・メニューも /api/starconnect への通信も無い）', { timeout: 240000 }, () => {
+test('旗が無ければ、私の記録（入口）だけ（星縁の画面への導線・メニュー・/api/starconnect への通信は無い）', { timeout: 240000 }, () => {
   const i = run({ FLAG: '0' });
-  assert.deepEqual(i, { errs: [], appbar: 0, tabbar: 0, scCalls: [] });
+  // 旧マイページは廃止。上の帯はロゴと設定だけ（星縁の画面へは行かない）
+  assert.deepEqual(i, { errs: [], appbar: 1, tabbar: 0, scCalls: [], seienLinks: 0, title: '私の記録', cards: 2 });
 });
 
 test('旗あり：私の記録（今のマイページ）＋承認済みの画面。公開・X・公開範囲（同意が要る）・ハート／スター・相性解析の購入と両方の視点・同じ二人は二度買えない', { timeout: 240000 }, () => {
@@ -27,7 +28,7 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.records.title, '私の記録');
   assert.equal(i.hub.cards, 2);
   assert.deepEqual(i.hub.links.slice(0, 1), ['診断履歴']);
-  assert.ok(i.hub.links.includes('購入済みレポート'));
+  assert.ok(i.hub.links.includes('マイレポート'));
   assert.equal(i.hub.recordsHidden, true);
   assert.equal(i.hub.recordsShown, true);
   assert.equal(i.hub.backToHub, true);
@@ -35,7 +36,9 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.doesNotMatch(i.meFirst + i.afterPublishClick, /DEMO|見本データ/);
   assert.match(i.afterPublishClick, /公開中/);
   assert.match(i.v_connect, /つながり/);
-  assert.match(i.v_settings, /二人の相性解析/);
+  assert.match(i.v_settings, /今後の相性解析の受付/);
+  assert.match(i.v_settings, /受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。/);
+  assert.match(i.v_settings, /アカウントを管理/);
   assert.match(i.xBad, /@ユーザー名/);
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.match(i.pvNoConsent, /同意/);

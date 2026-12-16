@@ -3,6 +3,8 @@
 // API（/api/complete-checkout?op=…）・Supabase・Stripe はすべて差し替え。外部へは接続しない。
 //   実行: node --test tests/report_purchase_ui.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -126,7 +128,7 @@ async function open(url, { width = 390, api = {}, signedIn = false, rows = [], s
     r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json) });
   });
   if (pre) await pre(p);
-  await p.goto(base + url);
+  await p.goto(base + mpRecordsUrl(url));
   p.__ctx = ctx; p.__errors = errors; p.__calls = calls; p.__console = consoleLines;
   return p;
 }
@@ -1065,7 +1067,7 @@ test('遅延：指が触れた時点で購入対象の取得を始め、押し�
 
 test('マイページ：ポインターが乗った時点で記録の購入対象を取得し、押した後は op=buy だけ（取得は1回）', { skip: skip() }, async () => {
   const p = await mypage([]);
-  const btn = p.locator('[data-analysis-checkout]').first();
+  const btn = p.locator('[data-sc-view="records"] [data-analysis-checkout]').first();
   await btn.hover();
   await p.waitForTimeout(300);
   assert.equal(p.__calls.filter((c) => c.op === 'buy-context').length, 1, 'ポインターが乗った時点で取得');
@@ -1077,13 +1079,28 @@ test('マイページ：ポインターが乗った時点で記録の購入対�
   await p.__ctx.close();
 });
 
+test('マイページ（私の記録の入口）：証のカードの購入ボタンも同じ購入処理（取得は1回・op=buy）', { skip: skip() }, async () => {
+  const p = await mypage([]);
+  await p.evaluate(() => { location.hash = ''; });
+  const btn = p.locator('[data-sc-view="hub"] [data-analysis-checkout]').first();
+  await btn.waitFor({ state: 'visible' });
+  await btn.hover();
+  await p.waitForTimeout(300);
+  assert.equal(p.__calls.filter((c) => c.op === 'buy-context').length, 1);
+  await btn.click();
+  await p.waitForURL(/checkout\.stripe\.com/);
+  const buy = p.__calls.filter((c) => c.op === 'buy');
+  assert.deepEqual([buy.length, buy[0].body.product, buy[0].body.context], [1, 'analysis', CTX]);
+  await p.__ctx.close();
+});
+
 test('マイページ：購入対象の取得が失敗・例外でも、押せない表示のまま止まらず、もう一度押せる', { skip: skip() }, async () => {
   for (const mode of ['error', 'exception']) {
     const p = await mypage([], { api: { 'buy-context': [503, { error: 'service_unavailable' }] } });
     if (mode === 'exception') await p.evaluate(() => { EdBuy.contextFromRecord = () => Promise.reject(new Error('boom')); });
-    const btn = p.locator('[data-analysis-checkout]').first();
+    const btn = p.locator('[data-sc-view="records"] [data-analysis-checkout]').first();
     await btn.click();
-    await p.waitForFunction(() => { const b = document.querySelector('[data-analysis-checkout]'); return !b.disabled && !b.hasAttribute('data-nav-busy'); });
+    await p.waitForFunction(() => { const b = document.querySelector('[data-sc-view="records"] [data-analysis-checkout]'); return !b.disabled && !b.hasAttribute('data-nav-busy'); });
     assert.match(await p.locator('.mp-checkout-msg').first().innerText(), /.+/, mode + ': 案内が出る');
     assert.equal(p.__calls.filter((c) => c.op === 'buy').length, 0, mode);
     await p.__ctx.close();

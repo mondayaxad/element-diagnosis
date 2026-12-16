@@ -3,6 +3,8 @@
 // Playwright が無い環境では skip する。
 //   実行: node --test tests/complete_analysis_ui.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -107,7 +109,7 @@ async function page(url, { width = 390, height = 844, supa = { rows: ROWS }, red
   await p.route('**/api/complete-checkout?op=my-reports', (r) => r.fulfill({ contentType: 'application/json', body: '{"reports":[],"records":[]}' }));
   await p.route('**/api/my-entitlements', (r) => r.fulfill({ contentType: 'application/json', body: '{"purchased_by_version":{}}' }));
   await p.route('**/api/report-data**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(global.__reportData || {}) }));
-  await p.goto(base + url);
+  await p.goto(base + mpRecordsUrl(url));
   p.__errors = errors; p.__ctx = ctx;
   return p;
 }
@@ -125,7 +127,7 @@ async function openSheet(p, pick = 0) {
   if (await p.locator('#mpUpgradeBody .ca-pick').count()) await p.click(`#mpUpgradeBody [data-pick-index="${pick}"]`);
 }
 
-test('mypage：右上入口は LATEST RESULT より上・追従しない・間にバナーを足さない・既存集計は維持', { skip: skip() }, async () => {
+test('mypage：右上入口は LATEST RESULT より上・追従しない・間にバナーを足さない（診断履歴の画面）', { skip: skip() }, async () => {
   const p = await mypage('free');
   const t = p.locator('#mpUpgradeTrigger');
   assert.equal(await t.innerText(), 'アップグレード');
@@ -135,9 +137,9 @@ test('mypage：右上入口は LATEST RESULT より上・追従しない・間�
   assert.ok(tb.height >= 34 && tb.height <= 38, 'height ' + tb.height);
   // 見た目は36px・タップ領域は44px相当（::after）
   assert.equal(await t.evaluate((e) => getComputedStyle(e, '::after').top), '-4px');
-  // LATEST RESULT の次の section は YOUR COLLECTION（新規バナーなし）
-  assert.equal(await p.evaluate(() => document.querySelector('[aria-labelledby="mp-latest-h"]').nextElementSibling.getAttribute('aria-labelledby')), 'mp-col-h');
-  assert.equal(await p.locator('.mp-stat-en').allInnerTexts().then((a) => a.join(',')), 'RECORDS,INSIGHTS');
+  // 旧マイページは廃止：診断履歴の画面では LATEST RESULT の次は記録一覧の見出し（新規バナーなし）。旧集計・旧コレクションは描かない
+  assert.equal(await p.evaluate(() => document.querySelector('[aria-labelledby="mp-latest-h"]').nextElementSibling.className), 'sc-label');
+  assert.equal(await p.locator('.mp-stat-en, [aria-labelledby="mp-col-h"], .archive-header').count(), 0);
   assert.equal(await p.locator('.mp-chip.locked, .st').filter({ hasText: 'LOCKED' }).count(), 0, 'LOCKED の表記はマイページで使わない');
   // スクロールしても追従しない
   await p.mouse.wheel(0, 1200); await p.waitForTimeout(100);
@@ -243,8 +245,8 @@ test('mypage 実データ（Preview指定なし）：未購入者にも右上入
   // 選び直せる
   await body.locator('[data-repick]').click();
   assert.equal(await body.locator('.ca-pick').count(), 2);
-  // 既存の集計・LOCKED 表示は変わらない
-  assert.equal(await p.locator('.mp-stat-en').allInnerTexts().then((x) => x.join(',')), 'RECORDS,INSIGHTS');
+  // 旧マイページの集計は描かない（廃止）。LOCKED 表示も出さない
+  assert.equal(await p.locator('.mp-stat-en').count(), 0);
   assert.equal(await p.locator('.mp-latest .mp-chip.locked').count(), 0, 'LOCKED の表記を出さない');
   // 無効な指定値も「指定なし」と同じ扱い
   const q = await page('/mypage.html?preview_entitlement=bogus');
@@ -280,7 +282,7 @@ test('販売開始後（CA_COMPLETE_SALES_OPEN = true）に権利APIが無けれ
   await p.route('**/api/complete-checkout?op=my-reports', (r) => r.fulfill({ contentType: 'application/json', body: '{"reports":[],"records":[]}' }));
   await p.route('**/api/my-entitlements', (r) => r.fulfill({ contentType: 'application/json', body: '{"purchased_by_version":{}}' }));
   await p.route('**/complete-analysis.js', (r) => r.fulfill({ contentType: 'application/javascript', body: src }));
-  await p.goto(base + '/mypage.html');
+  await p.goto(base + '/mypage.html#records');
   await p.waitForSelector('.mp-latest', { state: 'attached' });
   assert.equal(await p.locator('#mpUpgradeTrigger').innerText(), 'レポート');
   await p.click('#mpUpgradeTrigger');
@@ -314,7 +316,7 @@ test('mypage：390px／320px ではみ出さない・改行しない・reduced m
   for (const width of [390, 320]) {
     const p = await mypage('free', '', { width, reducedMotion: 'reduce' });
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll ' + width);
-    const t = await p.locator('#mpUpgradeTrigger').boundingBox(), e = await p.locator('.archive-header__eyebrow').boundingBox();
+    const t = await p.locator('#mpUpgradeTrigger').boundingBox(), e = await p.locator('.sc-htop h1').boundingBox();
     assert.ok(t.height <= 38, 'no wrap'); assert.ok(e.x + e.width <= t.x, 'no overlap');
     assert.equal(await p.locator('#mpUpgradeTrigger').evaluate((el) => getComputedStyle(el).transitionDuration), '0s');
     await p.click('#mpUpgradeTrigger');

@@ -230,6 +230,7 @@ test('R36 画面：共有の文言・確認ボタン・購入画面の項目・�
   assert.ok(app.includes('この内容で共有して保存') && app.includes('共有せず保存'));
   for (const k of ['対象', '商品', '総額', '特典', '読めなくなる時', '返金・問い合わせ', 'ほかの商品']) assert.ok(app.includes("['" + k + "'"), k);
   assert.ok(app.includes('購入しても、相手に通知は届きません'));
-  assert.ok(app.includes('今日は新しい紹介がありません') && app.includes('旅の仲間を見る') && app.includes('遊び方を更新'));
+  // 第2版：紹介が空の日は、次にできることを1つ先に（紹介の対象外なら設定、届いたスターがあればそれ、なければ共有）
+  assert.ok(app.includes('今日は新しい紹介がありません') && app.includes('紹介の設定を見る') && app.includes('届いたスターを見る') && app.includes('プロフィールを共有') && app.includes('遊び方を更新'));
   assert.ok(app.includes('決済を確認しています') && app.includes('問い合わせ番号'));
 });

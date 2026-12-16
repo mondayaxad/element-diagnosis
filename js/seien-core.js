@@ -87,6 +87,8 @@
       q.custom = q.custom && typeof q.custom === 'object' ? q.custom : {};
       Object.keys(q.custom).forEach(function (cid) { if (!q.blocks.some(function (x) { return x.id === cid; })) q.blocks.push({ id: cid, show: true }); });
       q.avatar = q.avatar || ''; q.banner = q.banner || '';
+      // 保存済みのプロフィールカード：サーバーが署名した https の URL だけ受け取る（実データの画面で、本人・会員ともカードを出す）
+      if (typeof d.cardImage === 'string' && /^https:\/\//.test(d.cardImage)) q.cardImage = d.cardImage;
       // 交流について（第1段階の標準セクション）：自己紹介の次。未設定は「歓迎」と見なさない
       q.welcome = cleanWelcome(q.welcome); q.welcomeNote = cleanStr(q.welcomeNote, WELCOME_NOTE_MAX);
       q.care = cleanCare(q.care); q.careNote = q.careNote || ''; q.careTitle = CARE_TITLES.indexOf(q.careTitle) >= 0 ? q.careTitle : CARE_TITLES[0];
@@ -226,6 +228,7 @@
     var pts = (p.parties || []).map(function (x, i) { return Object.assign(clone(x), { main: i === (p.partyMain | 0) }); });
     out.parties = self ? pts : pts.filter(function (x) { return x.show; });   // UID は入れない（uidFor で見る人ごとに判断）
     out.avatar = mediaSrc(p, p.avatar); out.banner = mediaSrc(p, p.banner);
+    if (typeof p.cardImage === 'string' && p.cardImage) out.cardImage = p.cardImage;   // 保存済みのプロフィールカード（サーバーが署名した URL。公開ページ・OGP と同じ画像）
     out.avatarPos = clone(p.avatarPos || { x: 50, y: 50 });
     out.highlights = clone(p.highlights || []);
     out.closeness = (p.closeness || []).slice(); out.closenessNote = p.closenessNote || '';

@@ -15,8 +15,8 @@ const UNIQUE = {
 };
 const DEFAULTS = {
   sc_profiles: () => ({ id: crypto.randomUUID(), body: {}, x_url: null, published: false, listed: false, pair_visibility: 'private', pair_consent_at: null, public_version: 0, card_image_path: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
-  sc_pair_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null, facts: {} }),
-  sc_pair_copies: () => ({ refused_at: null, created_at: new Date().toISOString() }),
+  sc_pair_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null, facts: {}, snapshot: null }),
+  sc_pair_copies: () => ({ refused_at: null, content: null, fixed_at: null, created_at: new Date().toISOString() }),
 };
 
 function splitTop(s) {
@@ -35,6 +35,7 @@ function cond(col, expr) {
   const op = expr.slice(0, i), val = decodeURIComponent(expr.slice(i + 1));
   if (op === 'eq') return (r) => String(r[col]) === val;
   if (op === 'gt') return (r) => String(r[col]) > val;
+  if (op === 'lt') return (r) => String(r[col]) < val;
   if (op === 'is' && val === 'null') return (r) => r[col] === null || r[col] === undefined;
   if (op === 'is' && (val === 'true' || val === 'false')) return (r) => r[col] === (val === 'true');
   if (op === 'in') { const set = new Set(splitTop(val.slice(1, -1)).map(unq)); return (r) => set.has(String(r[col])); }
@@ -76,6 +77,7 @@ function createFakeDb() {
       else if (k === 'order') order = v;
       else if (k === 'limit') limit = Number(v);
       else if (k === 'or') filters.push(logical('or' + v));
+      else if (k.includes('.')) { const [emb, col] = k.split('.'); const f = cond(col, v); filters.push((r) => { const e = T[emb] && T[emb].find((x) => x.id === r.order_id); return !!e && f(e); }); }
       else filters.push(cond(k, v));
     }
     return { table, filters, select, order, limit };
@@ -83,10 +85,11 @@ function createFakeDb() {
   function embed(table, row, select) {
     const r = clone(row);
     if (table === 'diagnosis_sessions' && /diagnosis_results\(/.test(select)) r.diagnosis_results = T.diagnosis_results.filter((x) => x.session_id === row.id).map(clone);
-    if (table === 'sc_pair_copies' && /sc_pair_orders\(/.test(select)) r.sc_pair_orders = clone(T.sc_pair_orders.find((x) => x.id === row.order_id) || null);
+    if (table === 'sc_pair_copies' && /sc_pair_orders(!inner)?\(/.test(select)) r.sc_pair_orders = clone(T.sc_pair_orders.find((x) => x.id === row.order_id) || null);
     return r;
   }
   const objects = new Map();
+  const faults = { settle: 0 };
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
   async function fetchImpl(url, opts = {}) {
     const method = (opts.method || 'GET').toUpperCase();
@@ -104,6 +107,30 @@ function createFakeDb() {
       if (method === 'POST') { if (objects.has(key)) return res(409, {}); objects.set(key, Buffer.from(opts.body)); return res(200, { Key: key }); }
       if (method === 'DELETE') { JSON.parse(opts.body).prefixes.forEach((k) => objects.delete(k)); return res(200, []); }
       return res(405, {});
+    }
+    // rpc/sc_pair_settle：docs/sql/starconnect_05 の関数と同じ動き（1つのトランザクション：途中で失敗すれば何も残らない）
+    if (/\/rest\/v1\/rpc\/sc_pair_settle$/.test(url)) {
+      if (faults.settle > 0) { faults.settle--; return res(500, { message: 'injected' }); }
+      const a = JSON.parse(opts.body);
+      const o = T.sc_pair_orders.find((x) => x.id === a.p_order);
+      if (!o) return res(200, 'not_found');
+      const next = { orders: T.sc_pair_orders.map(clone), copies: T.sc_pair_copies.map(clone), events: T.sc_payment_events.map(clone) };
+      const no = next.orders.find((x) => x.id === o.id);
+      if (no.status === 'pending') {
+        if (!a.p_event) return res(200, 'pending');
+        no.status = 'paid'; no.paid_at = a.p_paid_at;
+        if (violates('sc_pair_orders', next.orders)) return res(200, 'duplicate');
+      } else if (no.status !== 'paid') return res(200, no.status);
+      if (a.p_event && !next.events.some((x) => x.event_id === a.p_event)) next.events.push({ event_id: a.p_event, order_id: o.id, processed_at: new Date().toISOString() });
+      const snap = no.snapshot || {};
+      for (const [viewer, perspective] of [[no.buyer_profile, 'buyer'], [no.subject_profile, 'subject']]) {
+        if (next.copies.some((x) => x.order_id === o.id && x.viewer_profile === viewer)) continue;
+        next.copies.push({ order_id: o.id, viewer_profile: viewer, perspective, refused_at: null, content: snap[perspective] || null, fixed_at: snap[perspective] ? new Date().toISOString() : null, created_at: new Date().toISOString() });
+      }
+      T.sc_pair_orders.splice(0, T.sc_pair_orders.length, ...next.orders);
+      T.sc_pair_copies.splice(0, T.sc_pair_copies.length, ...next.copies);
+      T.sc_payment_events.splice(0, T.sc_payment_events.length, ...next.events);
+      return res(200, 'paid');
     }
     const q = parse(url);
     const rows = T[q.table];
@@ -150,7 +177,7 @@ function createFakeDb() {
       mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: 'ETI-MIRROR-2.1.0' });
     return id;
   }
-  return { T, fetchImpl, addUser, addRecord, objects };
+  return { T, fetchImpl, addUser, addRecord, objects, faults };
 }
 
 module.exports = { createFakeDb };

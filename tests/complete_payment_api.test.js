@@ -365,6 +365,16 @@ test('Checkout：本人の記録・登録完了・RC1・MENTOR 選択を確か�
   await ctx.db.close();
 });
 
+test('Checkout：回答のデータが無い記録は、完全解析の決済画面を作らない（record_incomplete・Stripe に接続しない）', async () => {
+  const ctx = await setup();
+  const p = await person(ctx, { code: '' }); // 回答（encoded_answers）が空の記録
+  const r = await ctx.checkout(p.token, { diagnosisSessionId: p.sessionId });
+  assert.deepEqual([r.code, r.body], [409, { error: 'record_incomplete' }]);
+  assert.equal(ctx.stripe.st.calls.includes('checkout.sessions.create'), false);
+  assert.deepEqual(await ctx.order(p.sessionId), []);
+  await ctx.db.close();
+});
+
 test('Checkout direct ¥3,000：カードだけ・customer_email なし・metadata 3つ・戻り先は設定から・Idempotency-Key は注文 ID から', async () => {
   const ctx = await setup();
   const p = await person(ctx);

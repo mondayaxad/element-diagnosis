@@ -4,6 +4,8 @@
 // Playwright が無い環境では skip する。
 //   実行: node --test tests/complete_record_guide_ui.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -169,7 +171,7 @@ async function open(w, opts = {}) {
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ viewUrl: `/api/complete-status?view=${TOKEN}`, expiresIn: 300 }) });
   });
   if (opts.routes) await opts.routes(p);
-  await p.goto(base + '/mypage.html' + query);
+  await p.goto(base + mpRecordsUrl('/mypage.html' + query));
   await p.waitForSelector('.mp-latest', { state: 'attached' });
   await p.evaluate(() => document.querySelectorAll('details.mp-latest-fold, details.mp-rec').forEach((d) => { d.open = true; }));
   p.__errors = errors; p.__console = consoleLines; p.__ctx = ctx;
