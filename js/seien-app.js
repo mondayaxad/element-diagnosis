@@ -3288,13 +3288,13 @@
     openSheet('<h2 class="sheet-t">' + (qk ? 'プロフィールを編集' : '写真と背景') + '</h2><p class="faint">' + (qk ? 'アイコン・背景・ひとことを変えられます。旅人カードの画像とは別です。' : '旅人カードの画像とは別に選べます。') + '</p>' +
       '<div class="ava-prev"' + pac(m) + '>' + (pv.avatar ? '<span class="hero-ava">' + avaImg(pv) + '</span>' : '<span class="hero-ava glyph">' + (ELI[keyOf(m)] || '') + '</span>') + '</div>' +
       '<div class="row center">' + up('avatar', pv.avatar ? '写真を選び直す' : '写真を選ぶ') + (pv.avatar ? '<button class="btn line small" data-act="ava-clear">元素の印に戻す</button>' : '') + '</div>' +
-      (pv.avatar ? cropHtml(asset(pv.avatar), pos) : '<p class="faint">写真がない時は、名前と本人の言葉がページの主役になります。</p>') +
+      (pv.avatar ? (qk ? '<div class="row center"><button class="btn line small" data-act="ava-menu">写真の位置を調整</button></div>' : cropHtml(asset(pv.avatar), pos)) : '<p class="faint">写真がない時は、名前と本人の言葉がページの主役になります。</p>') +
       '<hr class="rule"><p class="mini">背景（ページのいちばん上に横長で出ます）</p>' + (pv.banner ? '<figure class="ava-bn"><img src="' + esc(asset(pv.banner)) + '" alt=""></figure>' : '') +
       '<div class="row">' + up('banner', pv.banner ? '背景を選び直す' : '背景を選ぶ') + (pv.banner ? '<button class="btn line small" data-act="banner-clear">背景を外す</button>' : '') + '</div>' +
       (qk ? '<hr class="rule"><form id="quickForm" class="quick-f"><label class="field"><span>ひとこと（' + C.HEADLINE_LINES + '行・' + C.HEADLINE_MAX + '字まで）</span><textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '" placeholder="例：週末の夜に、のんびり探索できる人を探しています">' + esc(hlv) + '</textarea></label>' +
         '<button class="btn block" type="submit">保存</button></form><button class="link-btn quick-more" data-act="shared-edit">' + I.edit + 'そのほかの項目（名前・好きなキャラ・SNS など）</button>' : '') +
       '<button class="btn line block" data-act="close-sheet">' + (qk ? 'キャンセル' : '閉じる') + '</button>');
-    cropBind();
+    if (!qk) cropBind();
   }
   function spotSheet() {
     var m = me(), ch = C.spotChoices(m), sp = m.spot || {};

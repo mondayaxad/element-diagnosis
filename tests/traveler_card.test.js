@@ -228,7 +228,10 @@ test('マイページの入口：本番ドメインでは出さず、診断デ�
   assert.doesNotMatch(m[0], /\$\{[^}]*(record|session|type|code|purchase|uid)/i);
   // 旧マイページは廃止：私の記録（入口）の画面に渡す（旗が無い時はカードの欄の代わりに出す）
   assert.match(html, /traveler: mpTravelerHtml\(\), account: mpAccountHtml\(userOrUid\)/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'js/starconnect-mypage.js'), 'utf8'), /enabled\(\) \? cardHtml\(\) : \(P\.traveler \|\| ''\)/);
+  // 運営者の指示（2026-12-16）：プロフィールカードは「私のページ」で作るので、私の記録（入口）には出さない
+  const sm = fs.readFileSync(path.join(ROOT, 'js/starconnect-mypage.js'), 'utf8');
+  assert.match(sm, /hubHtml\(H, P, rev\) \+ \(P\.rediag \|\| ''\)/);
+  assert.doesNotMatch(sm, /function cardHtml\(|id="sc-cardbox"/);
   const st = fs.readFileSync(path.join(ROOT, 'js/traveler-studio.js'), 'utf8');
   assert.match(st, /get\('from'\) === 'mypage'/);
 });
