@@ -711,3 +711,16 @@ test('記録は原則公開：選ぶ前は、開くたびに最新の元素診�
   assert.ok(!m3.profile.profile.diagnosis || !m3.profile.profile.diagnosis.label);
   assert.equal(m3.shownRecordId, null);
 });
+
+test('以前の形（タイプ名だけ）で表示中のページは、開いた時に元素・武器・国・5段階を足す。非表示のページは変えない', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  const row = e.db.T.sc_profiles[0];
+  row.body.diagnosis = { typeCode: '', label: '包容者', summary: '', consented: true }; row.body.diagnosisDecided = true;
+  const st = (await e.call('state', {}, 'ta')).body;
+  const mine = st.people.find((p) => p.id === st.me);
+  assert.ok(mine.diagnosis && mine.diagnosis.element, 'state でも足される');
+  row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
+  const m = (await e.call('me', {}, 'ta')).body;
+  assert.ok(!m.profile.profile.diagnosis || !m.profile.profile.diagnosis.label);
+});
