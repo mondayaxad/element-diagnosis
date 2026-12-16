@@ -625,7 +625,9 @@
     // 第38回：販売中の解析・相性は、名前の欄から1操作で購入画面へ（見本は下の枠で任意）
     if (p.id === S.me && !guest() && !UI.previewAs) {   // 本人：名前の近くに本人の商品を1件（未診断は診断、通常保有は完全、完全保有は読む）
       var mr = recordsOf(S.me).filter(function (r) { return r.kind !== 'jagan'; })[0];
-      if (!mr) j.push(STANDALONE ? '<button class="jump" data-act="rediag">' + EMB.eti + '診断して結果を見る</button>' : '<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>');
+      // 実データ：記録は「私の記録」側にある。診断済みなら、タイプを出す設定へ（未診断の時だけ診断へ）
+      if (!mr && LIVE.on) { var dgx = me().diagnosis; if (!LIVE.account || !LIVE.account.hasDiagnosis) j.push('<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>'); else if (!(dgx && dgx.consented && dgx.label)) j.push('<a class="jump" href="#/settings">' + EMB.eti + '診断タイプを表示する</a>'); }
+      else if (!mr) j.push(STANDALONE ? '<button class="jump" data-act="rediag">' + EMB.eti + '診断して結果を見る</button>' : '<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>');
       else { var mt = C.proofTier(mr), mk = mt === 'diagnosed' ? 'self_insight' : 'self_complete', mo = offerOf(mk, { record: mr.id });
         if (mt === 'complete') j.push('<a class="jump" href="#/archive">' + I.book + 'レポートを読む</a>');
         else if (mo.status === 'buyable' || mo.status === 'pending') j.push('<a class="jump buy-cta" data-buy="' + mk + '" data-from="me_head" href="' + esc(buyHash(mk, { record: mr.id }, 'me_head')) + '">' + EMB.eti + (mk === 'self_insight' ? '解析レポート' : '完全解析') + ' 税込' + yen(mo.priceJPY) + '</a>'); }
@@ -662,6 +664,12 @@
       ['元素診断と連携する', hasK('element'), 'link:/'],
       ['邪眼診断と連携する', hasK('jagan'), 'link:#/archive'],
     ];
+    // 実データ：診断の記録は「私の記録」側。診断済みなら「診断タイプを表示する」、邪眼は私の記録で見る（ここでは数えない）
+    if (LIVE.on) {
+      var dgy = m.diagnosis && m.diagnosis.consented && m.diagnosis.label, hasD = !!(LIVE.account && LIVE.account.hasDiagnosis);
+      steps = steps.filter(function (x) { return x[0] !== '元素診断と連携する' && x[0] !== '邪眼診断と連携する'; });
+      steps.push(hasD ? ['診断タイプを表示する', !!dgy, 'link:#/settings'] : ['元素診断を受ける', false, 'link:/']);
+    }
     var left = steps.filter(function (s) { return !s[1]; }).length;
     var h = '<div class="grow"><b class="grow-h">' + I.spark + (left ? 'あなたの星縁を育てる' : 'もっと自分らしいプロフィールに') + '</b><p class="faint">' + (left ? 'あなたのことを、少しずつ伝えていきましょう。' : 'あなたの好きなものや、人との付き合い方を追加してみませんか？') + '</p>';
     if (left) h += '<ul class="grow-list">' + steps.map(function (s) {
