@@ -98,9 +98,15 @@ if (process.env.FLAG === '0') {
   console.log(JSON.stringify(info)); await browser.close(); srv.close(); process.exit(0);
 }
 await page.waitForSelector('.sc-tabbar', { timeout: 20000 });
-info.records = { appbar: await page.locator('.sc-appbar').count(), title: await page.locator('.sc-title').textContent(), tabs: await page.locator('.sc-tabbar a').allTextContents(), current: await page.locator('.sc-tabbar a.on').textContent() };
-await page.waitForSelector('#sc-pair-records .mp-sec', { timeout: 10000 });
+info.records = { appbar: await page.locator('.sc-appbar').count(), title: await page.locator('.sc-ttl').first().textContent(), tabs: await page.locator('.sc-tabbar a').allTextContents(), current: await page.locator('.sc-tabbar a.on').textContent() };
+await page.waitForSelector('#sc-pair-records section', { state: 'attached', timeout: 10000 });
+// 私の記録（入口）：証のカード（元素・邪眼）・コレクション・入口の一覧
+info.hub = { cards: await page.locator('.sc-ak').count(), locked: await page.locator('.sc-ak.locked').count(), links: (await page.locator('.sc-frow .t b').allTextContents()), recordsHidden: await page.locator('[data-sc-view="records"]').isHidden() };
 await shot('0-records');
+await page.locator('.sc-frow a[href="#records"]').first().click(); await page.waitForTimeout(300);
+info.hub.recordsShown = await page.locator('[data-sc-view="records"]').isVisible();
+await page.goBack(); await page.waitForTimeout(300);
+info.hub.backToHub = await page.locator('[data-sc-view="hub"]').isVisible();
 const B = JSON.parse((await call('me', {}, 't2')).body).profile;
 const go = async (h, wait = 2000) => { await page.goto(base + '/seien.html' + h, { waitUntil: 'load' }); await page.waitForTimeout(wait); };
 // 私のページ（はじめて）：公開する
@@ -146,7 +152,7 @@ if (info.buyOk) {
   info.afterPay = (await text()).slice(0, 200); info.afterPayUrl = await page.evaluate(() => location.pathname + location.hash);
   await shot('7-report');
   AS = 't2';
-  await page.goto(base + '/mypage.html', { waitUntil: 'load' }); await page.waitForTimeout(3500);
+  await page.goto(base + '/mypage.html#reports', { waitUntil: 'load' }); await page.waitForTimeout(3500);
   info.subjectRecords = (await page.locator('#sc-pair-records').innerText()).replace(/\s+/g, ' ');
   await shot('8-subject-records');
   await page.goto(base + '/seien.html?x=1#/realpair/' + buy.orderId, { waitUntil: 'load' }); await page.waitForTimeout(4000);

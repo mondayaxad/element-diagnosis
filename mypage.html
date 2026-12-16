@@ -1547,7 +1547,7 @@ function renderEmpty(root, user) {
   // 星縁スターコネクト：記録がまだ無くても、プロフィール・つながり・設定は使える（記録の欄は今の案内のまま）
   if (user && window.StarConnect && window.StarConnect.enabled()) {
     const empty = root.querySelector('.empty');
-    root.innerHTML = window.StarConnect.shell({ top: `<div class="archive-header__topline mp-empty-topline">${caTriggerHtml([])}</div>`,
+    root.innerHTML = window.StarConnect.shell({ hub: mpHubData([]), top: `<div class="archive-header__topline mp-empty-topline">${caTriggerHtml([])}</div>`,
       records: empty ? empty.outerHTML : '', traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
   }
   caWireSheet([]);
@@ -4298,6 +4298,42 @@ function mpWithoutSameResultDuplicates(sessions) {
   const ids = new Set(sessions.map((s) => s && s.id));
   return sessions.filter((s) => !(s && s.complete && s.complete.duplicateOf && ids.has(s.complete.duplicateOf)));
 }
+// 星縁スターコネクト「私の記録」の入口（証のカード・コレクション・購入済みレポート）に使う材料。
+//   段階・購入の行・価格は、今のマイページと同じ関数で決める（新しい判定は作らない）。
+//   購入状態を確かめられない時（mpEntitlementOk=false・邪眼の entKnown=false）は「診断済み」として出し、購入の導線は出さない。
+function mpHubData(records) {
+  const tierOf = (r) => {
+    const known = r.kind === 'jagan' ? r.entKnown === true : mpEntitlementOk;
+    if (!known) return 'diagnosed';
+    return mpIsComplete(r) ? 'complete' : mpAwake(r) ? 'analyzed' : 'diagnosed';
+  };
+  const rank = { diagnosed: 0, analyzed: 1, complete: 2 };
+  const item = (r, i) => ({ i, kind: r.kind === 'jagan' ? 'jagan' : 'element', el: r.el || '', color: r.color || '', tier: tierOf(r),
+    label: r.typeName || r.el || '', date: mpDate(r.date), emblem: mpEmblemSrc(r) });
+  const all = records.map(item);
+  const best = (kind) => {
+    let b = null;
+    all.forEach((x) => { if (x.kind === kind && (!b || rank[x.tier] > rank[b.tier])) b = x; });   // 新しい順なので、同じ段階なら新しい方
+    if (!b) return null;
+    const r = records[b.i];
+    const known = b.kind === 'jagan' ? r.entKnown === true : mpEntitlementOk;
+    let acts = '';
+    if (known && b.tier === 'diagnosed') acts = b.kind === 'jagan' ? mpJaganRowA(r, 'mp-btn sc-btn-s', 'mypage_archive') : mpAnalysisRowHtml(r, 'mp-btn sc-btn-s', 'mypage_archive');
+    else if (known && b.tier === 'analyzed') acts = b.kind === 'jagan' ? mpJaganRowB(r, 'mp-btn sc-btn-s', 'mypage_archive') : mpCompleteRowHtml(r, 'mp-btn sc-btn-s', 'mypage_archive');
+    return Object.assign({ acts }, b);
+  };
+  // 購入済みレポート：読める行だけ（今のマイページの行をそのまま使う）
+  const reports = [];
+  records.forEach((r, i) => {
+    const x = all[i];
+    if (x.tier === 'diagnosed') return;
+    const jg = r.kind === 'jagan';
+    const read = jg ? (r.purchased ? mpJaganRowA(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (r.completeOwned ? mpJaganRowB(r, 'mp-btn sc-btn-s', 'mypage_reports') : '')
+      : (r.purchased ? mpAnalysisRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (mpOwnsComplete(r) ? mpCompleteRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '');
+    reports.push(Object.assign({ read, title: (jg ? '邪眼診断' : '元素診断') + '・' + (x.tier === 'complete' ? '完全解析' : '解析レポート') }, x));
+  });
+  return { element: best('element'), jagan: best('jagan'), all, reports, count: records.length, latest: records[0] ? mpDate(records[0].date) : '' };
+}
 // 邪眼診断の記録がある時だけ、これまでのあなた・右上の選択で「元素」「邪眼」の印を付ける
 let mpHasJagan = false;
 function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
@@ -4323,6 +4359,7 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
       + (latestJg ? mpJaganRowA(latestJg, 'mp-btn full', 'mypage_shop') + mpJaganRowB(latestJg, 'mp-btn full', 'mypage_shop') : '');
     root.innerHTML = window.StarConnect.shell({
       notes: jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : '',
+      hub: mpHubData(records),
       archive: mpArchiveHtml(records), latest: mpLatestHtml(records[0]), collection: mpCollectionHtml(records), records: mpRecordsHtml(records),
       traveler: mpTravelerHtml(), rediag: mpRediagHtml(), account: mpAccountHtml(userOrUid), sheet: caSheetShellHtml(records), shop: shopRows,
     });
