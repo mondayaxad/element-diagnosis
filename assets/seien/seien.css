@@ -3286,3 +3286,5 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .tg-buy .sh-go { flex: 1 1 160px; margin: 0; }
 .tg-go { flex: 1 1 160px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, #0d1217); color: var(--text); font-family: var(--serif); letter-spacing: .1em; text-decoration: none; }
 .tg-go:hover, .tg-go:focus-visible { background: color-mix(in srgb, var(--c) 32%, #0d1217); }
+.pf-own-acts .btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
+@media (max-width: 360px) { .pf-own-acts { gap: 8px; } .pf-own-acts .btn { font-size: 12.5px; gap: 4px; } .pf-own-acts .btn svg { width: 14px; height: 14px; } }
