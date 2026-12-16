@@ -753,6 +753,7 @@
     ['zoom', 'posX', 'posY', 'flip', 'resetImage', 'removeImage'].forEach(function (id) { $(id).disabled = !photo; });
   }
   function sync() {
+    if ((tryOn || state.cardTheme || (typeof tryTheme !== 'undefined' && tryTheme)) && $('paidField') && !$('paidField').__opened) { $('paidField').__opened = true; $('paidField').open = true; }   // 試着中・テーマ使用中は着せ替えを開いておく
     syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
     syncChecklist();
     $('sampleNote').hidden = !state.sample;

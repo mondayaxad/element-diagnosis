@@ -690,7 +690,7 @@ test('マイページ：記録が複数なら、対象を選ぶまで購入導�
   const p = await mypage({ supa: { rows: [RB.row, RA.row] }, salesOpen: true });
   await p.click('#mpUpgradeTrigger');
   const body = p.locator('#mpUpgradeBody');
-  assert.match(await body.innerText(), /どの診断記録のレポートを見ますか/);
+  assert.match(await body.innerText(), /購入・閲覧する診断回を選ぶ/);
   const picks = body.locator('.ca-pick');
   assert.equal(await picks.count(), 2);
   for (const t of await picks.allInnerTexts()) assert.match(t, /\d{4}/, '日付');

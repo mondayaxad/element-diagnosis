@@ -495,7 +495,7 @@
       end: '本編はここまで。続く4面は、数値を確かめたい人のための詳細です。' });
 
     // ---- 詳細 P9 気質 ----
-    add({ id: 'bigfive', part: 'detail', q: '気質の近さ ' + sc.cats.personality + '％', cat: 'personality', score: sc.cats.personality,
+    add({ id: 'bigfive', part: 'detail', q: '気質の近さ ' + sc.cats.personality + '％（この項目だけの近さ。総合の相性ではありません）', cat: 'personality', score: sc.cats.personality,
       dates: { a: a.diagnosedAt || '', b: b.diagnosedAt || '' }, version: { diagnosis: a.diagnosisVersion, scoring: a.scoringVersion },
       head: allEqual || bigF.gap < NEAR ? '気質の傾向は、近い二人' : P9_HEAD[bigN.key] + 'は近く、' + P9_HEAD[bigF.key] + 'に差',
       axes: big.map(function (x) { return { key: x.key, ja: AXIS[x.key].ja, a: x.a, b: x.b }; }),
@@ -506,7 +506,7 @@
     var styAsc = sty.slice().sort(byGapAsc), styDesc = sty.slice().sort(byGapDesc);
     var tieN = styAsc[1] && styAsc[1].gap === styAsc[0].gap, tieF = styDesc[1] && styDesc[1].gap === styDesc[0].gap;
     var agyNote = agy.gap >= NEAR && styN.key !== 'AGY' && styF.key !== 'AGY' ? { key: 'AGY', a: agy.a, b: agy.b, text: nameOf(agy.hi) + (agy.hi === 'b' ? 'さん' : '') + 'のほうが案を出しやすい' } : null;
-    add({ id: 'style', part: 'detail', q: '行動の近さ ' + sc.cats.style + '％', cat: 'style', score: sc.cats.style,
+    add({ id: 'style', part: 'detail', q: '行動の近さ ' + sc.cats.style + '％（この項目だけの近さ。総合の相性ではありません）', cat: 'style', score: sc.cats.style,
       head: allEqual || styF.gap < NEAR ? '行動の傾向は、近い二人' : styN.key === 'REL' && agyNote ? '相手に合わせることと、自分から決めること' : VERB10[styN.key] + 'は近く、' + VERB10[styF.key] + 'に差',
       rows: sty.map(function (x) { return { key: x.key, ja: x.ja, ends: ENDS[x.key], def: (AXDEF[x.key] || {}).def || '', a: x.a, b: x.b, gap: x.gap }; }),
       nearest: { key: styN.key, ja: styN.ja, a: styN.a, b: styN.b, label: tieN ? '近い行動の一つ' : '最も近い行動' },
@@ -515,7 +515,7 @@
 
     // ---- 詳細 P11 価値観 ----
     var bigGap = vFar.gap >= FAR;
-    add({ id: 'values', part: 'detail', q: '価値観の近さ ' + sc.cats.values + '％', cat: 'values', score: sc.cats.values,
+    add({ id: 'values', part: 'detail', q: '価値観の近さ ' + sc.cats.values + '％（この項目だけの近さ。総合の相性ではありません）', cat: 'values', score: sc.cats.values,
       head: vShared ? '共に大切なのは、' + VNOUN[vShared.key] : '大切にしているものの近さ',
       nearCount: valNearList.length, total: 10,
       grid: vals.map(function (x) { return { key: x.key, ja: x.ja, a: x.a, b: x.b, near: x.gap <= NEAR_VALUE }; }),

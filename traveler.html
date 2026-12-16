@@ -327,6 +327,10 @@
   /* 第45回：有償カードテーマ（7種・試着・購入済み） */
   .paid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .paid-head small { color: var(--faint); font-size: 12px; }
+  details.paid-fold > summary { cursor: pointer; list-style: none; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; }
+  details.paid-fold > summary::-webkit-details-marker { display: none; }
+  details.paid-fold > summary span::after { content: ' ›'; color: var(--faint); }
+  details.paid-fold[open] > summary { margin-bottom: 10px; }
   .themes.paid { grid-template-columns: repeat(2, 1fr); }
   .themes.paid button .pt { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
   .themes.paid button .pt em { font-style: normal; font-size: 12px; color: var(--warn); letter-spacing: 0; white-space: nowrap; }
@@ -403,33 +407,8 @@
   </section>
 
   <section class="panel" aria-label="カードの編集">
-    <div class="sec" data-panel="0" id="secDesign">
-      <div class="eyebrow">SECTION 01</div>
-      <h2>カードのデザイン</h2>
-      <div class="field">
-        <div class="label">カードデザイン</div>
-        <div class="themes" id="themes"></div>
-      </div>
-      <div class="field" id="paidField">
-        <div class="label paid-head"><span>カードテーマ</span><small>各 税込500円・買い切り</small></div>
-        <div class="themes paid" id="paidThemes"></div>
-        <small class="note" id="paidNote">購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。</small>
-      </div>
-      <div class="field" id="accentField">
-        <div class="label">カードの元素カラー</div>
-        <div class="el-colors" id="accents" role="radiogroup" aria-label="カードの元素カラー"></div>
-        <small class="note">選んだ瞬間にプレビューへ反映します。「自動」は好きな元素（一つ目）の色を使います。</small>
-      </div>
-      <details class="compare" id="compareBox" hidden>
-        <summary>Preview 限定：段階の比較見本</summary>
-        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
-        <div class="chips" id="tiers"></div>
-        <div id="diagElRow"><div class="label">診断の元素（カードの元素と違う時は、形とタイプ名は診断のまま・背景と点灯は 1/4）</div><div class="chips" id="diagEls"></div></div>
-      </details>
-    </div>
-
     <div class="sec" data-panel="1" id="secName">
-      <div class="eyebrow">SECTION 02</div>
+      <div class="eyebrow">SECTION 01</div>
       <h2>名前と画像</h2>
       <p class="lead">必須は名前だけです。画像は任意で、あとから変えられます。</p>
       <div class="field">
@@ -456,6 +435,31 @@
           <button type="button" class="btn ghost" id="removeImage"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>画像を外す</button>
         </div>
       </div>
+    </div>
+
+    <div class="sec" data-panel="0" id="secDesign">
+      <div class="eyebrow">SECTION 02</div>
+      <h2>カードのデザイン</h2>
+      <div class="field">
+        <div class="label">カードデザイン</div>
+        <div class="themes" id="themes"></div>
+      </div>
+      <details class="field paid-fold" id="paidField">
+        <summary class="label paid-head"><span>着せ替える（カードテーマ）</span><small>各 税込500円・買い切り・試着は無料</small></summary>
+        <div class="themes paid" id="paidThemes"></div>
+        <small class="note" id="paidNote">購入後すぐに完成デザインを使えます。紋章の色はテーマに合わせ、菱形はあなたのETI段階に合わせて点灯します。押すと、その場で試着できます。</small>
+      </details>
+      <div class="field" id="accentField">
+        <div class="label">カードの元素カラー</div>
+        <div class="el-colors" id="accents" role="radiogroup" aria-label="カードの元素カラー"></div>
+        <small class="note">選んだ瞬間にプレビューへ反映します。「自動」は好きな元素（一つ目）の色を使います。</small>
+      </div>
+      <details class="compare" id="compareBox" hidden>
+        <summary>Preview 限定：段階の比較見本</summary>
+        <p>確認用の見本です。実際の診断連携・購入・ログインの状態とは関係ありません。比較中は保存・共有できません（本番には表示されません）。</p>
+        <div class="chips" id="tiers"></div>
+        <div id="diagElRow"><div class="label">診断の元素（カードの元素と違う時は、形とタイプ名は診断のまま・背景と点灯は 1/4）</div><div class="chips" id="diagEls"></div></div>
+      </details>
     </div>
 
     <div class="sec" data-panel="2" id="secBasic">

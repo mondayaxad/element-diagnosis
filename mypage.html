@@ -1552,7 +1552,7 @@ function renderEmpty(root, user) {
       records: empty ? empty.outerHTML : '', rediag: mpRediagHtml(), traveler: mpTravelerHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
   }
   caWireSheet([]);
-  if (user && window.StarConnect) window.StarConnect.start(root, { token: mpAccessToken });
+  if (user && window.StarConnect) window.StarConnect.start(root, { token: mpAccessToken, empty: true });
 }
 
 function purchasedReportButton(session, className, label) {
@@ -3427,7 +3427,7 @@ const CA_PICK_STATE = { free: '解析レポート 未購入', analysis: '解析�
 function caPickerHtml(records) {
   return `<div class="ca-state-head">
       <div class="ca-eyebrow">SELECT A RECORD</div>
-      <h2 class="ca-lead" id="latest-upgrade-title">どの診断記録のレポートを見ますか</h2>
+      <h2 class="ca-lead" id="latest-upgrade-title">購入・閲覧する診断回を選ぶ</h2>
       <p class="ca-body">レポートは診断記録ごとです。対象の記録を選んでください。</p>
     </div>
     <ul class="ca-pick-list">${records.map((r, i) => `<li><button type="button" class="ca-pick" data-pick-index="${i}">
@@ -4254,16 +4254,17 @@ function mpCardUnlock(hub) {
   try {
     const TIER = { diagnosed: 3, analyzed: 5, complete: 6 };
     const els = ((hub && hub.recs) || []).filter((x) => x.kind === 'element' && x.ek);
-    if (!els.length) return hub;
-    const latest = els.slice().sort((a, b) => b.t - a.t)[0];
-    const code = (String(latest.code || '').match(/^[A-Z]{4}/) || [''])[0];
+    // 最新の元素診断（正式なコードのある回）。記録が無い時も書き直し、前の本人の古い値を残さない
+    const coded = els.filter((x) => /^[A-Z]{4}/.test(String(x.code || ''))).sort((a, b) => b.t - a.t);
+    const latest = coded[0] || null;
+    const code = latest ? String(latest.code).slice(0, 4) : '';
     const bg = {};
     els.forEach((x) => { bg[x.ek] = Math.max(bg[x.ek] | 0, TIER[x.tier] || 3); });
     let prev = null;
     try { prev = JSON.parse(localStorage.getItem('ed_traveler_unlock_v1') || 'null'); } catch (e) { prev = null; }
     const themes = prev && prev.src === 'seien-preview' && Array.isArray(prev.themes) ? prev.themes : [];
     const want = prev && prev.src === 'seien-preview' && prev.want && typeof prev.want === 'object' ? prev.want : {};
-    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: TIER[latest.tier] || 3, bg, want, themes }));
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: latest ? TIER[latest.tier] || 3 : 0, bg, want, themes }));
   } catch (e) { /* 書けなくても続ける */ }
   return hub;
 }

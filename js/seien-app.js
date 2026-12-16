@@ -210,6 +210,7 @@
   function liveApi(op, body) {
     return liveToken().then(function (tok) {
       if (!tok) { location.replace('/mypage.html'); return { status: 401, j: { error: 'login_required' } }; }
+      LIVE.uid = jwtSub(tok);
       return fetch('/api/starconnect?op=' + op, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body || {}) })
         .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { return { status: res.status, j: j }; }); });
     });
@@ -438,8 +439,8 @@
       '<div class="urlbox">' + I.globe + '<span id="pubUrl">' + esc(url) + '</span><button class="btn line small" data-act="copy">コピー</button></div>' +
       '<label class="field"><span>投稿文 <em>編集できます</em></span><textarea id="postText" rows="3" maxlength="120">' + esc(text) + '</textarea></label>' +
       '<button class="btn block" data-act="x">' + I.xMark + 'X の投稿画面を開く</button>' +
-      '<div class="row"><button class="btn line" data-act="png">' + I.download + '画像を保存</button><a class="btn line" href="' + esc(STANDALONE ? '#/p/' + m.slug : '/t/' + m.slug) + '"' + (STANDALONE ? '' : ' target="_blank" rel="noopener"') + '>' + I.eye + 'ページを確認</a></div>' +
-      '<p class="faint">画像を添えたい時は「画像を保存」→ X の投稿画面で添付してください。URL だけでもカード画像付きで表示されます。公開ページと画像には、年齢・性別など公開を許可していない情報は入りません。</p></div>';
+      '<div class="row"><button class="btn line" data-act="png">' + I.download + '画像を保存</button><a class="btn line" href="' + esc(STANDALONE ? '#/p/' + m.slug : '/t/' + m.slug) + '"' + (STANDALONE ? '' : ' target="_blank" rel="noopener"') + '>' + I.eye + (STANDALONE ? 'ページを確認' : '共有ページを開く') + '</a></div>' +
+      '<p class="faint">画像を添えたい時は「画像を保存」→ X の投稿画面で添付してください。' + (hasCard(m) ? 'URL だけでもカード画像付きで表示されます。' : 'カードを保存すると、URL にカードの画像が付きます。') + '公開ページと画像には、年齢・性別など公開を許可していない情報は入りません。</p></div>';
     return { title: '共有', back: '#/card', body: h };
   };
 
@@ -1266,7 +1267,7 @@
     insight: { key: 'self_insight', name: 'ETI解析', copy: '自分の強みや傾向を知る', cover: '/assets/seien/shop/insight-cover.webp', more: '詳しく見る',
       know: ['元素・武器種・国家それぞれの特性と、強み・弱み', 'それぞれの判定に、どのスコアが寄与しているか', '近い人物と、行動スタイル・価値観のプロフィール'] }
   };
-  var SHOP_COMPARE = [['読める範囲', '元素・行動・価値観の各特性', '解析の内容＋三層統合と全体像'], ['人物との比較', '近い人物', 'MIRROR 上位3名との交わり'], ['特典', '本人の元素の背景 3/4', '本人の元素の背景 4/4']];
+  var SHOP_COMPARE = [['読める内容', '元素・武器種・国家の特性、価値観10次元、行動スタイル5軸、Big Five', '三層統合、20軸の山と谷、ドメイン平均、COMPASS（全46ページ）'], ['人物との比較', '近しい人物4名', 'MIRROR・HIDDEN SHAPE・MENTOR'], ['閲覧できるレポート', '解析レポートだけ', '完全解析だけ（解析レポートは別の商品）'], ['特典', '本人の元素の背景 3/4', '本人の元素の背景 4/4']];
   var EL_KEY_JA = { 炎: 'pyro', 水: 'hydro', 風: 'anemo', 雷: 'electro', 草: 'dendro', 氷: 'cryo', 岩: 'geo' };
   function yenT(n) { return '¥' + Number(n).toLocaleString('ja-JP'); }
   function recLine(r) { return r ? esc(dateJa(r.date)) + '　' + (r.kind === 'jagan' ? '邪眼診断' : '元素診断') + (r.label ? '・' + esc(r.label) : '') : ''; }
@@ -1355,7 +1356,9 @@
     var L = R.legend, ca = p2Color(L.a.element), cb = p2Color(L.b.element); if (cb === ca) cb = '#d9e1e7';
     var ch = function (id) { return R.chapters.filter(function (c) { return c.id === id; })[0]; };
     var st = ch('style'), sv = st && (st.v || st);
-    return { R: R, L: L, ca: ca, cb: cb, big: sv && sv.rows ? { head: sv.head, rows: sv.rows } : null, contact: ch('action'), cover: ch('result') };
+    var tg = ch('together'), tv = tg && (tg.v || tg), nr = sv && sv.nearest;
+    return { R: R, L: L, ca: ca, cb: cb, big: sv && sv.rows ? { head: sv.head, rows: sv.rows } : null, contact: ch('action'), cover: ch('result'),
+      three: [['共通点', tv && tv.both && tv.both.length ? '「' + tv.both.slice(0, 2).join('」「') + '」が好き' + (nr ? '・' + nr.ja + 'が近い' : '') : nr ? nr.ja + 'が近い' : ''], ['違い', sv && sv.head], ['一緒に遊ぶなら', tv && !tv.empty ? (tv.bottom || tv.head) : '']].filter(function (x) { return x[1]; }) };
   }
   function pairPicker(selSlug) {
     var list = C.shopPairCandidates(S, S.me), cur = UI.pairPick || selSlug || '';
@@ -1380,7 +1383,7 @@
     if (sb) {
       var ka = EL_KEY_JA[sb.L.a.element] || 'anemo', kb = EL_KEY_JA[sb.L.b.element] || 'anemo';
       h += '<div class="sh-pairart"><img src="' + asset('/assets/traveler/marks/' + ka + '-' + ka + '.webp') + '" alt="' + esc(sb.L.a.element) + 'の紋章"><span class="sh-pair-x"></span><img src="' + asset('/assets/traveler/marks/' + kb + '-' + kb + '.webp') + '" alt="' + esc(sb.L.b.element) + 'の紋章"></div>' +
-        '<div class="sh-sample p3" style="--ca:' + sb.ca + ';--cb:' + sb.cb + '"><p class="sh-lbl2">見本・架空の二人（灯・颯）</p>' + (sb.big ? '<h3>' + esc(sb.big.head) + '</h3>' + p3Legend(sb.L) + sb.big.rows.map(function (x) { return '<p class="sh-dl"><b>' + esc(x.ja) + '</b></p>' + p3Dots({ ja: x.ja, a: x.a, b: x.b, aName: sb.L.a.name, bName: sb.L.b.name }); }).join('') : '') +
+        '<div class="sh-sample p3" style="--ca:' + sb.ca + ';--cb:' + sb.cb + '"><p class="sh-lbl2">見本・架空の二人（灯・颯）</p>' + (sb.three.length ? '<dl class="sh-three">' + sb.three.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' : '') + (sb.big ? '<h3>' + esc(sb.big.head) + '</h3>' + p3Legend(sb.L) + sb.big.rows.map(function (x) { return '<p class="sh-dl"><b>' + esc(x.ja) + '</b></p>' + p3Dots({ ja: x.ja, a: x.a, b: x.b, aName: sb.L.a.name, bName: sb.L.b.name }); }).join('') : '') +
         (sb.contact && sb.contact.scene ? '<blockquote class="sh-quote"><span>関わり方（見本からの抜粋）</span>' + esc(sb.contact.scene.title) + '</blockquote>' : '') +
         '<p class="faint">数値は架空の二人の見本です。実際の二人のレポートは、購入するまで作りません。</p></div>';
     }
@@ -1450,7 +1453,12 @@
   }
   V.shop = function (arg) {
     var parts = String(arg || '').split('/'), sec = parts[0] || '', sel = parts[1] || '';
-    if (!render.keep) mlog('shop_view', { entry: 'shop', product: sec === 'complete' ? 'self_complete' : sec === 'insight' ? 'self_insight' : sec || 'top' });
+    if (!render.keep) mlog('shop_view', { entry: 'shop', product: sec === 'complete' ? 'self_complete' : sec === 'insight' ? 'self_insight' : sec === 'jinsight' ? 'jagan_insight' : sec === 'jcomplete' ? 'jagan_complete' : sec || 'top' });
+    if (LIVE.on && (!sec || LSHOP[sec] || sec === 'self')) {
+      if (liveNeedsSnap() && liveSnapFetch(false)) return { title: 'ショップ', body: '<div class="page shop2"><p class="muted sh-chk">' + I.info + '<span>私の記録を確認しています…</span></p></div>' };
+      if (sec === 'self') sec = 'complete';
+      return LSHOP[sec] ? liveShopSelf(sec, sel) : liveShopTop();
+    }
     if (sec === 'self') {   // 第38回の直リンク：記録の段階で解析／完全解析へ
       var r = sel ? recordsOf(S.me || '').filter(function (x) { return x.id === sel; })[0] : null;
       return shopSelf(r && C.proofTier(r) !== 'diagnosed' ? 'complete' : sel ? 'insight' : 'complete', sel);
@@ -1462,6 +1470,132 @@
     if (sec === 'theme') return shopTheme(sel);
     return shopTop();
   };
+  // =====================================================================
+  // 実データ（LIVE）のショップ：本人の診断回と購入状態は「私の記録」と同じ計算の結果（js/starconnect-mypage.js が
+  //   localStorage の sc_records_v1 に書く要約）から出す。購入・閲覧の操作は「私の記録」のその診断回（今のボタン）で行う。
+  //   要約が無い・別の本人の物の時は「確認中」で私の記録へ一度寄って戻る。購入状態を確かめられない回は「確認できません」
+  // =====================================================================
+  var SNAP_KEY = 'sc_records_v1', SNAP_MAX_AGE = 30 * 60 * 1000;
+  var LSHOP = {
+    insight: { kind: 'element', p: 'a', key: 'self_insight', name: '元素診断｜解析レポート', short: '解析レポート', price: 1000, cover: '/assets/seien/shop/insight-cover.webp',
+      copy: 'あなたの元素・武器・国家が表す気質、行動スタイル、価値観を、回答に基づくスコアとともに読み解きます。自分の強みと弱み、その判定の根拠を知りたい人へ。',
+      know: [['元素（気質）と武器種（行動）の特性・強み・弱みと、判定に寄与したスコア', '01 あなたの土台'], ['国家が示す価値観と、10の価値の重み', '02 国家（価値観）'], ['行動スタイル5軸（推進・調和・完遂・熟考・自律）', '03 行動スタイルの深層'], ['Big Five 5因子の数値と読み方', '04 気質のデータ'], ['近しい人物像4名との照合', '05 近しい人物像'], ['気質・行動・価値観のまとめ', '06 総括']],
+      sample: '/report_sample.html', sampleLabel: '解析レポートの見本を読む（全文）', grant: '元素診断の解析レポート（この診断回）' },
+    complete: { kind: 'element', p: 'b', key: 'self_complete', name: '元素診断｜完全解析', short: '完全解析', price: 3000, cover: '/assets/seien/shop/complete-cover.webp',
+      copy: '気質・行動・価値観が自分の中でどう重なるかを読み解きます。20軸の山と谷に加え、近い人物、普段は見えにくい側面、参考にできる人物をそれぞれ見られます。全46ページ。',
+      know: [['あなたの核：三層の一位と、20軸の山と谷', 'あなたの核'], ['元素・武器種・国家の重なりと引っ張り合い', '三層統合'], ['今のあなたに近い人物（MIRROR）', 'MIRROR'], ['表に出にくい一面に近い人物（HIDDEN SHAPE）', 'HIDDEN SHAPE'], ['選んだ方向へ広げる時に参考にできる人物（MENTOR）', 'MENTOR'], ['4つのドメイン平均と、迷った日に読み返すページ', 'ドメイン平均・YOUR COMPASS']],
+      sample: '/complete-sample.html', sampleLabel: '完全解析の見本を読む（46ページ中8ページ）', grant: '元素診断の完全解析（この診断回）。解析レポートは含みません' },
+    jinsight: { kind: 'jagan', p: 'a', key: 'jagan_insight', name: '邪眼診断｜解析レポート', short: '邪眼解析レポート', price: 1000,
+      copy: '邪眼元素と異相が、どんな回答傾向から表れたかを読み解きます。不安と距離、行動のくせ、他者との向き合い方の3つから12特性を見て、近しいファトゥスも紹介します。',
+      know: [['邪眼元素と異相の組み合わせ、12特性の上位3・下位3', '01 あなたの深淵'], ['不安・依存・猜疑・撤退', '02 不安と距離'], ['衝動・危険志向・固執・完璧', '03 行動のくせ'], ['敵意・顕示・操作・冷淡', '04 他者との向き合い'], ['近しいファトゥス上位3名', '05 近しいファトゥス'], ['3つの領域のまとめ', '06 総括']],
+      sample: '/jagan/sample', sampleLabel: '邪眼解析レポートの見本を読む（全文）', grant: '邪眼診断の解析レポート（この診断回）' },
+    jcomplete: { kind: 'jagan', p: 'b', key: 'jagan_complete', name: '邪眼診断｜完全解析「DIPPER」', short: '完全解析「DIPPER」', price: 3000,
+      copy: '邪眼と異相が重なると、どんな場面でどんな反応が出やすいかを掘り下げます。四つの反応領域や近しいファトゥス上位3名との比較を通じて、自分の反応の背景を読み解きます。全23ページ。',
+      know: [['邪眼・異相・ファトゥスの三つの結果と、その根拠', 'あなたの影'], ['きっかけ・受け止め方・気持ちと行動・選べる対応の流れ', '邪眼×異相'], ['近しいファトゥス上位3名との交わり', '上位3名のファトゥス'], ['四つの反応領域での特性の配置', 'あなたの反応領域'], ['経験に照らした読み直し方', '再読']],
+      sample: '/jagan/complete-sample', sampleLabel: 'DIPPERの見本を読む（23ページ中6ページ）', grant: '邪眼診断の完全解析「DIPPER」（この診断回）。解析レポートは含みません' }
+  };
+  var LSHOP_KIND = { element: { ja: '元素診断', free: '/', pair: ['insight', 'complete'] }, jagan: { ja: '邪眼診断', free: '/jagan/', pair: ['jinsight', 'jcomplete'] } };
+  function jwtSub(tok) {
+    try { var p = String(tok || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return String(JSON.parse(decodeURIComponent(escape(atob(p)))).sub || ''); } catch (e) { return ''; }
+  }
+  function liveSnap() {
+    var s = null; try { s = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || s.v !== 1 || !Array.isArray(s.recs) || !LIVE.uid || s.uid !== LIVE.uid) return null;
+    return s;
+  }
+  // 種類ごとの状態：loading（まだ確かめていない）／none（記録なし）／ok
+  function liveKind(kind) {
+    var s = liveSnap(); if (!s) return { st: 'loading', recs: [] };
+    var recs = s.recs.filter(function (r) { return r && r.kind === kind && r.id; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    return { st: recs.length ? 'ok' : 'none', recs: recs, at: s.at };
+  }
+  // 私の記録へ寄って要約を書いてもらい、この画面へ戻る（2分に1回まで。戻っても無ければ「確認できません」）
+  function liveSnapFetch(force) {
+    try {
+      var last = +sessionStorage.getItem('sc_snap_try') || 0;
+      if (!force && Date.now() - last < 120000) return false;
+      sessionStorage.setItem('sc_snap_try', String(Date.now()));
+      sessionStorage.setItem('sc_snap_back', /^#\/[\w\/%\-.:]*$/.test(location.hash || '') ? location.hash : '#/shop');
+    } catch (e) { return false; }
+    location.replace('/mypage');
+    return true;
+  }
+  function liveNeedsSnap() { var s = liveSnap(); return !s || Date.now() - (s.at || 0) > SNAP_MAX_AGE; }
+  function liveOffer(pk, recId) {
+    var P = LSHOP[pk], K = liveKind(P.kind);
+    if (K.st === 'loading') return { status: 'loading', P: P };
+    if (K.st === 'none') return { status: 'need_diag', P: P };
+    var r = recId ? K.recs.filter(function (x) { return x.id === recId; })[0] : null; r = r || K.recs[0];
+    if (!r.known) return { status: 'unknown', P: P, record: r, recs: K.recs };
+    return { status: (P.p === 'a' ? r.hasA : r.hasB) ? 'owned' : 'buyable', P: P, record: r, recs: K.recs };
+  }
+  function liveRecLine(r) { return r ? esc(r.date) + '　' + esc(r.label || '') + (r.code ? '（' + esc(r.code) + '）' : '') : ''; }
+  function liveRecHref(o) { return '/mypage#sc-rec=' + encodeURIComponent(o.record.id) + '&p=' + o.P.p; }
+  function livePriceTag(o) {
+    if (o.status === 'owned') return '<span class="sh-price own">購入済み</span>';
+    return '<span class="sh-price"><small>税込</small>' + yenT(o.P.price) + '</span>';
+  }
+  function liveStatusText(o) {
+    if (o.status === 'loading') return '記録を確認しています';
+    if (o.status === 'need_diag') return LSHOP_KIND[o.P.kind].ja + 'の結果がまだありません';
+    if (o.status === 'unknown') return '購入状態を確認できませんでした';
+    return o.status === 'owned' ? '購入済み・読めます' : '未購入';
+  }
+  function liveMain(o, cls) {
+    var c = cls || 'btn block sh-go';
+    if (o.status === 'loading' || o.status === 'unknown') return '<button class="' + c + '" data-act="sc-recheck">記録を再確認する</button>';
+    if (o.status === 'need_diag') return '<a class="' + c + '" href="' + LSHOP_KIND[o.P.kind].free + '">無料で' + LSHOP_KIND[o.P.kind].ja + 'を受ける</a>';
+    if (o.status === 'owned') return '<a class="' + c + '" href="' + esc(liveRecHref(o)) + '">' + esc(o.P.short) + 'を読む</a>';
+    return '<a class="' + c + ' buy-cta" href="' + esc(liveRecHref(o)) + '">税込 ' + yenT(o.P.price) + 'で購入へ</a>';
+  }
+  function liveProdCard(pk) {
+    var o = liveOffer(pk), P = o.P, art = P.cover ? '<img src="' + asset(P.cover) + '" alt="" loading="lazy">' : '<img class="sh-jem" src="' + esc(o.record && o.record.emblem ? asset(o.record.emblem) : emblemSrc('jagan', '水', 'diagnosed')) + '" alt="" loading="lazy">';
+    return '<a class="sh-row sh-lp" href="#/shop/' + pk + '">' + art + '<span class="t"><b>' + esc(P.short) + '</b><span>' + esc(o.record ? liveRecLine(o.record) : liveStatusText(o)) + '</span>' + livePriceTag(o) + '</span><span class="sh-rowgo">' + (o.status === 'owned' ? '読む' : '詳しく見る') + I.chev + '</span></a>';
+  }
+  function liveShopTop() {
+    var sec = function (kind, en) {
+      var K = LSHOP_KIND[kind], st = liveKind(kind).st;
+      return '<section class="sh-sec"><p class="kicker">' + en + '</p><h2 class="sec-title">' + K.ja + 'のレポート</h2>' +
+        (st === 'none' ? '<p class="faint">' + K.ja + 'を受けると、その結果でレポートを読めます。<a href="' + K.free + '">無料で診断する</a></p>' : '') +
+        K.pair.map(liveProdCard).join('') + '</section>';
+    };
+    var h = '<div class="page shop2"><div class="sh-top"><div>' + shopHead('ショップ', 'REPORT SHOP') + '</div><a class="sh-rec" href="/mypage">' + I.book + '私の記録</a></div>' +
+      (liveKind('element').st === 'loading' ? '<p class="faint sh-chk">' + I.info + '<span>記録を確認できませんでした。</span><button class="btn line small" data-act="sc-recheck">再確認</button></p>' : '') +
+      sec('element', 'ELEMENT DIAGNOSIS') + sec('jagan', 'DELUSION DIAGNOSIS') +
+      '<section class="sh-sec"><p class="kicker">PAIR</p><h2 class="sec-title">二人の相性解析</h2><a class="sh-ent" href="#/shop/pair"><span class="ic">' + I.users + '</span><span class="t"><b>二人の相性解析</b><span>旅の仲間と、響き合うところと違うところ</span></span>' + I.chev + '</a></section>' +
+      '<section class="sh-sec"><p class="kicker">CARD THEME</p><h2 class="sec-title">カードテーマ</h2>' + shopThemeRow() + '</section>' +
+      '<div class="sh-list"><a class="sh-ent" href="#/shop/type"><span class="ic">' + I.book + '</span><span class="t"><b>タイプ解説</b><span>35タイプ共通の解説（個人の診断データは含みません）</span></span>' + I.chev + '</a>' +
+      '<a class="sh-ent" href="#/shop/other"><span class="ic">' + I.compass + '</span><span class="t"><b>旅人の解析</b><span>本人が共有した解析を読む</span></span>' + I.chev + '</a></div>' +
+      '<p class="faint sh-foot">購入したレポートは「私の記録」の診断回ごとにまとまります。購入は、選んだ診断回のページで進みます。</p></div>';
+    return { title: 'ショップ', body: h };
+  }
+  function liveShopSelf(pk, recId) {
+    var o = liveOffer(pk, recId), P = o.P, K = LSHOP_KIND[P.kind], pair = K.pair, other = pair[0] === pk ? pair[1] : pair[0], OP = LSHOP[other];
+    var art = P.cover ? '<img src="' + asset(P.cover) + '" alt="' + esc(P.name) + 'の表紙（見本）">' : '<img class="sh-jem" src="' + esc(o.record && o.record.emblem ? asset(o.record.emblem) : emblemSrc('jagan', '水', 'diagnosed')) + '" alt="">';
+    var tg = o.record ? liveRecLine(o.record) + '<small>' + esc(liveStatusText(o)) + '</small>' : esc(liveStatusText(o));
+    var h = '<div class="page shop2 sh-detail"><div class="sh-dhead">' + art + '<div><p class="kicker">' + (P.kind === 'jagan' ? 'DELUSION DIAGNOSIS' : 'ELEMENT DIAGNOSIS') + '</p><h1 class="ttl sh-ttl">' + esc(P.name) + '</h1>' + livePriceTag(o) + '</div></div>' +
+      '<p class="sh-copy">' + esc(P.copy) + '</p>' +
+      '<div class="sh-target"><span class="lbl">対象の診断回</span><span class="v">' + tg + '</span>' + (o.recs && o.recs.length > 1 ? '<button class="btn quiet small" data-act="sh-lrecs" data-w="' + pk + '">別の診断回</button>' : '') + '</div>' +
+      '<h2 class="sec-title">収録内容<small>見本の章</small></h2><ul class="sh-know2">' + P.know.map(function (k) { return '<li>' + I.check + '<span>' + esc(k[0]) + '<small>' + esc(k[1]) + '</small></span></li>'; }).join('') + '</ul>' +
+      '<a class="btn line block" href="' + P.sample + '">' + esc(P.sampleLabel) + '</a>' +
+      '<p class="faint">見本は架空の回答から作った物です。購入すると、あなた自身の診断回から同じ構成で作られます。</p>' +
+      '<h2 class="sec-title">' + esc(K.ja) + 'の2つのレポート</h2><table class="sh-cmp"><thead><tr><th></th><th' + (P.p === 'a' ? ' class="on"' : '') + '>' + esc(LSHOP[pair[0]].short) + '<br><small>税込' + yenT(LSHOP[pair[0]].price) + '</small></th><th' + (P.p === 'b' ? ' class="on"' : '') + '>' + esc(LSHOP[pair[1]].short) + '<br><small>税込' + yenT(LSHOP[pair[1]].price) + '</small></th></tr></thead><tbody>' +
+      (P.kind === 'jagan' ? '<tr><th>読める内容</th><td>12特性を3つの領域で読む・近しいファトゥス3名</td><td>邪眼×異相の流れ・四つの反応領域・ファトゥス3名との交わり・再読（全23ページ）</td></tr>'
+        : '<tr><th>読める内容</th><td>元素・武器種・国家の特性、価値観10次元、行動スタイル5軸、Big Five、近しい人物4名</td><td>三層統合、20軸の山と谷、MIRROR・HIDDEN SHAPE・MENTOR、ドメイン平均、COMPASS（全46ページ）</td></tr>') +
+      '<tr><th>閲覧できるレポート</th><td>' + esc(LSHOP[pair[0]].short) + 'だけ</td><td>' + esc(LSHOP[pair[1]].short) + 'だけ（' + esc(LSHOP[pair[0]].short) + 'は別の商品）</td></tr></tbody></table>' +
+      '<a class="btn quiet block" href="#/shop/' + other + (o.record ? '/' + esc(o.record.id) : '') + '">' + esc(OP.short) + 'を見る</a>' +
+      '<p class="faint">購入すると「' + esc(P.grant) + '」を読めます。購入は「私の記録」のこの診断回から、今と同じ手続きで進みます。</p>' +
+      '<div class="sh-cta"><div class="sh-cta-in"><span class="sh-cta-t">' + (o.record ? liveRecLine(o.record) : esc(P.short)) + '</span>' + liveMain(o) + '</div></div></div>';
+    return { title: P.short, back: '#/shop', body: h };
+  }
+  function liveRecSheet(pk) {
+    var P = LSHOP[pk], cur = (route().arg || '').split('/')[1] || '', K = liveKind(P.kind);
+    if (!cur && K.recs[0]) cur = K.recs[0].id;
+    openSheet('<h3>購入・閲覧する診断回を選ぶ</h3><p class="faint">' + esc(P.short) + 'を作る' + esc(LSHOP_KIND[P.kind].ja) + 'の診断回です。</p><div class="flist sh-pick">' + K.recs.map(function (r) {
+      var o = liveOffer(pk, r.id);
+      return '<a class="frow' + (r.id === cur ? ' on' : '') + '" href="#/shop/' + pk + '/' + esc(r.id) + '" data-act="sh-pick-rec"' + (r.id === cur ? ' aria-current="true"' : '') + '><span class="t"><b>' + liveRecLine(r) + '</b><span>' + esc(liveStatusText(o)) + '</span></span>' + I.chev + '</a>';
+    }).join('') + '</div><button class="btn line block" data-act="close-sheet">閉じる</button>');
+  }
   // 本人の商品（マイページ・診断の説明で1件だけ）
   function ownOffer(from) {
     if (guest()) return '';
@@ -2338,7 +2472,7 @@
     if (!R.ok) return { title: '相性解析の見本', body: '<div class="page"><p class="faint">見本を表示できません。</p></div>' };
     track('product_preview', { product: 'pair_report', source: 'sample' });
     return { title: '相性解析の見本', back: '#/shop/pair', body: '<div class="page pair-v2"><div class="notice">' + I.info + '<span>架空の二人（灯・颯）による見本です。実際のレポートは、あなたと旅の仲間の診断・公開プロフィールから作ります。</span></div>' + p3Report(R, { sample: true, sampleLimit: 3 }) +
-      '<div class="p2-actions"><a class="btn block" href="#/shop/pair">旅の仲間と相性解析を見る</a></div></div>' };
+      '<div class="p2-actions">' + (C.flagOn(S, 'pair_paid') ? '<a class="btn block" href="#/shop/pair">旅の仲間と相性解析を見る</a>' : '<a class="btn block" href="#/connect">つながりへ戻る</a><p class="faint center">二人の相性解析は準備中です。</p>') + '</div></div>' };
   };
   V.pairreport = function (pid) {
     if (needAuth('#/pairreport/' + pid)) return null;
@@ -4102,7 +4236,6 @@
     var src = p.cardImage || (pv ? pv.src : '');
     var h = src ? '<figure class="cover-card"><img src="' + esc(src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' : cardPh(p);
     if (pv && pv.sig !== up) h += '<p class="card-stale">' + I.info + '<span>' + (p.cardImage ? 'カード作成画面で作り直したカードがあります。' : 'この端末で作ったカードを、公開ページと X のプレビューに使えます。') + '画像はサーバーに保存されます。</span><button class="btn line small" data-act="live-card-up">' + (p.cardImage ? '差し替える' : 'このカードを使う') + '</button></p>';
-    else if (!src) h += '<p class="card-stale">' + I.info + '<span>プロフィールカードはまだありません。</span>' + makerLink('カードを作る', 'btn line small') + '</p>';
     return h;
   }
   function liveCardUp(el) {
@@ -4171,8 +4304,9 @@
     var text = '旅人カードとページを作りました。' + (m.featured ? m.featured + 'が好きな人、' : '') + '気軽に話しかけてください！';
     openSheet('<div class="share-menu"><div class="sm-head">' + (hasCard(m) ? '<img src="' + esc(cardSrc(m)) + '" alt="">' : '<span class="sm-ph">' + I.card + '</span>') + '<div><b>' + esc(m.name) + 'のページ</b><span>' + esc(publicHost(m)) + '</span></div></div>' +
       '<div class="sm-grid"><button data-act="share-x" data-text="' + esc(text) + '">' + ICHAT + '<b>X でシェア</b></button><button data-act="copy">' + ILINK + '<b>URL をコピー</b></button>' +
-      '<button data-act="png">' + I.download + '<b>画像を保存</b></button><button data-act="preview-public">' + I.eye + '<b>他の人からの見え方</b></button>' + (navigator.share ? '<button data-act="share-native">' + I.share + '<b>ほかのアプリで共有</b></button>' : '') + '</div>' +
-      '<p class="faint">X の投稿画面は、文と URL が入った状態で開きます。URL だけでもカード画像付きで表示されます。</p><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
+      '<button data-act="png">' + I.download + '<b>画像を保存</b></button><button data-act="preview-public">' + I.eye + '<b>見え方を確認</b></button>' +
+      (!STANDALONE && m.slug ? '<a href="/t/' + esc(m.slug) + '" target="_blank" rel="noopener">' + I.globe + '<b>共有ページを開く</b></a>' : '') + (navigator.share ? '<button data-act="share-native">' + I.share + '<b>ほかのアプリで共有</b></button>' : '') + '</div>' +
+      '<p class="faint">X の投稿画面は、文と URL が入った状態で開きます。' + (hasCard(m) ? 'URL だけでも、保存したプロフィールカードの画像付きで表示されます。' : 'プロフィールカードを保存すると、URL にカードの画像が付きます。今は共通の画像で表示されます。') + '</p><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
   }
   // 名前・ひとことのすぐ下：訪れた人がまず目にする交流の入口
   function reactStrip(p, preview) {
@@ -4820,6 +4954,8 @@
     else if (a === 'sh-zoom-close') { closeZoom(); return; }
     else if (a === 'sh-zoom-go') { openZoom(UI.zoomSet, (UI.zoomI | 0) + (+el.getAttribute('data-d'))); return; }
     else if (a === 'sh-recs') { recSheet(el.getAttribute('data-w')); return; }
+    else if (a === 'sh-lrecs') { liveRecSheet(el.getAttribute('data-w')); return; }
+    else if (a === 'sc-recheck') { if (!liveSnapFetch(true)) toast('私の記録を開けませんでした。'); return; }
     else if (a === 'sh-pick-rec') { closeSheet(true); location.replace(el.getAttribute('href')); return; }
     else if (a === 'sh-pairpick') { UI.pairPick = el.getAttribute('data-slug') || ''; pairPicker(UI.pairPick); return; }
     else if (a === 'sh-pp') { UI.pairPick = el.getAttribute('data-slug'); pairPicker(UI.pairPick); var fb = document.querySelector('#sheet [data-slug="' + UI.pairPick + '"]'); if (fb) fb.focus(); return; }
@@ -5200,7 +5336,7 @@
     render();
   }
   function savePng(m) {
-    if (!hasCard(m)) { toast('デモではカード画像を同梱していません（本番では作ったカードを保存します）'); return; }
+    if (!hasCard(m)) { toast(LIVE.on ? 'プロフィールカードがまだありません。カードを作って保存すると、画像を保存できます。' : 'デモではカード画像を同梱していません（本番では作ったカードを保存します）'); return; }
     var img = new Image();
     img.onload = function () {
       var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
