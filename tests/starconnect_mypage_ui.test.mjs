@@ -23,6 +23,14 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.records.appbar, 1);
   assert.deepEqual(i.records.tabs, ['私のページ', '私の記録', 'つながり', 'ショップ']);
   assert.equal(i.records.current, '私の記録');
+  // 私の記録の入口（v52b）：元素・邪眼の証のカード、入口の一覧。診断履歴は # で開き、戻るで入口へ
+  assert.equal(i.records.title, '私の記録');
+  assert.equal(i.hub.cards, 2);
+  assert.deepEqual(i.hub.links.slice(0, 1), ['診断履歴']);
+  assert.ok(i.hub.links.includes('購入済みレポート'));
+  assert.equal(i.hub.recordsHidden, true);
+  assert.equal(i.hub.recordsShown, true);
+  assert.equal(i.hub.backToHub, true);
   assert.match(i.meFirst, /確認して公開する/);
   assert.doesNotMatch(i.meFirst + i.afterPublishClick, /DEMO|見本データ/);
   assert.match(i.afterPublishClick, /公開中/);
