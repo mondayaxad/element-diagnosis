@@ -4330,7 +4330,8 @@ function mpHubData(records) {
     const jg = r.kind === 'jagan';
     const read = jg ? (r.purchased ? mpJaganRowA(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (r.completeOwned ? mpJaganRowB(r, 'mp-btn sc-btn-s', 'mypage_reports') : '')
       : (r.purchased ? mpAnalysisRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '') + (mpOwnsComplete(r) ? mpCompleteRowHtml(r, 'mp-btn sc-btn-s', 'mypage_reports') : '');
-    reports.push(Object.assign({ read, title: (jg ? '邪眼診断' : '元素診断') + '・' + (x.tier === 'complete' ? '完全解析' : '解析レポート') }, x));
+    const hasA = !!r.purchased, hasB = jg ? !!r.completeOwned : mpOwnsComplete(r);
+    reports.push(Object.assign({ read, title: (jg ? '邪眼診断' : '元素診断') + '・' + [hasA ? '解析レポート' : '', hasB ? '完全解析' : ''].filter(Boolean).join('・') }, x));
   });
   return { element: best('element'), jagan: best('jagan'), all, reports, count: records.length, latest: records[0] ? mpDate(records[0].date) : '' };
 }
