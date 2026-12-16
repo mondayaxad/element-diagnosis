@@ -129,11 +129,14 @@ info.xBad = await page.locator('.toast').textContent().catch(() => '');
 await page.fill('#sharedForm input[name="sns_x"]', '@tester_a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(2000);
 info.xSaved = JSON.parse((await call('me', {}, 't')).body).profile.xUrl;
 info.xIcon = await page.locator('a[href="https://x.com/tester_a"]').count();
-// 設定：相性解析の公開範囲（同意なしは止まる）
+// 設定：相性解析の受付（同意の欄は無く、選んで保存すると同意として送る）。初期は全会員
 await go('#/settings');
-await page.locator('#livePairForm input[value="members"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(800);
-info.pvNoConsent = await page.locator('.toast').textContent().catch(() => '');
-await page.locator('#livePairForm input[name="consent"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(1500);
+info.pvInitial = await page.locator('#livePairForm input[name="pv"]:checked').getAttribute('value').catch(() => '');
+info.pvOrder = await page.locator('#livePairForm input[name="pv"]').evaluateAll((a) => a.map((x) => x.value).join(','));
+info.pvConsentBox = await page.locator('#livePairForm input[name="consent"]').count();
+await page.locator('#livePairForm input[value="private"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(1500);
+info.pvPrivate = JSON.parse((await call('me', {}, 't')).body).profile.pairVisibility;
+await page.locator('#livePairForm input[value="members"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(1500);
 info.pvSaved = JSON.parse((await call('me', {}, 't')).body).profile.pairVisibility;
 await shot('4-settings');
 // 相手のページ：ハート・スター

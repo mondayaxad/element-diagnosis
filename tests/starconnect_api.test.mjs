@@ -5,7 +5,7 @@ import test from 'node:test';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { createHandler, xUrlOf, pairAllowedBy, recOf, tokyoDay } from '../lib/starconnect.mjs';
+import { createHandler, xUrlOf, pairAllowedBy, recOf, tokyoDay, PAIR_TERMS_VERSION } from '../lib/starconnect.mjs';
 
 const require = createRequire(import.meta.url);
 const { PREVIEW_ENV } = require('./fixtures/server_env');
@@ -114,11 +114,24 @@ test('ブロック：した側もされた側も、ハート・スター・個�
   assert.equal((await e.call('report', { to: a.id, reason: 'spam', note: 'x' }, 'tb')).statusCode, 200);
 });
 
-test('相性解析の公開範囲：初期は非公開。全会員・相互スター限定は同意が必要。相互スターは companions の時だけ条件', async () => {
+test('相性解析の公開範囲：新しいページの初期は全会員（作成時に同意の日時と規約の版を残す）', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1);
+  const b = await member(e, 'tb', 'ぼたん', S2);
+  assert.equal(b.pairVisibility, 'members');
+  const row = e.db.T.sc_profiles.find((x) => x.name === 'ぼたん');
+  assert.ok(row.pair_consent_at, '同意の日時がある');
+  assert.equal(row.pair_terms_version, PAIR_TERMS_VERSION);
+  assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.canBuy, true);
+});
+
+test('相性解析の公開範囲：非公開・全会員・相互スター限定。同意の無い行は、全会員・相互スター限定にできない。相互スターは companions の時だけ条件', async () => {
   const e = setup();
   const a = await member(e, 'ta', 'あかり', S1);
   const b = await member(e, 'tb', 'ぼたん', S2);
-  assert.equal(b.pairVisibility, 'private');
+  // 同意の無い行（初期値を変える前に作られたページ）
+  const row = e.db.T.sc_profiles.find((x) => x.name === 'ぼたん');
+  row.pair_visibility = 'private'; row.pair_consent_at = null; row.pair_terms_version = null;
   assert.equal((await e.call('pair-quote', { slug: b.slug }, 'ta')).body.reason, 'private');
   assert.equal((await e.call('save', { pairVisibility: 'members' }, 'tb')).body.error, 'consent_required');
   assert.equal((await e.call('save', { pairVisibility: 'companions', pairConsent: true }, 'tb')).statusCode, 200);
@@ -131,7 +144,7 @@ test('相性解析の公開範囲：初期は非公開。全会員・相互ス�
   // 自分に診断記録が無ければ買えない
   await member(e, 'tc', 'こはる');
   assert.equal((await e.call('pair-quote', { slug: b.slug }, 'tc')).body.reason, 'self_no_diag');
-  assert.equal(a.pairVisibility, 'private');
+  assert.equal(a.pairVisibility, 'members', '新しいページの初期値');
 });
 
 test('相性解析の購入：1,000円・支払いをサーバーで確かめると2部（購入者・逆視点）。同じ二人は向きを問わず1回だけ', async () => {
