@@ -56,7 +56,7 @@ test('タグ：入力先ごとの分類（第35回）、お酒の分類なし、
   const all = D.TAG_GROUPS.flatMap((g) => g.tags).concat(D.TIME_TAGS);
   assert.equal(new Set(all).size, all.length);
   assert.ok(!all.some((t) => /酒|ビール|ワイン/.test(t)));
-  assert.ok(all.includes('世界探索') && all.includes('推しを極める') && all.includes('ボス戦・腕試し'));
+  assert.ok(all.includes('世界探索') && all.includes('推しを極める') && all.includes('高難度攻略'));
   assert.ok(!all.includes('螺旋挑戦') && !all.includes('高難度挑戦'));
   // 古い名前は同じ意味の新しい名前へ（どれも一覧にある名前）
   for (const v of Object.values(D.TAG_ALIAS)) assert.ok(all.includes(v), v);

@@ -156,7 +156,7 @@
     if (Array.isArray(i.battle)) s.battle = i.battle.filter(function (b, n) { return BATTLE_IDS.indexOf(b) >= 0 && i.battle.indexOf(b) === n; }).slice(0, BATTLE_KEEP);
     if (Array.isArray(i.favorites)) s.favorites = elKeys.filter(function (k) { return i.favorites.indexOf(k) >= 0; });
     if (Array.isArray(i.tags) && data) {
-      // 第35回：古いタグは同じ意味の新しい名前に（「螺旋挑戦」→「ボス戦・腕試し」など）。一覧から外したものも保存済みなら残す
+      // 第35回：古いタグは同じ意味の新しい名前に（「螺旋挑戦」→「高難度攻略」など）。一覧から外したものも保存済みなら残す
       var all = (data.TIME_TAGS || []).concat(data.LEGACY_TAGS || []), alias = data.TAG_ALIAS || {};
       data.TAG_GROUPS.forEach(function (g) { g.tags.forEach(function (t) { all.push(t); }); });
       var seen = {};
@@ -1678,8 +1678,8 @@
         ctx.beginPath(); ctx.moveTo(x + es / 2, ey); ctx.lineTo(x + es, ey + es / 2); ctx.lineTo(x + es / 2, ey + es); ctx.lineTo(x, ey + es / 2); ctx.closePath(); ctx.stroke();
       }
       ctx.restore();
-      if (P ? fav : key === etiKey && plan.v2) {
-        // v2：本人の診断元素は、淡い局所光と細い円環で示す（好きな元素の保存値は変えない。未選択でも示す）
+      if (key === etiKey && (P || plan.v2)) {
+        // 本人の診断（ETI）の元素だけを、淡い局所光と細い円環で示す（運営者の指示：好きな元素には丸を付けない。有償テーマも同じ）
         var ccx = x + es / 2, ccy = ey + es / 2, rr = es * 0.74;
         ctx.save();
         var hg = ctx.createRadialGradient(ccx, ccy, es * 0.2, ccx, ccy, rr * 1.25);

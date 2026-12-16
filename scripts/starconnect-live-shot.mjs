@@ -120,12 +120,17 @@ await page.getByText('確認して公開する').first().click(); await page.wai
 info.afterPublishClick = (await text()).slice(0, 1500);
 await shot('2-publish');
 for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 1500); await shot('3' + h.replace(/[#\/]+/g, '_')); }
-// 設定：X・相性解析の公開範囲（同意なしは止まる）
-await go('#/settings');
-await page.fill('#liveXForm input[name="x"]', 'https://example.com/a'); await page.locator('#liveXForm button[type=submit]').click(); await page.waitForTimeout(1200);
+// X・SNS は「プロフィールを編集」で入れる（運営者の指示で設定から移動）
+await go('#/me');
+const openEditor = async () => { await page.locator('[data-act="shared-edit"]').first().click(); await page.waitForSelector('#sharedForm input[name="sns_x"]'); };
+await openEditor();
+await page.fill('#sharedForm input[name="sns_x"]', 'https://example.com/a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(1200);
 info.xBad = await page.locator('.toast').textContent().catch(() => '');
-await page.fill('#liveXForm input[name="x"]', '@tester_a'); await page.locator('#liveXForm button[type=submit]').click(); await page.waitForTimeout(1500);
+await page.fill('#sharedForm input[name="sns_x"]', '@tester_a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(2000);
 info.xSaved = JSON.parse((await call('me', {}, 't')).body).profile.xUrl;
+info.xIcon = await page.locator('a[href="https://x.com/tester_a"]').count();
+// 設定：相性解析の公開範囲（同意なしは止まる）
+await go('#/settings');
 await page.locator('#livePairForm input[value="members"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(800);
 info.pvNoConsent = await page.locator('.toast').textContent().catch(() => '');
 await page.locator('#livePairForm input[name="consent"]').check(); await page.locator('#livePairForm button[type=submit]').click(); await page.waitForTimeout(1500);

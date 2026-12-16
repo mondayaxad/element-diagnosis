@@ -53,7 +53,7 @@ test('R52-07 水と風は元の色のままでは近いので、別の候補で�
 });
 test('R52-08 数値に本人の印（●／◆）と色：本文・棒・凡例・多角形', () => {
   assert.match(app, /function p5MarkNums\(html, L\)/);
-  assert.match(app, /p5MarkNums\(R\.chapters\.map\(pg\)\.join\(''\), L\)/);
+  assert.match(app, /p5MarkNums\((?:R\.chapters|shown)\.map\(pg\)\.join\(''\), L\)/);
   assert.match(css, /\.p4\.r52 \.r5n\.a::before \{ content: '●'; \}/);
   assert.match(css, /\.p4\.r52 \.r5-bar \.tw\.b \.nm::before \{ content: '◆'; \}/);
   assert.doesNotMatch(css, /\.p4\.r52 \.r5-radar[^}]*stroke-dasharray/); // 点線は使わない（第49回）

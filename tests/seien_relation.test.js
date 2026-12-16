@@ -45,7 +45,8 @@ test('RL-03 一緒に旅をするなら：遊び方・時間・交流の希望�
   assert.equal(pub(r.state, 'B', 'A').together.text.length, C.TOGETHER_MAX);
   // 名前のすぐ後に出す
   const app = read('js/seien-app.js');
-  assert.match(app, /heroHtml\(p, o, has, [^;]*\) \+ togetherHtml\(p, o\) \+ commonCard\(p, o\) \+ talkHtml\(p, o\)/);
+  // 名前（heroHtml）の後は、本人用の「編集・共有」の2つのボタンだけを挟んで、一緒にしたいことを出す
+  assert.match(app, /h \+= heroHtml\(p, o, has, [^;]*\);\n(?:[^\n]*\n){0,2}\s*h \+= togetherHtml\(p, o\) \+ commonCard\(p, o\) \+ talkHtml\(p, o\)/);
 });
 
 test('RL-04 身近な価値観：6つの質問。答えは残し、ページに飾るのは3つまで（ほかは本人だけ）', () => {
