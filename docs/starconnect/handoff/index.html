@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>星縁スターコネクト 引き継ぎ資料（元素診断チーム向け）</title>
+<style>
+:root{--bg:#0a0f15;--s:#101921;--s2:#142029;--line:rgba(214,224,232,.16);--t:#e8edf1;--sub:#b3bec7;--gold:#cdb98a;--ac:#9fb4c2}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;line-height:1.75;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px}
+h1,h2,h3,h4{font-family:"Cormorant Garamond","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.04em;line-height:1.4}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:24px;margin:56px 0 14px;padding-top:14px;border-top:1px solid var(--line);color:var(--gold)}
+h3{font-size:19px;margin:32px 0 8px}h4,h5{font-size:16px;margin:22px 0 6px;color:var(--ac)}
+p,li{color:var(--sub)}strong{color:var(--t)}a{color:var(--ac)}
+code{background:var(--s2);padding:1px 5px;border-radius:4px;font-size:.9em;color:var(--t)}
+pre{background:var(--s);padding:12px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--gold);background:var(--s);color:var(--sub)}
+.tw{overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:var(--s2);color:var(--t)}td{color:var(--sub)}
+li.sub{margin-left:1.4em;list-style:circle}
+.lead{color:var(--sub);margin:0 0 20px}
+.box{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.files li{margin:4px 0}
+nav.toc{columns:2;column-gap:28px;font-size:14px}nav.toc a{display:block;text-decoration:none;padding:2px 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.shots figure{margin:0}.shots img{width:100%;border-radius:10px;border:1px solid var(--line);max-height:620px;object-fit:cover;object-position:top}
+figcaption{font-size:13px;color:var(--sub);margin-top:6px}
+.wide figure{margin:0 0 22px}.wide img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw div{background:var(--s);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;color:var(--sub)}
+.sw i{display:block;height:34px;border-radius:5px;margin-bottom:6px;border:1px solid var(--line)}
+@media (max-width:640px){nav.toc{columns:1}h1{font-size:25px}}
+</style></head><body><div class="wrap">
+<p style="color:var(--gold);letter-spacing:.24em;font-size:12px;margin:0">STAR CONNECT · HANDOFF</p>
+<h1>星縁スターコネクト 引き継ぎ資料</h1>
+<p class="lead">元素診断チーム向け。デザイン・画面・素材・仕様・運営者の決定を、この1ページにまとめました。2026-12-15 時点、ブランチ <code>claude/seien-release-integration</code>（Draft PR #52）。</p>
+
+<div class="box"><b>この資料と一緒に渡すもの（同じフォルダ）</b><ul class="files">
+<li><a href="starconnect-demo.html">starconnect-demo.html</a>：サーバーなしで動く星縁デモの1枚 HTML（画像も同梱。右上の DEMO からログイン）</li>
+<li><a href="pair-report-sample-v58.pdf">pair-report-sample-v58.pdf</a>：相性解析レポート見本（全18ページ）</li>
+<li><code>screens/</code>：主要画面（幅390px）　<code>cards/</code>：カードのデザイン一覧</li>
+<li>リポジトリ内：素材は <code>assets/seien/</code>・<code>assets/traveler/</code>・<code>assets/emblems/</code>。素材の出典と利用条件は <code>docs/traveler/ASSETS.md</code>。経緯は <code>docs/seien/STATUS.md</code>。</li>
+</ul></div>
+
+<nav class="toc box">
+<a href="#screens">1. 主要画面</a><a href="#cards">2. カードとレポートのデザイン</a><a href="#tokens">3. 星縁の画面の色と文字</a>
+<a href="#h-0">引き継ぎ書：星縁スターコネクト｜元素診断チームへの引き継ぎ書（2026-12-15）</a><a href="#h-1">引き継ぎ書：1. 運営者の決定（2026-12-15・原文の要旨）</a><a href="#h-2">引き継ぎ書：2. いま確定している成果物</a><a href="#h-3">引き継ぎ書：3. 新しい情報設計（運営者の決定をページに落とした案）</a><a href="#h-4">引き継ぎ書：4. 現在のマイページから失われうる機能（移行時の確認表）</a><a href="#h-5">引き継ぎ書：5. プロフィール（現在の仕様を正として引き継ぐ）</a><a href="#h-6">引き継ぎ書：6. プロフィールカードのシェアと OGP（実現できる）</a><a href="#h-7">引き継ぎ書：7. 画像の容量</a><a href="#h-8">引き継ぎ書：8. ハート・スター・つながり</a><a href="#h-9">引き継ぎ書：9. 相性解析レポートの販売・公開方針（運営者の方針書・全文）</a><a href="#h-20">引き継ぎ書：10. 守るべき決まり（これまでの指示の抜粋）</a><a href="#h-21">引き継ぎ書：11. 未決事項（運営者の判断待ち）</a><a href="#h-22">引き継ぎ書：12. 環境と接続の状況（2026-12-15）</a><a href="#h-23">引き継ぎ書：13. チャットログについて</a>
+<a href="#design">旅人の記録（カード）のデザインの決まり</a>
+</nav>
+
+<h2 id="screens">1. 主要画面（スマホ幅390px・デモの人物「澪」）</h2>
+<div class="shots"><figure><a href="screens/01-guest-start.jpg"><img loading="lazy" src="screens/01-guest-start.jpg" alt="はじめて来た人（カード作成の入口）"></a><figcaption>はじめて来た人（カード作成の入口）</figcaption></figure><figure><a href="screens/02-public-profile.jpg"><img loading="lazy" src="screens/02-public-profile.jpg" alt="公開プロフィール（他の人から見たページ）"></a><figcaption>公開プロフィール（他の人から見たページ）</figcaption></figure><figure><a href="screens/03-mypage-profile.jpg"><img loading="lazy" src="screens/03-mypage-profile.jpg" alt="マイページのトップ＝本人のプロフィール"></a><figcaption>マイページのトップ＝本人のプロフィール</figcaption></figure><figure><a href="screens/04-my-records.jpg"><img loading="lazy" src="screens/04-my-records.jpg" alt="私の記録（診断・解析・証の蓄積）"></a><figcaption>私の記録（診断・解析・証の蓄積）</figcaption></figure><figure><a href="screens/05-shop.jpg"><img loading="lazy" src="screens/05-shop.jpg" alt="ショップ"></a><figcaption>ショップ</figcaption></figure><figure><a href="screens/06-connections.jpg"><img loading="lazy" src="screens/06-connections.jpg" alt="つながり（今日の星縁・ハート・スター・旅の仲間）"></a><figcaption>つながり（今日の星縁・ハート・スター・旅の仲間）</figcaption></figure><figure><a href="screens/07-settings.jpg"><img loading="lazy" src="screens/07-settings.jpg" alt="設定（ログイン方法・保存画像の容量）"></a><figcaption>設定（ログイン方法・保存画像の容量）</figcaption></figure><figure><a href="screens/08-pair-report.jpg"><img loading="lazy" src="screens/08-pair-report.jpg" alt="相性解析レポート（見本の表紙）"></a><figcaption>相性解析レポート（見本の表紙）</figcaption></figure></div>
+
+<h2 id="cards">2. カードとレポートのデザイン</h2>
+<div class="wide"><figure><a href="cards/card-stage-scenes.jpg"><img loading="lazy" src="cards/card-stage-scenes.jpg" alt="カードの段階：未ログイン・ログイン後・夜・白銀"></a><figcaption>カードの段階：未ログイン・ログイン後・夜・白銀</figcaption></figure><figure><a href="cards/paid-themes-7.jpg"><img loading="lazy" src="cards/paid-themes-7.jpg" alt="有料カードテーマ 7元素"></a><figcaption>有料カードテーマ 7元素</figcaption></figure><figure><a href="cards/paid-themes-7-long-input.jpg"><img loading="lazy" src="cards/paid-themes-7-long-input.jpg" alt="有料カードテーマ 7元素（長い入力での確認）"></a><figcaption>有料カードテーマ 7元素（長い入力での確認）</figcaption></figure><figure><a href="pair-report-v58-overview.jpg"><img loading="lazy" src="pair-report-v58-overview.jpg" alt="相性解析レポート v58 全18ページ一覧"></a><figcaption>相性解析レポート v58 全18ページ一覧</figcaption></figure></div>
+
+<h2 id="tokens">3. 星縁の画面の色と文字（夜紺テーマの基準値）</h2>
+<p>出典：<code>assets/seien/seien.css</code> の <code>:root</code>。白銀・元素カラーのテーマは同じ変数名を上書きする方式です。</p>
+<div class="sw"><div><i style="background:#0a0f15"></i><b style="color:var(--t)">--bg</b><br>#0a0f15</div><div><i style="background:#0d141b"></i><b style="color:var(--t)">--bg2</b><br>#0d141b</div><div><i style="background:#101921"></i><b style="color:var(--t)">--surface</b><br>#101921</div><div><i style="background:#142029"></i><b style="color:var(--t)">--surface2</b><br>#142029</div><div><i style="background:#1a2833"></i><b style="color:var(--t)">--surface3</b><br>#1a2833</div><div><i style="background:rgba(214,224,232,.13)"></i><b style="color:var(--t)">--line</b><br>rgba(214,224,232,.13)</div><div><i style="background:rgba(214,224,232,.24)"></i><b style="color:var(--t)">--line2</b><br>rgba(214,224,232,.24)</div><div><i style="background:rgba(214,224,232,.38)"></i><b style="color:var(--t)">--line3</b><br>rgba(214,224,232,.38)</div><div><i style="background:#d9e1e7"></i><b style="color:var(--t)">--silver</b><br>#d9e1e7</div><div><i style="background:#e8edf1"></i><b style="color:var(--t)">--text</b><br>#e8edf1</div><div><i style="background:#a9b5be"></i><b style="color:var(--t)">--sub</b><br>#a9b5be</div><div><i style="background:#72818d"></i><b style="color:var(--t)">--faint</b><br>#72818d</div><div><i style="background:#9fb4c2"></i><b style="color:var(--t)">--ac</b><br>#9fb4c2</div><div><i style="background:#cdb98a"></i><b style="color:var(--t)">--gold</b><br>#cdb98a</div><div><i style="background:#d4a3b0"></i><b style="color:var(--t)">--rose</b><br>#d4a3b0</div><div><i style="background:#0c141b"></i><b style="color:var(--t)">--on</b><br>#0c141b</div><div><i style="background:rgba(16,25,33,.55)"></i><b style="color:var(--t)">--panel</b><br>rgba(16,25,33,.55)</div><div><i style="background:#b9c6cf"></i><b style="color:var(--t)">--icon</b><br>#b9c6cf</div><div><i style="background:#6fc09a"></i><b style="color:var(--t)">--ok</b><br>#6fc09a</div><div><i style="background:#e59bb0"></i><b style="color:var(--t)">--heart</b><br>#e59bb0</div><div><i style="background:#fff"></i><b style="color:var(--t)">--tint</b><br>#fff</div></div>
+<div class="tw"><table><thead><tr><th>用途</th><th>指定</th></tr></thead><tbody><tr><td>--serif</td><td>"Cormorant Garamond", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif</td></tr><tr><td>--sans</td><td>"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif</td></tr></tbody></table></div>
+
+<h2 id="handoff">引き継ぎ書（docs/starconnect/HANDOFF_TO_GENSO_TEAM.md）</h2>
+<h2 id="h-0">星縁スターコネクト｜元素診断チームへの引き継ぎ書（2026-12-15）</h2>
+<p>星縁スターコネクト（以下「スターコネクト」。旧称「星縁（仮）」「旅人の記録（仮称）」）の企画・試作を、ここで<strong>現状のもので確定</strong>とする。<br>今後の実装は、元素診断を運営しているチーム（セッション「引き継ぎ」）が、現在のサイトの元素診断・邪眼診断に合わせて行う。</p>
+<ul><li>起点ブランチ：<code>claude/seien-release-integration</code>（Draft PR #52）。最新の main と PR #53（characters-v22・124人）を含む</li><li>試作の全履歴：<code>claude/seien-social-demo</code>（Draft PR #51）と <code>docs/seien/STATUS.md</code>（第1回〜第58回の作業記録）</li><li>本番反映・main へのマージ・本番 DB・Stripe 本番は、運営者の承認まで行わない（従来どおり）</li></ul>
+<hr>
+<h3 id="h-1">1. 運営者の決定（2026-12-15・原文の要旨）</h3>
+<ol><li><strong>正式名称は「星縁スターコネクト」</strong>。</li><li><strong>現在のマイページを、スターコネクトに置き換える。</strong></li><li class="sub">マイページのトップ＝本人のプロフィール画面</li><li class="sub">自己紹介カード（プロフィールカード）・私の記録・ショップは、それぞれ新しいページとして生まれる</li><li class="sub">現在のマイページの診断結果の記録は、今後すべて「私の記録」に蓄積する</li><li class="sub">今回作った UI をベースにしながら、元素診断・邪眼診断の解析レポート・完全解析レポートが買え、過去の記録もアコーディオンから閲覧できる</li><li class="sub">今後は<strong>称号</strong>も「私の記録」に蓄積していく</li><li><strong>懸念</strong>：現在のマイページから機能的に失われるものがないか。あればどうするかを検討する（→ §4）。</li><li><strong>プロフィールカードのシェア</strong>（現在未設定）を、移行先で実装する。シェア時に OGP としてプロフィールカードが正しく出るか（→ §6）。無理なら JPG を保存して添付する二度手間になるのが懸念。</li><li><strong>プロフィールは現在の仕様を正として引き継ぐ。</strong> 画像はプロフィール画像・背景・「私を説明する欄」にもあるため、サーバー容量が微妙なら、背景は既定の素材から選ぶ形なども検討する（→ §7）。</li><li><strong>ハート・スター</strong>を実現できる形に落とし込む（→ §8）。</li><li><strong>X との接続</strong>：つながるには、その人の X のプロフィールリンクが必須。プロフィールに X のリンクを登録する仕組みを用意し、登録していれば「つながり」からも X へ飛べるようにする。<strong>X を登録していなくても、会員ならハートもスターも押せる。</strong></li><li><strong>相性解析レポート</strong>：ユーザーなら、ハートやスターの有無に関わらず、相手との関係性を確認するレポートを買える（→ §9。運営者の方針書を全文収録）。</li><li>価格：相性解析レポート <strong>1,000円</strong>。元素診断の完全解析は <strong>3,000円</strong>（追加 2,000円の差額は廃止。星縁側も第58回で合わせ済み）。<strong>邪眼診断の完全解析も 3,000円</strong>（2026-12-16 運営者確認。解析を購入済みの人が上位へ進む場合も 3,000円。v52b 当時の「証を完成させる（税込2,000円）」表示は旧価格）。</li></ol>
+<hr>
+<h3 id="h-2">2. いま確定している成果物</h3>
+<div class="tw"><table><thead><tr><th>対象</th><th>場所</th><th>状態</th></tr></thead><tbody><tr><td>スターコネクトの画面（デモ）</td><td><code>seien.html</code>（<code>node scripts/build-seien-html.mjs</code> で生成）・<code>js/seien-app.js</code>・<code>assets/seien/seien.css</code></td><td>端末内（localStorage）だけで動く試作。本番ホストでは「準備中」</td></tr><tr><td>権限と消費の判断</td><td><code>js/seien-core.js</code>（画面と API が同じ関数を使う前提で集約）</td><td>サーバー未接続。サーバー実装の仕様書として読める</td></tr><tr><td>相性解析レポート（18面：表紙＋17章）</td><td><code>js/seien-pair-report.js</code>（文章と根拠）・<code>js/seien-app.js</code> の <code>p4Body</code>（描画）・見本 <code>#/pairsample</code></td><td>v58 で確定。算出版 <code>SEIEN-PAIR-0.2.0</code></td></tr><tr><td>プロフィールカード（夜・白銀・有償7種）</td><td><code>js/traveler-card.js</code>・<code>js/traveler-studio.js</code>・<code>traveler.html</code>・<code>docs/traveler/*</code></td><td>描画は確定。PNG 1600×900 を端末で生成</td></tr><tr><td>キャラ・元素データ</td><td><code>js/seien-characters.js</code>（124人から生成）・<code>js/seien-char-traits.js</code>（ETI-MIRROR-2.1.0）</td><td>編成表は 2.2.0、相性レポートの照合は記録の版（2.1.0）に合わせている</td></tr><tr><td>共有ページ（OGP）</td><td><code>api/seien-share.mjs</code>・<code>lib/seien-page.mjs</code>（<code>/t/:slug</code>）</td><td>og:image は見本の固定画像。本人のカードにするのが課題（§6）</td></tr><tr><td>DB の下書き</td><td><code>docs/sql/seien_01_interactions_DRAFT_PREVIEW_ONLY.sql</code>・<code>seien_02_shared_reports_DRAFT_PREVIEW_ONLY.sql</code></td><td>どこにも未適用。02 の決済イベント表名の衝突は修正済み。<code>seien_99_rollback_*</code> は DROP を含むので実行しない</td></tr><tr><td>既存データ保持の検査</td><td><code>scripts/seien-migrate-check.cjs</code>（PGlite / PG17・架空データ）</td><td>星縁 SQL を2回適用しても既存28表は不変、切り戻し後も不変</td></tr><tr><td>統合と調査の記録</td><td><code>docs/seien/RELEASE_INTEGRATION.md</code></td><td>本番の件数・Vercel 環境変数の範囲・切り戻し手順</td></tr><tr><td>導線台帳</td><td><code>docs/seien/CTA_LEDGER.md</code></td><td>各画面から決済までの操作数</td></tr><tr><td>テスト</td><td><code>tests/seien_*.test.js</code>（<code>npm test</code> 全1216件成功）</td><td></td></tr></tbody></table></div>
+<hr>
+<h3 id="h-3">3. 新しい情報設計（運営者の決定をページに落とした案）</h3>
+<div class="tw"><table><thead><tr><th>ページ</th><th>中身</th><th>主な既存部品</th></tr></thead><tbody><tr><td><strong>マイページ＝本人のプロフィール</strong>（トップ）</td><td>名前・画像・ひとこと・原神での私・付き合い方・診断から分かる私・作品とリンク（X を含む）。編集はこの画面で直接</td><td><code>seien-app.js</code> の自分のページ・編集モード</td></tr><tr><td><strong>自己紹介カード</strong></td><td>カード作成（4区画1画面）・テーマ（夜／白銀／有償7種）・PNG 保存・シェア</td><td><code>traveler.html</code>・<code>traveler-studio.js</code></td></tr><tr><td><strong>私の記録</strong></td><td>元素診断・邪眼診断の全記録（最新＋過去はアコーディオン）、解析・完全解析の購入と閲覧、記録章（エンブレム）、<strong>称号</strong>、購入した相性レポート</td><td>現 <code>mypage.html</code> の記録・購入部分を移す（§4）</td></tr><tr><td><strong>ショップ</strong></td><td>解析 ¥1,000・完全解析 ¥3,000・邪眼の解析・完全解析・相性解析 ¥1,000・タイプ解説・有償カードテーマ</td><td><code>seien-app.js</code> のショップ（第41回）</td></tr><tr><td><strong>つながり</strong></td><td>今日の星縁・届いた／送ったハートとスター・旅の仲間（相互スター）・X への導線</td><td><code>seien-app.js</code> のつながり（第32回）</td></tr></tbody></table></div>
+<hr>
+<h3 id="h-4">4. 現在のマイページから失われうる機能（移行時の確認表）</h3>
+<p><code>mypage.html</code> の関数から洗い出した機能。<strong>移行先で同じことができるか</strong>を一つずつ確かめる。</p>
+<div class="tw"><table><thead><tr><th>現在のマイページの機能</th><th>該当（mypage.html）</th><th>移行先</th><th>注意</th></tr></thead><tbody><tr><td>ログイン方法の表示・連携・解除、メールの伏せ字表示</td><td><code>mpLoginMethodsHtml</code> <code>mpLinkProvider</code> <code>mpUnlinkProvider</code> <code>mpMaskEmail</code></td><td>設定ページ（新設）</td><td>スターコネクトの試作には無い。<strong>必ず移す</strong></td></tr><tr><td>最新の結果・これまでのあなた（記録一覧）</td><td><code>mpLatestHtml</code> <code>mpArchiveHtml</code> <code>mpRecordsHtml</code></td><td>私の記録（最新＋アコーディオン）</td><td>同じ結果の重複除外（<code>mpWithoutSameResultDuplicates</code>）も移す</td></tr><tr><td>集めてきた記録章（エンブレム・季節・3段階）</td><td><code>mpCollectionHtml</code> <code>mpEmblemSrc</code></td><td>私の記録（称号と並べる）</td><td>完全解析の章（complete）・邪眼の complete を含む</td></tr><tr><td>ゲージ・洞察カード・キャラ照合（MIRROR）・組み合わせ文</td><td><code>mpGaugesHtml</code> <code>mpInsightHtml</code> <code>mpMirrorCard</code> <code>mpComboHtml</code></td><td>私の記録の各記録の中</td><td>照合の版（2.1.0/2.2.0）を記録ごとに守る</td></tr><tr><td>解析・完全解析の購入ボタン、Checkout 開始・戻り・エラー</td><td><code>mpBuyButtonHtml</code> <code>mpStartCheckout</code> <code>mpConsumeCheckoutMark</code> <code>mpCheckoutErrorText</code></td><td>私の記録・ショップ</td><td>価格・Price はサーバーが決める既存の仕組みのまま</td></tr><tr><td>納品（レポートを読む・生成中の再読込・権利の確認と再試行）</td><td><code>mpAnalysisDelivery</code> <code>mpCompleteDelivery</code> <code>mpScheduleGeneratingRefresh</code> <code>mpRetryEntitlement</code></td><td>私の記録</td><td>「確認できない」状態の表示（<code>mpEntitlementUnknownHtml</code>）も</td></tr><tr><td>邪眼診断の記録・解析・完全解析・購入</td><td><code>mpJagan*</code></td><td>私の記録（邪眼の段）</td><td></td></tr><tr><td>ゲスト購入の引き継ぎ・購入の復元（recover）・登録</td><td><code>mpGuestPurchaseFlow</code> <code>mpRecoverFlow</code> <code>mpClaimBox</code> <code>mpRegisterNow</code></td><td>私の記録（未登録の記録の取り込み）</td><td><strong>最も失いやすい</strong>。旧購入者の救済動線</td></tr><tr><td>旧完全解析（¥2,500・CORE1＋CORE2）の閲覧</td><td><code>mpLegacyCompleteView</code> <code>mpLegacySchwartzScores</code></td><td>私の記録（旧版として）</td><td>権限は <code>report-data.js</code> 側のまま</td></tr><tr><td>結果の共有</td><td><code>mpShare</code> <code>mpPackShare</code> <code>mpShareUrl</code></td><td>私の記録・自己紹介カード</td><td></td></tr><tr><td>再診断の案内</td><td><code>mpRediagHtml</code></td><td>マイページ（プロフィール）か私の記録</td><td></td></tr><tr><td>完全解析の目標（メンター目標）</td><td><code>api/mentor-goal.js</code></td><td>私の記録</td><td>支払後のロック規則を維持</td></tr></tbody></table></div>
+<p><strong>方針</strong>：この表の全行を「移した／意図して廃止した（理由）」のどちらかで埋め、空欄のまま公開しない。</p>
+<hr>
+<h3 id="h-5">5. プロフィール（現在の仕様を正として引き継ぐ）</h3>
+<ul><li>項目と公開範囲：<code>js/seien-core.js</code> の <code>publicProfile</code>・<code>profiles.json</code>。UID は任意・初期非公開。年齢・性別は任意で、初期は非公開。</li><li>カードから引き継ぐ項目（名前・画像・ひとこと・推し・好きな元素・冒険ランク・活動時間・プレイ環境・VC・MBTI など）は再入力させない（第31回）。</li><li>自己紹介文・今の気分・付き合い方・「フレンド募集中」などは<strong>初期値を入れない</strong>（本人が意図しない公開を防ぐ）。</li><li>テーマは夜紺（既定）・白銀・元素カラーの3種。</li><li><strong>X のリンク</strong>：「作品とリンク」で X の URL（x.com / twitter.com）を受け付ける判定はある（<code>VIDEO_HOSTS</code>）。移行先では「X のプロフィール」を<strong>専用の1項目</strong>にし、つながり画面・旅の仲間のカードから X へ飛べるようにする。X 未登録でも会員ならハート・スター可。</li></ul>
+<hr>
+<h3 id="h-6">6. プロフィールカードのシェアと OGP（実現できる）</h3>
+<p><strong>結論：添付は不要にできる。</strong> X のカード表示は、共有 URL の HTML にある <code>og:image</code> の画像を X が取りに来る仕組み。本人のカード画像をサーバーに置けば、URL を共有するだけで本人のカードが出る。</p>
+<ul><li>今の状態：<code>/t/:slug</code> の共有ページ（<code>api/seien-share.mjs</code>）はあるが、og:image が見本の固定画像。</li><li>実装案：</li><li class="sub">カードを確定した時に、端末で作った PNG（1600×900）を JPEG/WebP（300KB 程度）にして Supabase Storage に上げる（本人だけが書ける・公開読み取り）。</li><li class="sub"><code>/t/:slug</code> の og:image をその画像の URL にする（<code>twitter:card=summary_large_image</code>）。画像の URL に版（更新日時）を付け、X のキャッシュで古いカードが出続けないようにする。</li><li class="sub">非公開項目が画像にも og:description にも入らないことを確かめる（既存のテスト方針）。</li><li class="sub">見本・未ログインのカードはサーバーに上げない（見本の印付き画像のまま）。</li><li>確認すること：X の Card Validator 相当の実機確認（X アプリで URL を貼ってカードが出るか）、画像の更新が反映されるまでの時間。</li></ul>
+<hr>
+<h3 id="h-7">7. 画像の容量</h3>
+<ul><li>現在の上限（<code>MEDIA_LIMITS</code>）：画像1枚 150KB（アバター 100KB・背景 200KB）、合計 750KB、公開ページの画像は合計11枚まで（ギャラリー6枚）。</li><li>最大で1人約0.75MB＋カード画像1枚。1万人で約10GB の見積もり（上限まで使う人ばかりではないので実際はもっと小さい）。</li><li><strong>背景</strong>は「既定の背景素材（カードの元素・段階に合わせたもの）から選ぶ」を初期にし、アップロードは任意にすると容量を抑えられる。運営者の判断事項。</li></ul>
+<hr>
+<h3 id="h-8">8. ハート・スター・つながり</h3>
+<ul><li>規則は <code>js/seien-core.js</code> にある（付与数・消費・相互成立・取り消し・ブロック・通報）。<strong>この規則は変えずに</strong>サーバーへ移す。</li><li>ハート＝「共感した」、スター＝「仲良くしたい」。相互スター＝「旅の仲間」。スターには理由を添えられる（<code>STAR_REASONS</code>）。</li><li>今日の星縁（1日1人の紹介）：本人が推薦の利用に同意した公開情報だけを使う。推薦スコアは確率として出さない。</li><li>テーブル案：<code>docs/sql/seien_01</code>（seien_hearts・seien_stars・seien_star_balances）、<code>seien_02</code>（seien_daily_picks・seien_reaction_seen・seien_companion_dissolved）。</li><li>安全：ブロック・通報・連続送信の防止・未成年への配慮・サーバーでの権限確認。</li></ul>
+<hr>
+<h3 id="h-9">9. 相性解析レポートの販売・公開方針（運営者の方針書・全文）</h3>
+<blockquote>以下は運営者が 2026-12-15 に示した方針書（事業・商品設計案）。<strong>現在の試作とは異なる点がある</strong>（下の「現行の試作との差」を参照）。</blockquote>
+<h4 id="h-10">事業目的</h4>
+<p>スターコネクトは、相手の性格や特性、価値観を知った上で、安心して深く関われる機会を生み出すサービスである。プロフィールカードや公開プロフィールは、自己表現と出会いの入口として無料で提供する。相性解析レポートは、互いへの理解を深めるための有料商品として位置づける。<strong>人と繋がることは無料。互いを深く理解することは有料。</strong></p>
+<h4 id="h-11">商品・販売仕様</h4>
+<div class="tw"><table><thead><tr><th>項目</th><th>仕様</th></tr></thead><tbody><tr><td>商品名</td><td>相性解析レポート</td></tr><tr><td>販売価格</td><td>1,000円</td></tr><tr><td>販売形式</td><td>買い切り</td></tr><tr><td>ページ数</td><td>18ページ（現行仕様）</td></tr><tr><td>商品バリエーション</td><td>1種類のみ</td></tr><tr><td>月額課金</td><td>なし</td></tr><tr><td>購入件数</td><td>原則無制限</td></tr><tr><td>相互スター成立</td><td>購入条件としない</td></tr><tr><td>逆視点レポート</td><td>解析対象者に無料配布</td></tr><tr><td>閲覧権限</td><td>当事者2名のみ</td></tr><tr><td>同一ペアの重複購入</td><td>不要</td></tr><tr><td>再閲覧</td><td>公開許可の範囲内で無料</td></tr></tbody></table></div>
+<p>廉価版や上位版、月額プランは設けず、商品体系をシンプルにする。</p>
+<h4 id="h-12">レポートの相互配布</h4>
+<p>A さん（購入者・¥1,000）→「A から見た B」18ページ。B さん（解析対象者・¥0）→「B から見た A」逆視点の18ページ。購入者が一方的に相手の内面を知る仕組みではなく、一人が費用を負担することで双方が理解を深められる仕組みとする。逆視点のレポートは同じ資料の配布ではなく、各自の視点で生成する。</p>
+<h4 id="h-13">購入制限と公開範囲</h4>
+<p>相互スターの成立を一律の購入条件にはしない。解析対象となる本人が公開範囲を選ぶ。</p>
+<div class="tw"><table><thead><tr><th>公開設定</th><th>購入可能な対象</th></tr></thead><tbody><tr><td>全会員に許可</td><td>ログイン済みの全会員</td></tr><tr><td>相互スター限定</td><td>相互スター成立者のみ</td></tr><tr><td>非公開</td><td>購入不可</td></tr></tbody></table></div>
+<p>初期設定は非公開。登録時にサンプルレポートを提示した上で、本人の意思で公開範囲を設定する。全会員に許可しても診断データそのものは一般公開されず、購入した当事者間でのみ閲覧できる。</p>
+<h4 id="h-14">倫理性・プライバシーへの配慮</h4>
+<p>レポートには Big Five・行動スタイル・価値観の計20項目の具体的な数値や接し方が含まれるため、次を設ける。</p>
+<ul><li>診断データの相性解析への利用・開示に関する事前同意</li><li>公開範囲の変更・公開許可の撤回</li><li>特定ユーザーのブロック</li><li>無料配布レポートの受取拒否</li><li>第三者への無断共有・転載の禁止</li><li>自動取得や悪意ある大量購入の防止</li><li>設問への生回答の非公開</li><li>邪眼診断や非公開プロフィール情報の無断利用禁止</li></ul>
+<p>相性の数値は人間としての優劣や、関係が成功する確率を示すものではないことを明示する。逆視点レポートの無料配布は公平性を高める仕組みであり、本人の事前同意に代わるものではない。</p>
+<h4 id="h-15">マネタイズと事業成長</h4>
+<p>一人の購入で二人が商品の価値を体験する。A→B を購入すると B は自分自身の実際のレポートを無料で体験し、B→C の購入につながる。広告費に依存せず、交流と購入行動で成長する構造を目指す。</p>
+<h4 id="h-16">売上規模の試算（1,000円固定・手数料等の控除前）</h4>
+<div class="tw"><table><thead><tr><th>月間販売件数</th><th>月間売上</th><th>年間売上</th></tr></thead><tbody><tr><td>50件</td><td>5万円</td><td>60万円</td></tr><tr><td>100件</td><td>10万円</td><td>120万円</td></tr><tr><td>250件</td><td>25万円</td><td>300万円</td></tr><tr><td>300件</td><td>30万円</td><td>360万円</td></tr><tr><td>500件</td><td>50万円</td><td>600万円</td></tr><tr><td>1,000件</td><td>100万円</td><td>1,200万円</td></tr></tbody></table></div>
+<h4 id="h-17">事業全体での位置づけ</h4>
+<p>元素診断（自己理解・¥1,000〜）／邪眼診断（自分の弱さや負の側面の理解・¥1,000）／スターコネクト・相性解析（他者理解と相互理解・¥1,000）。新しい出会いのたびに購入機会が生まれ、月額課金なしで継続的な収益を目指す。</p>
+<h4 id="h-18">実装時の重要事項</h4>
+<p>双方のレポート生成、閲覧権限、同意管理、重複決済防止、マイページへの保存、公開許可撤回時の処理を一体として設計する。既存の元素診断データや購入済みレポートに影響を与えないよう、テスト環境で実装・検証した上で本番リリースを判断する。無料配布による購入転換率、生成原価、撤回時の購入者への対応、利用規約・プライバシーポリシーとの整合性は、実装前後に別途検証する。本方針は事業・商品設計案であり、実装済みの仕様ではない。</p>
+<p><strong>最終方針</strong>：一人の課金によって、二人が価値を享受する。相性解析レポートは1,000円の単一商品とし、本人が許可している限り、購入対象や購入件数に原則として制限を設けない。</p>
+<h4 id="h-19">現行の試作との差（移行先で直すこと）</h4>
+<div class="tw"><table><thead><tr><th>項目</th><th>現行の試作（<code>js/seien-core.js</code>）</th><th>方針書</th></tr></thead><tbody><tr><td>購入条件</td><td>旅の仲間（相互スター）＋販売フラグ <code>pair_paid</code></td><td>相手の公開設定（全会員／相互スター限定／非公開）に従う。相互スターは条件にしない</td></tr><tr><td>相手の同意</td><td>相手ごとの許可（<code>pairAllow</code>）や旧 <code>pairEligible</code> の判定が残る</td><td>本人の公開設定（初期は非公開）と事前同意。別の承認画面は作らない</td></tr><tr><td>逆視点</td><td>なし（購入者視点の1部だけ）</td><td>解析対象者に「B から見た A」を無料で生成・配布。受取拒否ができる</td></tr><tr><td>商品</td><td>相性レポート＋相性詳細（<code>pair_detail</code>・テスト価格 1,500円・差額500円・フラグ OFF）</td><td><strong>1種類のみ</strong>。<code>pair_detail</code> は廃止</td></tr><tr><td>重複購入</td><td>同じ二人・同じ版は再購入不要</td><td>同一ペア（向きを問わない）は重複購入不要。B が A を買おうとしたら、既に持っている逆視点を案内する</td></tr><tr><td>閲覧</td><td>購入者のみ</td><td>当事者2名のみ。公開許可の範囲内で再閲覧無料。撤回時の扱いは要決定</td></tr></tbody></table></div>
+<hr>
+<h3 id="h-20">10. 守るべき決まり（これまでの指示の抜粋）</h3>
+<ul><li>本番反映・main へのマージ・本番 DB 書き込み・Stripe 本番の変更は、検証結果を示して承認を得てから。</li><li>既存の診断データ・購入権・公開設定を初期値で上書きしない。移行が失敗しても元のデータを残す。DROP・全削除はしない。切り戻しの第一手段は「入口と新規販売を止め、旧コードに戻す」。</li><li>個人データ・回答・UID・名前・診断文章を GA4 などの外部解析に送らない。</li><li>第三者へ生回答・内部 JSON・非公開の正確な個人スコアを渡さない。相互成立しても本人が公開を許可していない情報は開示しない。</li><li>購入権限はサーバーで検証する。クライアントの金額・特典・成功画面を信用しない。</li><li>推薦スコア・相性％を確率として表示しない。プロフィールの年齢・性別から性格を推定しない。未測定を0や推測で埋めない。</li><li>既存の旅人カード・診断エンブレムを安易に改変しない。公式キャラクター画像は使わない。</li><li>相性レポート：キャラの数値は非公開（順位だけ）。点線・破線を使わない。「そうです」「かもしれません」「可能性があります」「から算出」を使わない。</li><li>カード：文字に影・黒帯・太い縁取りを入れない。書体は月夜と同じ。</li></ul>
+<hr>
+<h3 id="h-21">11. 未決事項（運営者の判断待ち）</h3>
+<ol><li>公開許可を撤回した後の、購入者の再閲覧の扱い（方針書の「別途検証」）。</li><li>逆視点レポートの受取拒否をした場合の購入者への表示。</li><li>背景画像を既定素材のみにするか、アップロードも許すか（§7）。</li><li>相手の解析（通常・完全）商品を残すか。試作には「相手の通常解析＋背景」「相手の完全解析（テスト価格 2,500円）」がある。方針書の商品体系（相性解析1種類）との整合。</li><li>称号の種類と付与条件（「私の記録」に蓄積）。</li><li>利用規約・プライバシーポリシーの改定（相性解析への診断データ利用の同意）。</li><li>ログイン時のカード背景の段階（購入規則により、他元素のカードは 1/4 のまま）。</li></ol>
+<hr>
+<h3 id="h-22">12. 環境と接続の状況（2026-12-15）</h3>
+<ul><li>Vercel：Preview の Supabase・Stripe Test の環境変数は <code>release-c-preview</code> ブランチ限定。完全解析の決済の戻り先もこのブランチに固定。</li><li>Preview DB（qelqeh…）：<code>complete_18_character_v22</code> を本日適用済み（元素診断チーム）。<strong>星縁の SQL は未適用。</strong></li><li><code>release-c-preview</code> は両チームで共用。書き込む前に相手のセッションへ知らせる（2026-12-15 に一度上書きが起きた）。</li><li>本番ホスト（element-diagnosis-five.vercel.app）では <code>seien.html</code>・<code>traveler.html</code> は「準備中」、マイページのカード入口は非表示。</li></ul>
+<h3 id="h-23">13. チャットログについて</h3>
+<p>試作の全経緯は <code>docs/seien/STATUS.md</code> に回ごとに記録している（第1回〜第58回。指示の要点・変更点・検証結果・未決事項）。<br>会話そのものの記録はこの作業環境の中にだけあり、リポジトリには入れていない（個人の連絡内容を含むため）。必要な判断はすべて本書と STATUS.md に転記した。</p>
+
+<h2 id="design">旅人の記録（カード）のデザインの決まり（docs/traveler/DESIGN.md）</h2>
+<hr>
+<p>version: alpha<br>name: 旅人の記録（夜テーマ）<br>description: 「旅人の記録（仮称）」夜テーマのカードのデザイン言語。紙の質感の濃い紺に一本の斜線、左に人物・右に記録。明朝で感情を、細いゴシックで事実を書き、元素の色は「光」としてだけ差す。<br>scope: 夜テーマ（night）のみ。白銀（silver）・EDGE は未承認のため対象外<br>canvas: 1600×900（保存PNG＝プレビュー。値はすべてこの座標系の px）<br>source: js/traveler-card.js（palette / planNight / drawNightEmblems / drawBadge / drawFrameLines）・js/traveler-data.js（ELEMENTS）</p>
+<p>colors:<br>  # 面<br>  canvas: "#1d232f"          # 背景画像が無い時の地色（承認モックの実測）<br>  canvas-deep: "#1a202b"<br>  # 文字<br>  ink: "#d6dce2"             # 見出し「旅人の記録」・既定の文字<br>  body: "#ccd3d9"            # プレイ情報の値<br>  muted: "#aeb6bf"           # タグ・キーワード<br>  faint: "#7d8893"           # 「推し」「VC」などのラベル<br>  # 線<br>  rule: "rgba(214,224,232,.22)"<br>  rule-strong: "rgba(222,230,236,.48)"   # 見出し横の線・ひとことの上の罫<br>  # 元素（js/traveler-data.js の ELEMENTS。カードの色はここから作る）<br>  pyro: "#c84a20"<br>  hydro: "#2a7aaa"<br>  anemo: "#3a8a60"<br>  electro: "#9040d0"<br>  dendro: "#4a8020"<br>  cryo: "#4a80c0"<br>  geo: "#a07830"</p>
+<p>derived-colors:              # base＝カードの元素色。mix(a, b, t)＝a から b へ t の割合で寄せる<br>  name: "mix(base, #e6eef1, .86)"        # 名前：ほぼ白、ごく僅かに元素色<br>  line: "mix(base, #97a8b4, .72)"        # 斜線：灰みの元素色<br>  accent: "mix(base, #ffffff, .42)"      # 点灯・光・ETI・星<br>  accent-soft: "rgba(mix(base, #ffffff, .3), .55)"<br>  unlit-alpha: 0.6                       # 未点灯の記章（アイコン使用時は 0.5）<br>  name-gradient: "縦：#f7fafc（0）→ mix(base, #fff, .72)（.45）→ mix(base, #fff, .28)（1）＋光 rgba(base, .45)・ぼかし28"</p>
+<p>background-tint:             # 背景画像（青緑）を元素へ少しだけ寄せる。'color' 合成・不透明度 0.55。風は元のまま<br>  pyro: "hsl(4, 42%, 11%)"<br>  hydro: "hsl(216, 46%, 12%)"<br>  electro: "hsl(266, 34%, 12%)"<br>  dendro: "hsl(92, 30%, 10%)"<br>  cryo: "hsl(198, 32%, 13%)"<br>  geo: "hsl(36, 40%, 11%)"<br>  mix: 0.55</p>
+<p>typography:<br>  serif-jp: '"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif'<br>  serif-latin: '"Cormorant Garamond", "IM Fell English", &lt;serif-jp&gt;'<br>  sans: '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif'<br>  eyebrow:    { family: serif-jp,    size: 32,  weight: 500, tracking: 0.42, color: accent }   # 旅人の記録（小さく・広く・元素の淡い色）<br>  name-latin: { family: serif-latin, size: 178, weight: 600, style: italic, min: 60, fill: name-gradient }<br>  name-jp:    { family: serif-jp,    size: 116, weight: 700, tracking: 0.04, min: 48, fill: name-gradient }<br>  info:       { family: sans,        size: 33,  weight: 400, tracking: 0.04, min: 22, line-height: 1.36, label-scale: 0.8 }<br>  keywords:   { family: sans,        size: 27,  weight: 400, tracking: 0.04, min: 18 }<br>  catch:      { family: serif-jp,    size: 30,  weight: 500 }                   # 段階5以上のタイプの一言<br>  tag:        { family: sans,        size: 29,  weight: 400, tracking: 0.06, min: 20, line-height: 1.45 }<br>  bio:        { family: serif-jp,    size: 42,  weight: 500, tracking: 0.10, min: 24, line-height: 1.4 }</p>
+<p>layout:<br>  diagonal: { top-x: 741, bottom-x: 441 }   # 背景画像に描かれた斜線。人物はこの左で切る<br>  text-left: "斜線 + 108（行ごとに斜めにずれる）"<br>  text-right: 1522<br>  top: 108<br>  bio-baseline: 838                          # H − 62<br>  emblem: { size: 82, gap: 24, row: 7 }<br>  badge: { cx: "right − 210", cy: 128, size: 64 }</p>
+<p>effects:<br>  frame-glow: { tier: "&gt;=3", blur: "12（段階6は18）", color: accent }<br>  emblem-glow: { color: "rgba(元素色, .55)", blur: "size × .3" }<br>  edge-strip: { tier: "&gt;=3", alpha: "0.7 / 0.85 / 0.95", src: "assets/traveler/night/edge-*.webp" }</p>
+<hr>
+<h2 id="d-0">旅人の記録（夜テーマ）DESIGN.md</h2>
+<p>この文書は、夜テーマのカードを<strong>人や AI が同じ基準で作り・直す</strong>ための決まりをまとめたもの。形式は VoltAgent/awesome-design-md（MIT）の DESIGN.md に倣った（形式と原則だけを借り、特定ブランドの見た目は使わない）。値は実装（<code>js/traveler-card.js</code>）から写したもので、<strong>実装が正、この文書は説明</strong>。値を変えたらこの文書も直す。</p>
+<h3 id="d-1">Overview</h3>
+<p>夜の旅の途中で書きつけた一枚の記録。地は紙の質感を持つ濃い紺（背景画像 <code>bg-free.jpg</code>）で、左上から左下へ一本の斜線が走る。斜線の左は人物、右は記録。</p>
+<ul><li><strong>静けさが基調。</strong> 色はほぼ無彩色で、元素の色は「点灯した記章」「斜線の光」「段階が上がった時の帯」にだけ差す。</li><li><strong>二つの声。</strong> 名前・見出し・ひとことは明朝（感情）、プレイ情報とタグは細いゴシック（事実）。</li><li><strong>メリハリは名前に集める。</strong> 名前だけを太く（和文 700・欧文 600）大きく、元素のグラデーションで染める。ほかは小さく細く（400〜500）、見出し「旅人の記録」やラベルは一段小さく淡くして、名前との差を大きくする。</li><li><strong>斜めのリズム。</strong> 本文の左端は斜線に沿って行ごとにずれる（<code>lay.slant</code>）。縦の揃えより、斜線との平行を優先する。</li></ul>
+<p><strong>Key Characteristics</strong></p>
+<ul><li>背景は元素ごとに色相だけ少し変わる（青緑が土台。<code>background-tint</code>）。紙の質感と斜線の明暗は変えない。</li><li>名前は巨大な斜体（ラテン文字）か太い明朝（日本語）。上はほぼ白、下へ元素の色に染まる。カードの主役は写真と名前。</li><li>ラベルは値より一段淡く（<code>faint</code>）、値は明るい灰（<code>body</code>）。</li><li>線は 1px・淡く。区切りに太い線や箱を使わない。</li><li>段階（0〜6）は「光と帯が増えていく」ことで表す。配置は変えない。</li></ul>
+<h3 id="d-2">Colors</h3>
+<h4 id="d-3">面</h4>
+<ul><li><strong>背景画像</strong>（<code>assets/traveler/night/bg-free.jpg</code>）が正。画像が無い時だけ <code>canvas</code>（#1d232f）〜<code>canvas-deep</code> の平塗り。</li><li>背景の色替えは <code>globalCompositeOperation='color'</code> で、暗い HSL（明度 10〜13%）を不透明度 0.55 で重ねる。暗い地では彩度の絶対量が効くので、明度を上げない。</li></ul>
+<h4 id="d-4">文字</h4>
+<div class="tw"><table><thead><tr><th>役割</th><th>トークン</th><th>使う所</th></tr></thead><tbody><tr><td>主</td><td><code>ink</code> #d6dce2</td><td>見出し「旅人の記録」</td></tr><tr><td>名前</td><td><code>name-gradient</code>（ほぼ白 → 元素の淡い色）</td><td>名前</td></tr><tr><td>値</td><td><code>body</code> #ccd3d9</td><td>AR・時間帯・機種・推しの値</td></tr><tr><td>弱</td><td><code>muted</code> #aeb6bf</td><td>タグ・キーワード</td></tr><tr><td>ラベル</td><td><code>faint</code> #7d8893</td><td>「推し」「性別」「VC」</td></tr></tbody></table></div>
+<h4 id="d-5">元素の色</h4>
+<ul><li>元素色そのもの（<code>pyro</code> など）は<strong>アイコンと光</strong>に使う。文字色にはそのまま使わず、白へ 42% 寄せた <code>accent</code> にする。</li><li>斜線は灰みへ寄せた <code>line</code>。元素色が線として強く出るのは段階3以上の光（<code>frame-glow</code>）だけ。</li></ul>
+<h3 id="d-6">Typography</h3>
+<h4 id="d-7">階層</h4>
+<div class="tw"><table><thead><tr><th>トークン</th><th>書体</th><th>大きさ</th><th>太さ</th><th>字間</th><th>用途</th></tr></thead><tbody><tr><td><code>eyebrow</code></td><td>Noto Serif JP</td><td>32</td><td>500</td><td>.42</td><td>「旅人の記録」（<code>accent</code> 色）＋右に淡い線</td></tr><tr><td><code>name-latin</code></td><td>Cormorant Garamond 斜体</td><td>178</td><td>600</td><td>–</td><td>ラテン文字の名前（最小60・最大3行・グラデーション）</td></tr><tr><td><code>name-jp</code></td><td>Noto Serif JP</td><td>116</td><td>700</td><td>.04</td><td>日本語の名前（最小48・グラデーション）</td></tr><tr><td><code>info</code></td><td>Noto Sans JP</td><td>33</td><td>400</td><td>.04</td><td>プレイ情報の3列（最小22。ラベルは 0.8 倍）</td></tr><tr><td><code>keywords</code></td><td>Noto Sans JP</td><td>27</td><td>400</td><td>.04</td><td>タイプのキーワード</td></tr><tr><td><code>catch</code></td><td>Noto Serif JP</td><td>30</td><td>500</td><td>–</td><td>段階5以上のタイプの一言（両脇に短い線）</td></tr><tr><td><code>tag</code></td><td>Noto Sans JP</td><td>29</td><td>400</td><td>.06</td><td>#タグ（最大2行）</td></tr><tr><td><code>bio</code></td><td>Noto Serif JP</td><td>42</td><td>500</td><td>.10</td><td>ひとこと（左に短い斜線。最大3行）</td></tr></tbody></table></div>
+<h4 id="d-8">原則</h4>
+<ul><li><strong>感情は明朝、事実はゴシック。</strong> 迷ったら「書いた人の気持ちか、データか」で決める。</li><li><strong>入らない時は縮める → 折り返す → 末尾を「…」。</strong> 各トークンの <code>min</code> より小さくしない（<code>fit()</code>）。</li><li>字間は見出しほど広く、本文ほど狭く。</li><li>絵文字は各書体の後ろに <code>Apple Color Emoji</code> などを足して表示する。</li></ul>
+<h3 id="d-9">Layout</h3>
+<h4 id="d-10">構図</h4>
+<ul><li>キャンバスは 1600×900。斜線は上端 x=741・下端 x=441（背景画像に描かれている）。</li><li>人物は斜線の左で切る。斜線は人物の上に引き直す（<code>drawFrameLines()</code>）。</li><li>本文の左端＝斜線＋108、右端＝1522。上から：見出し（108）→ 名前 → 推し → 情報3列 → キーワード／一言 → 7元素 → タグ → 罫 → ひとこと（ベースライン 838）。</li><li>タイプのバッジ（段階6）は右上（中心 x=右端−210, y=128）。名前はバッジを避けて縮む。</li></ul>
+<h4 id="d-11">余白</h4>
+<ul><li>主な間隔は 24・30・48・60 の段階。新しい要素を足す時はこの中から選ぶ。</li><li>情報3列は列幅を内容で配り、余りは最大 60/列だけ広げる。列の区切りは 1px・不透明度 .45。</li></ul>
+<h4 id="d-12">写真</h4>
+<ul><li>写真が無い時は斜線の左に星座（<code>nightConstellation()</code>）。</li><li>背景を透過した PNG もそのまま斜線の左に入る。</li></ul>
+<h3 id="d-13">Elevation &amp; Depth</h3>
+<p>影で浮かせず、<strong>光</strong>で奥行きを付ける。</p>
+<ul><li>点灯した記章：元素色 .55 の光（ぼかし＝大きさ×.3）。</li><li>斜線：段階3以上で <code>accent</code> の光（ぼかし 12、段階6は 18）。</li><li>元素の帯（<code>edge-*.webp</code>）：段階3以上で下辺の右に重ねる。段階6は人物の前にも一本（<code>nightFrontBand()</code>、screen 合成）。</li></ul>
+<h3 id="d-14">Components</h3>
+<h4 id="d-15">7元素の行</h4>
+<ul><li>並び：炎・水・風・雷・草・氷・岩（<code>NIGHT_EMBLEM_ORDER</code>）。大きさ 82・間隔 24。</li><li>素材：<code>assets/traveler/icons/*.webp</code>（依頼者提供）。点灯＝元の色＋光、未点灯＝淡い灰色（#c3cbd2 に塗り替え）・不透明度 .5。</li><li>ETI の判定元素の下に小さな斜体「ETI」（段階3以上の比較見本だけ。テスター版は ETI の自己選択を使わない＝<code>ETI_SELF_SELECT = false</code>）。</li></ul>
+<h4 id="d-16">タイプのバッジ（段階6）</h4>
+<ul><li>武器の形の枠（<code>weaponFrame()</code>、<code>accent</code>）の中に元素アイコン。右にタイプ名・英字コード・「完全解析」の札。</li></ul>
+<h4 id="d-17">ひとこと</h4>
+<ul><li>左に短い斜線、その上に全幅の淡い罫（<code>rule-strong</code>）。段階5以上は同じ行の右端に星（解析段階）。</li></ul>
+<h4 id="d-18">段階（0〜6）</h4>
+<div class="tw"><table><thead><tr><th>段階</th><th>足されるもの</th></tr></thead><tbody><tr><td>0</td><td>土台（背景・斜線・文字・7元素）</td></tr><tr><td>3</td><td>斜線の光・元素の帯（.7）</td></tr><tr><td>5</td><td>タイプの一言・星・帯（.85、縦 1.25 倍）</td></tr><tr><td>6</td><td>バッジ・帯（.95）・人物の前の帯</td></tr></tbody></table></div>
+<h3 id="d-19">Do's and Don'ts</h3>
+<h4 id="d-20">Do</h4>
+<ul><li>元素の色は「光るもの」にだけ使う。</li><li>新しい文字要素は、まず上の階層表のトークンから選ぶ。</li><li>ラベルは <code>faint</code>・0.8 倍、値は <code>body</code> の二段で書く。</li><li>変更したら保存PNGで確認する（プレビュー＝保存PNG。<code>docs/traveler/PRODUCTION_GUIDE.md</code>）。</li><li>長い名前・長いひとこと・写真なしでも崩れないことを確かめる（<code>traveler-e2e</code>）。</li></ul>
+<h4 id="d-21">Don't</h4>
+<ul><li>名前以外を太字（600 以上）にしない（ETI の小さな斜体だけ例外）。名前のグラデーションをほかの文字に広げない。</li><li>元素色をそのまま文字色や面の塗りに使わない。</li><li>背景の明るさや紙の質感を色替えで変えない（色相と彩度だけ）。</li><li>線を太くしたり、箱で囲ったりしない。</li><li>段階で配置を動かさない（足すのは光・帯・バッジ・星）。</li><li>特定のゲームやブランドの見た目・ロゴを持ち込まない。配信する素材は利用条件を確認したものだけ（<code>docs/traveler/ASSETS.md</code>）。</li></ul>
+<h3 id="d-22">フリー版 v2（星縁・2026-12-07。承認前は風だけ）</h3>
+<p>指示書とモックアップ：<code>docs/traveler/reference/free-v2-20261207/</code>。<code>NIGHT_FREE_V2</code> に設定のある元素だけがこの形になり、それ以外は上の決まりのまま。</p>
+<ul><li><strong>コンセプト：</strong> 静謐・知的・神秘的・控えめな高級感。派手な装飾・過剰な発光は使わない。</li><li><strong>構図：</strong> 外周フレーム（内側 46px）の中に、左の人物と右の記録。文字の左端は斜線＋60、右端 1270（ひとことは 1300）。右上（中心 1376,206）に大型紋章。</li><li><strong>文字：</strong> 見出し 28/.5（白銀）、名前 欧文 150・500 斜体／和文 100・600（左上の白銀 → 右下の元素色のグラデーション。<strong>光と影なし</strong>）、情報 27（行間 1.45）、タグ 25/.08、ひとこと 34/.18。</li><li><strong>色：</strong> 元素色は設定の <code>tone</code>（風 #5fcdb4＝アイコンの色）。銀は <code>silverOf()</code>＝淡い銀に元素色を少し。</li><li><strong>装飾（すべて Canvas）：</strong> 極細の二重線のフレームと四隅の星、名前の下の流れる線と星、◆の区切り線、両端が消える区切り線、右下の MONDAY。</li><li><strong>背景：</strong> 元素の模様は画像素材で表す（Canvas で元素の効果を作らない）。風は <code>assets/traveler/night/anemo/</code>（0/6 背景・3/6・5/6・6/6 の重ね素材）。6/6 の人物の手前の層は、文字側を淡くして可読性を保つ。素材の仕様は同フォルダの README。</li><li><strong>主役と段階（2026-12-07 最終改修指示書・以前の指示に優先）：</strong> 主役は本人の肖像と名前。称号と紋章は装飾。カードは 4 段階（0/3/5/6 → 1〜4/4）で、右上の小さな紋章の四方の菱形（上→右→下→左）と銀細工で解放を表す。遠景の都市・遺跡は 4/4 だけ、称号は 2/4 から、性格紹介は 3/4 から。装飾は増やしすぎない。表は <code>docs/traveler/reference/wind-final-20261207/README.md</code>。</li><li><strong>金属は白銀で統一：</strong> フレーム・紋章・区切り線・MONDAY の金属表現は冷たい白銀（<code>silverOf</code>・<code>silverBright</code>）。金色・黄みの金属、元素色の金属は使わない。元素色はアイコン・好きな元素・四芒星の中心のごく淡い光だけ。</li><li><strong>紋章とプロフィール（2026-12-07 最終調整）：</strong> 紋章の四方は先端の鋭い白銀の四芒星（上下は縦長・左右は横長）。円環は天球儀・腕時計の目盛りのように段階ごとに完成する。プロフィールは小さな欧文ラベル＋読みやすい値の組（AGE・GENDER・AR・VC など）。年齢・性別は本人が掲載を選んだ時だけ。詳細は <code>docs/traveler/reference/wind-polish-20261207/README.md</code>。</li><li><strong>プレミアとの境界：</strong> 段階0（フリー）に診断の紋章・タイプコード・称号・一文・星座・特別な効果を入れない。段階3以上の比較見本では大型紋章を診断の紋章（バッジ）に譲る。</li></ul>
+<h3 id="d-23">AI・制作者への頼み方（例）</h3>
+<ul><li>「DESIGN.md の <code>tag</code> トークンで、タグの下に“よく遊ぶ時間帯”を一行足して。色は <code>muted</code>」</li><li>「段階4に何か足すなら、Elevation &amp; Depth の“光”の範囲で。配置は動かさない」</li><li>「白銀テーマを作る時は、この文書の構成（Colors / Typography / Layout / Components / Do's and Don'ts）で別ファイルにする」</li></ul>
+</div></body></html>

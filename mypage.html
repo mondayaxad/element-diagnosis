@@ -17,6 +17,7 @@
 <!-- Supabase の接続先（環境ごと）。diagnosis-save.js より前に同期で読み込む。取得できなければログイン・保存を止める -->
 <script src="/api/public-config?format=js"></script>
 <script src="diagnosis-save.js"></script>
+<script src="js/seien-return.js"></script>
 <!-- 登録完了モーダル（新規ユーザーの初回認証後だけ。判定と記録は diagnosis-save.js） -->
 <script src="js/registration-onboarding.js"></script>
 <!-- 完全解析（46ページ）の表示用状態。PREVIEW ONLY：購入権は発行しない -->
@@ -39,6 +40,7 @@
 <script src="js/eti_v2_engine.js"></script>
 <!-- 保存時のMIRROR版（mirror_model_version）ごとに、当時のキャラクター座標・選択規則で表示する -->
 <script src="js/characters118_v2_1.js"></script>
+<script src="js/characters124_v2_2.js"></script>
 <script src="js/eti_v2_legacy_adapter.js"></script>
 <script src="js/eti_mirror_selection_v21.js"></script>
 <script src="js/eti_v2_mirror_resolver.js"></script>
@@ -1017,6 +1019,8 @@
   [data-kind="jagan"].state-insight .mp-orn { --oc: color-mix(in srgb, var(--lc, #c8405c) 62%, #000) !important; --oc2: color-mix(in srgb, var(--lc2, #c8405c) 70%, #120a10) !important; }
   [data-kind="jagan"].is-complete.state-insight { box-shadow: 0 0 14px color-mix(in srgb, var(--jd) 42%, transparent), inset 0 0 24px rgba(0,0,0,.5); }
   .is-complete .mp-emblem img { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c, #7ab8e8) 40%, transparent)); }
+  /* 完全解析は専用の章（complete/）。紋章自体が輝くので、重ねる光は狭く控えめに（第17回から邪眼も同じ） */
+  .is-complete .mp-emblem img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c, #7ab8e8) 45%, transparent)); }
   .ca-rec-complete { margin-top: 12px; padding: 12px 14px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--lc, #7ab8e8) 34%, var(--ca-line)); background: rgba(10, 12, 24, .5); }
   .ca-rec-complete .ca-body { margin-top: 6px; }
   .ca-rec-complete .ca-btn { margin-top: 10px; }
@@ -1760,6 +1764,16 @@ const MP_EMBLEM_SEASONS = {
       "氷":"assets/emblems/2026-autumn/awakened/cryo.png",
       "岩":"assets/emblems/2026-autumn/awakened/geo.png",
     },
+    // 完全解析（解析レポートと完全解析の両方を購入済み＝mpIsComplete）だけの最終形態の章。2026-12-10 確定素材
+    complete: {
+      "炎":"assets/emblems/2026-autumn/complete/pyro.png",
+      "水":"assets/emblems/2026-autumn/complete/hydro.png",
+      "風":"assets/emblems/2026-autumn/complete/anemo.png",
+      "雷":"assets/emblems/2026-autumn/complete/electro.png",
+      "草":"assets/emblems/2026-autumn/complete/dendro.png",
+      "氷":"assets/emblems/2026-autumn/complete/cryo.png",
+      "岩":"assets/emblems/2026-autumn/complete/geo.png",
+    },
   },
 };
 // 基準シーズン（最初のシーズン）。この値は変更しない。
@@ -1807,11 +1821,15 @@ function mpTone(t) {
 function mpEmblemSrc(record) {
   if (record && record.kind === 'jagan') {
     const f = MP_JAGAN_EMBLEM[record.el];
-    return f ? `assets/emblems/jagan/${mpAwake(record) && record.entKnown ? 'awakened' : 'record'}/${f}.png` : '';
+    // 第17回：邪眼も完全解析は専用の章（jagan/complete）
+    const st = record.entKnown && mpIsComplete(record) ? 'complete' : record.entKnown && mpAwake(record) ? 'awakened' : 'record';
+    return f ? `assets/emblems/jagan/${st}/${f}.png` : '';
   }
   const seasonKey = mpEmblemSeasonKey(record);
   const season = MP_EMBLEM_SEASONS[seasonKey] || MP_EMBLEM_SEASONS[MP_EMBLEM_BASE_SEASON];
-  const state = mpAwake(record) ? 'awakened' : 'record';
+  // 元素診断は3段階：完全解析（mpIsComplete）→ complete、解析 → awakened、無料 → record。
+  // complete の定義が無いシーズンは解析の章のまま（黙って画像を差し替えない。2026-autumn は定義済み）
+  const state = mpIsComplete(record) && season.complete ? 'complete' : mpAwake(record) ? 'awakened' : 'record';
   const el = record && record.el;
   return (season[state] && season[state][el]) || '';
 }
@@ -1820,7 +1838,7 @@ function mpEmblemHtml(record, size) {
   const color = record.color || '#7ab8e8';
   const src = mpEmblemSrc(record);
   if (!src) return '';
-  const stateLabel = mpAwake(record) ? '解析済みの記録章' : '記録章';
+  const stateLabel = record.kind !== 'jagan' && mpIsComplete(record) ? '完全解析の記録章' : mpAwake(record) ? '解析済みの記録章' : '記録章';
   return `<span class="mp-emblem ${size === 'lg' ? 'lg' : ''}" style="--c:${color}" aria-hidden="true"><img src="${src}" alt="${mpEsc(record.el || '')}${stateLabel}" loading="lazy" decoding="async"></span>`;
 }
 
@@ -1831,7 +1849,7 @@ function mpEmblemHtml(record, size) {
    履歴（THE RECORDS）に載る。未公開の診断は一切表示しない。
    ============================================================ */
 // v2のMIRROR：保存済みのスコア（パーソナリティ・行動スタイル・価値観）から計算する（js/eti_v2_mirror_resolver.js）。
-// Preview の v2 記録は保存時の版にかかわらず最新版（ETI-MIRROR-2.1.0 / ETI-CHAR-2.1.0）で表示する（displayVersionForSaved）。
+// v2 記録は保存した版で表示する（2.2.0 で保存した記録は 2.2.0、それ以外は 2.1.0。displayVersionForSaved）。発行済みの記録の人物を変えない。
 // 計算できない場合は保存時スナップショット（mirror_snapshot）を使う。
 function mpMirrorComputedV2(s) {
   const sc = s && s.v2Scores;
@@ -3060,6 +3078,20 @@ function mpRecordsHtml(records) {
     </section>`;
 }
 
+// 旅人の記録（仮称）β1：プロフィールカードの作成への入口。
+// 本番ドメインでは出さない（作成画面も本番では準備中表示。正式公開はレビュー後）。診断データ・購入状態は渡さない
+// （カードの ETI は「自己選択」。診断済みとの連携はサーバーでの確認を伴う β2 以降）。
+function mpTravelerHtml() {
+  if (location.hostname === 'element-diagnosis-five.vercel.app') return '';
+  return `
+    <section class="mp-sec mp-traveler" aria-labelledby="mp-traveler-h">
+      <div class="mp-sec-head" id="mp-traveler-h"><span class="mp-sec-en">TRAVELER'S RECORD</span><span class="mp-sec-ja">旅人の記録（β・Preview 限定）</span></div>
+      <p class="mp-rediag-copy">あなたの旅人プロフィールを、1枚のカードに。</p>
+      <a href="/traveler?from=mypage" class="mp-btn full" id="mp-traveler-link" onclick="trackEvent('traveler_mypage_click',{})">カードを編集する ›</a>
+      <p class="mp-rediag-note">画像と入力内容は端末の中だけで扱い、サーバーへは送りません。1600×900 の PNG で保存できます。</p>
+    </section>`;
+}
+
 function mpRediagHtml() {
   return `
     <section class="mp-sec mp-rediag" aria-labelledby="mp-rediag-h">
@@ -4281,6 +4313,7 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
     ${mpLatestHtml(records[0])}
     ${mpCollectionHtml(records)}
     ${mpRecordsHtml(records)}
+    ${mpTravelerHtml()}
     ${mpRediagHtml()}
     ${mpAccountHtml(userOrUid)}
     ${caSheetShellHtml(records)}
