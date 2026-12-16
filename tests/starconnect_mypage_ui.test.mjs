@@ -36,7 +36,9 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.doesNotMatch(i.meFirst + i.afterPublishClick, /DEMO|見本データ/);
   assert.match(i.afterPublishClick, /公開中/);
   assert.match(i.v_connect, /つながり/);
-  assert.match(i.v_settings, /二人の相性解析/);
+  assert.match(i.v_settings, /今後の相性解析の受付/);
+  assert.match(i.v_settings, /受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。/);
+  assert.match(i.v_settings, /アカウントを管理/);
   assert.match(i.xBad, /@ユーザー名/);
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.match(i.pvNoConsent, /同意/);

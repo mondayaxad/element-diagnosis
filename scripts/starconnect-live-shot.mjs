@@ -117,9 +117,9 @@ await go('#/me');
 info.meFirst = (await text()).slice(0, 160);
 await shot('1-me-first');
 await page.getByText('確認して公開する').first().click(); await page.waitForTimeout(1500);
-info.afterPublishClick = (await text()).slice(0, 300);
+info.afterPublishClick = (await text()).slice(0, 1500);
 await shot('2-publish');
-for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 300); await shot('3' + h.replace(/[#\/]+/g, '_')); }
+for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 1500); await shot('3' + h.replace(/[#\/]+/g, '_')); }
 // 設定：X・相性解析の公開範囲（同意なしは止まる）
 await go('#/settings');
 await page.fill('#liveXForm input[name="x"]', 'https://example.com/a'); await page.locator('#liveXForm button[type=submit]').click(); await page.waitForTimeout(1200);
@@ -133,7 +133,7 @@ info.pvSaved = JSON.parse((await call('me', {}, 't')).body).profile.pairVisibili
 await shot('4-settings');
 // 相手のページ：ハート・スター
 await go('#/p/' + B.slug);
-info.pB = (await text()).slice(0, 300);
+info.pB = (await text()).slice(0, 1500);
 await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
 info.heartToast = await page.locator('.toast').textContent().catch(() => '');
 await page.getByText('仲良くしたい', { exact: false }).first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
@@ -159,7 +159,7 @@ if (info.buyOk) {
   info.subjectRecords = (await page.locator('#sc-pair-records').innerText()).replace(/\s+/g, ' ');
   await shot('8-subject-records');
   await page.goto(base + '/seien.html?x=1#/realpair/' + buy.orderId, { waitUntil: 'load' }); await page.waitForTimeout(4000);
-  info.readSubject = (await text()).slice(0, 300);
+  info.readSubject = (await text()).slice(0, 1500);
   await shot('9-report-subject');
   AS = null;
   await go('#/pair/' + B.slug, 2500);
