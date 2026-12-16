@@ -102,7 +102,7 @@ test('R11-08 画面：「元素診断で見る私」一か所。証一つ → �
   const app = read('js/seien-app.js');
   assert.match(app, /if \(!F\('eti_individual'\)\) return etiOnePlace\(p, o\);/);
   assert.match(app, /ELEMENT TYPE/);
-  assert.match(app, /<div class="prm5">/);
+  assert.match(app, /<div class="prm5"/);   // 菱形の色は診断の元素（style を足すことがある）
   assert.match(app, /ほかの証を見る（/);
   assert.match(app, /if \(b\.id === 'diagnosis' && !F\('eti_individual'\)/);
   assert.match(app, /自分の元素も調べる（無料）/);

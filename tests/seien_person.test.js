@@ -68,7 +68,7 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   // 第35回：旅人カードは領域のあとの「旅人の記録」へ。名前の欄から飛べる。傾向とレポートは「見る」を押した先
   assert.match(app, /if \(card\) h \+= '<section class="pf-record" id="pf-record">/);
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
-  assert.match(app, /<div class="prm5">/);
+  assert.match(app, /<div class="prm5"/);   // 菱形の色は診断の元素（style を足すことがある）
   // 公開ページの区切りに英語の見出しを出さない（第29回：見出しの雰囲気は選べなくなったので、英語の小見出しは出さない）
   const css = read('assets/seien/seien.css');
   assert.match(css, /\.pf\.v6 \.area-h \.en \{ display: none; \}/);

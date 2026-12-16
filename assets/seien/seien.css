@@ -3306,3 +3306,24 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .sh-three { display: grid; grid-template-columns: 7.5em 1fr; gap: 6px 10px; margin: 6px 0 12px; font-size: 13.5px; }
 .sh-three dt { color: var(--gold); font-size: 12.5px; }
 .sh-three dd { margin: 0; }
+
+/* ---- 私のページ：右上の編集・X と同じ簡単な編集・証の強調・タイプ解説への導線 ---- */
+.pf-bar.own-top { gap: 6px; }
+.pf-bar.own-top .edit-go { display: inline-flex; align-items: center; gap: 4px; }
+.pf-bar.own-top .edit-go svg { width: 14px; height: 14px; }
+.quick-f textarea { width: 100%; min-height: 5.6em; resize: vertical; line-height: 1.7; }
+.quick-f .btn { margin-top: 10px; }
+.quick-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 12px 0 4px; padding: 8px; border: 0; background: none; color: var(--faint); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.quick-more svg { width: 14px; height: 14px; }
+.pf-self-top { margin-top: 10px; }
+.eti1-main.big { flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 8px 0 4px; }
+.eti1-main.big .proof { width: 132px; height: 132px; }
+.eti1-main.big .proof::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); pointer-events: none; }
+.eti1-main.big .eti1-t { align-items: center; }
+.eti1-main.big .eti1-k { justify-content: center; }
+.eti1-main.big + .eti1-line { text-align: left; }
+.eti1-links { display: grid; gap: 8px; margin: 0 0 16px; }
+.eti1-read { display: inline-flex; align-items: center; gap: 4px; color: var(--silver); font-size: 14px; text-decoration: none; }
+.eti1-read span { color: var(--faint); }
+.eti1-buy { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--el, var(--ac)) 55%, var(--line)); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
+.eti1-buy em { font-style: normal; font-weight: 400; font-size: 12.5px; color: var(--faint); }
