@@ -5302,7 +5302,7 @@
   window.addEventListener('hashchange', function () { closeSheet(true); UI.themeDraft = ''; render(); });
 
   // ---------- スターコネクト：実データの相性解析レポート ----------
-  var SC_ERR = { withdrawn: '相手が相性解析の公開を止めたため、いまは読めません。', blocked: 'このレポートは読めません。', record_changed: '診断の記録を確かめられないため、いまは読めません。', not_found: 'このレポートは見つかりません。', login_required: 'ログインしてください。' };
+  var SC_ERR = { pending: '支払いの確定を確かめています。少し待ってから、もう一度開いてください。', blocked: 'このレポートは読めません。', record_changed: '購入時の内容を確かめられないため、いまは表示できません。運営が確認します（今の診断で作り直すことはしません）。', not_found: 'このレポートは見つかりません。', login_required: 'ログインしてください。' };
   function realPairView(orderId) {
     var back = '<a class="btn line block" href="/mypage">私の記録へ戻る</a>';
     var fail = function (code) { root.innerHTML = '<div class="page"><div class="notice">' + I.lock + '<span>' + esc(SC_ERR[code] || '読み込めませんでした。時間をおいて、もう一度開いてください。') + '</span></div>' + back + '</div>'; };
@@ -5318,7 +5318,7 @@
           var v = x.j, note = v.perspective === 'subject' ? '<div class="notice">' + I.info + '<span>' + esc(v.b.name) + 'さんが購入した相性解析の、あなたの視点のレポートです（無料でお届けしています）。</span></div>' : '';
           root.innerHTML = '<div class="page pair-v2">' + note + p4Report(v.report, {}) +
             '<div class="p2-actions"><button class="btn line block" id="sc-print">PDFで保存（印刷）</button>' + back + '</div>' +
-            '<p class="faint">購入時の診断（' + esc(v.a.date) + '・' + esc(v.b.date) + '）と、購入時に見えていたプロフィールで作っています（算出版 ' + esc(v.report.calcVersion || '') + '）。第三者への共有・転載はしないでください。</p></div>';
+            '<p class="faint">購入日 ' + esc(v.paidOn || '') + '。参照した診断日：' + esc(v.a.name) + ' ' + esc(v.a.date) + '・' + esc(v.b.name) + ' ' + esc(v.b.date) + '。購入時の診断結果と公開情報で作成し、その内容のまま保存しています（算出版 ' + esc(v.calc || v.report.calcVersion || '') + '）。第三者への共有・転載はしないでください。</p></div>';
           var pb = document.getElementById('sc-print'); if (pb) pb.addEventListener('click', function () { p3OpenAll(); window.print(); });
         });
     }).catch(function () { fail(''); });

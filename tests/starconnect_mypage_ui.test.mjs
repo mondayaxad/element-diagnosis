@@ -27,7 +27,7 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.records.title, '私の記録');
   assert.equal(i.hub.cards, 2);
   assert.deepEqual(i.hub.links.slice(0, 1), ['診断履歴']);
-  assert.ok(i.hub.links.includes('購入済みレポート'));
+  assert.ok(i.hub.links.includes('マイレポート'));
   assert.equal(i.hub.recordsHidden, true);
   assert.equal(i.hub.recordsShown, true);
   assert.equal(i.hub.backToHub, true);
