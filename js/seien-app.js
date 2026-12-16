@@ -1697,7 +1697,7 @@
   };
   V.realpair = function (id) { if (SC_ON && /^[0-9a-f-]{36}$/.test(id)) { realPairView(id); return null; } return V.me(''); };
   // LIVE：設定（公開・X・相性解析の公開範囲・診断タイプの表示・ブロック）。公開範囲と同意はサーバーの列（op=save）
-  var LIVE_PV = [['private', '受け付けない（初期）', 'あなたとの相性解析は、誰も購入できません。'], ['companions', '旅の仲間だけ', 'お互いにスターを送り合った人だけが購入できます。'], ['members', 'ログインしている会員', 'あなたのページを見られる会員が購入できます。']];
+  var LIVE_PV = [['members', 'ログインしている会員（初期）', 'あなたのページを見られる会員が購入できます。'], ['companions', '旅の仲間だけ', 'お互いにスターを送り合った人だけが購入できます。'], ['private', '受け付けない', 'あなたとの相性解析は、誰も購入できません。']];
   function liveSettings() {
     var m = me(), A = LIVE.account || {};
     // 見出しの「設定」は上の帯に出るので、本文では繰り返さない。ログアウトは名前の行に1つだけ
@@ -1711,7 +1711,7 @@
     h += '<h2 class="sec-title">X・SNS のリンク</h2><div class="panel"><p class="faint">X・Instagram・YouTube などは、私のページの「プロフィールを編集」で入れられます。入れたものは名前の欄のマークから開けます。</p><a class="btn line block" href="#/me" data-act="open-shared">プロフィールを編集する</a></div>';
     h += '<h2 class="sec-title">今後の相性解析の受付</h2><form class="panel" id="livePairForm"><p class="faint">受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。</p><p class="faint">相手があなたとの相性解析（税込1,000円）を購入すると、あなたにも、あなたの視点のレポートが無料で届きます。届いたレポートの受け取りを断っても、受付の設定は変わりません。</p>' +
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
-      (A.pairConsent ? '' : '<label class="setting"><span class="t"><b>同意する</b><span>購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めることに同意します。</span></span><input type="checkbox" name="consent"></label>') +
+      '<p class="faint">「ログインしている会員」「旅の仲間だけ」を選ぶと、購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めます。</p>' +
       '<button class="btn line block" type="submit">保存する</button></form>';
     var dg = m.diagnosis && m.diagnosis.consented && m.diagnosis.label;
     h += '<h2 class="sec-title">診断タイプの表示</h2><div class="panel"><div class="setting"><span class="t"><b>ページに診断タイプを出す</b><span>' + (dg ? '表示中：' + esc(m.diagnosis.label) + '（最新の元素診断）' : '元素診断（ETI v2）の最新の記録から出します。') + '<br>タイプ名・元素・武器・国と、5つの傾向（5段階）を出します。点数・回答・診断コードは出しません。はじめは表示する設定です。' + '</span></span>' + toggle('showDiag', !!dg, ' data-live-diag="1"') + '</div></div>';
@@ -5471,9 +5471,8 @@
     if (f.id === 'liveXForm') { liveSave({ x: (f.elements.x.value || '').trim() || null }); return; }
     if (f.id === 'livePairForm') {
       var pv = (f.querySelector('input[name="pv"]:checked') || {}).value || 'private';
-      var cs = f.elements.consent ? !!f.elements.consent.checked : false;
-      if (pv !== 'private' && !LIVE.account.pairConsent && !cs) { toast('公開範囲を変えるには、同意にチェックしてください。'); return; }
-      liveSave(cs ? { pairVisibility: pv, pairConsent: true } : { pairVisibility: pv }); return;
+      // 受付の選択肢（説明つき）を選んで保存することを、二人のレポートへの診断の利用の同意として送る（サーバーは同意なしでは受け付けない）
+      liveSave(pv !== 'private' ? { pairVisibility: pv, pairConsent: true } : { pairVisibility: pv }); return;
     }
     if (f.getAttribute('data-form') === 'shop-find') { UI.shopQ = (f.elements.q.value || '').slice(0, 60); rerenderKeep(); return; }
     if (f.id === 'togForm') {

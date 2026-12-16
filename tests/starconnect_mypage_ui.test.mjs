@@ -42,7 +42,10 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.match(i.xBad, /@ユーザー名/);
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.ok(i.xIcon >= 1, '登録した X は私のページのマークから開ける');
-  assert.match(i.pvNoConsent, /同意/);
+  assert.equal(i.pvInitial, 'members', '相性解析の受付の初期は全会員');
+  assert.equal(i.pvOrder, 'members,companions,private');
+  assert.equal(i.pvConsentBox, 0, '同意の欄は出さない');
+  assert.equal(i.pvPrivate, 'private');
   assert.equal(i.pvSaved, 'members');
   assert.match(i.heartToast, /共感/);
   assert.match(i.starToast, /仲良くしたい/);

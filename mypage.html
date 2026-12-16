@@ -3397,7 +3397,7 @@ function caSheetBodyHtml(r) {
 // 記録の選択：A・B それぞれの状態（表14と同じ根拠）
 function mpPickState(r) {
   if (r && r.kind === 'jagan') {
-    const ln = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span></span>`;
+    const ln = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span>${!on && /^まだ/.test(text) ? '<span class="ca-pick-cta">購入できます</span>' : ''}</span>`;
     if (!r.entKnown) return ln(false, '邪眼解析レポート', '購入の状態を確かめられませんでした');
     if (!r.code) return ln(false, '邪眼解析レポート', '以前の版のため対象外です');
     return ln(r.purchased, '邪眼解析レポート', r.purchased ? '読み解いた記録があります' : 'まだ読み解いていません')
@@ -3420,7 +3420,7 @@ function mpPickState(r) {
     else { bOn = true; bText = st === 'ready' ? '全46ページが保存されています' : '作成しています'; }
   } else if (stopped(b) || (lsv && lsv.completeEntitlement === 'suspended')) bText = 'いまはご覧いただけません';
   else if (mpOwnsComplete(r)) { bOn = true; bText = caIsReady(r) ? '全46ページが保存されています' : '作成しています'; }
-  const line = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span></span>`;
+  const line = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span>${!on && /^まだ/.test(text) ? '<span class="ca-pick-cta">購入できます</span>' : ''}</span>`;
   return line(aOn, '解析レポート', aText) + line(bOn, '完全解析', bText);
 }
 const CA_PICK_STATE = { free: '解析レポート 未購入', analysis: '解析レポート 購入済み', complete_generating: '完全解析 準備中', complete_failed: '完全解析 準備中', complete_ready: '完全解析 購入済み', unknown: '購入状態を確認できません' };
@@ -3430,7 +3430,8 @@ function caPickerHtml(records) {
       <h2 class="ca-lead" id="latest-upgrade-title">購入・閲覧する診断回を選ぶ</h2>
       <p class="ca-body">レポートは診断記録ごとです。対象の記録を選んでください。</p>
     </div>
-    <ul class="ca-pick-list">${records.map((r, i) => `<li><button type="button" class="ca-pick" data-pick-index="${i}">
+    <ul class="ca-pick-list">${records.map((r, i) => `<li><button type="button" class="ca-pick" data-pick-index="${i}" style="--lc:${r.color || '#9fb4c2'}">
+      <span class="ca-pick-em" aria-hidden="true"><img src="${mpEmblemSrc(r)}" alt="" loading="lazy"></span>
       <span class="ca-pick-date">${mpDate(r.date)}${i === 0 ? '<span class="ca-pick-new">最新</span>' : ''}${r.kind === 'jagan' ? '<span class="mp-chip jagan">邪眼</span>' : mpHasJagan ? '<span class="mp-chip eti">元素</span>' : ''}${mpEntitlementOk ? (mpIsComplete(r) ? '<span class="mp-chip complete">COMPLETE</span>' : mpAwake(r) ? '<span class="mp-chip insight">INSIGHT</span>' : '') : ''}</span>
       <span class="ca-pick-combo">${mpComboHtml(r)}</span>
       <span class="ca-pick-state">${mpPickState(r)}</span></button></li>`).join('')}</ul>`;
@@ -4284,12 +4285,15 @@ function mpHubData(records) {
     const sub = hasA && hasB ? rowA('sc-sublink', '解析レポートを読む') : '';
     // 購入の案内（読む操作とは分ける）：まだ持っていない商品の、今のマイページと同じボタン
     const buy = !known ? '' : !hasA ? rowA('mp-btn sc-btn-s') : !hasB ? rowB('mp-btn sc-btn-s') : '';
+    // まだ持っていない商品ごとの購入ボタン（マイレポート・証の詳細で、完全解析を先に強く出す）
+    const buyA = known && !hasA ? rowA('mp-btn sc-btn-s') : '';
+    const buyB = known && !hasB ? rowB('mp-btn sc-btn-s') : '';
     const ek = MP_JAGAN_EMBLEM[r.el] || '';
     const group = !ek ? 'rec:' + i : jg ? 'jagan:' + ek : 'element:' + mpEmblemSeasonKey(r) + ':' + ek;
     const id = jg ? (r.jg && r.jg.id) || '' : (r.session && r.session.id) || '';
     return { i, id, kind, group, el: r.el || '', ek, color: r.color || '', tier, known, hasA, hasB,
       label: r.typeName || '', code: r.code || '', date: mpDate(r.date), t: new Date(r.date).getTime() || 0,
-      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy,
+      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy, buyA, buyB,
       product: !hasA && !hasB ? '' : jg ? (hasB ? '完全解析「DIPPER」' : '邪眼解析レポート') : (hasB ? '完全解析' : '解析レポート') };
   });
   // 代表：最高段階 → 同じ段階は診断日の新しい順 → 同じ日時は記録 ID で固定
