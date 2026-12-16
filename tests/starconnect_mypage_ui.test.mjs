@@ -42,6 +42,10 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.match(i.xBad, /@ユーザー名/);
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.ok(i.xIcon >= 1, '登録した X は私のページのマークから開ける');
+  assert.equal(i.topBar, 'preview-public,share,edit-mode', '右上に見え方・共有・編集');
+  assert.equal(i.quickUploads, 'avatar,banner', '簡単な編集はアイコンと背景を選べる');
+  assert.equal(i.quickInputs, 0, '簡単な編集はひとことの欄だけ（ほかの入力欄はない）');
+  assert.match(i.quickHl, /週末の夜に探索\s*のんびり遊べる人/, 'ひとことは改行ごと保存される');
   assert.equal(i.pvInitial, 'members', '相性解析の受付の初期は全会員');
   assert.equal(i.pvOrder, 'members,companions,private');
   assert.equal(i.pvConsentBox, 0, '同意の欄は出さない');

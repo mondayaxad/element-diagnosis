@@ -129,6 +129,15 @@ info.xBad = await page.locator('.toast').textContent().catch(() => '');
 await page.fill('#sharedForm input[name="sns_x"]', '@tester_a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(2000);
 info.xSaved = JSON.parse((await call('me', {}, 't')).body).profile.xUrl;
 info.xIcon = await page.locator('a[href="https://x.com/tester_a"]').count();
+// 右上の編集・共有・見え方と、X と同じ簡単な編集（アイコン・背景・ひとことだけ）
+await go('#/me');
+info.topBar = await page.locator('.pf-bar.own-top [data-act]').evaluateAll((a) => a.map((x) => x.getAttribute('data-act')).join(','));
+await page.locator('[data-act="prof-quick"]').click(); await page.waitForSelector('#quickForm textarea');
+info.quickUploads = await page.locator('#sheet input[type=file]').evaluateAll((a) => a.map((x) => x.getAttribute('data-mupload')).join(','));
+info.quickInputs = await page.locator('#quickForm input, #quickForm select').count();
+await page.fill('#quickForm textarea', '週末の夜に探索\nのんびり遊べる人を探しています'); await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(1800);
+info.quickHl = (await page.locator('.pf-hl').first().textContent().catch(() => '')) || '';
+info.selfFirst = await page.evaluate(() => { const a = document.querySelector('.pf-self-top'), r = document.querySelector('#pf-record'), j = document.querySelector('[data-area="journey"]'); const pos = (e) => e ? e.getBoundingClientRect().top + scrollY : -1; return [pos(a), pos(r), pos(j)].join(','); });
 // 設定：相性解析の受付（同意の欄は無く、選んで保存すると同意として送る）。初期は全会員
 await go('#/settings');
 info.pvInitial = await page.locator('#livePairForm input[name="pv"]:checked').getAttribute('value').catch(() => '');
