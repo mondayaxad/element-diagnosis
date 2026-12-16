@@ -3317,8 +3317,8 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .quick-more svg { width: 14px; height: 14px; }
 .pf-self-top { margin-top: 10px; }
 .eti1-main.big { flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 8px 0 4px; }
-.eti1-main.big .proof { width: 132px; height: 132px; }
-.eti1-main.big .proof::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); pointer-events: none; }
+.eti1-main.big .proof { width: 136px; height: 136px; }
+.eti1-main.big .proof::after { content: ''; position: absolute; inset: 10%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); pointer-events: none; }
 .eti1-main.big .eti1-t { align-items: center; }
 .eti1-main.big .eti1-k { justify-content: center; }
 .eti1-main.big + .eti1-line { text-align: left; }

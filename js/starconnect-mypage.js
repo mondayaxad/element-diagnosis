@@ -95,17 +95,31 @@
       return '<a href="' + t[0] + '"' + (t[3] ? ' class="on" aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>';
     }).join('') + '</div></nav><div class="sc-pad" aria-hidden="true"></div>';
   }
-  // プロフィールカード：作成画面（/traveler）で作ったカードの画像を出す。無ければ作る案内
-  function cardHtml() {
-    if (!enabled()) return '';
-    return '<section class="mp-sec sc-card" aria-labelledby="sc-card-h"><div class="mp-sec-head" id="sc-card-h"><span class="mp-sec-en">PROFILE CARD</span><span class="mp-sec-ja">プロフィールカード</span></div>' +
-      '<a class="sc-cardbox" href="' + SEIEN + '#/card" id="sc-cardbox"><span class="ph" id="sc-card-ph"><span><b>TRAVELER CARD</b>あなたの旅人プロフィールを、1枚のカードに。</span></span></a>' +
-      '<div class="sc-two"><a class="mp-btn" href="/traveler?from=seien" onclick="trackEvent(\'traveler_mypage_click\',{})">カードを作る・編集する</a><a class="mp-btn" href="' + SEIEN + '#/me">私のページを見る</a></div></section>';
-  }
   // ---------- 私の記録：証のカード・証のコレクションと詳細・購入済みレポートの本棚 ----------
   //   材料（段階・購入の行・価格・権利）は mypage.html の mpHubData が今のマイページの関数で作る。ここでは並べるだけ。
   //   証の描画は proofHtml 1つ（上段・詳細・コレクション・本棚）。解析＝細い円弧、完全解析＝専用の円（素材 PNG を紋章の背面に重ねる）。
+  //   プロフィールカードは「私のページ」で作るので、私の記録には出さない（運営者の指示 2026-12-16）
   var HUB_CSS =
+    /* 代表の証（v52b の見せ方）・コレクションの数の印・証の段階 */
+    '.sc-ak{grid-template-columns:132px 1fr;gap:8px 16px;padding:18px 18px 12px}.sc-ak-emb{width:132px;height:132px}.sc-ak .sc-proof.lg{width:124px;height:124px}' +
+    '.sc-ak > .t{display:grid;gap:3px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}' +
+    '.sc-ak .st{font-size:13.5px;color:var(--text);font-weight:600;letter-spacing:.04em;margin-top:2px}.sc-ak .nt{font-size:12px;color:var(--faint)}' +
+    '.sc-ak .sc-nm .type{font-size:26px}' +
+    '.sc-ak .sc-ak-acts{gap:10px 14px;justify-content:flex-start}.sc-ak-read{display:inline-flex;grid-column:auto;margin:0}' +
+    '.sc-ak-read .mp-btn,.sc-ak-read .sc-read{width:auto!important;min-height:44px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important;font-size:14px;font-weight:500;text-decoration:none}' +
+    '.sc-ak-read .mp-btn::after,.sc-ak-read .sc-read::after{content:"›";margin-left:6px;color:var(--faint)}' +
+    '.sc-finish{min-height:40px;padding:8px 16px!important;border-radius:10px!important;background:var(--silver)!important;border-color:var(--silver)!important;color:#0c141b!important;font-weight:600;font-size:13.5px;width:auto!important}' +
+    '.sc-sw{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;min-height:44px}.sc-sw[hidden]{display:none}.sc-sw input{position:absolute;opacity:0;width:1px;height:1px}' +
+    '.sc-sw .tr{position:relative;width:40px;height:22px;border-radius:999px;background:var(--line2);transition:background .2s}.sc-sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#d9e1e7;transition:transform .2s}' +
+    '.sc-sw input:checked + .tr{background:color-mix(in srgb,var(--c,var(--ac)) 60%,var(--line2))}.sc-sw input:checked + .tr::after{transform:translateX(18px);background:#fff}.sc-sw input:focus-visible + .tr{outline:2px solid var(--silver);outline-offset:2px}' +
+    '.sc-sw-msg{grid-column:1/-1;margin:0;font-size:12px;color:var(--sub)}.sc-real-run{flex-basis:100%}.sc-real-run > :not(.mp-checkout-msg){display:none!important}.sc-real-run .mp-checkout-msg{margin:0;font-size:12.5px;color:var(--sub)}' +
+    '@media (max-width:380px){.sc-ak{grid-template-columns:96px 1fr}.sc-ak-emb{width:96px;height:96px}.sc-ak .sc-proof.lg{width:92px;height:92px}.sc-ak .sc-nm .type{font-size:22px}}' +
+    '.sc-pcoll > button{position:relative}.sc-pcoll .cnt{position:absolute;top:6px;right:6px;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line2);border-radius:999px;display:grid;place-items:center;font-style:normal;font-size:10.5px;line-height:1;color:var(--sub)}' +
+    '.sc-ladder{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 4px;padding:0;width:100%;position:relative}.sc-ladder::before{content:"";position:absolute;top:22px;left:16%;right:16%;height:1px;background:var(--line2)}' +
+    '.sc-ladder li{position:relative;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--faint)}.sc-ladder .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line2)}' +
+    '.sc-ladder .dot img{width:36px;height:36px;object-fit:contain}.sc-ladder .dot svg{width:16px;height:16px}.sc-ladder li.on b{color:var(--text)}.sc-ladder li b{font-size:13px;font-weight:600}' +
+    '.sc-ladder li.now .dot{border-color:color-mix(in srgb,var(--c) 70%,var(--line2))}.sc-ladder li.now b{border-bottom:1px solid var(--silver)}.sc-ladder li.off .dot{border-style:dashed}' +
+    '.sc-ladder em{font-style:normal;font-size:10.5px;border:1px solid var(--line2);border-radius:999px;padding:0 7px}.sc-ladder .pr{font-size:11px}.sc-ladder-n{margin:6px 0 0;font-size:12px;color:var(--faint)}' +
     'html.sc-theme{--line:rgba(214,224,232,.13);--line2:rgba(214,224,232,.24);--surface:#101921;--surface3:#1a2833;--silver:#d9e1e7;--text:#e8edf1;--sub:#a9b5be;--faint:#72818d;--ac:#9fb4c2;--sc-bg:#0a0f15;--serif:"Cormorant Garamond","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}' +
     '.sc-v[hidden]{display:none!important}' +
     '.sc-kicker{font-size:11px;letter-spacing:.24em;color:var(--faint);margin:16px 0 2px}.sc-ttl{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.06em;margin:4px 0 6px;line-height:1.35;color:var(--text)}.sc-lead{margin:0 0 6px;font-size:13.5px;color:var(--sub)}' +
@@ -229,32 +243,43 @@
     return out;
   }
 
+  // 代表の証（v52b の見せ方）：大きな証・タイプ名・段階の一言。下の行に「レポートを読む」・証を完成させる・ページに飾る
+  var NOTE = { complete: 'この証は完成しています', analyzed: '完全解析で、証が完成します', diagnosed: 'レポートを読むと、証が育ちます' };
+  var SW = '<label class="sc-sw" data-sc-pubsw hidden><input type="checkbox" role="switch" data-sc-pubsw-in aria-label="この診断を私のページに飾る"><span class="tr" aria-hidden="true"></span><span class="lb">ページに飾る</span></label>';
   function akHtml(kind, H, rev) {
     var K = KIND[kind], i = H.top[kind], x = i == null ? null : H.recs[i];
     if (!x) return '<div class="sc-ak locked"><span class="sc-ak-emb"><img class="sc-lockimg" src="' + HUB_LOCK[kind] + '" alt="未解放の' + K.ja + 'の証"></span>' +
       '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b><span class="dt">未診断・診断すると証が届きます</span></div>' +
       '<div class="sc-ak-acts"><a class="mp-btn sc-btn-s" href="' + K.start + '">' + K.ja + 'を受ける（無料）</a></div></div>';
+    // 片方だけ持っている時だけ「証を完成させる」。押すと、今と同じ購入のボタン（隠して置く）をそのまま押す
+    //   販売前（準備中）・押せないボタンの時は、今のボタンをそのまま出す
+    var part = x.known && x.hasA !== x.hasB, real = part ? (x.hasB ? x.buyA : x.buyB) : '';
+    var fin = !real ? '' : /disabled|準備中/.test(real) ? '<span class="sc-ak-buy">' + real + '</span>' :
+      '<template class="sc-real">' + real + '</template><button type="button" class="mp-btn sc-finish" data-sc-finish>証を完成させる（' + (x.hasB ? '1,000' : '3,000') + '円）</button>';
+    var st = x.known ? TIER[x.tier] + (x.tier === 'diagnosed' ? '' : '解放済み') : '診断済み';
     return '<div class="sc-ak t-' + x.tier + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
-      '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) + tierHtml(x) + '<span class="dt">' + (kind === 'element' && PUB.shown !== undefined ? '代表の証・' : '') + esc(x.date) + '</span></div>' +
-      (!x.known ? unknownHtml() : x.main ? '<div class="sc-ak-read">' + x.main + x.sub + '</div>' : '') +
-      '<div class="sc-ak-acts"><button type="button" class="sc-more-link" data-sc-group="' + esc(x.group) + '">記録を見る ›</button>' +
-      (kind === 'element' ? '<button type="button" class="sc-more-link" data-sc-pub hidden>公開する診断を確認 ›</button>' : '') +
-      (x.buy ? '<div class="sc-ak-buy">' + x.buy + '</div>' : '') + '</div></div>';
+      '<button type="button" class="t" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) +
+      '<span class="st">' + st + '</span><span class="nt">' + (x.known ? NOTE[x.tier] : '') + '</span></button>' +
+      (!x.known ? '<div class="sc-ak-acts">' + unknownHtml() + '</div>' :
+        '<div class="sc-ak-acts">' + (x.main ? '<span class="sc-ak-read">' + x.main + '</span>' : '') + fin + (kind === 'element' ? SW : '') +
+        (!x.main && x.buy ? '<div class="sc-ak-buy">' + x.buy + '</div>' : '') + '</div>') + '</div>';
   }
+  // コレクション：文字は「元素・段階」だけ。記録の数は丸で囲んだ数字の印。絞り込みは すべて／元素診断／邪眼診断／その他
   function collectionHtml(H) {
-    var kinds = {}; H.groups.forEach(function (g) { kinds[g.kind] = 1; });
     var tiles = H.groups.map(function (g) {
-      var x = H.recs[g.rep];
-      return '<button type="button" data-sc-group="' + esc(g.key) + '" data-kind="' + g.kind + '" aria-label="' + esc((x.el || '') + 'の' + KIND[g.kind].ja + 'の証・' + TIER[x.tier] + '・記録' + g.recs.length + '件') + '">' +
-        proofHtml(x, 'sm') + '<span>' + esc(x.el || '—') + '・' + TIER[x.tier] + '</span><span class="cnt">記録' + g.recs.length + '件</span></button>';
+      var x = H.recs[g.rep], n = g.recs.length;
+      return '<button type="button" data-sc-group="' + esc(g.key) + '" data-kind="' + g.kind + '" aria-label="' + esc((x.el || '') + 'の' + KIND[g.kind].ja + 'の証・' + TIER[x.tier] + '・記録' + n + '件') + '">' +
+        proofHtml(x, 'sm') + '<span>' + esc(x.el || '—') + '・' + TIER[x.tier] + '</span><i class="cnt" aria-hidden="true">' + n + '</i></button>';
     }).join('');
     return '<div class="sc-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + H.groups.length + '</span></div>' +
-      (kinds.element && kinds.jagan ? '<div class="sc-filter" role="group" aria-label="証の絞り込み"><button type="button" data-sc-filter="all" aria-pressed="true">すべて</button><button type="button" data-sc-filter="element" aria-pressed="false">元素診断</button><button type="button" data-sc-filter="jagan" aria-pressed="false">邪眼診断</button></div>' : '') +
-      (tiles ? '<div class="sc-pcoll" id="sc-pcoll">' + tiles + '</div>' : '<p class="sc-empty-note">診断を受けると、ここに証が並びます。</p>');
+      '<div class="sc-filter" role="group" aria-label="証の絞り込み"><button type="button" data-sc-filter="all" aria-pressed="true">すべて</button><button type="button" data-sc-filter="element" aria-pressed="false">元素診断</button><button type="button" data-sc-filter="jagan" aria-pressed="false">邪眼診断</button><button type="button" data-sc-filter="other" aria-pressed="false">その他</button></div>' +
+      (tiles ? '<div class="sc-pcoll" id="sc-pcoll">' + tiles + '</div>' : '<p class="sc-empty-note">診断を受けると、ここに証が並びます。</p>') +
+      '<p class="sc-empty-note" data-sc-none hidden>この絞り込みの証は、まだありません。</p>';
   }
   function hubHtml(H, P, rev) {
     var h = '<p class="sc-kicker">MY ARCHIVE</p><h1 class="sc-ttl">私の記録</h1><p class="sc-lead">これまでに見つめてきた、あなた自身。</p>' + (P.notes || '');
     h += akHtml('element', H, rev) + akHtml('jagan', H, rev);
+    h += collectionHtml(H);
     // 診断回を選んで買う：今と同じ購入シート（#latest-upgrade-dialog）を直接開く（caOpenSheet）
     var buyRow = P.trigger ? '<div class="sc-frow"><button type="button" class="sc-frow-btn" data-sc-buy-open aria-haspopup="dialog" aria-controls="latest-upgrade-dialog">' + I.bag +
       '<span class="t"><b>過去の診断から購入</b><span>日付・タイプを選んで解析・完全解析へ</span></span>' + CHEV + '</button></div>' : '';
@@ -262,7 +287,6 @@
       '<div class="sc-frow"><a href="#records">' + I.book + '<span class="t"><b>診断履歴</b><span>' + H.count + ' 件' + (H.latest ? '・最新 ' + esc(H.latest) : '') + '</span></span>' + CHEV + '</a></div>' +
       '<div class="sc-frow"><a href="#reports">' + LAYERS + '<span class="t"><b>マイレポート</b><span>自己解析 ' + H.shelf.length + ' 件' + (enabled() ? '・相性 <span id="sc-pair-count">…</span> 件' : '') + '</span></span>' + CHEV + '</a></div>' +
       buyRow + '</div>';
-    h += collectionHtml(H);
     return h;
   }
   function metaText(x) { return KIND[x.kind].ja + ' ／ ' + [x.label, x.code ? esc(x.code) : ''].filter(Boolean).join(' ') + ' ／ ' + esc(x.date); }
@@ -305,11 +329,10 @@
     var x = H.recs[g.rep];
     SHEET.scroll = window.scrollY; SHEET.focus = document.activeElement;
     var h = '<div class="in" role="document"><button type="button" class="x" data-sc-close aria-label="閉じる">×</button><div class="hd">' + proofHtml(x, 'xl') +
-      '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].ja + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + tierHtml(x) + '</div>';
+      '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].en + (x.el ? '・' + esc(x.el) : '') + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + ladderHtml(x) + '</div>';
     h += g.recs.map(function (i) {
       var y = H.recs[i];
-      return '<div class="sc-srec" data-sc-rid="' + esc(y.id) + '" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + '<span>' + y.summary + '</span></div>' +
-        '<div class="sc-kv"><span class="k">証の段階</span>' + tierHtml(y) + '</div>' +
+      return '<div class="sc-srec" data-sc-rid="' + esc(y.id) + '" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + tierHtml(y) + '<span>' + y.summary + '</span></div>' +
         '<div class="sc-kv"><span class="k">読めるレポート</span>' + (!y.known ? unknownHtml() : (y.main ? '<div class="reads">' + y.main + y.sub + '</div>' : '<span class="v">まだありません</span>')) + '</div>' +
         (y.known && (y.buyA || y.buyB) ? '<div class="sc-kv sc-buyx"><span class="k">まだ読んでいないレポート</span>' + upsellHtml(y) + '</div>' : '') +
         '<div class="sc-slot" data-sc-slot="' + i + '"></div></div>';
@@ -326,6 +349,16 @@
     var c = sh.querySelector('[data-sc-close]'); if (c) c.focus();
     track('starconnect_proof_open');
   }
+  // 証の段階：診断済み → 解析 → 完全解析。届いた段階は証、まだの段階は鍵と「未解放」
+  var STEP = { element: ['元素診断', '解析レポート', '完全解析'], jagan: ['邪眼診断', '邪眼解析レポート', '完全解析「DIPPER」'] };
+  function ladderHtml(x) {
+    var at = x.known ? ['diagnosed', 'analyzed', 'complete'].indexOf(x.tier) : 0;
+    return '<ol class="sc-ladder" style="--c:' + esc(x.color) + '" aria-label="証の段階（今は' + TIER[x.known ? x.tier : 'diagnosed'] + '）">' + ['diagnosed', 'analyzed', 'complete'].map(function (t, k) {
+      var on = k <= at;
+      return '<li class="' + (on ? 'on' : 'off') + (k === at ? ' now' : '') + '"><span class="dot">' + (on ? '<img src="' + esc(x.emblem) + '" alt="">' : LOCK) + '</span><b>' + TIER[t] + '</b>' +
+        (on ? '' : '<em>未解放</em>') + '<span class="pr">' + STEP[x.kind][k] + '</span></li>';
+    }).join('') + '</ol><p class="sc-ladder-n">' + (x.known ? TIER[x.tier] + 'の段階。段階は購入済みのレポートから自動で決まります。' : '購入状況を確認できないため、診断済みとして表示しています。') + '</p>';
+  }
   function closeGroup() {
     var sh = document.getElementById('sc-proof-sheet');
     if (!SHEET.open || !sh) return;
@@ -338,8 +371,9 @@
   function filterColl(root, kind) {
     var bs = root.querySelectorAll('[data-sc-filter]');
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-sc-filter') === kind ? 'true' : 'false');
-    var ts = root.querySelectorAll('#sc-pcoll > button[data-kind]');
-    for (var j = 0; j < ts.length; j++) ts[j].hidden = kind !== 'all' && ts[j].getAttribute('data-kind') !== kind;
+    var ts = root.querySelectorAll('#sc-pcoll > button[data-kind]'), shown = 0;
+    for (var j = 0; j < ts.length; j++) { ts[j].hidden = kind !== 'all' && ts[j].getAttribute('data-kind') !== kind; if (!ts[j].hidden) shown++; }
+    var none = root.querySelector('[data-sc-none]'); if (none) none.hidden = !ts.length || shown > 0;
   }
 
   // parts：mypage.html が今と同じ関数で作った HTML。
@@ -353,13 +387,12 @@
     var rev = revealSet(H);
     theme();
     return '<style>' + STYLE + HUB_CSS + '</style>' + appbarHtml() +
-      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P, rev) + (enabled() ? cardHtml() : (P.traveler || '')) + (P.rediag || '') +
+      '<div class="sc-v" data-sc-view="hub">' + hubHtml(H, P, rev) + (P.rediag || '') +
       '<div class="sc-flist sc-acc-link"><div class="sc-frow"><a href="#account">' + I.gear + '<span class="t"><b>アカウント・ログイン方法</b><span>ログイン方法の連携・解除、ログアウト</span></span>' + CHEV + '</a></div></div></div>' +
       '<div class="sc-v" data-sc-view="records" hidden><a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">HISTORY</p><div class="sc-htop"><h1 class="sc-ttl">診断履歴</h1>' + (P.trigger || '') + '</div>' + (P.latest || '') + historyHtml(H) + (P.records || '') + '</div>' +
       '<div class="sc-v" data-sc-view="reports" hidden>' + reportsHtml(H) + '</div>' +
       '<div class="sc-v" data-sc-view="account" hidden><a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">ACCOUNT</p><h1 class="sc-ttl">アカウント・ログイン方法</h1>' + (P.account || '') + '</div>' +
       '<div class="sc-sheet" id="sc-proof-sheet" role="dialog" aria-modal="true" aria-label="証の詳細" hidden></div>' +
-      '<div class="sc-sheet" id="sc-pub-sheet" role="dialog" aria-modal="true" aria-label="公開する診断を確認" hidden></div>' +
       (P.sheet || '') + tabbarHtml();
   }
   // 診断履歴：最新の結果（今の LATEST の部品）の下に、日付の新しい順の全記録
@@ -414,9 +447,10 @@
   function setPub(p, pv, shown) {
     PUB.p = p; PUB.pv = pv || null; PUB.shown = shown || null;
     markShown();
-    var b = CTX.root && CTX.root.querySelector('[data-sc-pub]');
-    if (!b) return;
-    b.hidden = !p;
+    var sw = CTX.root && CTX.root.querySelector('[data-sc-pubsw]');
+    if (!sw) return;
+    sw.hidden = !p || !PUB.pv;
+    var inp = sw.querySelector('input'); if (inp) inp.checked = !!PUB.shown;
   }
   // 私のページに出している記録（本人にだけ「展示中」と出す）
   var SHOWN_BADGE = '<b class="sc-badge sc-shown">私のページに展示中</b>';
@@ -429,56 +463,36 @@
       var m = root.querySelector('#mp-rec-' + x.i + ' > summary .sc-rmeta'); if (m) m.insertAdjacentHTML('beforeend', ' ' + SHOWN_BADGE);
     });
   }
-  function pubSheet() {
-    var sh = document.getElementById('sc-pub-sheet'); if (!sh) return;
-    var d = PUB.p && PUB.p.profile && PUB.p.profile.diagnosis, on = !!(d && d.consented && d.label), pv = PUB.pv;
-    var h = '<div class="in" role="document"><button type="button" class="x" data-sc-pub-close aria-label="閉じる">×</button><div class="hd"><b style="font-size:16px">公開する診断を確認</b>' +
-      '<span class="sc-tier"><i aria-hidden="true"></i>' + (on ? '私のページで公開中：' + esc(d.label) : '今は公開していません') + '</span></div>';
-    if (pv) {
-      h += '<div class="sc-srec"><div class="m"><b>公開される記録（最新の元素診断）</b><span>元素診断 ／ ' + esc(pv.date) + ' ／ ' + esc(pv.type) + '</span></div>' +
-        '<div class="m"><b>私のページに出る文</b></div><p style="margin:0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px">診断から分かる私：' + esc(pv.text) + '</p>' +
-        '<p class="sc-empty-note">上の「代表の証」は、いちばん進んだ段階の記録です。私のページに出すのは、最新の元素診断です。そのため名前が違うことがあります。</p>' +
-        '<p class="sc-empty-note">出るのはタイプ名・元素・武器・国と5つの傾向です。診断コード・点数・購入した段階・邪眼診断の結果は出ません。</p></div>';
-    } else h += '<p class="sc-empty-note">私のページに出せる元素診断の記録が見つかりませんでした。</p>';
-    h += '<div class="reads" style="display:grid;gap:8px;margin-top:14px">' + (pv ? '<button type="button" class="mp-btn" data-sc-pub-save="1">' + (on ? 'この内容で公開し直す' : 'この内容で公開する') + '</button>' : '') +
-      (on ? '<button type="button" class="mp-btn sc-btn-s" data-sc-pub-save="0">公開をやめる</button>' : '') + '<p class="sc-pub-msg sc-empty-note" role="status"></p></div></div>';
-    sh.innerHTML = h; sh.hidden = false; document.documentElement.style.overflow = 'hidden';
-    var c = sh.querySelector('[data-sc-pub-close]'); if (c) c.focus();
-  }
-  function closePub() { var sh = document.getElementById('sc-pub-sheet'); if (!sh || sh.hidden) return; sh.hidden = true; sh.innerHTML = ''; document.documentElement.style.overflow = ''; }
-  async function savePub(b) {
-    var on = b.getAttribute('data-sc-pub-save') === '1';
-    var msg = document.querySelector('#sc-pub-sheet .sc-pub-msg');
-    b.disabled = true;
+  // 「ページに飾る」：オンで最新の元素診断を私のページに出す（出すのはタイプ名・元素・武器・国と5つの傾向だけ）。オフで出さない
+  async function savePubSwitch(inp) {
+    var on = !!inp.checked, sw = inp.closest('[data-sc-pubsw]');
+    inp.disabled = true;
     var r = await api('save', on ? { showDiagnosis: true, diagnosisRecordId: PUB.pv && PUB.pv.recordId } : { showDiagnosis: false });
-    b.disabled = false;
+    if (r.status !== 200 && r.j && r.j.error === 'record_changed' && on) {
+      var m = await api('me'); if (m.status === 200 && m.j) setPub(m.j.profile || null, m.j.diagnosisPreview, m.j.shownRecordId);
+      r = await api('save', { showDiagnosis: true, diagnosisRecordId: PUB.pv && PUB.pv.recordId });
+    }
+    inp.disabled = false;
     if (r.status === 200) {
       track(on ? 'starconnect_proof_show' : 'starconnect_proof_hide');
-      if (PUB.p && r.j && r.j.profile) PUB.p = r.j.profile;
+      if (r.j && r.j.profile) PUB.p = r.j.profile;
       PUB.shown = on && PUB.pv ? PUB.pv.recordId : null; markShown();
-      if (msg) msg.textContent = on ? '保存しました。私のページに「' + (PUB.pv ? PUB.pv.text : '') + '」が出ます。' : '保存しました。私のページに診断は出ません。';
+      flash(sw, on ? '私のページに飾りました' + (PUB.pv ? '（' + PUB.pv.type + '）' : '') : '私のページから外しました');
       return;
     }
-    if (r.j && r.j.error === 'record_changed') { var m = await api('me'); if (m.status === 200 && m.j) { setPub(m.j.profile || null, m.j.diagnosisPreview, m.j.shownRecordId); pubSheet(); } msg = document.querySelector('#sc-pub-sheet .sc-pub-msg'); if (msg) msg.textContent = '最新の診断が変わりました。内容を確かめてから、もう一度保存してください。'; return; }
-    if (msg) msg.textContent = r.j && r.j.error === 'no_diagnosis' ? '私のページに出せる元素診断の記録が見つかりませんでした。' : '保存できませんでした。時間をおいてもう一度お試しください。';
+    inp.checked = !on;
+    flash(sw, r.j && r.j.error === 'no_diagnosis' ? '私のページに出せる元素診断の記録が見つかりませんでした' : '保存できませんでした。時間をおいてもう一度お試しください');
+  }
+  function flash(near, text) {
+    var box = near && near.closest('.sc-ak'); if (!box) return;
+    var m = box.querySelector('.sc-sw-msg'); if (!m) { m = document.createElement('p'); m.className = 'sc-sw-msg'; m.setAttribute('role', 'status'); box.appendChild(m); }
+    m.textContent = text;
   }
   async function loadCard() {
     var r = await api('me');
     var p = r.status === 200 && r.j && r.j.profile;
     setPub(p || null, r.status === 200 && r.j ? r.j.diagnosisPreview : null, r.status === 200 && r.j ? r.j.shownRecordId : null);
-    var box = document.getElementById('sc-cardbox');
-    if (!box) return;
-    if (!p || !p.cardImageUrl) {
-      // この端末で作ったカード（カード作成画面の縮小画像）があれば見せ、私のページで使えることを案内する
-      var pv = null; try { pv = JSON.parse(localStorage.getItem('ed_traveler_card_preview_v1') || 'null'); } catch (e) { pv = null; }
-      if (pv && /^data:image\/jpeg;base64,/.test(pv.src || '')) {
-        box.innerHTML = '<img src="' + esc(pv.src) + '" alt="この端末で作ったカード">';
-        box.href = SEIEN + '#/me';
-        box.insertAdjacentHTML('afterend', '<p class="mp-rediag-note">この端末で作ったカードがあります。「私のページ」で「このカードを使う」を押すと、公開ページと X のプレビューに使われます。</p>');
-      }
-      return;
-    }
-    if (p.cardImageUrl) box.innerHTML = '<img src="' + esc(p.cardImageUrl) + '" alt="' + esc((p.name || '') + 'さんのプロフィールカード') + '" loading="lazy">';
+    // カードの欄は私の記録から外した（私のページで作る）。ここでは「ページに飾る」の状態だけ読む
   }
 
   function setHtml(id, h) { var el = document.getElementById(id); if (el) el.innerHTML = h; }
@@ -512,11 +526,16 @@
       if (grp) { e.preventDefault(); openGroup(root, grp.getAttribute('data-sc-group')); return; }
       var flt = tg.closest('[data-sc-filter]');
       if (flt) { e.preventDefault(); filterColl(root, flt.getAttribute('data-sc-filter')); return; }
-      var pub = tg.closest('[data-sc-pub]');
-      if (pub) { e.preventDefault(); pubSheet(); return; }
-      if (tg.closest('[data-sc-pub-close]') || tg.id === 'sc-pub-sheet') { e.preventDefault(); closePub(); return; }
-      var ps = tg.closest('[data-sc-pub-save]');
-      if (ps) { e.preventDefault(); savePub(ps); return; }
+      var fin = tg.closest('[data-sc-finish]');
+      // 証を完成させる：今と同じ購入のボタン（template）を、見えない枠に置いて押す。購入の処理・価格・確認はそのまま（失敗の文だけ見える）
+      if (fin) {
+        e.preventDefault();
+        var tp = fin.parentNode.querySelector('template.sc-real'); if (!tp) return;
+        var run = fin.parentNode.querySelector('.sc-real-run'); if (!run) { run = document.createElement('div'); run.className = 'sc-real-run'; fin.parentNode.appendChild(run); }
+        run.innerHTML = ''; run.appendChild(tp.content.cloneNode(true));
+        var rl = run.querySelector('a, button'); if (rl) { track('starconnect_finish_click'); rl.click(); }
+        return;
+      }
       if (tg.closest('[data-sc-pair-retry]')) { e.preventDefault(); loadPairList(); return; }
       var bo = tg.closest('[data-sc-buy-open]');
       if (bo) { e.preventDefault(); if (typeof window.caOpenSheet === 'function') window.caOpenSheet({ returnFocus: bo }); return; }
@@ -530,6 +549,7 @@
       var r = await api('pair-refuse', { orderId: t.getAttribute('data-sc-refuse') }); if (r.status === 200) loadPairList(); else t.disabled = false;
     });
     // 隠れている記録が開かれた（記録章から・再描画の復元）→ 全部出す。アカウント欄の開閉は描き直しでも保つ
+    root.addEventListener('change', function (e) { var t = e.target; if (t && t.matches && t.matches('[data-sc-pubsw-in]')) savePubSwitch(t); });
     root.addEventListener('toggle', function (e) {
       var d = e.target;
       if (!d || !d.classList) return;
@@ -605,7 +625,7 @@
     if (!root.__scWired) {
       root.__scWired = true; wire(root);
       window.addEventListener('hashchange', function () { closeGroup(); showView(root, viewOf()); });
-      document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (SHEET.open) closeGroup(); closePub(); });
+      document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (SHEET.open) closeGroup(); });
     }
     // 描き直し（購入状態の確認など）の時は、今の画面のまま・位置もそのまま
     showView(root, CTX.view && CTX.redraw ? CTX.view : viewOf(), !!CTX.redraw);
