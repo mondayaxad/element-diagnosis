@@ -2783,6 +2783,8 @@
         (own1 ? '<p class="eti1-line">' + esc(own1) + '</p>' : pv ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '<p class="eti1-line">' + esc(own ? PROOF_KIND[m.kind].mean : PROOF_KIND[m.kind].mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>');
     } else if (LIVE.on && p.diagnosis && p.diagnosis.label && p.diagnosis.element) h += liveDiagMain(p);
     else if (p.diagnosis) h += etiHead(p);
+    // 邪眼診断は本人が「ページに飾る」を選んだ時だけ（名前・元素・異相の名前。コード・購入段階は出さない）
+    if (LIVE.on && p.jagan && p.jagan.label) h += liveJaganRow(p.jagan);
     // LIVE：傾向はサーバーが確かめた記録の5段階（点数は来ない）
     if (!prm.length && LIVE.on && p.diagnosis && p.diagnosis.params) prm = C.PARAM_FIVE.filter(function (k) { var v = p.diagnosis.params[k]; return v >= 1 && v <= 5; }).map(function (k) { return { key: k, level: p.diagnosis.params[k], public: true }; });
     // 第12回：傾向は5項目を既定で表示（本人が隠した項目は出さない）。菱形の色は診断の元素の色
@@ -2811,6 +2813,11 @@
       '<span class="eti1-t"><span class="eti1-k">ELEMENT TYPE' + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(d.label) + '</b><span class="eti1-s">' + esc(d.element) + '元素' + (d.weapon ? '・' + esc(d.weapon) : '') + '</span>' +
       (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></div>' +
       (pv && pv.sample ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '') + typeLinks(code, d.label);
+  }
+  function liveJaganRow(j) {
+    var el = j.element || '';
+    return '<div class="eti1-jagan" style="--c:' + elColor(el) + '">' + proofEmb({ kind: 'jagan', element: el, tier: 'diagnosed' }, 'sm') +
+      '<span class="eti1-t"><span class="eti1-k">JAGAN 邪眼診断</span><b>' + esc(j.label) + '</b><span class="eti1-s">' + esc(el) + (j.type ? '・' + esc(j.type) : '') + '</span></span></div>';
   }
   // 元素診断のタイプ解説（公開ページ /type/xxxx）と、そこからそのまま買えるタイプ別レポート（¥1,000）
   function typeLinks(code, label) {

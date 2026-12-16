@@ -20,7 +20,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti', 'play', 'elements', 'genderPref'];
+  var DETAIL_KEYS = ['handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti', 'play', 'elements', 'genderPref', 'jagan'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
@@ -215,6 +215,8 @@
     // 診断由来の性格紹介：本人が同意し、公開範囲が許す時だけ
     var etiShow = !state.eti || !state.eti.people[id] || state.eti.people[id].consent.show;   // 診断タイプの表示の許可（ETI の同意）
     out.diagnosis = p.diagnosis && p.diagnosis.consented && p.diagnosis.label && etiShow && can('diagnosis') ? clone(p.diagnosis) : null;
+    // 邪眼診断は本人が飾った時だけ（名前・元素・異相の名前。コード・購入段階は持たない）
+    out.jagan = p.jagan && p.jagan.consented && p.jagan.label && can('diagnosis') ? { label: String(p.jagan.label), element: String(p.jagan.element || ''), type: String(p.jagan.type || '') } : null;
     out.favElementKey = ELEMENT_KEYS[p.element] || '';
     out.elements = (Array.isArray(p.elements) && p.elements.length ? p.elements : p.element ? [p.element] : []).filter(function (e) { return ELEMENT_KEYS[e]; });
     out.genderPref = GENDER_PREFS[p.genderPref] ? p.genderPref : '';

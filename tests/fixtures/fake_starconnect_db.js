@@ -50,7 +50,7 @@ function logical(expr) {
 }
 
 function createFakeDb() {
-  const T = { auth_users: [], diagnosis_sessions: [], diagnosis_results: [] };
+  const T = { auth_users: [], diagnosis_sessions: [], diagnosis_results: [], jagan_results: [] };
   Object.keys(UNIQUE).concat(['sc_withdrawn', 'sc_abuse_reports']).forEach((t) => { T[t] = []; });
   const tokens = {};
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -177,7 +177,14 @@ function createFakeDb() {
       mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: 'ETI-MIRROR-2.1.0' });
     return id;
   }
-  return { T, fetchImpl, addUser, addRecord, objects, faults };
+  // 邪眼診断の記録（見出しだけ。本物の jagan_results の headline と同じ形）
+  function addJagan(userId, h = {}, created_at) {
+    const id = crypto.randomUUID();
+    T.jagan_results.push({ result_id: id, user_id: userId, dti_code: h.code || 'ANAX', created_at: created_at || new Date().toISOString(),
+      headline: { element: h.element || '氷', type: h.type || '迷走', code: h.code || 'ANAX', name: h.name || '迷走者', character: null, matchPercent: null } });
+    return id;
+  }
+  return { T, fetchImpl, addUser, addRecord, addJagan, objects, faults };
 }
 
 module.exports = { createFakeDb };

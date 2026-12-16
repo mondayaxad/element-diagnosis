@@ -21,7 +21,7 @@ test('邪眼の記録：私の記録の入口に邪眼の証のカード、診�
   // 旧マイページ（集計・記録章）は廃止。入口の邪眼のカードは、いちばん進んだ記録（購入済みの2件目・解析）を代表に出す
   assert.deepEqual([i.stats, i.badges], [[], 0]);
   // 運営者の指示（2026-12-16）：代表の証は v52b の見せ方。片方だけ購入＝「証を完成させる（3,000円）」（押すと今の ¥3,000 の申込を押す）
-  assert.match(i.hub.cards[1], /^JAGAN邪眼診断迷走者ANAX解析解放済み完全解析で、証が完成します解析レポートを読む証を完成させる（3,000円）$/);
+  assert.match(i.hub.cards[1], /^JAGAN邪眼診断迷走者ANAX解析解放済み完全解析で、証が完成します解析レポートを読む証を完成させる（3,000円）ページに飾る$/);
   // 今の ¥3,000 の申込ボタンは「証を完成させる」の中（押した時に置いて押す）。入口には直接は出さない
   assert.deepEqual([i.hub.jaganBuy, i.hub.jaganRead], [0, 1]);
   assert.match(i.hub.cards[0], /元素診断を受ける（無料）/);
@@ -46,7 +46,7 @@ test('最新が購入済み：INSIGHT・覚醒の証・「邪眼解析レポー�
   assert.deepEqual(i.chips, ['2026.11.07', 'NEW', '邪眼診断', 'INSIGHT']);
   assert.ok(i.imgs[0].startsWith('awakened/'));
   assert.equal(i.buy, 0, '販売前は申込を出さない');
-  assert.match(i.hub.cards[1], /疑潮者HYSU解析解放済み完全解析で、証が完成します解析レポートを読む.*（準備中）$/);   // 販売前は今のボタン（押せない）をそのまま
+  assert.match(i.hub.cards[1], /疑潮者HYSU解析解放済み完全解析で、証が完成します解析レポートを読む.*（準備中）ページに飾る$/);   // 販売前は今のボタン（押せない）をそのまま
   assert.equal(i.hub.jaganBuy, 0, '販売前は入口のカードにも申込を出さない');
   assert.ok(i.pending >= 2, '準備中のボタン');
   assert.equal(i.read, 2, '最新とこれまでの同じ記録');
@@ -59,7 +59,7 @@ test('完全解析：両方購入＝COMPLETE、片方だけ＝INSIGHT。完全�
   assert.ok(i.recChips.every((c) => !/(COMPLETE|INSIGHT)邪眼/.test(c)), JSON.stringify(i.recChips));
   assert.ok(i.completeChip >= 2, '最新とこれまでの COMPLETE');
   assert.equal(i.readComplete, 3, '最新・これまで（2件）の「完全解析を読む」');
-  assert.match(i.hub.cards[1], /疑潮者HYSU完全解析解放済みこの証は完成していますDIPPERを読む$/);   // 全部解放済みは「読む」だけ（解析レポートは証の詳細から）
+  assert.match(i.hub.cards[1], /疑潮者HYSU完全解析解放済みこの証は完成していますDIPPERを読むページに飾る$/);   // 全部解放済みは「読む」だけ（解析レポートは証の詳細から）
   assert.equal(i.hub.jaganBuy, 0, '完成した証には申込を出さない');
   assert.equal(i.buy, 2, '2件目（完全解析だけ）と3件目の解析レポート ¥1,000');
   assert.equal(i.buyComplete, 1, '3件目だけ ¥3,000');
