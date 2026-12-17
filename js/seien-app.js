@@ -799,7 +799,7 @@
     if (d.q && d.q.trim()) {
       var r = C.searchProfileTags(d.q);
       if (!r.length) return '<p class="faint">見つかりませんでした。</p><div class="row"><button class="btn line small" data-act="ptag-clear">検索をクリア</button><button class="btn line small" data-act="ptag-clear">分類から選ぶ</button></div>';
-      return '<div class="pt-res">' + r.slice(0, 24).map(function (x) { return btn([x.id, x.label]); }).join('') + '</div>';
+      return '<div class="pt-res">' + r.slice(0, 24).map(function (x) { var id = typeof x === 'string' ? x : x.id; return btn([id, ptagLabel(id)]); }).join('') + '</div>';
     }
     return C.PTAG_GROUPS.map(function (g) { return '<details class="pt-g"><summary>' + esc(g.t) + '</summary><div class="pt-res">' + g.i.map(btn).join('') + '</div></details>'; }).join('');
   }
