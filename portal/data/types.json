@@ -1,0 +1,414 @@
+{
+ "source": "origin/main sitemap.xml と type/*.html の <title>（2026-12-07 読み取り）",
+ "elements": [
+  {
+   "code": "py",
+   "name": "炎",
+   "color": "#d0633f"
+  },
+  {
+   "code": "hy",
+   "name": "水",
+   "color": "#4f8fd1"
+  },
+  {
+   "code": "cr",
+   "name": "氷",
+   "color": "#8fc6d8"
+  },
+  {
+   "code": "el",
+   "name": "雷",
+   "color": "#a07ad8"
+  },
+  {
+   "code": "an",
+   "name": "風",
+   "color": "#5fb89e"
+  },
+  {
+   "code": "ge",
+   "name": "岩",
+   "color": "#c9a45a"
+  },
+  {
+   "code": "de",
+   "name": "草",
+   "color": "#86b04f"
+  }
+ ],
+ "weapons": [
+  {
+   "code": "sw",
+   "name": "片手剣"
+  },
+  {
+   "code": "cm",
+   "name": "両手剣"
+  },
+  {
+   "code": "pl",
+   "name": "長柄"
+  },
+  {
+   "code": "ct",
+   "name": "法器"
+  },
+  {
+   "code": "bw",
+   "name": "弓"
+  }
+ ],
+ "types": [
+  {
+   "code": "pysw",
+   "element": "py",
+   "elementName": "炎",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "殉愛者",
+   "color": "#d0633f",
+   "url": "https://element-diagnosis-five.vercel.app/type/pysw"
+  },
+  {
+   "code": "pycm",
+   "element": "py",
+   "elementName": "炎",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "猛進者",
+   "color": "#d0633f",
+   "url": "https://element-diagnosis-five.vercel.app/type/pycm"
+  },
+  {
+   "code": "pypl",
+   "element": "py",
+   "elementName": "炎",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "殉衛者",
+   "color": "#d0633f",
+   "url": "https://element-diagnosis-five.vercel.app/type/pypl"
+  },
+  {
+   "code": "pyct",
+   "element": "py",
+   "elementName": "炎",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "信奉者",
+   "color": "#d0633f",
+   "url": "https://element-diagnosis-five.vercel.app/type/pyct"
+  },
+  {
+   "code": "pybw",
+   "element": "py",
+   "elementName": "炎",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "貫徹者",
+   "color": "#d0633f",
+   "url": "https://element-diagnosis-five.vercel.app/type/pybw"
+  },
+  {
+   "code": "hysw",
+   "element": "hy",
+   "elementName": "水",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "同調者",
+   "color": "#4f8fd1",
+   "url": "https://element-diagnosis-five.vercel.app/type/hysw"
+  },
+  {
+   "code": "hycm",
+   "element": "hy",
+   "elementName": "水",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "孤淵者",
+   "color": "#4f8fd1",
+   "url": "https://element-diagnosis-five.vercel.app/type/hycm"
+  },
+  {
+   "code": "hypl",
+   "element": "hy",
+   "elementName": "水",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "静衛者",
+   "color": "#4f8fd1",
+   "url": "https://element-diagnosis-five.vercel.app/type/hypl"
+  },
+  {
+   "code": "hyct",
+   "element": "hy",
+   "elementName": "水",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "深識者",
+   "color": "#4f8fd1",
+   "url": "https://element-diagnosis-five.vercel.app/type/hyct"
+  },
+  {
+   "code": "hybw",
+   "element": "hy",
+   "elementName": "水",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "静観者",
+   "color": "#4f8fd1",
+   "url": "https://element-diagnosis-five.vercel.app/type/hybw"
+  },
+  {
+   "code": "crsw",
+   "element": "cr",
+   "elementName": "氷",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "宿縁者",
+   "color": "#8fc6d8",
+   "url": "https://element-diagnosis-five.vercel.app/type/crsw"
+  },
+  {
+   "code": "crcm",
+   "element": "cr",
+   "elementName": "氷",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "破氷者",
+   "color": "#8fc6d8",
+   "url": "https://element-diagnosis-five.vercel.app/type/crcm"
+  },
+  {
+   "code": "crpl",
+   "element": "cr",
+   "elementName": "氷",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "氷壁者",
+   "color": "#8fc6d8",
+   "url": "https://element-diagnosis-five.vercel.app/type/crpl"
+  },
+  {
+   "code": "crct",
+   "element": "cr",
+   "elementName": "氷",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "透徹者",
+   "color": "#8fc6d8",
+   "url": "https://element-diagnosis-five.vercel.app/type/crct"
+  },
+  {
+   "code": "crbw",
+   "element": "cr",
+   "elementName": "氷",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "凍眼者",
+   "color": "#8fc6d8",
+   "url": "https://element-diagnosis-five.vercel.app/type/crbw"
+  },
+  {
+   "code": "elsw",
+   "element": "el",
+   "elementName": "雷",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "共鳴者",
+   "color": "#a07ad8",
+   "url": "https://element-diagnosis-five.vercel.app/type/elsw"
+  },
+  {
+   "code": "elcm",
+   "element": "el",
+   "elementName": "雷",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "破天者",
+   "color": "#a07ad8",
+   "url": "https://element-diagnosis-five.vercel.app/type/elcm"
+  },
+  {
+   "code": "elpl",
+   "element": "el",
+   "elementName": "雷",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "雷衛者",
+   "color": "#a07ad8",
+   "url": "https://element-diagnosis-five.vercel.app/type/elpl"
+  },
+  {
+   "code": "elct",
+   "element": "el",
+   "elementName": "雷",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "電導者",
+   "color": "#a07ad8",
+   "url": "https://element-diagnosis-five.vercel.app/type/elct"
+  },
+  {
+   "code": "elbw",
+   "element": "el",
+   "elementName": "雷",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "疾光者",
+   "color": "#a07ad8",
+   "url": "https://element-diagnosis-five.vercel.app/type/elbw"
+  },
+  {
+   "code": "answ",
+   "element": "an",
+   "elementName": "風",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "随風者",
+   "color": "#5fb89e",
+   "url": "https://element-diagnosis-five.vercel.app/type/answ"
+  },
+  {
+   "code": "ancm",
+   "element": "an",
+   "elementName": "風",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "疾風者",
+   "color": "#5fb89e",
+   "url": "https://element-diagnosis-five.vercel.app/type/ancm"
+  },
+  {
+   "code": "anpl",
+   "element": "an",
+   "elementName": "風",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "客衛者",
+   "color": "#5fb89e",
+   "url": "https://element-diagnosis-five.vercel.app/type/anpl"
+  },
+  {
+   "code": "anct",
+   "element": "an",
+   "elementName": "風",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "漂識者",
+   "color": "#5fb89e",
+   "url": "https://element-diagnosis-five.vercel.app/type/anct"
+  },
+  {
+   "code": "anbw",
+   "element": "an",
+   "elementName": "風",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "追風者",
+   "color": "#5fb89e",
+   "url": "https://element-diagnosis-five.vercel.app/type/anbw"
+  },
+  {
+   "code": "gesw",
+   "element": "ge",
+   "elementName": "岩",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "包容者",
+   "color": "#c9a45a",
+   "url": "https://element-diagnosis-five.vercel.app/type/gesw"
+  },
+  {
+   "code": "gecm",
+   "element": "ge",
+   "elementName": "岩",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "破岩者",
+   "color": "#c9a45a",
+   "url": "https://element-diagnosis-five.vercel.app/type/gecm"
+  },
+  {
+   "code": "gepl",
+   "element": "ge",
+   "elementName": "岩",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "護衛者",
+   "color": "#c9a45a",
+   "url": "https://element-diagnosis-five.vercel.app/type/gepl"
+  },
+  {
+   "code": "gect",
+   "element": "ge",
+   "elementName": "岩",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "礎識者",
+   "color": "#c9a45a",
+   "url": "https://element-diagnosis-five.vercel.app/type/gect"
+  },
+  {
+   "code": "gebw",
+   "element": "ge",
+   "elementName": "岩",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "遠護者",
+   "color": "#c9a45a",
+   "url": "https://element-diagnosis-five.vercel.app/type/gebw"
+  },
+  {
+   "code": "desw",
+   "element": "de",
+   "elementName": "草",
+   "weapon": "sw",
+   "weaponName": "片手剣",
+   "name": "縁結者",
+   "color": "#86b04f",
+   "url": "https://element-diagnosis-five.vercel.app/type/desw"
+  },
+  {
+   "code": "decm",
+   "element": "de",
+   "elementName": "草",
+   "weapon": "cm",
+   "weaponName": "両手剣",
+   "name": "芽吹者",
+   "color": "#86b04f",
+   "url": "https://element-diagnosis-five.vercel.app/type/decm"
+  },
+  {
+   "code": "depl",
+   "element": "de",
+   "elementName": "草",
+   "weapon": "pl",
+   "weaponName": "長柄",
+   "name": "育衛者",
+   "color": "#86b04f",
+   "url": "https://element-diagnosis-five.vercel.app/type/depl"
+  },
+  {
+   "code": "dect",
+   "element": "de",
+   "elementName": "草",
+   "weapon": "ct",
+   "weaponName": "法器",
+   "name": "叡結者",
+   "color": "#86b04f",
+   "url": "https://element-diagnosis-five.vercel.app/type/dect"
+  },
+  {
+   "code": "debw",
+   "element": "de",
+   "elementName": "草",
+   "weapon": "bw",
+   "weaponName": "弓",
+   "name": "見守者",
+   "color": "#86b04f",
+   "url": "https://element-diagnosis-five.vercel.app/type/debw"
+  }
+ ]
+}

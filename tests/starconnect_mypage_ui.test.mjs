@@ -1,0 +1,74 @@
+// スターコネクト（承認済みの画面を本人のデータで動かす）を、実物の mypage.html・seien.html をブラウザで開いて確かめる。
+//   scripts/starconnect-live-shot.mjs：supabase-js は模擬、/api/starconnect は本物の処理をメモリ上の DB と偽の Stripe で動かす。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+function run(env) {
+  execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' });
+  const text = execFileSync('node', ['scripts/starconnect-live-shot.mjs'], { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 230000, stdio: ['ignore', 'pipe', 'ignore'] });
+  return JSON.parse(text.trim().split('\n').pop());
+}
+
+test('旗が無ければ、私の記録（入口）だけ（星縁の画面への導線・メニュー・/api/starconnect への通信は無い）', { timeout: 240000 }, () => {
+  const i = run({ FLAG: '0' });
+  // 旧マイページは廃止。上の帯はロゴと設定だけ（星縁の画面へは行かない）
+  assert.deepEqual(i, { errs: [], appbar: 1, tabbar: 0, scCalls: [], seienLinks: 0, title: '私の記録', cards: 2 });
+});
+
+test('旗あり：私の記録（今のマイページ）＋承認済みの画面。公開・X・公開範囲（同意が要る）・ハート／スター・相性解析の購入と両方の視点・同じ二人は二度買えない', { timeout: 240000 }, () => {
+  const i = run({});
+  assert.deepEqual(i.errs, []);
+  assert.equal(i.records.appbar, 1);
+  assert.deepEqual(i.records.tabs, ['私のページ', '私の記録', 'つながり', 'ショップ']);
+  assert.equal(i.records.current, '私の記録');
+  // 私の記録の入口（v52b）：元素・邪眼の証のカード、入口の一覧。診断履歴は # で開き、戻るで入口へ
+  assert.equal(i.records.title, '私の記録');
+  assert.equal(i.hub.cards, 2);
+  assert.deepEqual(i.hub.links.slice(0, 1), ['診断履歴']);
+  assert.ok(i.hub.links.includes('マイレポート'));
+  assert.equal(i.hub.recordsHidden, true);
+  assert.equal(i.hub.recordsShown, true);
+  assert.equal(i.hub.backToHub, true);
+  assert.match(i.meFirst, /確認して公開する/);
+  assert.doesNotMatch(i.meFirst + i.afterPublishClick, /DEMO|見本データ/);
+  assert.match(i.afterPublishClick, /公開中/);
+  assert.match(i.v_connect, /つながり/);
+  assert.match(i.v_settings, /今後の相性解析の受付/);
+  assert.match(i.v_settings, /受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。/);
+  assert.match(i.v_settings, /アカウントを管理/);
+  assert.match(i.xBad, /@ユーザー名/);
+  assert.equal(i.xSaved, 'https://x.com/tester_a');
+  assert.ok(i.xIcon >= 1, '登録した X は私のページのマークから開ける');
+  assert.equal(i.topBar, 'preview-public,share,edit-mode', '右上に見え方・共有・編集');
+  assert.equal(i.quickUploads, 'avatar,banner', '簡単な編集はアイコンと背景を選べる');
+  assert.equal(i.quickInputs, 0, '簡単な編集はひとことの欄だけ（ほかの入力欄はない）');
+  assert.match(i.quickHl, /週末の夜に探索\s*のんびり遊べる人/, 'ひとことは改行ごと保存される');
+  assert.equal(i.pvInitial, 'members', '相性解析の受付の初期は全会員');
+  assert.equal(i.pvOrder, 'members,companions,private');
+  assert.equal(i.pvConsentBox, 0, '同意の欄は出さない');
+  assert.equal(i.pvPrivate, 'private');
+  assert.equal(i.pvSaved, 'members');
+  assert.match(i.heartToast, /共感/);
+  assert.match(i.starToast, /仲良くしたい/);
+  assert.equal(i.dbHeartsOut, 1);
+  assert.equal(i.dbStarsOut, 1);
+  assert.equal(i.pairBtn, 1);
+  assert.equal(i.buyOk, true);
+  assert.match(i.afterPayUrl, /^\/seien\.html#\/realpair\/[0-9a-f-]{36}$/, '戻った後は注文番号を URL から消してレポートを開く');
+  assert.match(i.afterPay, /相性解析/);
+  assert.match(i.subjectRecords, /届いたレポート（無料）/);
+  assert.match(i.readSubject, /無料でお届け/);
+  assert.match(i.pairAgain, /読む/);
+  assert.deepEqual(i.banned, []);
+  assert.equal(i.overflowX, false);
+});
+
+test('販売前（STARCONNECT_PAIR_SALES_OPEN が無い）：購入のボタンを出さない', { timeout: 240000 }, () => {
+  const i = run({ SALES: '0' });
+  assert.deepEqual(i.errs, []);
+  assert.equal(i.pairBtn, 0);
+  assert.match(i.pairText, /販売していません/);
+});

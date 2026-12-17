@@ -1,0 +1,21 @@
+{
+  "name": "monday-portal-prototype",
+  "private": true,
+  "version": "2.8.0",
+  "description": "元素診断（ElementDiagnosis）総合ポータルの暫定試作 v2.8（ローカル限定・非公開）。サイトの生成は依存なし、テストと OGP 画像の生成だけ Playwright を使う",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:prod": "node build.mjs --mode=production --out=site-production",
+    "start": "node build.mjs && node serve.mjs",
+    "test": "node build.mjs && node tests/check.mjs",
+    "check:release": "node tools/check-release.mjs site-production",
+    "ogp": "node build.mjs && node tools/ogp.mjs && node build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

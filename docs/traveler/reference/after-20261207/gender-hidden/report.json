@@ -1,0 +1,23 @@
+{
+  "base": "http://127.0.0.1:35543",
+  "patch": {
+    "theme": "night",
+    "gender": "hidden"
+  },
+  "keepSample": false,
+  "image": null,
+  "errors": [],
+  "mypageEntry": true,
+  "backLinkFromMypage": "/mypage",
+  "render": {
+    "truncated": [],
+    "tier": 0,
+    "overflowY": false
+  },
+  "saved": {
+    "width": 1600,
+    "height": 900,
+    "differentPixels": 0
+  },
+  "genderShown": false
+}

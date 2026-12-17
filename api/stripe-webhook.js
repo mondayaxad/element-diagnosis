@@ -84,7 +84,11 @@ function createHandler({ env, fetchImpl, stripeFactory, logger = console, now = 
     // 元素診断のタイプ別レポートの注文（metadata.app が 'element-diagnosis-type'。lib/type-report-purchase.mjs）。
     //   ETI・邪眼のどちらの注文でもないイベントだけをここで見る。タイプ別レポートの注文でもなければ null
     const TP = await import('../lib/type-report-purchase.mjs');
-    return TP.handleWebhook({ fetchImpl, conn, stripe, type: ev.type, obj, onPaid: (orderId, gaRef) => scheduleTypeReportPurchase(conn, TP, orderId, gaRef) });
+    const t = await TP.handleWebhook({ fetchImpl, conn, stripe, type: ev.type, obj, onPaid: (orderId, gaRef) => scheduleTypeReportPurchase(conn, TP, orderId, gaRef) });
+    if (t !== null) return t;
+    // スターコネクトの相性解析（metadata.app が 'element-diagnosis-starconnect-pair'。lib/starconnect.mjs）。どれでもなければ null
+    const SC = await import('../lib/starconnect.mjs');
+    return SC.handlePairWebhook({ env, fetchImpl, conn, stripe, type: ev.type, obj, logger });
   }
 
   // ---- GA4 の purchase・refund（Measurement Protocol）。支払いの正は Stripe の Webhook（lib/ga4-mp.js）。

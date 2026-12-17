@@ -18,6 +18,14 @@
     {
       "source": "/j/:k([0-9A-Za-z]{4,21})",
       "destination": "/api/jagan-share-page?k=:k"
+    },
+    {
+      "source": "/t/:slug([a-z0-9-]{1,32})/card",
+      "destination": "/api/seien-share?slug=:slug&card=1"
+    },
+    {
+      "source": "/t/:slug([a-z0-9-]{1,32})",
+      "destination": "/api/seien-share?slug=:slug"
     }
   ],
   "headers": [
@@ -227,11 +235,47 @@
       ]
     },
     {
+      "source": "/traveler{/}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/seien{/}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(portal|starconnect|diagnosis|service|about|contact){/}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/archive{/:rest(.*)}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }

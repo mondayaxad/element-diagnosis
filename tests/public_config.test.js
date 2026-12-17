@@ -11,7 +11,7 @@ const SRC_PATH = path.join(__dirname, '..', 'api', 'public-config.js');
 const { createHandler } = require(SRC_PATH);
 const { PROD_REF, PREVIEW_REF, PROD_ENV, PREVIEW_ENV, fakeJwt } = require('./fixtures/server_env');
 
-const ALLOWED_KEYS = ['appEnv', 'completeApiReady', 'completeSalesOpen', 'ga4ServerPurchase', 'jaganEnabled', 'jaganSalesOpen', 'projectRef', 'supabaseAnonKey', 'supabaseUrl', 'typeReportSalesOpen'];
+const ALLOWED_KEYS = ['appEnv', 'completeApiReady', 'completeSalesOpen', 'ga4ServerPurchase', 'jaganEnabled', 'jaganSalesOpen', 'projectRef', 'starconnectEnabled', 'starconnectPairSalesOpen', 'supabaseAnonKey', 'supabaseUrl', 'typeReportSalesOpen'];
 
 function call(env, { url = '/api/public-config', method = 'GET', host = 'element-diagnosis.example.test', query } = {}) {
   const res = {
@@ -45,7 +45,7 @@ test('Production：本番の URL・公開キー・環境名・Ref の4項目だ�
   assert.deepEqual(body, {
     appEnv: 'production', supabaseUrl: `https://${PROD_REF}.supabase.co`,
     supabaseAnonKey: PROD_ENV.SUPABASE_ANON_KEY, projectRef: PROD_REF,
-    completeSalesOpen: false, completeApiReady: true, jaganEnabled: false, jaganSalesOpen: false, ga4ServerPurchase: false, typeReportSalesOpen: false,
+    completeSalesOpen: false, completeApiReady: true, jaganEnabled: false, jaganSalesOpen: false, ga4ServerPurchase: false, typeReportSalesOpen: false, starconnectEnabled: false, starconnectPairSalesOpen: false,
   });
   // タイプ別レポートの販売：TYPE_REPORT_SALES_OPEN が文字列 'true' の時だけ
   assert.equal(JSON.parse(call({ ...PROD_ENV, TYPE_REPORT_SALES_OPEN: 'true' }).body).typeReportSalesOpen, true);

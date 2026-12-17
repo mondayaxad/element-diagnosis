@@ -1,0 +1,4422 @@
+{
+ "env": {
+  "version": "v2.8",
+  "date": "2026-12-17T04:06:31.106Z",
+  "node": "v22.23.5",
+  "playwright": "1.63.0",
+  "chromium": "158.0.8127.88",
+  "base": "http://127.0.0.1（ローカル）"
+ },
+ "results": [
+  {
+   "group": "表示",
+   "name": "/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず nullpx"
+  },
+  {
+   "group": "表示",
+   "name": "/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @375px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @375px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 375 / 幅 375"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @375px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず nullpx"
+  },
+  {
+   "group": "表示",
+   "name": "/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/ title・description・canonical",
+   "status": "成功",
+   "detail": "元素診断（ElementDiagnosis）｜己を知り、世界…"
+  },
+  {
+   "group": "構造",
+   "name": "/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ title・description・canonical",
+   "status": "成功",
+   "detail": "診断｜元素診断と邪眼診断の違い・35タイプ｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/diagnosis/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ title・description・canonical",
+   "status": "成功",
+   "detail": "書庫（ARCHIVE）｜キャラクター・元素・心理学・邪眼・自…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ title・description・canonical",
+   "status": "成功",
+   "detail": "キャラクター考察｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/character/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ title・description・canonical",
+   "status": "成功",
+   "detail": "元素と武器種｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/element/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ title・description・canonical",
+   "status": "成功",
+   "detail": "心理学の基礎｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/psychology/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ title・description・canonical",
+   "status": "成功",
+   "detail": "邪眼と影｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/delusion/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ title・description・canonical",
+   "status": "成功",
+   "detail": "自己理解｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/category/self/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ title・description・canonical",
+   "status": "成功",
+   "detail": "35タイプの見取り図：7元素×5武器種の読み方｜書庫｜元素診…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/types-map-35/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ title・description・canonical",
+   "status": "成功",
+   "detail": "同じ元素・武器種のキャラクターを並べて見えること｜書庫｜元素…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/same-element-characters/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ title・description・canonical",
+   "status": "成功",
+   "detail": "心理診断と医療診断は、どう違うのか｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/not-medical/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ title・description・canonical",
+   "status": "成功",
+   "detail": "Big Five（性格の五因子）とは何か｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/big-five-basics/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ title・description・canonical",
+   "status": "成功",
+   "detail": "邪眼診断の12特性は、何を見ているのか｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/dti-twelve-traits/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ title・description・canonical",
+   "status": "成功",
+   "detail": "炎×片手剣「殉愛者」の日常（タイプ記事のテンプレート例）｜書…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/pysw-everyday/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ title・description・canonical",
+   "status": "成功",
+   "detail": "診断結果を自己理解に使うための3つの問い｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/self-three-questions/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ title・description・canonical",
+   "status": "成功",
+   "detail": "元素と武器種は、何を測っているのか｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/element-weapon-axes/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ title・description・canonical",
+   "status": "成功",
+   "detail": "キャラクター考察の読み方：物語から性格を推測するときの注意｜…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/character-reading-caution/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ title・description・canonical",
+   "status": "成功",
+   "detail": "価値観の理論と「国家」｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/values-schwartz/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ title・description・canonical",
+   "status": "成功",
+   "detail": "異相とは：心の影の「出方」を読む｜書庫｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/isou-reading/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ title・description・canonical",
+   "status": "成功",
+   "detail": "強みと影を並べて記録する（マイページの使い方・構想）｜書庫｜…"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/archive/mypage-records/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/service/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/service/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/service/ title・description・canonical",
+   "status": "成功",
+   "detail": "サービス｜診断・自己理解、個人相談、クリエイター支援、AI・…"
+  },
+  {
+   "group": "構造",
+   "name": "/service/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/service/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/service/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/about/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/about/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/about/ title・description・canonical",
+   "status": "成功",
+   "detail": "運営について（ABOUT）｜メッセージ・理念・できること｜元…"
+  },
+  {
+   "group": "構造",
+   "name": "/about/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/about/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/about/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ title・description・canonical",
+   "status": "成功",
+   "detail": "お問い合わせ｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/contact/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ title・description・canonical",
+   "status": "成功",
+   "detail": "マイページ｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/mypage/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @390px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @390px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 390 / 幅 390"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "status": "成功",
+   "detail": "h1 20px・パンくず 20px"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @390px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ h1 が1つ",
+   "status": "成功",
+   "detail": "h1=1"
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ noindex",
+   "status": "成功",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ title・description・canonical",
+   "status": "成功",
+   "detail": "星縁スターコネクト｜自己紹介カードの見本（開発中）｜元素診断…"
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ 画像の代替テキスト・装飾SVG",
+   "status": "成功",
+   "detail": "alt なし 0・名前なし SVG 0"
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ 名前のないリンクなし",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "構造",
+   "name": "/starconnect/ 押せる部品の大きさ40px以上",
+   "status": "成功",
+   "detail": "40px 未満 0件"
+  },
+  {
+   "group": "表示",
+   "name": "/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず nullpx"
+  },
+  {
+   "group": "表示",
+   "name": "/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @768px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @768px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 768 / 幅 768"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 40px・パンくず 40px"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @768px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず nullpx"
+  },
+  {
+   "group": "表示",
+   "name": "/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/diagnosis/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/character/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/element/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/psychology/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/delusion/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/category/self/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/types-map-35/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/same-element-characters/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/not-medical/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/big-five-basics/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/dti-twelve-traits/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/pysw-everyday/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/self-three-questions/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/element-weapon-axes/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/character-reading-caution/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/values-schwartz/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/isou-reading/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/archive/mypage-records/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/service/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/about/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/contact/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/mypage/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @1440px 応答200",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @1440px 横スクロールなし",
+   "status": "成功",
+   "detail": "scrollWidth 1440 / 幅 1440"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "status": "成功",
+   "detail": "h1 120px・パンくず 120px"
+  },
+  {
+   "group": "表示",
+   "name": "/starconnect/ @1440px コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /about/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/big-five-basics/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/category/character/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/category/delusion/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/category/element/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/category/psychology/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/category/self/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/character-reading-caution/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/dti-twelve-traits/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/element-weapon-axes/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/isou-reading/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/mypage-records/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/not-medical/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/pysw-everyday/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/same-element-characters/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/self-three-questions/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/types-map-35/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /archive/values-schwartz/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=ai",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=bizdev",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=collab",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=counseling",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=labor",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=org",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=sponsor",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=streamer",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /contact/?type=writing",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=an",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=cr",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=de",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=el",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=ge",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=hy",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /diagnosis/?el=py",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /mypage/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /service/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "内部 /starconnect/",
+   "status": "成功",
+   "detail": "200"
+  },
+  {
+   "group": "リンク",
+   "name": "ページ内リンク（#）72件の行き先",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "リンク",
+   "name": "外部リンクの送り先が確認済みのものだけ",
+   "status": "成功",
+   "detail": "element-diagnosis-five.vercel.app（332）、x.com（27）、note.com（27）"
+  },
+  {
+   "group": "リンク",
+   "name": "存在しない URL は 404 と案内ページ",
+   "status": "成功",
+   "detail": "404"
+  },
+  {
+   "group": "記事",
+   "name": "下書き（fatui-draft）のページは生成されない",
+   "status": "成功",
+   "detail": "404"
+  },
+  {
+   "group": "記事",
+   "name": "下書きはサイトマップに出ない・公開記事は全件",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "記事",
+   "name": "robots.txt は全体を Disallow",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "キーボード",
+   "name": "最初の Tab で「本文へ移動」が見える",
+   "status": "成功",
+   "detail": "{\"cls\":\"skip\",\"top\":8}"
+  },
+  {
+   "group": "キーボード",
+   "name": "「本文へ移動」で main へ",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "キーボード",
+   "name": "Tab でメニューボタンへ・フォーカス枠が見える",
+   "status": "成功",
+   "detail": "{\"tag\":\"BUTTON\",\"menu\":true,\"outline\":\"solid\",\"w\":\"2px\"}"
+  },
+  {
+   "group": "キーボード",
+   "name": "Enter でメニューが開き、閉じるボタンにフォーカス",
+   "status": "成功",
+   "detail": "{\"hidden\":false,\"exp\":\"true\",\"focusClose\":true}"
+  },
+  {
+   "group": "キーボード",
+   "name": "メニューの中でフォーカスが循環する（Shift+Tab で最後へ）",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "キーボード",
+   "name": "Esc で閉じてメニューボタンにフォーカスが戻る",
+   "status": "成功",
+   "detail": "{\"hidden\":true,\"back\":true}"
+  },
+  {
+   "group": "導線",
+   "name": "スマホのメニューから全ページへ（HOME〜ABOUT・CONTACT・MY PAGE）",
+   "status": "成功",
+   "detail": "/ /diagnosis/ /archive/ /service/ /about/ /contact/ /mypage/"
+  },
+  {
+   "group": "導線",
+   "name": "PC のヘッダーから全ページへ（CONTACT・MY PAGE はボタン）",
+   "status": "成功",
+   "detail": "/ /diagnosis/ /archive/ /service/ /about/"
+  },
+  {
+   "group": "導線",
+   "name": "ヘッダーの CONTACT でお問い合わせへ移動",
+   "status": "成功",
+   "detail": "/contact/"
+  },
+  {
+   "group": "導線",
+   "name": "HOME：元素診断の入口がスマホのファーストビューに入る",
+   "status": "成功",
+   "detail": "入口の上端 370px / 画面 844px → https://element-diagnosis-five.vercel.app/"
+  },
+  {
+   "group": "導線",
+   "name": "診断 → 既存の元素診断・邪眼診断（本番の入口）へのリンク",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "導線",
+   "name": "診断：35タイプが35件",
+   "status": "成功",
+   "detail": "35"
+  },
+  {
+   "group": "導線",
+   "name": "診断：元素「炎」で5件に絞れる",
+   "status": "成功",
+   "detail": "5"
+  },
+  {
+   "group": "導線",
+   "name": "診断：「すべて」で35件に戻る",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "導線",
+   "name": "診断：35タイプのリンク先が本番の正規 URL（/type/コード）と一致",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "書庫",
+   "name": "一覧：12件ずつ（12件・1ページ・ページ送りなし）",
+   "status": "成功",
+   "detail": "12件｜1 / 1ページ"
+  },
+  {
+   "group": "書庫",
+   "name": "カテゴリーの件数は単位つき（すべて 12件・各棚の件数）",
+   "status": "成功",
+   "detail": "12件 2件 3件 3件 2件 2件"
+  },
+  {
+   "group": "書庫",
+   "name": "検索とカテゴリーが注目記事・一覧より上、注目は3件",
+   "status": "成功",
+   "detail": "{\"search\":763.953125,\"chips\":831.953125,\"feat\":1120.953125,\"list\":1714.90625,\"n\":3}"
+  },
+  {
+   "group": "書庫",
+   "name": "PC：注目の記事は横一列（高さがそろい、大きな空白なし）・検索が最初の画面に入る",
+   "status": "成功",
+   "detail": "{\"tops\":[936,936,936],\"hs\":[398,398,398],\"searchTop\":709,\"h\":900}"
+  },
+  {
+   "group": "書庫",
+   "name": "カテゴリー DELUSION で2件・絞り込み中は注目の記事を隠す",
+   "status": "成功",
+   "detail": "2件（邪眼と影）｜1 / 1ページ"
+  },
+  {
+   "group": "書庫",
+   "name": "ブラウザの「戻る」で絞り込み前に戻る（注目の記事も戻る）",
+   "status": "成功",
+   "detail": "12件｜1 / 1ページ"
+  },
+  {
+   "group": "書庫",
+   "name": "検索「big five」（大文字小文字を区別しない）で該当記事",
+   "status": "成功",
+   "detail": "2件「big five」｜1 / 1ページ"
+  },
+  {
+   "group": "書庫",
+   "name": "該当なしの案内",
+   "status": "成功",
+   "detail": "0件「zzzz存在しない」"
+  },
+  {
+   "group": "書庫",
+   "name": "URL（?cat=SELF）から直接開ける",
+   "status": "成功",
+   "detail": "2件（自己理解）｜1 / 1ページ"
+  },
+  {
+   "group": "書庫",
+   "name": "下書きは一覧のデータに入らない",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "公開管理",
+   "name": "試作の記事は status: sample・一覧の全件に SAMPLE",
+   "status": "成功",
+   "detail": "{\"rows\":2,\"badges\":2}"
+  },
+  {
+   "group": "書庫",
+   "name": "棚のページ（/archive/category/delusion/）：見出し・2件・CollectionPage・canonical",
+   "status": "成功",
+   "detail": "{\"h1\":\"邪眼と影\",\"n\":2,\"ld\":[\"CollectionPage\",\"BreadcrumbList\"],\"canon\":\"https://element-diagnosis-five.vercel.app/archive/category/delusion/\"}"
+  },
+  {
+   "group": "書庫",
+   "name": "棚のページ5つがサイトマップに入る",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "書庫",
+   "name": "記事のパンくず・カテゴリーのリンクが棚のページへ",
+   "status": "成功",
+   "detail": "/ /archive/ /archive/category/psychology/"
+  },
+  {
+   "group": "OGP",
+   "name": "記事 12件それぞれに専用の OGP 画像（1200×630、ファイルあり）",
+   "status": "成功",
+   "detail": "https://element-diagnosis-five.vercel.app/assets/ogp/archive/types-map-35.jpg"
+  },
+  {
+   "group": "書庫",
+   "name": "一覧 → 記事：目次・根拠欄・診断への導線・パンくず・構造化データ",
+   "status": "成功",
+   "detail": "{\"toc\":4,\"src\":true,\"next\":true,\"crumbs\":4,\"ld\":[\"Article\",\"BreadcrumbList\"]}"
+  },
+  {
+   "group": "導線",
+   "name": "記事 → タイプ解説（本番 /type/…）への案内",
+   "status": "成功",
+   "detail": "https://element-diagnosis-five.vercel.app/type/pysw https://element-diagnosis-five.vercel.app/type/hyct https://element-diagnosis-five.vercel.app/type/anbw https://element-diagnosis-five.vercel.app/type/gepl https://element-diagnosis-five.vercel.app/type/decm"
+  },
+  {
+   "group": "導線",
+   "name": "ツール：初期は非公開（ページなし・リンクなし・サイトマップなし）",
+   "status": "成功",
+   "detail": "status 404・リンク 0"
+  },
+  {
+   "group": "導線",
+   "name": "サービス：価格（¥1,000×3・¥3,000×2）・購入ボタンは無効・サンプルだけリンク",
+   "status": "成功",
+   "detail": "{\"prices\":[\"¥1,000\",\"¥3,000\",\"¥1,000\",\"¥1,000\",\"¥3,000\"],\"buyLinks\":0,\"disabled\":5}"
+  },
+  {
+   "group": "導線",
+   "name": "サービス：相談・依頼9件、それぞれ問い合わせ（項目つき）へ",
+   "status": "成功",
+   "detail": "counseling streamer ai bizdev labor org writing collab sponsor"
+  },
+  {
+   "group": "サービス",
+   "name": "6つの分類（診断・自己理解／個人相談／クリエイター支援／AI・事業開発／組織・人材支援／執筆・パートナーシップ）に分かれている",
+   "status": "成功",
+   "detail": "{\"personal\":[\"counseling\"],\"creator\":[\"streamer\"],\"venture\":[\"ai\",\"bizdev\"],\"people\":[\"labor\",\"org\"],\"partnership\":[\"writing\",\"collab\",\"sponsor\"]}"
+  },
+  {
+   "group": "サービス",
+   "name": "目次の件数は単位つき（レポート 5件・サービス 1/1/2/2/3件）",
+   "status": "成功",
+   "detail": "レポート 5件／サービス 1件／サービス 1件／サービス 2件／サービス 2件／サービス 3件"
+  },
+  {
+   "group": "サービス",
+   "name": "相談・依頼9件すべてに「受付準備中」と料金「未確定」",
+   "status": "成功",
+   "detail": "{\"badge\":true,\"price\":\"未確定（内容をうかがって個別にお見積り）\"}"
+  },
+  {
+   "group": "サービス",
+   "name": "目次・レポートの格子に空きのマスがない（390・768・1024・1440px）",
+   "status": "成功",
+   "detail": "{\"390\":[0,0],\"768\":[0,0],\"1024\":[0,0],\"1440\":[0,0]}"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "サービスから来ると項目が選ばれている（AIコンサルティング）",
+   "status": "成功",
+   "detail": "/contact/?type=ai#contact-form"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "項目（お名前・団体名・メール・電話・問い合わせ項目・内容）と11の選択肢",
+   "status": "成功",
+   "detail": "お名前・団体名・メールアドレス・電話番号・問い合わせ項目・お問い合わせ内容｜11"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "空のまま「確認」→ 必須4項目のエラー・最初の欄にフォーカス・先へ進まない",
+   "status": "成功",
+   "detail": "{\"errs\":4,\"sum\":true,\"focus\":\"cf-name\",\"confirm\":false}"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "メールの形式の誤りを指摘",
+   "status": "成功",
+   "detail": "{\"errs\":[\"cf-email\"],\"focus\":\"cf-email\"}"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "「確認」で確認画面へ（入力内容・未入力の表示・見出しにフォーカス）",
+   "status": "成功",
+   "detail": "{\"shown\":true,\"form\":true,\"rows\":[\"テスト 太郎\",\"（未入力）\",\"taro@example.com\",\"（未入力）\",\"執筆・コラム\",\"コラムの執筆について相談したいです。\\n2行目\"],\"focus\":\"cc-h\",\"step\":\"2\"}"
+  },
+  {
+   "group": "問い合わせ",
+   "name": "「修正する」で入力が残ったまま戻る",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "問い合わせ",
+   "name": "「送信する」で完了画面（試作：送信しない）",
+   "status": "成功",
+   "detail": "{\"done\":true,\"focus\":\"cd-h\",\"step\":\"3\"}"
+  },
+  {
+   "group": "星縁",
+   "name": "紹介ページは「カードの見本 → 載せられる項目 → 公開状況」の順",
+   "status": "成功",
+   "detail": "カードの見本 → 載せられる項目 → 公開状況"
+  },
+  {
+   "group": "星縁",
+   "name": "見本は大きく表示し「開発中の見本」「架空のプロフィール」と明記（スマホでも画面幅いっぱい）",
+   "status": "成功",
+   "detail": "390px / 開発中の見本架空のプロフィールを、このサイトの素材で組み直したものです。実際のカードとは色や配置が変わることがあります。"
+  },
+  {
+   "group": "星縁",
+   "name": "載せられる項目に推し・遊び方・活動時間があり、元素診断のタイプの連携は「開発中」",
+   "status": "成功",
+   "detail": "9項目"
+  },
+  {
+   "group": "星縁",
+   "name": "公開状況：見本は公開中、作成・タイプ連携は開発中、お知らせは準備中（閲覧者が現在の段階を判断できる）",
+   "status": "成功",
+   "detail": "カードの見本：公開中／カードの作成：開発中／元素診断のタイプの連携：開発中／公開のお知らせ：準備中"
+  },
+  {
+   "group": "星縁",
+   "name": "作成・通知登録のボタンやフォームはまだ置かない",
+   "status": "成功",
+   "detail": "0"
+  },
+  {
+   "group": "星縁",
+   "name": "ツールのページの公開フラグとは独立（flags.tools が false でも星縁の紹介ページは出る）",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "PC（1440px）：星縁の見本とコピーが横並び（見本が左・幅 560px 以上）",
+   "status": "成功",
+   "detail": "{\"fr\":791.984375,\"hl\":839.984375,\"bl\":839.984375,\"fw\":671.984375}"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "PC（1440px）：二つの診断カードが横並びで最初の画面に入る",
+   "status": "成功",
+   "detail": "838,838"
+  },
+  {
+   "group": "HOME",
+   "name": "ファーストビュー（390×844）に元素診断・邪眼診断の入口が2つとも入る",
+   "status": "成功",
+   "detail": "元素診断 370〜536px／邪眼診断 548〜714px / 画面 844px"
+  },
+  {
+   "group": "HOME",
+   "name": "ファーストビュー（375×667）に元素診断・邪眼診断の入口が2つとも入る",
+   "status": "成功",
+   "detail": "元素診断 261〜427px／邪眼診断 439〜605px / 画面 667px"
+  },
+  {
+   "group": "HOME",
+   "name": "ファーストビュー（768×1024）に元素診断・邪眼診断の入口が2つとも入る",
+   "status": "成功",
+   "detail": "元素診断 486〜811px／邪眼診断 486〜811px / 画面 1024px"
+  },
+  {
+   "group": "HOME",
+   "name": "ファーストビュー（1440×900）に元素診断・邪眼診断の入口が2つとも入る",
+   "status": "成功",
+   "detail": "元素診断 591〜838px／邪眼診断 591〜838px / 画面 900px"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "スマホ 390×844 の最初の画面で、二つの診断の名前・説明・無料の範囲・「無料で診断する →」が文字で見える",
+   "status": "成功",
+   "detail": "元素診断:true/true/true/true　邪眼診断:true/true/true/true"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "診断カードの文言（元素診断＝性格・行動・価値観…／100問・結果まで無料、邪眼診断＝欲求や葛藤…／50問・結果まで無料）",
+   "status": "成功",
+   "detail": "性格・行動・価値観から、あなたのタイプを見つける。100問・結果まで無料／自分の欲求や葛藤、心が揺れたときの反応を知る。50問・結果まで無料"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "診断カードはカード全体が一つのリンク（中に別のリンク・ボタンなし）で、既存の診断の入口へ",
+   "status": "成功",
+   "detail": "https://element-diagnosis-five.vercel.app/ https://element-diagnosis-five.vercel.app/jagan/"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "「二つの診断の違い」はカードの下の補助リンク（診断ページの比較へ）",
+   "status": "成功",
+   "detail": "{\"href\":\"/diagnosis/#h-compare\",\"text\":\"二つの診断の違い\",\"below\":true}"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "TOP の順番：無料診断 → 星縁 → 35タイプ → 書庫 → サービス",
+   "status": "成功",
+   "detail": "144 < 815 < 1703 < 2587 < 3400"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "4つの柱（リンクなしの星縁枠）はなくなり、星縁は専用の欄に",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "星縁の欄：見出し・本文・状態「開発中」・ボタン「スターコネクトのカード見本を見る →」（ポータル内の紹介ページへ）",
+   "status": "成功",
+   "detail": "推しも、遊び方も。あなたらしさが伝わる一枚に。／スターコネクトのカード見本を見る → → /starconnect/"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "星縁の見本：画像が読み込まれ、架空のプロフィールと明記。代替テキストに名前・推し・遊び方",
+   "status": "成功",
+   "detail": "1920px / 開発中の見本。架空のプロフィールです。"
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "星縁の見本（スマホ 390px）：画面の幅いっぱいに出し、画像の中の遊び方のタグ・推しが約12px以上",
+   "status": "成功",
+   "detail": "表示幅 390px → タグ 13.0px・推し 17.6px"
+  },
+  {
+   "group": "計測",
+   "name": "ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）とスターコネクト紹介への移動（starconnect_intro）だけ。外部の計測タグは入れていない",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "HOME（v2.8）",
+   "name": "星縁のボタンを押すとポータル内の星縁紹介ページに着く",
+   "status": "成功",
+   "detail": "/starconnect/"
+  },
+  {
+   "group": "HOME",
+   "name": "サービス欄は紋章つきの6分類（リンク先・名前）",
+   "status": "成功",
+   "detail": "診断・自己理解・個人相談・クリエイター支援・AI・事業開発・組織・人材支援・執筆・パートナーシップ"
+  },
+  {
+   "group": "HOME",
+   "name": "サービスのタイル：カード全体が1つのリンク・紋章は装飾（読み上げない）・価格や長い説明を載せない",
+   "status": "成功",
+   "detail": "16,11,15,17,13,22"
+  },
+  {
+   "group": "HOME",
+   "name": "サービスのタイル：スマホ（390px）は2列×3段",
+   "status": "成功",
+   "detail": "2列"
+  },
+  {
+   "group": "HOME",
+   "name": "元素の輪：7元素それぞれが診断ページの絞り込みへのリンク",
+   "status": "成功",
+   "detail": "/diagnosis/?el=py#types /diagnosis/?el=hy#types /diagnosis/?el=cr#types /diagnosis/?el=el#types /diagnosis/?el=an#types /diagnosis/?el=ge#types /diagnosis/?el=de#types"
+  },
+  {
+   "group": "HOME",
+   "name": "35タイプの一覧（本番のタイプ解説への内部リンク35件）は折りたたみの中に残す",
+   "status": "成功",
+   "detail": "35件"
+  },
+  {
+   "group": "HOME",
+   "name": "「35タイプの名前を一覧で見る」で一覧が開く",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "HOME",
+   "name": "TOP の本文の文字数（スマホ 1,300字以下。v2.6 は 1,904字・v2.7 は 1,059字。v2.8 は指示による星縁の欄と診断の説明文の分を見込む）",
+   "status": "成功",
+   "detail": "1242字"
+  },
+  {
+   "group": "HOME",
+   "name": "元素の輪の「炎」→ 診断ページで炎の5タイプに絞った状態で開く",
+   "status": "成功",
+   "detail": "/diagnosis/?el=py#types"
+  },
+  {
+   "group": "HOME",
+   "name": "サービスのタイル：PC（1440px）は3列×2段",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "文字",
+   "name": "全25ページ（390px）で 12px 未満の文字がない",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "文字",
+   "name": "全25ページ（1440px）で 12px 未満の文字がない",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "表示演出",
+   "name": "JS が動かない時も / の内容がすべて見える（15要素）",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "表示演出",
+   "name": "JS が動かない時も /service/ の内容がすべて見える（18要素）",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "表示演出",
+   "name": "JS が動かない時も /archive/ の内容がすべて見える（3要素）",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "表示演出",
+   "name": "JS が動かない時も /about/ の内容がすべて見える（11要素）",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "表示演出",
+   "name": "動きを減らす設定では、スクロールしなくても SERVICE の全要素が見える",
+   "status": "成功",
+   "detail": "透明 0件 / 18"
+  },
+  {
+   "group": "表示演出",
+   "name": "通常は、画面の外の要素だけが後から浮かび上がる（最初の画面は隠さない）",
+   "status": "成功",
+   "detail": "読み込み直後に画面外で待機 18件"
+  },
+  {
+   "group": "表示演出",
+   "name": "ページ内リンク（/service/#g-people）で開くと、行き先と通り過ぎた要素が見える",
+   "status": "成功",
+   "detail": "{\"target\":true,\"above\":0}"
+  },
+  {
+   "group": "表示演出",
+   "name": "キーボードでフォーカスが入った要素はすぐに表示",
+   "status": "成功",
+   "detail": "{\"inn\":true,\"op\":\"1\"}"
+  },
+  {
+   "group": "表示演出",
+   "name": "印刷するときは全要素を表示",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "表示演出",
+   "name": "最後までスクロールすると SERVICE の全要素が表示される（大きな空白が残らない）",
+   "status": "成功",
+   "detail": "透明 0件"
+  },
+  {
+   "group": "記事の件数",
+   "name": "0件：ビルド成功・記事ページ 0・棚のページ 0・注目 0・一覧のデータ 0",
+   "status": "成功",
+   "detail": "記事 0・棚 0・注目 0・データ 0"
+  },
+  {
+   "group": "記事の件数",
+   "name": "1件：ビルド成功・記事ページ 1・棚のページ 1・注目 1・一覧のデータ 1",
+   "status": "成功",
+   "detail": "記事 1・棚 1・注目 1・データ 1"
+  },
+  {
+   "group": "記事の件数",
+   "name": "12件：ビルド成功・記事ページ 12・棚のページ 5・注目 3・一覧のデータ 12",
+   "status": "成功",
+   "detail": "記事 12・棚 5・注目 3・データ 12"
+  },
+  {
+   "group": "記事の件数",
+   "name": "100件：ビルド成功・記事ページ 100・棚のページ 5・注目 3・一覧のデータ 100",
+   "status": "成功",
+   "detail": "記事 100・棚 5・注目 3・データ 100"
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：ビルド成功・記事ページ 500・棚のページ 25・注目 3・一覧のデータ 500",
+   "status": "成功",
+   "detail": "記事 500・棚 25・注目 3・データ 500"
+  },
+  {
+   "group": "記事の件数",
+   "name": "0件：HOME・書庫がエラーなく開き、「記事はありません」の案内",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：1ページ12件・42ページ・ページ送りのボタンは10個以下・横スクロールなし（390px）",
+   "status": "成功",
+   "detail": "{\"items\":12,\"count\":\"500件｜1 / 42ページ\",\"btns\":5,\"sw\":390,\"w\":390}"
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：「次へ」で2ページ目・URL に page=2",
+   "status": "成功",
+   "detail": "500件｜2 / 42ページ"
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：最後のページ（?page=42）に8件・ボタン10個以下",
+   "status": "成功",
+   "detail": "{\"items\":8,\"count\":\"500件｜42 / 42ページ\",\"btns\":5,\"sw\":390,\"w\":390}"
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：棚のページの5ページ目（/archive/category/self/page/5/）に4件",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "記事の件数",
+   "name": "500件：コンソールエラーなし",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "公開管理",
+   "name": "本番のビルド（--mode=production）：今のサンプル12件・下書き1件は1件も出ない・検査に合格",
+   "status": "成功",
+   "detail": "../../../../tmp/portal-check-3GfqDT/prod-real/ を生成（production）：9ページ（記事 0件・除外 13件：draft 1・sample 12） / 公開前の検査：サンプル・下書きの混入なし"
+  },
+  {
+   "group": "公開管理",
+   "name": "承認済み＋サンプル＋下書き：本番は承認済みだけ、試作は承認済み＋サンプル（下書きはどちらも出ない）",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "公開管理",
+   "name": "承認済みの記事には SAMPLE の表示・サンプルの注記が出ない",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "公開管理",
+   "name": "公開前の検査（tools/check-release.mjs）は、試作の site/ のサンプル混入を検出して失敗する",
+   "status": "成功",
+   "detail": "本番に出せないもの 66件："
+  },
+  {
+   "group": "公開管理",
+   "name": "本番の出力にサンプルが紛れ込んだら検出できる（わざと混ぜて確認）",
+   "status": "成功",
+   "detail": "index.html：sample の記事が載っている / index.html：承認されていない記事 only-sample（sample）へのリンク"
+  },
+  {
+   "group": "公開管理",
+   "name": "承認日（approvedAt）のない approved はビルドを止める",
+   "status": "成功",
+   "detail": "- no-date.md: approved には承認日 approvedAt（YYYY-MM-DD）が必要"
+  },
+  {
+   "group": "公開管理",
+   "name": "承認済みの記事からサンプルへの関連付けはビルドを止める",
+   "status": "成功",
+   "detail": "- ap-one（approved）から、より公開の段階が低い sm-one（sample）へ関連付けている"
+  },
+  {
+   "group": "公開管理",
+   "name": "廃止した status: published はビルドを止める（段階の付け直しを促す）",
+   "status": "成功",
+   "detail": "- old-one.md: status は draft・sample・approved のどれか（published は廃止：サンプルは sample、承認済みは approved）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「javascript:alert(1)」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「javascript:alert(1」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「JaVaScRiPt:alert(1)」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「JaVaScRiPt:alert(1」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「data:text/html,x」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「data:text/html,x」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「//evil.example/」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「//evil.example/」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「/\\evil.example/」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「/\\evil.example/」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "Markdown のリンク先「vbscript:x」はビルドを止める",
+   "status": "成功",
+   "detail": "- bad-link.md: 使えないリンク先「vbscript:x」（https://・/・#・mailto: だけ）"
+  },
+  {
+   "group": "安全性",
+   "name": "許可したリンク先（/・https://・#・mailto:）は通り、外部リンクに rel=\"noopener\"",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "安全性",
+   "name": "JSON-LD・一覧のデータ：題名の </script> などは \\u003c 等に置き換わり、元の文字列に戻せる",
+   "status": "成功",
+   "detail": "JSON-LD 2件"
+  },
+  {
+   "group": "プライバシー",
+   "name": "運営者が特定されうる情報（本名・勤務先・業種と年数・役職など）を載せていない",
+   "status": "成功",
+   "detail": "なし"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text on --bg（基準 4.5:1）",
+   "status": "成功",
+   "detail": "16.27:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text-2 on --bg（基準 4.5:1）",
+   "status": "成功",
+   "detail": "10.30:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text-2 on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "10.03:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text-2 on --surface（基準 4.5:1）",
+   "status": "成功",
+   "detail": "9.66:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text-3 on --bg（基準 4.5:1）",
+   "status": "成功",
+   "detail": "6.03:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--text-3 on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "5.87:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--gold on --bg（基準 4.5:1）",
+   "status": "成功",
+   "detail": "11.09:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--gold on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "10.80:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--ok on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "10.60:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--wait on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "10.40:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--dev on --bg-2（基準 4.5:1）",
+   "status": "成功",
+   "detail": "9.88:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--danger on --bg（基準 4.5:1）",
+   "status": "成功",
+   "detail": "8.97:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "--focus on --bg（基準 3:1）",
+   "status": "成功",
+   "detail": "15.23:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "主ボタン（#15110a on --gold）",
+   "status": "成功",
+   "detail": "10.39:1"
+  },
+  {
+   "group": "コントラスト",
+   "name": "試作の帯（#f1dca6 on #1a1408）",
+   "status": "成功",
+   "detail": "13.53:1"
+  },
+  {
+   "group": "外部通信",
+   "name": "127.0.0.1 以外へのリクエスト 0 件（計測タグ・本番 API・外部フォントなし）",
+   "status": "成功",
+   "detail": ""
+  },
+  {
+   "group": "未実施",
+   "name": "実機（iPhone Safari・Android Chrome）での表示",
+   "status": "未実施",
+   "detail": "Chromium の幅の切り替えだけで確認"
+  },
+  {
+   "group": "未実施",
+   "name": "スクリーンリーダー（VoiceOver・NVDA）での読み上げ",
+   "status": "未実施",
+   "detail": "属性（aria・見出し・ラベル）の確認まで"
+  },
+  {
+   "group": "未実施",
+   "name": "日本語の明朝体での表示",
+   "status": "未実施",
+   "detail": "この環境に日本語の明朝体がなく、ゴシック体で描画されている（下記の注を参照）"
+  },
+  {
+   "group": "未実施",
+   "name": "本番の診断・決済・マイページとのつなぎ込み",
+   "status": "未実施",
+   "detail": "試作は本番へのリンクだけ。リンク先は開いていない"
+  }
+ ]
+}

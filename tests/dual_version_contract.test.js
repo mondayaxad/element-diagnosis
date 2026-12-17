@@ -6,6 +6,8 @@
 // Supabase・API はすべて偽物。Playwright が無い環境では skip する。
 //   実行: node --test tests/dual_version_contract.test.js
 'use strict';
+// 私の記録（スターコネクト）：記録・購入の部品は診断履歴（#records）の画面にある。マイページを開く試験は、その画面で開く
+const mpRecordsUrl = (u) => (/\/mypage(\.html)?(\?|$)/.test(u) && !u.includes('#') ? u + '#records' : u);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
@@ -114,7 +116,7 @@ async function mypage(purchasedKeys) {
     linkCalls.push({ method: req.method(), auth: req.headers().authorization, body: JSON.parse(req.postData() || '{}') });
     return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"stub"}' }); // 遷移させない
   });
-  await p.goto(base + '/mypage.html');
+  await p.goto(base + mpRecordsUrl('/mypage.html'));
   await p.waitForSelector('.mp-latest', { state: 'attached' });
   p.__ctx = ctx; p.__calls = linkCalls;
   return p;

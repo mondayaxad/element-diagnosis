@@ -1,0 +1,524 @@
+[
+  {
+    "name": "ヴェスナ",
+    "wiki_name": "ヴェスナ",
+    "element": "風",
+    "weapon": "片手剣",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%83%B4%E3%82%A7%E3%82%B9%E3%83%8A",
+    "basis_tags": [
+      "遊び心",
+      "型破り",
+      "社交",
+      "忠誠",
+      "主導",
+      "創造"
+    ],
+    "personality": {
+      "O": 75,
+      "C": 55,
+      "E": 80,
+      "A": 65,
+      "N": 35
+    },
+    "style": {
+      "AGY": 80,
+      "REL": 60,
+      "ROL": 70,
+      "REF": 55,
+      "AUT": 75
+    },
+    "values": {
+      "SD": 80,
+      "ST": 90,
+      "HE": 85,
+      "AC": 65,
+      "PO": 50,
+      "SE": 35,
+      "CO": 30,
+      "TR": 55,
+      "BE": 80,
+      "UN": 70
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 0.9,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 80,
+          "C": 55,
+          "E": 85,
+          "A": 65,
+          "N": 35
+        },
+        "style": {
+          "AGY": 85,
+          "REL": 60,
+          "ROL": 70,
+          "REF": 55,
+          "AUT": 80
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "wikiwiki.jp/genshinwiki（キャラクター詳細・ストーリー1〜5・星の楔・ボイス）",
+      "basis": [
+        "型破り・遊び心：猛スピードの列車運転、同僚の皿へのレモン、ダニカへの悪戯（キャラクター詳細・ボイス）",
+        "主導：冬契軍司令官「女皇の刃」、皇都評議会最年少議員の可能性（キャラクター詳細・ストーリー5）",
+        "忠誠：「お母さまも、ストリヴォージャ家も、女皇陛下のことも、絶対に裏切りません」（ストーリー5）",
+        "創造・博愛：「愛とは創造です」、人々の「生の印」を守るために天理に抗う（ストーリー5・ヴェスナを知る・5）",
+        "社交・快楽：晩餐会・テープカットを引き受ける、収集、「今欲しいものは今手に入れる」（ヴェスナを知る・2/3）",
+        "悲しみを抑える：「隊長」の死を前に作業を続け、涙を隠す（星の楔）"
+      ]
+    }
+  },
+  {
+    "name": "ヴォジャニーツァ",
+    "wiki_name": "ヴォジャニーツァ",
+    "element": "水",
+    "weapon": "法器",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%83%B4%E3%82%A9%E3%82%B8%E3%83%A3%E3%83%8B%E3%83%BC%E3%83%84%E3%82%A1",
+    "basis_tags": [
+      "表現",
+      "芸術",
+      "自律",
+      "共感",
+      "自負",
+      "粘り強さ"
+    ],
+    "personality": {
+      "O": 75,
+      "C": 50,
+      "E": 70,
+      "A": 70,
+      "N": 50
+    },
+    "style": {
+      "AGY": 60,
+      "REL": 65,
+      "ROL": 80,
+      "REF": 50,
+      "AUT": 80
+    },
+    "values": {
+      "SD": 85,
+      "ST": 60,
+      "HE": 70,
+      "AC": 70,
+      "PO": 30,
+      "SE": 35,
+      "CO": 35,
+      "TR": 55,
+      "BE": 80,
+      "UN": 85
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 1,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 75,
+          "C": 50,
+          "E": 70,
+          "A": 70,
+          "N": 50
+        },
+        "style": {
+          "AGY": 60,
+          "REL": 65,
+          "ROL": 80,
+          "REF": 50,
+          "AUT": 80
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "wikiwiki.jp/genshinwiki（キャラクター詳細・ストーリー1〜5・神の目・ボイス）",
+      "basis": [
+        "表現・芸術：コロレフスキー劇団のプリマドンナ、曲目なしで一人で歌い続ける（神の目）",
+        "自律：同族が去っても街に残る、「神に見つめられる」より観客に見つめられたい（ストーリー4・ボイス）",
+        "共感・博愛：「どっちも悲しまずに済むように、あたしは残って歌い続ける」（ヴォジャニーツァを知る・3）",
+        "普遍主義：「誰もが等しくこの世界の子であり、万物にはもとより違いなどない」（ストーリー2）",
+        "自負：「劇団の中で一番歌が上手いのはあたし」（初めまして）",
+        "粘り強さ：十人のうち一人でも心から聴く人がいれば残る、という規則（ヴォジャニーツァを知る・4/5）"
+      ]
+    }
+  },
+  {
+    "name": "バレリー",
+    "wiki_name": "バレリー",
+    "element": "雷",
+    "weapon": "片手剣",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%83%90%E3%83%AC%E3%83%AA%E3%83%BC",
+    "basis_tags": [
+      "規律",
+      "役割責任",
+      "実利",
+      "保護",
+      "戦略",
+      "謙虚"
+    ],
+    "personality": {
+      "O": 45,
+      "C": 85,
+      "E": 45,
+      "A": 60,
+      "N": 45
+    },
+    "style": {
+      "AGY": 70,
+      "REL": 60,
+      "ROL": 85,
+      "REF": 75,
+      "AUT": 45
+    },
+    "values": {
+      "SD": 50,
+      "ST": 35,
+      "HE": 25,
+      "AC": 80,
+      "PO": 45,
+      "SE": 85,
+      "CO": 80,
+      "TR": 55,
+      "BE": 80,
+      "UN": 55
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 0.75,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 40,
+          "C": 95,
+          "E": 45,
+          "A": 60,
+          "N": 40
+        },
+        "style": {
+          "AGY": 75,
+          "REL": 65,
+          "ROL": 95,
+          "REF": 80,
+          "AUT": 45
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "wikiwiki.jp/genshinwiki（キャラクター詳細・ストーリー1〜5・神の目・ボイス）",
+      "basis": [
+        "規律：時間は行動の鉄則、厳密なスケジュール管理（ボイス・ストーリー4）",
+        "役割責任：上官の不手際の後始末を引き受け、部隊を最良の戦備状態に保つ（ストーリー4・女皇陛下について）",
+        "実利：鉱夫の家の出身、両親の暮らしのために軍に入る（神の目・バレリーを知る・4）",
+        "保護：戦友に一滴の血も無駄に流させない、要人・研究者の警護（ストーリー3/5）",
+        "戦略：特殊任務隊の創設、異例の脅威への対処（ストーリー1/5）",
+        "謙虚：「英雄」に相応しいと思ったことはない、凡人の限界を悟る（神の目・バレリーを知る・5）"
+      ]
+    }
+  },
+  {
+    "name": "ミティヤ",
+    "wiki_name": "ミティヤ",
+    "element": "雷",
+    "weapon": "法器",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%83%9F%E3%83%86%E3%82%A3%E3%83%A4",
+    "basis_tags": [
+      "知的探究",
+      "好奇心",
+      "遊び心",
+      "自由",
+      "自律",
+      "創造"
+    ],
+    "personality": {
+      "O": 80,
+      "C": 35,
+      "E": 70,
+      "A": 65,
+      "N": 40
+    },
+    "style": {
+      "AGY": 55,
+      "REL": 55,
+      "ROL": 45,
+      "REF": 75,
+      "AUT": 80
+    },
+    "values": {
+      "SD": 95,
+      "ST": 85,
+      "HE": 75,
+      "AC": 60,
+      "PO": 20,
+      "SE": 30,
+      "CO": 20,
+      "TR": 25,
+      "BE": 65,
+      "UN": 70
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 0.7,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 95,
+          "C": 30,
+          "E": 75,
+          "A": 70,
+          "N": 35
+        },
+        "style": {
+          "AGY": 55,
+          "REL": 55,
+          "ROL": 40,
+          "REF": 85,
+          "AUT": 90
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "wikiwiki.jp/genshinwiki（キャラクター詳細・ストーリー1〜5・星の楔・ボイス）",
+      "basis": [
+        "知的探究・好奇心：エネルギー分野の専門家、星の楔を分解して調べたい（キャラクター詳細・星の楔）",
+        "自由・自律：仕事を抜け出す「逃亡公式」、「誰にも邪魔されない──これが自由！」（ストーリー3・突破）",
+        "遊び心：劇場の客席で研究、バレリーを足止めする頼み（ボイス）",
+        "創造：「インスピレーションは人生経験のサンプルの蓄積から生まれる」（ストーリー5）",
+        "計画より勢い：仕事は最後の十日にまとめてやる（ヴェスナについて）",
+        "友好的：「陽気で友好的」「付き合いやすい」という同僚の評（ストーリー2）"
+      ]
+    }
+  },
+  {
+    "name": "ダニカ",
+    "wiki_name": "ダニカ",
+    "element": "雷",
+    "weapon": "両手剣",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%83%80%E3%83%8B%E3%82%AB",
+    "basis_tags": [
+      "規律",
+      "完成度",
+      "寡黙",
+      "忠誠",
+      "奉仕",
+      "保護"
+    ],
+    "personality": {
+      "O": 50,
+      "C": 85,
+      "E": 35,
+      "A": 50,
+      "N": 40
+    },
+    "style": {
+      "AGY": 60,
+      "REL": 55,
+      "ROL": 85,
+      "REF": 70,
+      "AUT": 60
+    },
+    "values": {
+      "SD": 65,
+      "ST": 45,
+      "HE": 25,
+      "AC": 75,
+      "PO": 40,
+      "SE": 80,
+      "CO": 80,
+      "TR": 75,
+      "BE": 70,
+      "UN": 60
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 0.8,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 50,
+          "C": 95,
+          "E": 30,
+          "A": 50,
+          "N": 40
+        },
+        "style": {
+          "AGY": 60,
+          "REL": 55,
+          "ROL": 95,
+          "REF": 75,
+          "AUT": 65
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "gi.gachabase.net（キャラクター詳細・ストーリー・ボイス）",
+      "basis": [
+        "規律・完成度：燭台は指三本分の間隔、ミリ単位で物を戻す（ストーリー1・シェアしたいこと）",
+        "寡黙：「時計のように正確で、影のように寡黙で、家具のように静かに」（最高の理想）",
+        "忠誠・奉仕：宮廷メイド長として陛下の威光を支える、陛下の「大願」を理解して帰国（ダニカを知る・5）",
+        "保護・公正：権力の死角の「汚れ」を拭い去る「掃討の侍女」、賄賂を退ける（キャラクター詳細・ストーリー1）",
+        "自分で道を選ぶ：定められた道に反発し、冒険者・傭兵として八年を過ごす（ダニカを知る・2〜4）",
+        "笑いをこらえる：冗談に弱いことを悩みにする（悩み・ストーリー1）"
+      ]
+    }
+  },
+  {
+    "name": "アナスターシャ",
+    "wiki_name": "アナスターシャ",
+    "element": "氷",
+    "weapon": "弓",
+    "region": "スネージナヤ",
+    "profile_version": "ETI-CHAR-2.2.0",
+    "evidence_confidence": "high",
+    "source_url": "https://wikiwiki.jp/genshinwiki/%E3%82%A2%E3%83%8A%E3%82%B9%E3%82%BF%E3%83%BC%E3%82%B7%E3%83%A3",
+    "basis_tags": [
+      "主導",
+      "役割責任",
+      "保護",
+      "反骨",
+      "過去の負荷",
+      "戦略"
+    ],
+    "personality": {
+      "O": 65,
+      "C": 80,
+      "E": 40,
+      "A": 60,
+      "N": 55
+    },
+    "style": {
+      "AGY": 85,
+      "REL": 55,
+      "ROL": 85,
+      "REF": 75,
+      "AUT": 80
+    },
+    "values": {
+      "SD": 75,
+      "ST": 35,
+      "HE": 20,
+      "AC": 70,
+      "PO": 85,
+      "SE": 80,
+      "CO": 40,
+      "TR": 45,
+      "BE": 90,
+      "UN": 90
+    },
+    "legacy": {
+      "old_big5": null,
+      "old_enneagram": null,
+      "old_nation_field": null
+    },
+    "audit": {
+      "big5_updated": false,
+      "region_corrected": false,
+      "profile_rebalanced": false,
+      "added_in": "ETI-CHAR-2.2.0"
+    },
+    "coordinate_calibration": {
+      "method": "v22_frequency_calibration",
+      "shrink_k_personality_style": 0.8,
+      "evidence_coordinates": {
+        "personality": {
+          "O": 70,
+          "C": 85,
+          "E": 40,
+          "A": 60,
+          "N": 55
+        },
+        "style": {
+          "AGY": 95,
+          "REL": 55,
+          "ROL": 95,
+          "REF": 80,
+          "AUT": 90
+        }
+      },
+      "note": "資料から付けた値（evidence_coordinates）の向きと順序を保ち、性格・行動スタイルの50からの離れだけを係数kで縮めて5刻みに丸めた。価値観は中心化してコサインで比べるため変更なし"
+    },
+    "evidence": {
+      "source_capture": "gi.gachabase.net（キャラクター詳細・ストーリー1〜5・ボイス）",
+      "basis": [
+        "主導・役割責任：スネージナヤの女皇、「私の責務は、民を幸せにすること」（自身について・責務）",
+        "保護・博愛：家を失った子供たちに居場所を与える「壁炉の家」、ファデュイの兵を救う（ボイス・ストーリー3）",
+        "反骨：天理に反旗を翻し、盤上の勝負そのものを否定する（アナスターシャを知る・4、神の心）",
+        "過去の負荷：書き換えられた記憶、「この世界で、私は誰よりも罪深い」（ストーリー2・突破）",
+        "戦略：ヤドリギ計画・璃月との契約を理性で設計し、「必要な犠牲」に自らを含める（ヤドリギ）",
+        "行動を伴う愛：「行動を伴う愛は、想像するだけの愛よりもずっと困難」（アナスターシャを知る・3）"
+      ]
+    }
+  }
+]

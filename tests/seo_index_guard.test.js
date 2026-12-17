@@ -33,7 +33,7 @@ test('方針の未定義を検出：dist の HTML はすべて scripts/seo-polic
   assert.deepEqual(missing, [], `インデックス方針が未定義の公開ページ: ${missing.join(', ')}`);
   const gone = Object.keys(P.PAGES).filter((f) => !html.includes(f));
   assert.deepEqual(gone, [], `方針一覧にあるが公開されていないページ: ${gone.join(', ')}`);
-  assert.equal(pages('index').length, 38);
+  assert.equal(pages('index').filter(([, v]) => !v.portal).length, 38); // 総合ポータルの分は scripts/portal-release.json の index に従う（portal_integration のテスト）
 });
 
 test('方針の未定義を検出：vercel.json の rewrite・HTML を返す API はすべて方針一覧に載っている', () => {

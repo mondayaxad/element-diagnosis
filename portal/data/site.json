@@ -1,0 +1,589 @@
+{
+ "_note": "試作用の設定。価格・販売状況は origin/main（53472ca）と本番 /api/public-config の読み取り（2026-12-07）に基づく。数値・日付の『要確認』は運営者の確認前。",
+ "brand": {
+  "site": "元素診断",
+  "siteEn": "ElementDiagnosis",
+  "name": "MONDAY AXAD",
+  "kana": "マンデー・アクスト",
+  "copy": "己を知り、世界を識る。",
+  "mission": "物語と心理学を通じて、自分自身と他者への理解を深める。"
+ },
+ "production": "https://element-diagnosis-five.vercel.app",
+ "nav": [
+  {
+   "key": "home",
+   "label": "HOME",
+   "ja": "ホーム",
+   "href": "/"
+  },
+  {
+   "key": "diagnosis",
+   "label": "DIAGNOSIS",
+   "ja": "診断",
+   "href": "/diagnosis/"
+  },
+  {
+   "key": "archive",
+   "label": "ARCHIVE",
+   "ja": "書庫",
+   "href": "/archive/"
+  },
+  {
+   "key": "tools",
+   "label": "TOOLS",
+   "ja": "ツール",
+   "href": "/tools/"
+  },
+  {
+   "key": "service",
+   "label": "SERVICE",
+   "ja": "サービス",
+   "href": "/service/"
+  },
+  {
+   "key": "about",
+   "label": "ABOUT",
+   "ja": "運営について",
+   "href": "/about/"
+  }
+ ],
+ "diagnoses": [
+  {
+   "key": "eti",
+   "name": "元素診断",
+   "en": "ELEMENT TYPE INDICATOR",
+   "questions": 100,
+   "minutes": "約15〜20分（目安・要確認）",
+   "lens": "性格・行動様式・価値観",
+   "basis": "Big Five・対人スタイル・シュワルツの価値観理論を参考",
+   "result": "元素（気質）・武器（関わり方）・国家（価値観）と35タイプ、近いキャラクター",
+   "url": "https://element-diagnosis-five.vercel.app/",
+   "short": "性格・価値観を知る",
+   "lead": "性格・行動・価値観から、あなたのタイプを見つける。",
+   "free": "100問・結果まで無料"
+  },
+  {
+   "key": "dti",
+   "name": "邪眼診断",
+   "en": "DELUSION TYPE INDICATOR",
+   "questions": 50,
+   "minutes": "約8〜10分（目安・要確認）",
+   "lens": "欲求・葛藤・反応傾向",
+   "basis": "パーソナリティ特性の研究（PID-5）を参考。医療診断ではない",
+   "result": "邪眼元素・異相・DTI コード、近いファトゥス",
+   "url": "https://element-diagnosis-five.vercel.app/jagan/",
+   "short": "欲求・葛藤を知る",
+   "lead": "自分の欲求や葛藤、心が揺れたときの反応を知る。",
+   "free": "50問・結果まで無料"
+  }
+ ],
+ "products": [
+  {
+   "id": "eti_analysis_v1",
+   "diagnosis": "元素診断",
+   "name": "解析レポート",
+   "price": 1000,
+   "pages": null,
+   "status": "販売中",
+   "where": "元素診断の結果ページ・マイページ",
+   "sample": "https://element-diagnosis-five.vercel.app/report_sample",
+   "entry": "https://element-diagnosis-five.vercel.app/"
+  },
+  {
+   "id": "eti_complete_v1",
+   "diagnosis": "元素診断",
+   "name": "完全解析",
+   "price": 3000,
+   "pages": "全46ページ",
+   "status": "販売中",
+   "where": "元素診断の結果ページ・マイページ",
+   "sample": "https://element-diagnosis-five.vercel.app/complete-sample",
+   "entry": "https://element-diagnosis-five.vercel.app/"
+  },
+  {
+   "id": "eti_type_report_v1",
+   "diagnosis": "元素診断",
+   "name": "タイプ別レポート",
+   "price": 1000,
+   "pages": null,
+   "status": "販売中",
+   "where": "タイプ解説ページ（/type/…）",
+   "sample": null,
+   "entry": "/diagnosis/#types"
+  },
+  {
+   "id": "jagan_report_v1",
+   "diagnosis": "邪眼診断",
+   "name": "邪眼解析レポート",
+   "price": 1000,
+   "pages": null,
+   "status": "販売中",
+   "where": "邪眼診断の結果ページ・共有リンク・マイページ",
+   "sample": "https://element-diagnosis-five.vercel.app/jagan/sample",
+   "entry": "https://element-diagnosis-five.vercel.app/jagan/"
+  },
+  {
+   "id": "jagan_complete_v1",
+   "diagnosis": "邪眼診断",
+   "name": "邪眼完全解析「DIPPER」",
+   "price": 3000,
+   "pages": "全23ページ",
+   "status": "販売中",
+   "where": "邪眼診断の結果ページ・共有リンク・マイページ",
+   "sample": "https://element-diagnosis-five.vercel.app/jagan/complete-sample",
+   "entry": "https://element-diagnosis-five.vercel.app/jagan/"
+  },
+  {
+   "id": "pair_report_v1",
+   "diagnosis": "星縁スターコネクト",
+   "name": "二人の相性解析",
+   "price": 1000,
+   "pages": null,
+   "status": "販売中",
+   "where": "星縁スターコネクトの相手のページ",
+   "sample": null,
+   "starconnect": true,
+   "entry": "https://element-diagnosis-five.vercel.app/seien#/shop"
+  }
+ ],
+ "tools": [
+  {
+   "key": "card",
+   "name": "自己紹介カード",
+   "series": "星縁（仮称）・第一段階",
+   "status": "開発中",
+   "desc": "元素診断の結果（未診断なら仮タイプ）から、X に載せられる自己紹介画像を作るツール。別の開発で進行中のため、ここでは案内枠だけを置く。カード公開・相互スターなどは未実装。"
+  },
+  {
+   "key": "notebook",
+   "name": "星願手帳",
+   "series": "将来のツール候補",
+   "status": "準備中",
+   "desc": "公開状況は未確認（リポジトリの main に該当する実装なし）。内容・公開時期は運営者の判断待ち。"
+  },
+  {
+   "key": "future",
+   "name": "将来の拡張枠",
+   "series": "研究・記録のツール",
+   "status": "構想",
+   "desc": "診断の記録を時系列で振り返る機能など。要件が決まるまで掲載しない想定の枠。"
+  }
+ ],
+ "news": [
+  {
+   "date": "2026-11-29",
+   "text": "邪眼診断：共有リンクから開いた結果でも、解析レポートを申し込めるようになりました。"
+  },
+  {
+   "date": "2026-11-26",
+   "text": "タイプ解説35ページに「同じ元素・武器種のキャラクター」を追加しました。"
+  },
+  {
+   "date": "2026-11-25",
+   "text": "タイプ解説ページを新しくし、タイプ別レポートの提供を始めました。"
+  },
+  {
+   "date": "2026-11-12",
+   "text": "邪眼診断を公開しました。"
+  }
+ ],
+ "sns": [
+  {
+   "name": "X",
+   "handle": "@mondayaxad",
+   "url": "https://x.com/mondayaxad"
+  },
+  {
+   "name": "note",
+   "handle": "元素診断の記事",
+   "url": "https://note.com/mondayaxad/n/ne73b307f6273"
+  }
+ ],
+ "stats": {
+  "label": "累計診断完了",
+  "value": "30万件",
+  "note": "公開から約3か月の延べ件数（人数ではありません）"
+ },
+ "legal": [
+  {
+   "label": "利用規約",
+   "href": "https://element-diagnosis-five.vercel.app/terms"
+  },
+  {
+   "label": "プライバシーポリシー",
+   "href": "https://element-diagnosis-five.vercel.app/privacy"
+  },
+  {
+   "label": "特定商取引法に基づく表記",
+   "href": "https://element-diagnosis-five.vercel.app/tokushoho"
+  }
+ ],
+ "archiveCategories": [
+  {
+   "key": "CHARACTER",
+   "ja": "キャラクター考察",
+   "desc": "キャラクターの言動を、元素・武器種と性格心理学の考え方から読み解く考察。"
+  },
+  {
+   "key": "ELEMENT",
+   "ja": "元素と武器種",
+   "desc": "7元素×5武器種、35タイプの仕組みと読み方。"
+  },
+  {
+   "key": "PSYCHOLOGY",
+   "ja": "心理学の基礎",
+   "desc": "Big Five や価値観の理論など、診断の土台にある性格心理学の基礎。"
+  },
+  {
+   "key": "DELUSION",
+   "ja": "邪眼と影",
+   "desc": "邪眼診断が映す、欲求・葛藤・反応傾向と心の影。"
+  },
+  {
+   "key": "SELF",
+   "ja": "自己理解",
+   "desc": "診断の結果を、日々の自己理解に生かすための考え方。"
+  }
+ ],
+ "flags": {
+  "tools": false
+ },
+ "contactCategories": [
+  {
+   "key": "diagnosis",
+   "label": "元素診断・邪眼診断"
+  },
+  {
+   "key": "report",
+   "label": "診断レポート"
+  },
+  {
+   "key": "counseling",
+   "label": "お悩み相談（個人）"
+  },
+  {
+   "key": "streamer",
+   "label": "配信者向けWebコンサルティング"
+  },
+  {
+   "key": "ai",
+   "label": "AIコンサルティング"
+  },
+  {
+   "key": "bizdev",
+   "label": "新規事業・Webサービス開発"
+  },
+  {
+   "key": "labor",
+   "label": "労務DX支援"
+  },
+  {
+   "key": "org",
+   "label": "組織づくり・人材育成"
+  },
+  {
+   "key": "writing",
+   "label": "執筆・コラム"
+  },
+  {
+   "key": "collab",
+   "label": "コラボ・連携"
+  },
+  {
+   "key": "sponsor",
+   "label": "スポンサー"
+  }
+ ],
+ "serviceGroups": [
+  {
+   "key": "personal",
+   "en": "Counsel",
+   "title": "個人相談",
+   "emblem": "counsel",
+   "lead": "診断の結果を手がかりに、アナタの悩みを一緒に整理します。"
+  },
+  {
+   "key": "creator",
+   "en": "Creator",
+   "title": "クリエイター支援",
+   "emblem": "creator",
+   "lead": "配信者・クリエイターの方へ。サイトと導線、参加型の企画、計測の設計を手伝います。"
+  },
+  {
+   "key": "venture",
+   "en": "AI & Venture",
+   "title": "AI・事業開発",
+   "emblem": "venture",
+   "lead": "生成AI の活用から、新しいサービスの立ち上げまで。"
+  },
+  {
+   "key": "people",
+   "en": "People",
+   "title": "組織・人材支援",
+   "emblem": "people",
+   "lead": "人事労務の DX と、組織づくり・人材育成。現場で積み重ねてきた経験から。"
+  },
+  {
+   "key": "partnership",
+   "en": "Partnership",
+   "title": "執筆・パートナーシップ",
+   "emblem": "partner",
+   "lead": "記事・企画・協賛のご依頼。"
+  }
+ ],
+ "offers": [
+  {
+   "key": "counseling",
+   "group": "personal",
+   "en": "COUNSELING",
+   "name": "お悩み相談（個人）",
+   "for": "個人",
+   "format": "オンライン（文章・通話）",
+   "desc": "人間関係・仕事・自分の気質についての悩みを、元素診断・邪眼診断の結果も手がかりにしながら、一緒に言葉にして整理します。",
+   "note": "医療・心理療法ではありません。心身のつらさが続くときは医療機関・専門の窓口へ。",
+   "evidence": [
+    "人の話を聴き、悩みを一緒に整理してきた対人支援の経験",
+    "パーソナリティ理論とキャリア支援の学び"
+   ]
+  },
+  {
+   "key": "streamer",
+   "group": "creator",
+   "en": "WEB FOR STREAMERS",
+   "name": "配信者向けWebコンサルティング",
+   "for": "配信者・VTuber・クリエイター",
+   "format": "オンライン（打ち合わせ＋資料）",
+   "desc": "プロフィールやサイトの構成、診断などの参加型コンテンツ、ファンが迷わない導線、計測（GA4）の設計と改善を手伝います。",
+   "evidence": [
+    "自作の診断サービスで、約3か月・延べ30万件の診断完了",
+    "参加したくなる企画と、SNS での届け方の設計",
+    "GA4・Search Console での分析と導線の改善"
+   ]
+  },
+  {
+   "key": "ai",
+   "group": "venture",
+   "en": "AI CONSULTING",
+   "name": "AIコンサルティング",
+   "for": "個人事業・企業・団体",
+   "format": "オンライン（打ち合わせ＋試作）",
+   "desc": "生成AIを業務のどこに使うかの整理から、使い方の手順づくり、小さな自動化や Web サービスの試作まで。",
+   "evidence": [
+    "生成AI を業務に取り入れる社内の推進",
+    "AI を使った Web サービスの開発（構想・仕様・品質管理）",
+    "元素診断・邪眼診断の企画から公開・運営まで"
+   ]
+  },
+  {
+   "key": "bizdev",
+   "group": "venture",
+   "en": "NEW BUSINESS",
+   "name": "新規事業・Webサービス開発支援",
+   "for": "個人事業・企業・団体",
+   "format": "オンライン（打ち合わせ＋試作）",
+   "desc": "アイデアの整理、サービスの設計、要件定義、AI を使った開発の進め方、価格と決済、公開後の改善まで、立ち上げを一緒に進めます。",
+   "evidence": [
+    "元素診断・邪眼診断を、企画から開発・集客・収益化まで一人で推進",
+    "無料の結果＋有料レポートの設計と、決済の導入"
+   ]
+  },
+  {
+   "key": "labor",
+   "group": "people",
+   "en": "HR / LABOR DX",
+   "name": "労務DX支援",
+   "for": "企業・団体の人事労務担当",
+   "format": "オンライン（打ち合わせ＋伴走）",
+   "desc": "給与・社会保険・勤怠の手続きと書類の流れを整理し、システムの選定・導入・連携から、社内への定着までを支援します。就業規則・諸規程の見直しにも対応します。",
+   "evidence": [
+    "小さな会社から1万名を超える企業まで、人事労務の実務に長く携わる",
+    "kintone による業務基盤の企画・構築",
+    "基幹システムのクラウド移行、給与明細・年末調整の Web 化",
+    "勤怠管理システムの導入と定着"
+   ]
+  },
+  {
+   "key": "org",
+   "group": "people",
+   "en": "TEAM BUILDING",
+   "name": "組織づくり・人材育成支援",
+   "for": "企業・団体・チームのリーダー",
+   "format": "オンライン（打ち合わせ＋資料）",
+   "desc": "新人研修と教育カリキュラムの設計、面談の仕組み、業務の標準化と属人化の解消を支援します。",
+   "evidence": [
+    "チームのリーダーとして、メンバーの育成と研修の設計",
+    "業務の標準化と、属人化の解消"
+   ]
+  },
+  {
+   "key": "writing",
+   "group": "partnership",
+   "en": "WRITING",
+   "name": "執筆・コラム",
+   "for": "メディア・企業・団体",
+   "format": "原稿・監修",
+   "desc": "性格心理学・物語・キャラクター考察のコラム、診断コンテンツの構成・監修。",
+   "evidence": [
+    "心理診断のレポートの制作",
+    "エッセイ・小説の執筆",
+    "サービスの世界観とキャラクターづくり"
+   ]
+  },
+  {
+   "key": "collab",
+   "group": "partnership",
+   "en": "COLLABORATION",
+   "name": "コラボ・連携",
+   "for": "クリエイター・企業・団体",
+   "format": "個別に相談",
+   "desc": "診断の共同企画、配信・イベントでの活用、作品との連携など。",
+   "note": "原神の公式とは関係のない、ファンによる非公式の活動です。公式素材を使う企画は受けられません。",
+   "evidence": [
+    "人が安心して集まれるコミュニティを、ゼロから複数立ち上げ",
+    "イベントの企画・運営"
+   ]
+  },
+  {
+   "key": "sponsor",
+   "group": "partnership",
+   "en": "SPONSORSHIP",
+   "name": "スポンサー",
+   "for": "企業・団体",
+   "format": "個別に相談",
+   "desc": "サイト・診断・記事への協賛。掲載の形と表記（広告であることの明記）は個別に相談します。"
+  }
+ ],
+ "theme": "人が自分らしく生き、働き、他者と関われる仕組みを創る。",
+ "offerTerms": {
+  "status": "受付準備中",
+  "price": "未確定（内容をうかがって個別にお見積り）",
+  "scope": "提供範囲・受付開始日は調整中"
+ },
+ "archiveFeatured": [
+  "types-map-35",
+  "big-five-basics",
+  "dti-twelve-traits"
+ ],
+ "reportsCategory": {
+  "title": "診断・自己理解",
+  "en": "Diagnosis",
+  "emblem": "diag"
+ },
+ "seien": {
+  "_note": "星縁スターコネクト（自己紹介カード）の紹介。見本画像は、スターコネクトの本物のカードの描画（js/traveler-card.js）で架空のプロフィールを描いたもの（2026-12-17 運営者が素材の利用を承認。作り直しは node scripts/traveler-snapshot.mjs の saved.png）。公開状況・作成ボタン・相性解析は、スターコネクトの旗（STARCONNECT_ENABLED）に連動する（build.mjs の --starconnect）。",
+  "status": "開発中",
+  "title": "推しも、遊び方も。あなたらしさが伝わる一枚に。",
+  "lead": "星縁スターコネクトは、好きなことや遊び方を一枚にまとめる自己紹介カードです。元素診断のタイプも添えられるよう開発しています。",
+  "cta": "スターコネクトのカード見本を見る",
+  "sample": {
+   "name": "澪",
+   "nameEn": "MIO",
+   "hitokoto": "好きな景色を、教え合いたい。",
+   "oshi": "ユキネ",
+   "tags": [
+    "世界探索",
+    "ゲーム内撮影",
+    "のんびりマルチ"
+   ],
+   "element": "氷",
+   "hours": "20:00–22:00",
+   "vc": "聞き専",
+   "type": ""
+  },
+  "alt": "星縁スターコネクトのカードの見本（架空のプロフィール）。名前「澪」、推し「ユキネ」、冒険ランク「58」、VC「聞き専」、活動時間「20:00–22:00」、遊ぶ機種「PC / iOS」、好きな元素「氷」、タグ「世界探索」「ゲーム内撮影」「のんびりマルチ」、ひとこと「好きな景色を、教え合いたい。」。",
+  "items": [
+   {
+    "k": "名前・ひとこと",
+    "d": "カードの主役。ひとことで、どんな人かを短く伝えます。"
+   },
+   {
+    "k": "推し",
+    "d": "好きなキャラクター。話しかけるきっかけになります。"
+   },
+   {
+    "k": "遊び方のタグ",
+    "d": "世界探索・撮影・育成など、好きな遊び方を3つまで。"
+   },
+   {
+    "k": "戦い方のこだわり",
+    "d": "戦闘のスタイルを3つまで。"
+   },
+   {
+    "k": "活動時間",
+    "d": "遊ぶ時間帯。朝型・夜型も添えられます。"
+   },
+   {
+    "k": "プレイ環境・VC",
+    "d": "使う端末と、ボイスチャットの希望。"
+   },
+   {
+    "k": "好きな元素",
+    "d": "カードの色合いになります。"
+   },
+   {
+    "k": "年齢・性別",
+    "d": "どちらも任意。最初は非公開で、載せるかは自分で選びます。"
+   },
+   {
+    "k": "元素診断のタイプ",
+    "d": "診断の結果をカードに添える機能です。",
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "最新の元素診断のタイプを、カードと自分のページに添えられます（出さないこともできます）。"
+   }
+  ],
+  "phases": [
+   {
+    "k": "SAMPLE",
+    "t": "カードの見本",
+    "d": "このページで見られます。",
+    "status": "公開中"
+   },
+   {
+    "k": "CREATE",
+    "t": "カードの作成",
+    "d": "一般の方が使える段階になったら、このページに作成ボタンを置きます。",
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "マイページから、カードを作れます。"
+   },
+   {
+    "k": "TYPE",
+    "t": "元素診断のタイプの連携",
+    "d": "診断の結果をカードに添える機能を開発しています。",
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "最新の元素診断のタイプを、カードに添えられます。"
+   },
+   {
+    "k": "NOTICE",
+    "t": "公開のお知らせ",
+    "d": "お知らせの登録は、受け付けられる段階で追加します。",
+    "status": "準備中",
+    "hideOn": true
+   }
+  ],
+  "name": "星縁スターコネクト",
+  "statusOn": "公開中",
+  "leadOn": "星縁スターコネクトは、好きなことや遊び方を一枚にまとめる自己紹介カードです。元素診断のタイプを添えて、気の合う旅人とつながれます。",
+  "create": "マイページでカードを作る",
+  "itemsOn": [
+   {
+    "k": "X のプロフィール",
+    "d": "X のアカウントを1つ載せられます。ほかの SNS も、名前の横のマークから開けます。"
+   },
+   {
+    "k": "付き合い方",
+    "d": "DM・マルチ・ボイスチャットなど、声のかけ方の希望を伝えられます。"
+   },
+   {
+    "k": "ハート・スター・旅の仲間",
+    "d": "気になる人にハート、もっと話したい人にスター。お互いにスターを送ると旅の仲間になります。"
+   },
+   {
+    "k": "二人の相性解析",
+    "d": "元素診断の結果をもとにした二人のレポート（¥1,000・税込・買い切り）。相手にも、相手の視点のレポートが無料で届きます。"
+   }
+  ]
+ }
+}

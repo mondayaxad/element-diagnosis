@@ -1,0 +1,66 @@
+2026-12-07T15:02:14Z
+## status
+## release-c-preview...origin/release-c-preview
+## HEAD
+a946d1331fcebc909877fe82afb425f11310dcb8
+## worktrees
+/home/user/element-diagnosis  a946d13 [release-c-preview]
+## local branches
+* release-c-preview a946d13 [origin/release-c-preview] release-c-preview: seo/type-characters 52f3cec と同じ内容
+## remote refs
+696a1c6 2026-12-07 14:59:04 +0000 origin/claude/seien-social-demo
+ab291d9 2026-12-07 14:31:17 +0000 origin/claude/sleepy-cori-iunw8z
+53472ca 2026-11-29 11:37:12 +0900 origin/main
+3f1422f 2026-11-29 02:36:57 +0000 origin/fix-jagan-shared-buy
+51b8763 2026-11-28 06:03:37 +0000 origin/claude/ideal-self-agent-phase1-91er9p
+d956a9e 2026-11-26 21:41:56 +0900 origin/codex/type-report-ga4
+d1f594a 2026-11-26 06:18:12 +0000 origin/seo/type-characters
+a946d13 2026-11-26 04:45:08 +0000 origin/release-c-preview
+0319d4f 2026-11-26 12:58:38 +0900 origin/seo/pilot-diluc-personality
+cf224b3 2026-11-26 12:47:14 +0900 origin/seo/type-report-ga4-and-related-types
+96cec4c 2026-11-26 03:39:34 +0000 origin/checkout-speed
+50823d0 2026-11-25 22:27:42 +0000 origin/type-pages-renewal
+f91fd81 2026-11-25 22:26:32 +0900 origin/seo/element-personalities-guide
+af87c3d 2026-11-25 00:48:56 +0000 origin/qa-evidence
+a0c3c05 2026-11-24 22:20:15 +0000 origin/seo-content-optimization
+4e1ab44 2026-11-24 13:40:25 +0000 origin/verify-integration
+0e8bba8 2026-11-24 13:40:23 +0000 origin/test-infra-full
+48f524f 2026-11-24 13:40:17 +0000 origin/fix-save-return-scroll
+564c26a 2026-11-24 06:04:42 +0000 origin/seo-index-guard
+16b0d3f 2026-11-23 21:35:23 +0000 origin/gsc-verification
+2fed1c6 2026-11-23 13:08:03 +0000 origin/seo-foundation
+0a7e535 2026-11-17 00:55:07 +0000 origin/fix-profile-param-limit
+dd5e16f 2026-11-16 14:37:36 +0000 origin/ga4-attribution
+4c45c0b 2026-11-16 14:25:31 +0000 origin/legal-simplify
+a558566 2026-11-16 14:14:56 +0000 origin/ga4-deep-measurement
+b248b2a 2026-11-16 13:53:12 +0000 origin/ga4-server-purchase
+7a917f4 2026-11-16 13:34:24 +0000 origin/fix/ga4-diagnosis-funnel-work
+926e98d 2026-11-12 20:59:35 +0000 origin/jagan-purchase-ga4
+b73ce40 2026-11-12 15:27:28 +0000 origin/jagan-ga4-fix
+5cc648a 2026-11-12 14:58:28 +0000 origin/jagan-card-gradient
+85772a8 2026-11-12 13:51:11 +0000 origin/jagan-share-ogp-fix
+b5cb251 2026-11-12 13:43:26 +0000 origin/jagan-share-result
+85421e5 2026-11-12 10:03:02 +0000 origin/jagan-og-fatui
+e234f05 2026-11-12 09:51:20 +0000 origin/jagan-release
+3503c55 2026-11-12 09:29:50 +0000 origin/jagan-mypage-hotfix
+55091b8 2026-11-12 08:37:42 +0000 origin/jagan-preview
+62c8f64 2026-11-08 10:38:07 +0000 origin/complete-sample-42p
+95f5202 2026-11-05 12:00:36 +0000 origin/eti-mini-step0
+d2bb77b 2026-11-05 03:23:37 +0000 origin/paypay-checkout
+9e6b77b 2026-11-03 12:47:29 +0000 origin/type-reading-preview
+9cead0a 2026-11-03 05:41:18 +0000 origin/returning-travelers
+4db0d08 2026-11-03 05:16:30 +0000 origin/remove-price-note
+4bbb596 2026-11-03 05:07:25 +0000 origin/ab-purchase-flow
+8c958d2 2026-11-01 08:02:37 +0000 origin/fix-small-safety
+7be558e 2026-10-31 09:49:32 +0000 origin/ga4-trend-analysis
+474a4ba 2026-10-30 07:59:24 +0000 origin/perf-checkout-only
+2c71e6d 2026-10-30 07:18:18 +0000 origin/fix-rec-context
+7a884f1 2026-10-30 07:04:28 +0000 origin/perf-checkout-mypage
+85fe2bc 2026-10-29 01:50:10 +0000 origin/legacy-handoff-p2
+e2ee44c 2026-10-29 00:40:29 +0000 origin/legacy-report-followup
+334f426 2026-10-28 23:53:52 +0000 origin/legacy-report-sales
+6ada3ad 2026-10-28 22:41:07 +0000 origin/claude/handoff-pjrsoa
+1903416 2026-10-28 22:22:54 +0000 origin/p0-shared-link-fix
+07ed5fa 2026-10-28 13:32:24 +0000 origin/ga4-release-07ed5fa
+dced959 2026-10-06 09:07:40 +0000 origin/hotfix/disable-unsupported-payment-links
+99bb009 2026-09-21 21:55:52 +0900 origin/release-b-save-rpc

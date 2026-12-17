@@ -205,6 +205,8 @@ function createHandler({ env, fetchImpl, stripeFactory, logger = console, waitUn
 
       // 5. offer をサーバーが決める
       let offer = 'direct_complete';
+      // 完全解析は回答から作る。回答の無い記録では決済画面を作らない（支払いの後に作れず、決済待ちのまま残るのを防ぐ）
+      if (parsed.product !== 'analysis' && !code) return fail(res, 409, 'record_incomplete');
       if (parsed.product === 'analysis') {
         // 解析レポート ¥1,000（ETI v2 の記録・本人の同じ診断結果で新 Checkout の解析を未購入の時だけ。旧購入では断らない）
         if (state.diagnosisVersion !== 'ETI-2.0') return fail(res, 422, 'not_eligible');

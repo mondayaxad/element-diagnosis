@@ -17,6 +17,7 @@
 <!-- Supabase の接続先（環境ごと）。diagnosis-save.js より前に同期で読み込む。取得できなければログイン・保存を止める -->
 <script src="/api/public-config?format=js"></script>
 <script src="diagnosis-save.js"></script>
+<script src="js/seien-return.js"></script>
 <!-- 登録完了モーダル（新規ユーザーの初回認証後だけ。判定と記録は diagnosis-save.js） -->
 <script src="js/registration-onboarding.js"></script>
 <!-- 完全解析（46ページ）の表示用状態。PREVIEW ONLY：購入権は発行しない -->
@@ -30,6 +31,7 @@
 <script src="js/eti_v2_save.js"></script>
 <script src="js/auth-providers.js"></script>
 <script src="js/jagan-mypage.js"></script>
+<script src="js/starconnect-mypage.js"></script>
 <!-- Xシェア（/api/share）のキャラクター番号を正本の並び順から取得するため読み込む（計算には使用しない） -->
 <script src="js/characters118_v2.js"></script>
 <!-- MIRROR上位4名を report.html と同じ正本（現行のキャラクター座標・ETIv2.computeMirrorV2）で表示するため読み込む。
@@ -39,6 +41,7 @@
 <script src="js/eti_v2_engine.js"></script>
 <!-- 保存時のMIRROR版（mirror_model_version）ごとに、当時のキャラクター座標・選択規則で表示する -->
 <script src="js/characters118_v2_1.js"></script>
+<script src="js/characters124_v2_2.js"></script>
 <script src="js/eti_v2_legacy_adapter.js"></script>
 <script src="js/eti_mirror_selection_v21.js"></script>
 <script src="js/eti_v2_mirror_resolver.js"></script>
@@ -1017,6 +1020,8 @@
   [data-kind="jagan"].state-insight .mp-orn { --oc: color-mix(in srgb, var(--lc, #c8405c) 62%, #000) !important; --oc2: color-mix(in srgb, var(--lc2, #c8405c) 70%, #120a10) !important; }
   [data-kind="jagan"].is-complete.state-insight { box-shadow: 0 0 14px color-mix(in srgb, var(--jd) 42%, transparent), inset 0 0 24px rgba(0,0,0,.5); }
   .is-complete .mp-emblem img { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--c, #7ab8e8) 40%, transparent)); }
+  /* 完全解析は専用の章（complete/）。紋章自体が輝くので、重ねる光は狭く控えめに（第17回から邪眼も同じ） */
+  .is-complete .mp-emblem img { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c, #7ab8e8) 45%, transparent)); }
   .ca-rec-complete { margin-top: 12px; padding: 12px 14px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--lc, #7ab8e8) 34%, var(--ca-line)); background: rgba(10, 12, 24, .5); }
   .ca-rec-complete .ca-body { margin-top: 6px; }
   .ca-rec-complete .ca-btn { margin-top: 10px; }
@@ -1361,6 +1366,7 @@ const MP_CHECKOUT_ERRORS = {
   onboarding_required: '登録を完了してから、もう一度お試しください。',
   not_authenticated: 'ログインの有効期限が切れました。もう一度ログインしてください。',
   network: '通信できませんでした。電波の良い場所で、もう一度お試しください。',
+  record_incomplete: 'この記録には完全解析に必要な回答のデータがないため、購入できません（お支払いは発生していません）。',
   guest_purchase_unclaimed: 'この結果は、ログインなしで購入済みです。先にマイページへ引き継いでください（重ねてお支払いいただかないため）。',
   guest_purchase_completed: 'この端末のログインなしの決済で、お支払いが完了していました。購入時のメールアドレスで確認すると、マイページへ引き継げます。',
   purchase_completed: 'お支払いは完了しています。表示を更新します。',
@@ -1539,7 +1545,14 @@ function renderEmpty(root, user) {
     ${user ? mpAccountHtml(user) : ''}
     ${caSheetShellHtml([])}
   `;
+  // 私の記録（スターコネクト）：唯一の本人画面。記録がまだ無くても同じ画面（記録の欄は今の案内）
+  if (user && window.StarConnect) {
+    const empty = root.querySelector('.empty');
+    root.innerHTML = window.StarConnect.shell({ hub: mpHubData([]), trigger: caTriggerHtml([]),
+      records: empty ? empty.outerHTML : '', rediag: mpRediagHtml(), traveler: mpTravelerHtml(), account: mpAccountHtml(user), sheet: caSheetShellHtml([]) });
+  }
   caWireSheet([]);
+  if (user && window.StarConnect) window.StarConnect.start(root, { token: mpAccessToken, empty: true });
 }
 
 function purchasedReportButton(session, className, label) {
@@ -1760,6 +1773,16 @@ const MP_EMBLEM_SEASONS = {
       "氷":"assets/emblems/2026-autumn/awakened/cryo.png",
       "岩":"assets/emblems/2026-autumn/awakened/geo.png",
     },
+    // 完全解析（解析レポートと完全解析の両方を購入済み＝mpIsComplete）だけの最終形態の章。2026-12-10 確定素材
+    complete: {
+      "炎":"assets/emblems/2026-autumn/complete/pyro.png",
+      "水":"assets/emblems/2026-autumn/complete/hydro.png",
+      "風":"assets/emblems/2026-autumn/complete/anemo.png",
+      "雷":"assets/emblems/2026-autumn/complete/electro.png",
+      "草":"assets/emblems/2026-autumn/complete/dendro.png",
+      "氷":"assets/emblems/2026-autumn/complete/cryo.png",
+      "岩":"assets/emblems/2026-autumn/complete/geo.png",
+    },
   },
 };
 // 基準シーズン（最初のシーズン）。この値は変更しない。
@@ -1807,11 +1830,15 @@ function mpTone(t) {
 function mpEmblemSrc(record) {
   if (record && record.kind === 'jagan') {
     const f = MP_JAGAN_EMBLEM[record.el];
-    return f ? `assets/emblems/jagan/${mpAwake(record) && record.entKnown ? 'awakened' : 'record'}/${f}.png` : '';
+    // 第17回：邪眼も完全解析は専用の章（jagan/complete）
+    const st = record.entKnown && mpIsComplete(record) ? 'complete' : record.entKnown && mpAwake(record) ? 'awakened' : 'record';
+    return f ? `assets/emblems/jagan/${st}/${f}.png` : '';
   }
   const seasonKey = mpEmblemSeasonKey(record);
   const season = MP_EMBLEM_SEASONS[seasonKey] || MP_EMBLEM_SEASONS[MP_EMBLEM_BASE_SEASON];
-  const state = mpAwake(record) ? 'awakened' : 'record';
+  // 元素診断は3段階：完全解析（mpIsComplete）→ complete、解析 → awakened、無料 → record。
+  // complete の定義が無いシーズンは解析の章のまま（黙って画像を差し替えない。2026-autumn は定義済み）
+  const state = mpIsComplete(record) && season.complete ? 'complete' : mpAwake(record) ? 'awakened' : 'record';
   const el = record && record.el;
   return (season[state] && season[state][el]) || '';
 }
@@ -1820,7 +1847,7 @@ function mpEmblemHtml(record, size) {
   const color = record.color || '#7ab8e8';
   const src = mpEmblemSrc(record);
   if (!src) return '';
-  const stateLabel = mpAwake(record) ? '解析済みの記録章' : '記録章';
+  const stateLabel = record.kind !== 'jagan' && mpIsComplete(record) ? '完全解析の記録章' : mpAwake(record) ? '解析済みの記録章' : '記録章';
   return `<span class="mp-emblem ${size === 'lg' ? 'lg' : ''}" style="--c:${color}" aria-hidden="true"><img src="${src}" alt="${mpEsc(record.el || '')}${stateLabel}" loading="lazy" decoding="async"></span>`;
 }
 
@@ -1831,7 +1858,7 @@ function mpEmblemHtml(record, size) {
    履歴（THE RECORDS）に載る。未公開の診断は一切表示しない。
    ============================================================ */
 // v2のMIRROR：保存済みのスコア（パーソナリティ・行動スタイル・価値観）から計算する（js/eti_v2_mirror_resolver.js）。
-// Preview の v2 記録は保存時の版にかかわらず最新版（ETI-MIRROR-2.1.0 / ETI-CHAR-2.1.0）で表示する（displayVersionForSaved）。
+// v2 記録は保存した版で表示する（2.2.0 で保存した記録は 2.2.0、それ以外は 2.1.0。displayVersionForSaved）。発行済みの記録の人物を変えない。
 // 計算できない場合は保存時スナップショット（mirror_snapshot）を使う。
 function mpMirrorComputedV2(s) {
   const sc = s && s.v2Scores;
@@ -2662,28 +2689,6 @@ function mpShare(idx) {
 /* ============================================================
    各セクション
    ============================================================ */
-function mpArchiveHtml(records) {
-  const pad = n => String(n).padStart(2, '0');
-  // INSIGHTSは「画面上でINSIGHT状態になっている診断記録の数」（THE RECORDS／YOUR COLLECTIONの表示と一致させる）。
-  // 購入状態を確認できなかった場合は数を出さない（0件と誤認させない）。
-  const insightNum = mpEntitlementOk
-    ? `<span class="mp-stat-num">${pad(records.filter(mpAwake).length)}</span>`
-    : `<span class="mp-stat-num unknown" aria-label="確認できませんでした">--</span>`;
-  return `
-    <section class="mp-archive archive-header" aria-labelledby="mp-archive-title">
-      <div class="archive-header__topline">
-        <div class="mp-archive-eyebrow archive-header__eyebrow">MY ARCHIVE</div>
-        ${caTriggerHtml(records)}
-      </div>
-      <h1 class="mp-archive-title" id="mp-archive-title">あなたの記録</h1>
-      <p class="mp-archive-desc">これまでに見つめてきた、いくつもの「自分」が<br>ここに記録されています。</p>
-      <div class="mp-stats"${records[0] ? ` style="--sc:${mpElText(records[0].el)};--sc2:${MP_EL_GLOW_END[records[0].el] || records[0].color}"` : ''}>
-        <div class="mp-stat"><div class="mp-stat-top"><span class="mp-stat-en">RECORDS</span><span class="mp-stat-num">${pad(records.length)}</span></div><div class="mp-stat-ja">残してきた自分</div></div>
-        <div class="mp-stat"><div class="mp-stat-top"><span class="mp-stat-en">INSIGHTS</span>${insightNum}</div><div class="mp-stat-ja">深く読み解いた自分</div></div>
-      </div>
-      ${mpEntitlementOk ? '' : mpEntitlementUnknownHtml()}
-    </section>`;
-}
 
 // CTAの優先順位（§23）：未購入＝解析レポート導線 > 結果を見る > Xシェア、
 // 購入済み＝解析レポートを読む > 結果を見る > Xシェア（控えめ）。再診断は下のRE-DIAGNOSIS。
@@ -2779,12 +2784,12 @@ function mpJaganBuyButton(r, product, cls, source) {
     + `<a class="mp-rec-sample" href="${isC ? '/jagan/complete-sample' : '/jagan/sample'}#r=${encodeURIComponent(r.jg.id)}&amp;from=mypage">${isC ? '完全解析' : '邪眼解析レポート'}のサンプルを見る</a>`;
 }
 // 解析レポート（A ¥1,000）の行・完全解析（B ¥3,000）の行（元素診断の mpAnalysisRowHtml・mpCompleteRowHtml と同じ考え方）
-function mpJaganRowA(r, cls, source) {
-  if (r.purchased) return `<a class="${cls}" href="/jagan/report?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_report_read',{source:'${source}'})">邪眼解析レポートを読む</a>`;
+function mpJaganRowA(r, cls, source, label) {
+  if (r.purchased) return `<a class="${cls}" href="/jagan/report?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_report_read',{source:'${source}'})">${label || '邪眼解析レポートを読む'}</a>`;
   return mpJaganBuyButton(r, 'report', cls, source);
 }
-function mpJaganRowB(r, cls, source) {
-  if (r.completeOwned) return `<a class="${cls}" href="/jagan/dipper?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_complete_read',{source:'${source}'})">完全解析「DIPPER」を読む</a>`;
+function mpJaganRowB(r, cls, source, label) {
+  if (r.completeOwned) return `<a class="${cls}" href="/jagan/dipper?r=${encodeURIComponent(r.jg.id)}" onclick="trackEvent('jagan_complete_read',{source:'${source}'})">${label || '完全解析「DIPPER」を読む'}</a>`;
   return mpJaganBuyButton(r, 'complete', cls, source);
 }
 // 完全解析の三つの視点（元素診断の caLensBlockHtml と同じ並び・同じ部品。色線つきの3行と、統合の一文）
@@ -2977,40 +2982,7 @@ function mpJaganSheetHtml(r) {
 }
 
 // 記録章：存在する記録だけを新しい順に左から並べる（最新が最初に目に入る）。
-function mpCollectionHtml(records) {
-  return `
-    <section class="mp-sec" aria-labelledby="mp-col-h">
-      <div class="mp-sec-head" id="mp-col-h"><span class="mp-sec-en">YOUR COLLECTION</span><span class="mp-sec-ja">集めてきた記録章</span>${records.length >= 4 ? `<span class="mp-col-count">全${records.length}件</span>` : ''}</div>
-      <div class="mp-col-wrap${records.length >= 4 ? ' has-more' : ''}" id="mp-col-wrap">
-      <div class="mp-collection" id="mp-collection" role="list">
-        ${records.map((r, i) => `
-          <button type="button" role="listitem"
-            class="mp-badge state-${mpAwake(r) ? 'insight' : 'record'}${mpIsComplete(r) ? ' is-complete' : ''}"
-            style="--badge-c:${r.color};--badge-c2:${MP_EL_GLOW_END[r.el] || r.color}"
-            onclick="mpOpenRecord(${i})"
-            aria-label="${mpDate(r.date)}の${MP_KINDS[r.kind].label}の記録（${mpIsComplete(r) ? 'COMPLETE・解析レポートと完全解析の記録' : mpAwake(r) ? 'INSIGHT・深く読み解いた記録' : mpEntitlementOk ? '記録' : '購入状態未確認'}）">
-            ${mpAwake(r) && mpEntitlementOk ? mpOrnHtml(r, r.color, MP_EL_GLOW_END[r.el] || r.color) : ''}
-            ${mpEmblemHtml(r)}
-            <span class="nm" style="color:${mpElText(r.el)}">${r.name}</span>
-            <span class="dt">${mpDate(r.date)}</span>
-          </button>`).join('')}
-      </div>
-      ${records.length >= 4 ? `<button type="button" class="mp-col-next" onclick="mpCollectionNext()" aria-label="記録章の続きを見る（全${records.length}件）">›</button>` : ''}
-      </div>
-    </section>`;
-}
 // 4件以上のときだけ：右端の見切れ（フェード）と小さな矢印で、続きがあることを示す。末尾まで来たら隠す。
-function mpCollectionUpdateHint() {
-  const wrap = document.getElementById('mp-col-wrap'), col = document.getElementById('mp-collection');
-  if (!wrap || !col) return;
-  wrap.classList.toggle('at-end', col.scrollLeft + col.clientWidth >= col.scrollWidth - 4);
-}
-function mpCollectionNext() {
-  const col = document.getElementById('mp-collection');
-  if (!col) return;
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  col.scrollBy({ left: Math.round(col.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
-}
 function mpOpenRecord(i) {
   const d = document.getElementById('mp-rec-' + i);
   if (!d) return;
@@ -3057,6 +3029,20 @@ function mpRecordsHtml(records) {
     <section class="mp-sec" aria-labelledby="mp-rec-h">
       <div class="mp-sec-head" id="mp-rec-h"><span class="mp-sec-en">THE RECORDS</span><span class="mp-sec-ja">これまでのあなた</span></div>
       ${records.map((r, i) => mpRecordHtml(r, i)).join('')}
+    </section>`;
+}
+
+// 旅人の記録（仮称）β1：プロフィールカードの作成への入口。
+// 本番ドメインでは出さない（作成画面も本番では準備中表示。正式公開はレビュー後）。診断データ・購入状態は渡さない
+// （カードの ETI は「自己選択」。診断済みとの連携はサーバーでの確認を伴う β2 以降）。
+function mpTravelerHtml() {
+  if (location.hostname === 'element-diagnosis-five.vercel.app') return '';
+  return `
+    <section class="mp-sec mp-traveler" aria-labelledby="mp-traveler-h">
+      <div class="mp-sec-head" id="mp-traveler-h"><span class="mp-sec-en">TRAVELER'S RECORD</span><span class="mp-sec-ja">旅人の記録（β・Preview 限定）</span></div>
+      <p class="mp-rediag-copy">あなたの旅人プロフィールを、1枚のカードに。</p>
+      <a href="/traveler?from=mypage" class="mp-btn full" id="mp-traveler-link" onclick="trackEvent('traveler_mypage_click',{})">カードを編集する ›</a>
+      <p class="mp-rediag-note">画像と入力内容は端末の中だけで扱い、サーバーへは送りません。1600×900 の PNG で保存できます。</p>
     </section>`;
 }
 
@@ -3411,7 +3397,7 @@ function caSheetBodyHtml(r) {
 // 記録の選択：A・B それぞれの状態（表14と同じ根拠）
 function mpPickState(r) {
   if (r && r.kind === 'jagan') {
-    const ln = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span></span>`;
+    const ln = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span>${!on && /^まだ/.test(text) ? '<span class="ca-pick-cta">購入できます</span>' : ''}</span>`;
     if (!r.entKnown) return ln(false, '邪眼解析レポート', '購入の状態を確かめられませんでした');
     if (!r.code) return ln(false, '邪眼解析レポート', '以前の版のため対象外です');
     return ln(r.purchased, '邪眼解析レポート', r.purchased ? '読み解いた記録があります' : 'まだ読み解いていません')
@@ -3434,17 +3420,18 @@ function mpPickState(r) {
     else { bOn = true; bText = st === 'ready' ? '全46ページが保存されています' : '作成しています'; }
   } else if (stopped(b) || (lsv && lsv.completeEntitlement === 'suspended')) bText = 'いまはご覧いただけません';
   else if (mpOwnsComplete(r)) { bOn = true; bText = caIsReady(r) ? '全46ページが保存されています' : '作成しています'; }
-  const line = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span></span>`;
+  const line = (on, name, text) => `<span class="ca-pick-line${on ? ' is-on' : ''}"><span class="ca-pick-mark" aria-hidden="true">${on ? '✓' : '○'}</span><span class="ca-pick-name">${name}</span><span class="ca-pick-text">${text}</span>${!on && /^まだ/.test(text) ? '<span class="ca-pick-cta">購入できます</span>' : ''}</span>`;
   return line(aOn, '解析レポート', aText) + line(bOn, '完全解析', bText);
 }
 const CA_PICK_STATE = { free: '解析レポート 未購入', analysis: '解析レポート 購入済み', complete_generating: '完全解析 準備中', complete_failed: '完全解析 準備中', complete_ready: '完全解析 購入済み', unknown: '購入状態を確認できません' };
 function caPickerHtml(records) {
   return `<div class="ca-state-head">
       <div class="ca-eyebrow">SELECT A RECORD</div>
-      <h2 class="ca-lead" id="latest-upgrade-title">どの診断記録のレポートを見ますか</h2>
+      <h2 class="ca-lead" id="latest-upgrade-title">購入・閲覧する診断回を選ぶ</h2>
       <p class="ca-body">レポートは診断記録ごとです。対象の記録を選んでください。</p>
     </div>
-    <ul class="ca-pick-list">${records.map((r, i) => `<li><button type="button" class="ca-pick" data-pick-index="${i}">
+    <ul class="ca-pick-list">${records.map((r, i) => `<li><button type="button" class="ca-pick" data-pick-index="${i}" style="--lc:${r.color || '#9fb4c2'}">
+      <span class="ca-pick-em" aria-hidden="true"><img src="${mpEmblemSrc(r)}" alt="" loading="lazy"></span>
       <span class="ca-pick-date">${mpDate(r.date)}${i === 0 ? '<span class="ca-pick-new">最新</span>' : ''}${r.kind === 'jagan' ? '<span class="mp-chip jagan">邪眼</span>' : mpHasJagan ? '<span class="mp-chip eti">元素</span>' : ''}${mpEntitlementOk ? (mpIsComplete(r) ? '<span class="mp-chip complete">COMPLETE</span>' : mpAwake(r) ? '<span class="mp-chip insight">INSIGHT</span>' : '') : ''}</span>
       <span class="ca-pick-combo">${mpComboHtml(r)}</span>
       <span class="ca-pick-state">${mpPickState(r)}</span></button></li>`).join('')}</ul>`;
@@ -4258,6 +4245,80 @@ function mpWithoutSameResultDuplicates(sessions) {
   const ids = new Set(sessions.map((s) => s && s.id));
   return sessions.filter((s) => !(s && s.complete && s.complete.duplicateOf && ids.has(s.complete.duplicateOf)));
 }
+// 星縁スターコネクト「私の記録」の材料（証のカード・証のコレクションと詳細・購入済みレポートの本棚）。
+//   段階・購入の行・価格は、今のマイページと同じ関数で決める（新しい判定は作らない）。権利は記録（診断回）×商品の単位で見る。
+//   証の集約キーは「診断シリーズ × 正式な証の種類」（元素診断＝季節の紋章の組×元素、邪眼診断＝元素）。種類を確定できない記録は1件ずつ。
+//   購入状態を確かめられない時（mpEntitlementOk=false・邪眼の entKnown=false）は、段階を上げず、購入の導線を出さず、「購入状況を確認できません」と再読み込みを出す。
+// プロフィールカード（traveler.html）へ、本人の元素診断の結果を渡す（同じ端末の localStorage だけ。見た目の点灯にだけ使い、購入の判定には使わない）
+//   形と名前＝最新の元素診断のタイプ、点灯＝その記録の段階（診断済み3・解析5・完全解析6）、背景＝元素ごとの最高段階
+function mpCardUnlock(hub) {
+  try {
+    const TIER = { diagnosed: 3, analyzed: 5, complete: 6 };
+    const els = ((hub && hub.recs) || []).filter((x) => x.kind === 'element' && x.ek);
+    // 最新の元素診断（正式なコードのある回）。記録が無い時も書き直し、前の本人の古い値を残さない
+    const coded = els.filter((x) => /^[A-Z]{4}/.test(String(x.code || ''))).sort((a, b) => b.t - a.t);
+    const latest = coded[0] || null;
+    const code = latest ? String(latest.code).slice(0, 4) : '';
+    const bg = {};
+    els.forEach((x) => { bg[x.ek] = Math.max(bg[x.ek] | 0, TIER[x.tier] || 3); });
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem('ed_traveler_unlock_v1') || 'null'); } catch (e) { prev = null; }
+    const themes = prev && prev.src === 'seien-preview' && Array.isArray(prev.themes) ? prev.themes : [];
+    const want = prev && prev.src === 'seien-preview' && prev.want && typeof prev.want === 'object' ? prev.want : {};
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: latest ? TIER[latest.tier] || 3 : 0, bg, want, themes }));
+  } catch (e) { /* 書けなくても続ける */ }
+  return hub;
+}
+function mpHubData(records) {
+  const rank = { diagnosed: 0, analyzed: 1, complete: 2 };
+  const recs = records.map((r, i) => {
+    const jg = r.kind === 'jagan';
+    const kind = jg ? 'jagan' : 'element';
+    const known = jg ? r.entKnown === true : mpEntitlementOk;
+    const tier = !known ? 'diagnosed' : mpIsComplete(r) ? 'complete' : mpAwake(r) ? 'analyzed' : 'diagnosed';
+    const hasA = known && !!r.purchased;
+    const hasB = known && (jg ? !!r.completeOwned : mpOwnsComplete(r));
+    const rowA = (cls, label) => (jg ? mpJaganRowA(r, cls, 'mypage_archive', label) : mpAnalysisRowHtml(r, cls, 'mypage_archive'));
+    const rowB = (cls, label) => (jg ? mpJaganRowB(r, cls, 'mypage_archive', label) : mpCompleteRowHtml(r, cls, 'mypage_archive'));
+    // 読む：完全解析（邪眼は DIPPER）が主、両方ある時は解析レポートを副リンクに
+    const main = hasB ? rowB('mp-btn sc-read', 'DIPPERを読む') : hasA ? rowA('mp-btn sc-read', '解析レポートを読む') : '';
+    const sub = hasA && hasB ? rowA('sc-sublink', '解析レポートを読む') : '';
+    // 購入の案内（読む操作とは分ける）：まだ持っていない商品の、今のマイページと同じボタン
+    const buy = !known ? '' : !hasA ? rowA('mp-btn sc-btn-s') : !hasB ? rowB('mp-btn sc-btn-s') : '';
+    // まだ持っていない商品ごとの購入ボタン（マイレポート・証の詳細で、完全解析を先に強く出す）
+    const buyA = known && !hasA ? rowA('mp-btn sc-btn-s') : '';
+    const buyB = known && !hasB ? rowB('mp-btn sc-btn-s') : '';
+    const ek = MP_JAGAN_EMBLEM[r.el] || '';
+    const group = !ek ? 'rec:' + i : jg ? 'jagan:' + ek : 'element:' + mpEmblemSeasonKey(r) + ':' + ek;
+    const id = jg ? (r.jg && r.jg.id) || '' : (r.session && r.session.id) || '';
+    return { i, id, kind, group, el: r.el || '', ek, color: r.color || '', tier, known, hasA, hasB,
+      label: r.typeName || '', code: r.code || '', date: mpDate(r.date), t: new Date(r.date).getTime() || 0,
+      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy, buyA, buyB,
+      product: !hasA && !hasB ? '' : jg ? (hasB ? '完全解析「DIPPER」' : '邪眼解析レポート') : (hasB ? '完全解析' : '解析レポート') };
+  });
+  // 代表：最高段階 → 同じ段階は診断日の新しい順 → 同じ日時は記録 ID で固定
+  const better = (a, b) => (rank[a.tier] - rank[b.tier]) || (a.t - b.t) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  const groups = [];
+  const byKey = {};
+  recs.forEach((x) => {
+    let g = byKey[x.group];
+    if (!g) { g = byKey[x.group] = { key: x.group, kind: x.kind, recs: [] }; groups.push(g); }
+    g.recs.push(x.i);
+  });
+  groups.forEach((g) => {
+    g.recs.sort((a, b) => (recs[b].t - recs[a].t) || (recs[a].id < recs[b].id ? 1 : -1));
+    g.rep = g.recs.reduce((best, i) => (best === null || better(recs[i], recs[best]) > 0 ? i : best), null);
+  });
+  const top = (kind) => {
+    let best = null;
+    recs.forEach((x) => { if (x.kind === kind && (best === null || better(x, recs[best]) > 0)) best = x.i; });
+    return best;
+  };
+  return { recs, groups, top: { element: top('element'), jagan: top('jagan') },
+    shelf: recs.filter((x) => x.hasA || x.hasB).map((x) => x.i),
+    count: records.length, latest: records[0] ? mpDate(records[0].date) : '',
+    unknown: recs.some((x) => !x.known) };
+}
 // 邪眼診断の記録がある時だけ、これまでのあなた・右上の選択で「元素」「邪眼」の印を付ける
 let mpHasJagan = false;
 function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
@@ -4275,22 +4336,18 @@ function renderMypage(root, sessions, userOrUid, jaganSessions, jagan) {
   window.__mpRecords = records;
   mpHasJagan = records.some((r) => r.kind === 'jagan');
 
-  root.innerHTML = `
-    ${jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : ''}
-    ${mpArchiveHtml(records)}
-    ${mpLatestHtml(records[0])}
-    ${mpCollectionHtml(records)}
-    ${mpRecordsHtml(records)}
-    ${mpRediagHtml()}
-    ${mpAccountHtml(userOrUid)}
-    ${caSheetShellHtml(records)}
-  `;
+  // 私の記録（スターコネクト）：唯一の本人画面（旧マイページの画面は廃止。js/starconnect-mypage.js）。
+  //   記録・購入・納品・閲覧は、今と同じ関数が作る部品（各回の記録・購入の行・購入シート）をそのまま使う
+  root.innerHTML = window.StarConnect.shell({
+    notes: jagan && window.JaganMypage ? window.JaganMypage.notesHtml(jagan.notes) : '',
+    hub: mpCardUnlock(mpHubData(records)), trigger: caTriggerHtml(records), latest: mpLatestHtml(records[0]), records: mpRecordsHtml(records),
+    rediag: mpRediagHtml(), traveler: mpTravelerHtml(), account: mpAccountHtml(userOrUid), sheet: caSheetShellHtml(records),
+  });
   caWireSheet(records);
   caViewWire();
   caViewReturnCheck(eti);
 
-  const mpCol = document.getElementById('mp-collection');
-  if (mpCol) { mpCol.addEventListener('scroll', mpCollectionUpdateHint, { passive: true }); mpCollectionUpdateHint(); }
+  window.StarConnect.start(root, { token: mpAccessToken });
 
   trackEvent('mypage_view', {
     entry_point: 'mypage',
@@ -4466,7 +4523,7 @@ function mpScheduleGeneratingRefresh() {
   if (mpGenTries >= 20) return;
   mpGenTimer = setTimeout(() => {
     const sheet = document.getElementById('mpUpgradeOverlay');
-    const busy = document.visibilityState === 'hidden' || (sheet && !sheet.hidden) || document.querySelector('[aria-modal="true"]:not(#latest-upgrade-dialog)');
+    const busy = document.visibilityState === 'hidden' || (sheet && !sheet.hidden) || Array.prototype.some.call(document.querySelectorAll('[aria-modal="true"]:not(#latest-upgrade-dialog)'), (el) => !el.closest('[hidden]'));
     if (busy) { mpScheduleGeneratingRefresh(); return; }
     mpGenTries++;
     init();
