@@ -3335,3 +3335,20 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .eti1-jagan .eti1-k{font-size:10px;letter-spacing:.12em;opacity:.7}
 .eti1-jagan b{font-size:15px}
 .eti1-jagan .eti1-s{font-size:12px;opacity:.8}
+/* v6.1 プロフィールタグ（私について） */
+.ptags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.ptags .chips { gap: 6px; }
+.link-btn { background: none; border: 0; padding: 4px 2px; color: var(--sub); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pt-count { font-size: 13px; color: var(--sub); margin: 8px 0 4px; }
+.pt-sel { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.pt-sel li { display: flex; align-items: center; gap: 6px; }
+.pt-sel li .chip { flex: 1; min-width: 0; }
+.pt-sel .icon-btn { width: 36px; height: 36px; }
+.pt-sel .icon-btn[disabled] { opacity: .35; }
+.pt-swap { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; margin: 6px 0; font-size: 13px; }
+.pt-q input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-size: 16px; margin: 6px 0; }
+.pt-res { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 10px; }
+.pt-res .chip-btn.on { border-color: var(--ac); color: var(--text); background: color-mix(in srgb, var(--ac) 16%, transparent); }
+.pt-g { border-bottom: 1px solid var(--line); }
+.pt-g summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; color: var(--text); }
