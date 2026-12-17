@@ -981,6 +981,7 @@
     if (tier > 0 || !state.name) return;
     if (tryTheme) { nudgeTry(); return; }
     if (photo) { toast('写真を使ったカードは、この端末の外に出しません。「X で共有」で画像を添えてください'); return; }
+    if (state.sample) { toast('見本のカードです。名前などを入れて、自分のカードにしてから共有してください'); return; }
     if (!writePreview()) { toast('カードを準備できませんでした。もう一度お試しください'); return; }
     try { localStorage.setItem(SHARE_X_KEY, '1'); } catch (e) { /* 共有の画面が開くだけ */ }
     track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: owned ? 1 : 0 });
