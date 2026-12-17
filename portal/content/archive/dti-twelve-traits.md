@@ -1,13 +1,14 @@
 ---
 slug: "dti-twelve-traits"
 title: "邪眼診断の12特性は、何を見ているのか"
-description: "邪眼診断が参考にした特性の研究と、12特性を「欲求・葛藤・反応傾向」として読む考え方を説明する記事のサンプル。"
+description: "邪眼診断が参考にした特性の研究と、12特性を「欲求・葛藤・反応傾向」として読む考え方を説明します。"
 category: "DELUSION"
 tags: ["邪眼診断", "12特性", "PID-5"]
 publishedAt: "2026-11-14"
 updatedAt: "2026-12-01"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: []
 relatedArticles: ["isou-reading", "not-medical"]
 sources: [{"label": "Krueger, R. F., et al. (2012). Initial construction of a maladaptive personality trait model and inventory for DSM-5. Psychological Medicine, 42(9), 1879–1890.", "url": ""}]

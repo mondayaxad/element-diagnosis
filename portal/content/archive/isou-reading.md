@@ -1,13 +1,14 @@
 ---
 slug: "isou-reading"
 title: "異相とは：心の影の「出方」を読む"
-description: "邪眼診断の「異相」が示すもの（影が表に出るときの形）と、邪眼元素との組み合わせの読み方を整理する記事のサンプル。"
+description: "邪眼診断の「異相」が示すもの（影が表に出るときの形）と、邪眼元素との組み合わせの読み方を整理します。"
 category: "DELUSION"
 tags: ["異相", "邪眼元素"]
 publishedAt: "2026-11-13"
 updatedAt: "2026-11-13"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: []
 relatedArticles: ["dti-twelve-traits"]
 sources: []

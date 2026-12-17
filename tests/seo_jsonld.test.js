@@ -13,7 +13,18 @@ const P = require('../scripts/seo-policy.js');
 
 const ROOT = path.join(__dirname, '..');
 const O = P.ORIGIN;
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+// ポータルのページは生成物なので、必要な時だけ一時フォルダに公開物を作って読む（それ以外はソースのまま）
+let PORTAL_DIST = null;
+const portalDist = () => {
+  if (!PORTAL_DIST) {
+    PORTAL_DIST = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'ed-jsonld-')), 'dist');
+    const r = require('../scripts/build-public.js').build({ outDir: PORTAL_DIST });
+    assert.deepEqual(r.problems, []);
+  }
+  return PORTAL_DIST;
+};
+test.after(() => { if (PORTAL_DIST) fs.rmSync(path.dirname(PORTAL_DIST), { recursive: true, force: true }); });
+const read = (f) => fs.readFileSync(P.PAGES[f] && P.PAGES[f].portal ? path.join(portalDist(), f) : path.join(ROOT, f), 'utf8');
 const blocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const metaDesc = (html) => /<meta name="description" content="([^"]*)">/.exec(html)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const canonical = (html) => /<link rel="canonical" href="([^"]*)">/.exec(html)[1];

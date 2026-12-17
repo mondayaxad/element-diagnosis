@@ -25,6 +25,9 @@ const INTEG = (ARG.target || process.env.PORTAL_TARGET || 'prototype') === 'inte
 if (ARG.target && !['prototype', 'integrated'].includes(ARG.target)) { console.error(`--target は prototype か integrated（指定：${ARG.target}）`); process.exit(1); }
 // スターコネクトの旗（STARCONNECT_ENABLED）。--starconnect=on|off が優先。公開状況・作成ボタン・相性解析の表示が切り替わる
 const SC_ON = ARG.starconnect ? ARG.starconnect === 'on' : process.env.STARCONNECT_ENABLED === 'true';
+// 公開の切り替え（統合のときだけ。scripts/portal-release.json を build-public が渡す）：検索に出す・計測を入れる
+const INDEXABLE = INTEG && ARG.index === 'on';
+const ANALYTICS = INTEG && ARG.analytics === 'on';
 const HOME = INTEG ? '/portal/' : '/';
 const ASSETS = INTEG ? '/assets/portal' : '/assets';
 const MYPAGE = INTEG ? '/mypage' : '/mypage/';
@@ -190,7 +193,7 @@ function storyArt(a) {
 // ---------- 共通の枠 ----------
 const SHOW_TOOLS = !!(site.flags && site.flags.tools);
 const NAV = site.nav.filter((n) => n.key !== 'tools' || SHOW_TOOLS).map((n) => (n.href === '/' ? { ...n, href: HOME } : n));
-function head({ title, description, canonicalPath, type = 'website', jsonld = [], ogImage }) {
+function head({ title, description, canonicalPath, type = 'website', jsonld = [], ogImage, noindex = true }) {
   const canonical = PROD + canonicalPath;
   const img = ogImage || `${PROD}/assets/ogp/ogp-top-20261009.jpg`;
   return `<!doctype html>
@@ -198,8 +201,8 @@ function head({ title, description, canonicalPath, type = 'website', jsonld = []
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>${esc(title)}</title>
+<meta name="robots" content="${noindex ? 'noindex, nofollow' : 'index, follow'}">
+${ANALYTICS ? '<script src="/js/ga.js"></script>\n' : ''}<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <!-- 本番に載せる場合の canonical 案（案 A）。試作は noindex のため検索には出ない -->
 <link rel="canonical" href="${esc(canonical)}">
@@ -223,7 +226,7 @@ function header(active, transparent) {
   const items = NAV.map((n) => `<li><a href="${n.href}"${n.key === active ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
   const mitems = [...NAV, { key: 'contact', label: 'CONTACT', ja: 'お問い合わせ', href: '/contact/' }, { key: 'mypage', label: 'MY PAGE', ja: 'マイページ', href: MYPAGE }].map((n, i) => `<li><a href="${n.href}"${n.key === active ? ' aria-current="page"' : ''}><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="en">${n.label.charAt(0) + n.label.slice(1).toLowerCase()}</span><span class="ja">${n.ja}</span></a></li>`).join('');
   return `<a class="skip" href="#main">本文へ移動</a>
-<div class="proto-bar" role="note">${INTEG ? '総合ポータル（テスト公開・検索には出しません）｜価格・名称以外の文言は確認中です。診断・購入・ログインは既存のページで行います。' : '暫定試作（ローカル限定・非公開）｜価格・名称以外の文言と記事はサンプルです。購入・登録・ログインはできません。'}</div>
+${INDEXABLE ? '' : `<div class="proto-bar" role="note">`}${INDEXABLE ? '' : INTEG ? '総合ポータル（テスト公開・検索には出しません）｜価格・名称以外の文言は確認中です。診断・購入・ログインは既存のページで行います。' : '暫定試作（ローカル限定・非公開）｜価格・名称以外の文言と記事はサンプルです。購入・登録・ログインはできません。'}${INDEXABLE ? '' : '</div>'}
 <header class="site-header"${transparent ? ' data-transparent' : ''}>
   <div class="wrap">
     <a class="brand" href="${HOME}" aria-label="元素診断（ElementDiagnosis）ホーム">${BRAND_GLYPH}<span class="brand-text"><span class="brand-mark">元素診断</span><span class="brand-sub">ELEMENT DIAGNOSIS</span></span></a>
@@ -264,7 +267,7 @@ function footer() {
       <div><h2>Info</h2><ul>${site.legal.map((l) => `<li>${ext(l.href, l.label)}</li>`).join('')}${site.sns.map((s) => `<li>${ext(s.url, `${s.name}（${s.handle}）`)}</li>`).join('')}</ul></div>
     </div>
     <p class="f-word" aria-hidden="true">Element Diagnosis</p>
-    <div class="f-bottom"><span>© 元素診断（ElementDiagnosis）· 運営 MONDAY AXAD</span><span>${INTEG ? 'PORTAL' : 'PROTOTYPE'} ${BUILD_DATE} · NOINDEX</span></div>
+    <div class="f-bottom"><span>© 元素診断（ElementDiagnosis）· 運営 MONDAY AXAD</span><span>${INTEG ? 'PORTAL' : 'PROTOTYPE'} ${BUILD_DATE}${INDEXABLE ? '' : ' · NOINDEX'}</span></div>
   </div>
 </footer>
 <script src="${ASSETS}/app.js" defer></script>
@@ -273,7 +276,9 @@ function footer() {
 }
 function page({ file, active, title, description, canonicalPath, crumbList, body, jsonld = [], type, ogImage, transparent }) {
   const ld = crumbList ? [...jsonld, crumbLd(crumbList)] : jsonld;
-  const html = `${head({ title, description, canonicalPath, jsonld: ld, type, ogImage })}
+  // 検索に出すのは統合＋index のときだけ。お問い合わせ（受付の準備中）は出さない
+  const noindex = !INDEXABLE || file.startsWith('contact/');
+  const html = `${head({ title, description, canonicalPath, jsonld: ld, type, ogImage, noindex })}
 <body>
 ${header(active, transparent)}
 ${crumbs(crumbList)}
@@ -343,7 +348,7 @@ const SE = SC_ON ? { ...SE0, status: SE0.statusOn || SE0.status, lead: SE0.leadO
   phases: SE0.phases.filter((ph) => !ph.hideOn).map((ph) => ({ ...ph, status: ph.statusOn || ph.status, d: ph.dOn || ph.d })) } : SE0;
 const PRODUCTS = site.products.filter((p) => !p.starconnect || SC_ON);
 const SEIEN_IMG = `${ASSETS}/seien/card-sample.jpg`;
-const seienImg = (extra = '') => fs.existsSync(path.join(ROOT, 'src/seien/card-sample.jpg')) ? `<img src="${SEIEN_IMG}" width="1920" height="1080" alt="${esc(SE.alt)}" loading="lazy" decoding="async">` : `<div class="seien-missing">見本の画像を準備中です${esc(extra)}</div>`;
+const seienImg = (extra = '') => fs.existsSync(path.join(ROOT, 'src/seien/card-sample.jpg')) ? `<img src="${SEIEN_IMG}" width="1600" height="900" alt="${esc(SE.alt)}" loading="lazy" decoding="async">` : `<div class="seien-missing">見本の画像を準備中です${esc(extra)}</div>`;
 if (fs.existsSync(path.join(ROOT, 'src/seien'))) fs.cpSync(path.join(ROOT, 'src/seien'), path.join(OUT, ASSET_DIR, 'seien'), { recursive: true });
 
 // HOME

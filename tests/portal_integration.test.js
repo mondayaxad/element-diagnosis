@@ -24,10 +24,12 @@ const PORTAL_PAGES = ['portal/index.html', 'starconnect/index.html', 'diagnosis/
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ed-portal-'));
 const OFF = { STARCONNECT_ENABLED: '' }, ON = { STARCONNECT_ENABLED: 'true' };
 const builds = {};
-function distWith(name, env) {
+// 切り替え（scripts/portal-release.json）は既定で3つとも false として作る（統合そのものの確認）。true の出力は下の「切り替え」のテストで確かめる
+const DARK = { index: false, analytics: false, links: false };
+function distWith(name, env, release = DARK) {
   if (builds[name]) return builds[name];
   const outDir = path.join(tmp(), 'dist');
-  const r = B.build({ outDir, env: { ...process.env, ...env, VERCEL_ENV: 'preview' } });
+  const r = B.build({ outDir, env: { ...process.env, ...env, VERCEL_ENV: 'preview' }, release });
   assert.deepEqual(r.problems, [], r.problems.join('\n'));
   builds[name] = { outDir, r, read: (f) => fs.readFileSync(path.join(outDir, f), 'utf8') };
   return builds[name];
@@ -109,9 +111,19 @@ test('スターコネクトの旗：未設定（本番の今）は見本だけ�
   assert.match(on.read('portal/index.html'), /スターコネクトのカード見本を見る/);
 });
 
-test('記事：承認済みだけ（今は0件。サンプル12件は入らない）', () => {
+test('記事：承認済みの12件だけが入り、下書き・サンプルの表示は無い（2026-12-17 運営者が正式記事に承認）', () => {
   const d = distWith('off', OFF);
-  assert.ok(!fs.existsSync(path.join(d.outDir, 'archive/big-five-basics')));
+  const dir = path.join(ROOT, 'portal/content/archive');
+  const st = Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => [f.slice(0, -3), fs.readFileSync(path.join(dir, f), 'utf8').match(/^status:\s*"([a-z]+)"/m)[1]]));
+  const approved = Object.keys(st).filter((k) => st[k] === 'approved');
+  assert.equal(approved.length, 12);
+  for (const s of approved) {
+    const html = fs.readFileSync(path.join(d.outDir, `archive/${s}/index.html`), 'utf8');
+    assert.doesNotMatch(html, /SAMPLE|構成確認用のサンプル|data-article-status="(sample|draft)"|（ここに/, s);
+    assert.match(html, /noindex/, `${s} は検索公開の判断まで noindex`);
+  }
+  for (const s of Object.keys(st).filter((k) => st[k] !== 'approved')) assert.ok(!fs.existsSync(path.join(d.outDir, `archive/${s}`)), `${s}（${st[s]}）は出さない`);
+  assert.doesNotMatch(d.read('archive/index.html'), /構成確認用のサンプル|badge-sample/);
   assert.equal(B.portalMode({ PORTAL_INCLUDE_SAMPLES: 'true', VERCEL_ENV: 'production' }), 'production', 'Production ではサンプルを入れない');
   assert.equal(B.portalMode({ PORTAL_INCLUDE_SAMPLES: 'true', VERCEL_ENV: 'preview' }), 'prototype');
   assert.equal(B.portalMode({}), 'production');
@@ -149,7 +161,7 @@ function serve(dir) {
   });
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
-const PAGE_URLS = ['/portal/', '/starconnect/', '/diagnosis/', '/archive/', '/service/', '/about/', '/contact/'];
+const PAGE_URLS = ['/portal/', '/starconnect/', '/diagnosis/', '/archive/', '/archive/big-five-basics/', '/archive/category/psychology/', '/service/', '/about/', '/contact/'];
 
 test('ブラウザ：最初の画面に二つの診断（375・390・768・1440）、押すとテスト環境の / と /jagan/ に着く。紹介と「カードを作る」も同じドメインの中', { skip: !chromium }, async () => {
   const d = distWith('on', ON);
@@ -220,5 +232,72 @@ test('ブラウザ：ポータルの全ページで横スクロールなし・�
       assert.deepEqual(external, [], `${w}px：外部への通信`);
       await ctx.close();
     }
+  } finally { await b.close(); srv.close(); }
+});
+
+// ---- 公開の切り替え（scripts/portal-release.json）。今は3つとも false。true にした時の出力も先に確かめておく ----
+const LIVE = { index: true, analytics: true, links: true };
+test('切り替え（false の時）：ポータルは noindex・計測なし・既存ページに導線なし', () => {
+  const d = distWith('off', OFF);
+  for (const f of ['portal/index.html', 'starconnect/index.html', 'archive/big-five-basics/index.html']) {
+    assert.match(d.read(f), /<meta name="robots" content="noindex, nofollow">/, f);
+    assert.doesNotMatch(d.read(f), /js\/ga\.js/, `${f} に計測を入れない`);
+  }
+  for (const f of B.PORTAL_LINK_PAGES) assert.doesNotMatch(d.read(f), /href="\/portal\/"/, `${f} に導線を足さない`);
+});
+test('切り替えの今の値：scripts/portal-release.json・SEO 方針・vercel.json・sitemap.xml が同じ状態を指す', () => {
+  const rel = B.portalRelease();
+  const P = require('../scripts/seo-policy.js');
+  assert.equal(P.PORTAL_INDEX, rel.index);
+  const { robotsHeaders, sitemapLocs } = require('./seo_helpers.js');
+  const noHdr = (p) => !robotsHeaders(p).some((h) => /noindex/.test(h));
+  for (const p of ['/portal/', '/starconnect/', '/archive/', '/archive/big-five-basics/']) {
+    assert.equal(noHdr(p), rel.index, `${p} の vercel.json ヘッダー`);
+    assert.equal(sitemapLocs().includes(P.ORIGIN + p), rel.index, `${p} の sitemap`);
+  }
+  assert.ok(!noHdr('/contact/') && !sitemapLocs().includes(P.ORIGIN + '/contact/'), 'お問い合わせはどちらでも noindex');
+});
+test('切り替え（true にした時）：お問い合わせ以外は index・試作の帯なし、計測は js/ga.js、既存3ページのフッターに1行だけ', () => {
+  const d = distWith('live', { STARCONNECT_ENABLED: 'true' }, LIVE);
+  const pages = fs.readdirSync(d.outDir, { recursive: true }).filter((f) => /index\.html$/.test(f) && /^(portal|starconnect|diagnosis|archive|service|about|contact)\//.test(f));
+  assert.ok(pages.length >= 24, String(pages.length));
+  for (const f of pages) {
+    const h = d.read(f);
+    if (f.startsWith('contact/')) assert.match(h, /content="noindex, nofollow"/, f);
+    else assert.match(h, /<meta name="robots" content="index, follow">/, f);
+    assert.doesNotMatch(h, /class="proto-bar"|· NOINDEX/, f);
+    assert.equal((h.match(/<script src="\/js\/ga\.js(\?v=[^"]*)?"><\/script>/g) || []).length, 1, `${f} の計測`);
+  }
+  for (const f of B.PORTAL_LINK_PAGES) {
+    const h = d.read(f);
+    assert.equal((h.match(/<a href="\/portal\/"[^>]*>総合ポータル<\/a>/g) || []).length, 1, f);
+    assert.ok(h.indexOf('href="/portal/"') > h.indexOf('<footer') && h.indexOf('href="/portal/"') < h.indexOf('href="/tokushoho"', h.indexOf('<footer')), `${f}：フッターの特商法の前`);
+  }
+  // 既存ページは導線の1行以外は変わらない
+  const off = distWith('off', OFF);
+  for (const f of B.PORTAL_LINK_PAGES) assert.equal(d.read(f).replace(/<a href="\/portal\/"[^>]*>総合ポータル<\/a>\n[ \t]*/, ''), off.read(f), f);
+  assert.deepEqual(B.addPortalLinks(path.join(tmp(), 'none')).length, 3, '見つからなければ build が失敗として報告する');
+});
+test('計測（true にした時）：送るのは診断カード（eti / jagan）とスターコネクト紹介の2つだけ。本番以外のドメインでは GA に送らない', async () => {
+  const d = distWith('live', { STARCONNECT_ENABLED: 'true' }, LIVE);
+  const { chromium } = require('playwright');
+  const srv = await serve(d.outDir);
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const b = await chromium.launch();
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript(() => { window.__ev = []; window.gtag = function (k, n, p) { if (k === 'event') window.__ev.push([n, p]); }; document.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); }, true); });
+    const ext = [];
+    ctx.on('request', (r) => { if (!r.url().startsWith(base)) ext.push(r.url()); });
+    const pg = await ctx.newPage();
+    await pg.goto(base + '/portal/');
+    await pg.click('.dcard >> nth=0'); await pg.click('.dcard >> nth=1'); await pg.click('#seien a.btn');
+    await pg.click('.hero-sub .link-arrow');
+    const ev = await pg.evaluate(() => window.__ev);
+    assert.deepEqual(ev, [['portal_diagnosis_click', { diagnosis_type: 'eti', source: 'portal' }], ['portal_diagnosis_click', { diagnosis_type: 'jagan', source: 'portal' }], ['portal_starconnect_intro', { source: 'portal' }]]);
+    assert.equal(await pg.evaluate(() => window.__edContentGroup('/portal/')), 'portal');
+    assert.equal(await pg.evaluate(() => window.__edContentGroup('/')), 'eti');
+    assert.equal(await pg.evaluate(() => window.__edContentGroup('/mypage')), 'shared');
+    assert.deepEqual(ext, [], 'ローカルでは googletagmanager を読まない');
   } finally { await b.close(); srv.close(); }
 });

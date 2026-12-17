@@ -1,13 +1,14 @@
 ---
 slug: "element-weapon-axes"
 title: "元素と武器種は、何を測っているのか"
-description: "元素診断の二つの軸（気質と関わり方）が、性格研究のどの考え方を参考にしているかを説明する記事のテンプレート例。"
+description: "元素診断の二つの軸（気質と関わり方）が、性格研究のどの考え方を参考にしているかを説明します。"
 category: "ELEMENT"
 tags: ["元素", "武器種", "Big Five"]
 publishedAt: "2026-11-28"
 updatedAt: "2026-11-28"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: ["pysw", "crct"]
 relatedArticles: ["types-map-35", "big-five-basics"]
 sources: [{"label": "Goldberg, L. R. (1990). An alternative \"description of personality\": The Big-Five factor structure. Journal of Personality and Social Psychology, 59(6), 1216–1229.", "url": ""}]

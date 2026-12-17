@@ -1,0 +1,6 @@
+{
+ "_note": "総合ポータルの公開の切り替え（運営者の承認で true にする）。index＝検索に出す（お問い合わせ以外。sitemap.xml と vercel.json も合わせて直す）／analytics＝js/ga.js で2つのイベント（portal_diagnosis_click・portal_starconnect_intro）だけ送る／links＝既存ページのフッターに「総合ポータル」の1行",
+ "index": false,
+ "analytics": false,
+ "links": false
+}

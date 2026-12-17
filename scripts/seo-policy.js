@@ -40,7 +40,31 @@ for (const c of TYPE_CODES) PAGES[`type/${c}.html`] = { path: `/type/${c}`, poli
 // 総合ポータル（portal/ から build-public が合流させる静的ページ。当面は検索に出さない：meta robots と vercel.json の X-Robots-Tag）
 //   書庫の記事・棚のページ（archive/<slug>/・archive/category/<key>/）は、記事を承認して公開する時にここへ足す（今は記事0件）
 const PORTAL_DIRS = ['portal', 'starconnect', 'diagnosis', 'archive', 'service', 'about', 'contact'];
-for (const d of PORTAL_DIRS) PAGES[`${d}/index.html`] = { path: `/${d}/`, policy: 'noindex' };
+for (const d of PORTAL_DIRS) PAGES[`${d}/index.html`] = { path: `/${d}/`, policy: 'noindex', portal: true };
+// 書庫の記事と棚のページ：portal/content/archive の承認済み（status: approved）の記事から決まる（本番のビルドに出るものと同じ）
+function portalArchivePages() {
+  const fs = require('fs'); const path = require('path');
+  const dir = path.join(__dirname, '..', 'portal', 'content', 'archive');
+  const out = []; const cats = {};
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.md')).sort() : []) {
+    const t = fs.readFileSync(path.join(dir, f), 'utf8');
+    if (!/^status:\s*"approved"/m.test(t)) continue;
+    const slug = (t.match(/^slug:\s*"([a-z0-9-]+)"/m) || [])[1];
+    const cat = (t.match(/^category:\s*"([A-Z]+)"/m) || [])[1];
+    if (slug) out.push(`archive/${slug}`);
+    if (cat) cats[cat.toLowerCase()] = (cats[cat.toLowerCase()] || 0) + 1;
+  }
+  for (const [c, n] of Object.entries(cats)) {
+    out.push(`archive/category/${c}`);
+    for (let k = 2; k <= Math.ceil(n / 24); k++) out.push(`archive/category/${c}/page/${k}`);
+  }
+  return out;
+}
+for (const d of portalArchivePages()) PAGES[`${d}/index.html`] = { path: `/${d}/`, policy: 'noindex', portal: true };
+// 検索に出す切り替え（scripts/portal-release.json の index）。true にする時は sitemap.xml への追加と、vercel.json の noindex ヘッダーを
+// お問い合わせだけにする変更が要る（テストが3つの一致を確かめる）。お問い合わせは受付の準備中のため、どちらでも noindex
+const PORTAL_INDEX = (() => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'portal-release.json'), 'utf8')).index === true; } catch (e) { return false; } })();
+if (PORTAL_INDEX) for (const [f, v] of Object.entries(PAGES)) if (v.portal && f !== 'contact/index.html') v.policy = 'index';
 
 // rewrite・API が返す HTML（ルートのパターン → 方針と、テストで使う具体例）
 const DYNAMIC = [
@@ -58,4 +82,4 @@ const DYNAMIC = [
 const indexUrls = () => Object.values(PAGES).filter((p) => p.policy === 'index').map((p) => ORIGIN + p.path);
 
 module.exports = {
-  PORTAL_DIRS, ORIGIN, PAGES, DYNAMIC, TYPE_CODES, indexUrls };
+  PORTAL_DIRS, PORTAL_INDEX, ORIGIN, PAGES, DYNAMIC, TYPE_CODES, indexUrls };
