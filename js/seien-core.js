@@ -2388,6 +2388,7 @@
 
   // 旅人カードと公開ページの共通情報（同じことを二度入力させない）。カード作成画面（js/traveler-card.js の状態）から取り込む
   var SHARED_FIELDS = ['name', 'headline', 'oshi', 'play', 'likes', 'hours', 'platform', 'vc', 'element'];
+  var CARD_DEVICES = ['PC', 'PS5', 'PS4', 'iOS', 'Android', 'Xbox'];
   var VC_JA = { ok: 'VC 可', sometimes: 'VC 時々', listen: 'VC 聞き専', ng: 'VC なし' };
   var EL_JA = { pyro: '炎', hydro: '水', cryo: '氷', electro: '雷', anemo: '風', geo: '岩', dendro: '草' };
   // 旅人カードのタグを、好みカードの名前にそろえる（同じ意味のものだけ。ほかは本人の言葉のまま）
@@ -2403,11 +2404,14 @@
     if (Array.isArray(p.oshi)) c.oshi = p.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 3);
     if (Array.isArray(p.play)) c.play = cleanPlay(p.play);
     if (Array.isArray(p.battle)) c.battle = p.battle.filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP);
-    if (Array.isArray(p.likes)) {
-      var back = {}; Object.keys(CARD_TAG_ALIAS).forEach(function (k) { if (all.indexOf(k) >= 0 && !back[CARD_TAG_ALIAS[k]]) back[CARD_TAG_ALIAS[k]] = k; });
-      var tags = []; p.likes.forEach(function (l) { var t = all.indexOf(l) >= 0 ? l : back[l]; if (t && tags.indexOf(t) < 0) tags.push(t); });
-      c.tags = tags.slice(0, 6);
-    }
+    // v6.1 S3：ページの現在値でカードを書き直す（古いカードの AR・時間・端末・VC へ戻さない）。ページにない値は触らない
+    if (p.ar !== undefined && /^\d{1,2}$/.test(String(p.ar)) && +p.ar >= 1 && +p.ar <= 60) c.ar = String(+p.ar);
+    var hm = /^(\d{1,2}:\d{2})\s*[–〜~\-]\s*(?:翌)?(\d{1,2}:\d{2})$/.exec(String(p.hours || ''));
+    if (hm) { c.timeStart = hm[1].length === 4 ? '0' + hm[1] : hm[1]; c.timeEnd = hm[2] === '24:00' ? '00:00' : (hm[2].length === 4 ? '0' + hm[2] : hm[2]); c.timeShow = true; }
+    if (typeof p.platform === 'string' && p.platform) { var dv = p.platform.split(/[・\/、,\s]+/).filter(function (d) { return CARD_DEVICES.indexOf(d) >= 0; }); if (dv.length) c.devices = CARD_DEVICES.filter(function (d) { return dv.indexOf(d) >= 0; }); }
+    if (p.vc !== undefined) { var vk = Object.keys(VC_JA).filter(function (k) { return VC_JA[k] === p.vc; })[0]; if (vk) c.vc = vk; }
+    // v6.1：プロフィールタグ（likes）はマイページだけで扱う。カードのタグへは書かない（tagList は互換のため受け取るだけ）
+    void all;
     c.sample = false;
     return c;
   }
@@ -2425,9 +2429,9 @@
     if (c.bio) out.headline = cleanHeadline(c.bio);
     if (Array.isArray(c.oshi) && c.oshi.length) out.oshi = c.oshi.map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
     if (Array.isArray(c.play) && c.play.length) out.play = cleanPlay(c.play);
-    if (Array.isArray(c.tags) && c.tags.length) out.likes = cleanLikes(c.tags.map(function (v) { v = cleanStr(v, 20); return CARD_TAG_ALIAS[v] || v; }));
+    // v6.1：カードのタグからプロフィールタグ（likes）を作らない（本人がマイページで選ぶ）
     if (c.timeShow && /^\d{1,2}:\d{2}$/.test(c.timeStart || '') && /^\d{1,2}:\d{2}$/.test(c.timeEnd || '')) out.hours = c.timeStart + '–' + c.timeEnd;
-    if (Array.isArray(c.devices) && c.devices.length) out.platform = c.devices.slice(0, 3).join('・');
+    if (Array.isArray(c.devices) && c.devices.length) out.platform = c.devices.join('・');
     if (VC_JA[c.vc]) out.vc = VC_JA[c.vc];
     if (Array.isArray(c.favorites) && EL_JA[c.favorites[0]]) { out.element = EL_JA[c.favorites[0]]; out.elements = c.favorites.filter(function (k) { return EL_JA[k]; }).map(function (k) { return EL_JA[k]; }); }
     if (EL_JA[c.accent]) out.cardElement = c.accent;   // カードのテーマ元素（ページの元素カラーが連動）

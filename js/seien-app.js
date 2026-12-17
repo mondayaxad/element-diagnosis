@@ -1566,7 +1566,9 @@
     var P = LSHOP[pk], K = liveKind(P.kind);
     if (K.st === 'loading') return { status: 'loading', P: P };
     if (K.st === 'none') return { status: 'need_diag', P: P };
-    var r = recId ? K.recs.filter(function (x) { return x.id === recId; })[0] : null; r = r || K.recs[0];
+    // v6.1 S5：記録を指定された時は、その記録だけ。見つからなければ別の回（先頭）へ差し替えない
+    var r = recId ? K.recs.filter(function (x) { return x.id === recId; })[0] : K.recs[0];
+    if (!r) return { status: 'missing', P: P, recs: K.recs };
     if (!r.known) return { status: 'unknown', P: P, record: r, recs: K.recs };
     return { status: (P.p === 'a' ? r.hasA : r.hasB) ? 'owned' : 'buyable', P: P, record: r, recs: K.recs };
   }
@@ -1580,11 +1582,13 @@
     if (o.status === 'loading') return '記録を確認しています';
     if (o.status === 'need_diag') return LSHOP_KIND[o.P.kind].ja + 'の結果がまだありません';
     if (o.status === 'unknown') return '購入状態を確認できませんでした';
+    if (o.status === 'missing') return '対象の記録を確認できません';
     return o.status === 'owned' ? '購入済み・読めます' : '未購入';
   }
   function liveMain(o, cls) {
     var c = cls || 'btn block sh-go';
     if (o.status === 'loading' || o.status === 'unknown') return '<button class="' + c + '" data-act="sc-recheck">記録を再確認する</button>';
+    if (o.status === 'missing') return '<a class="' + c + '" href="/mypage">私の記録の診断履歴へ</a>';
     if (o.status === 'need_diag') return '<a class="' + c + '" href="' + LSHOP_KIND[o.P.kind].free + '">無料で' + LSHOP_KIND[o.P.kind].ja + 'を受ける</a>';
     if (o.status === 'owned') return '<a class="' + c + '" href="' + esc(liveRecHref(o)) + '">' + esc(o.P.short) + 'を読む</a>';
     return '<a class="' + c + ' buy-cta" href="' + esc(liveRecHref(o)) + '">税込 ' + yenT(o.P.price) + 'で購入へ</a>';
@@ -4174,7 +4178,9 @@
     if (st === 'basic' && !UI.cardTried) {
       UI.cardTried = true;
       var card = travelerCardData(), patch = card ? C.cardToProfile(card) : {};
-      if (Object.keys(patch).length && !m.likes.length) {
+      // v6.1 S3：ページに値がある項目はカードの値で上書きしない（空の項目だけ取り込む）。初回かどうかを好きなものの件数で決めない
+      Object.keys(patch).forEach(function (k) { var cur = m[k]; if (Array.isArray(cur) ? cur.length : cur) delete patch[k]; });
+      if (Object.keys(patch).length && !m.setupDone) {
         commit(function (s) { return C.setShared(s, s.me, s.me, patch); }); takeCardAvatar(); track('card_imported', { source: 'setup' }); UI.imported = Object.keys(patch); m = me();
         // 第31回：カードから来た人は、手順を踏まずに「もうできている自分のページ」へ（公開は本人が確認してから）
         if (patch.name && !m.setupDone) { UI.autoImp = S.me; UI.autoImpNow = true; setTimeout(function () { go('#/me'); }); return null; }
@@ -4316,19 +4322,31 @@
     var intent = function (p) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text || '') + '&url=' + encodeURIComponent(shareUrlX(p)); };
     var m = me();
     if (!LIVE.on || !m) { window.open(intent(m), '_blank', 'noopener'); return; }
+    // v6.1 S1・S4：リンクを添えるのは公開済みの本人ページだけ。未公開なら公開の確認へ（勝手に公開しない・存在しない URL を投稿させない）
+    if (!m.published || !m.slug) { shareMenu(); return; }
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
     if (!pv || pv.sig === up) { window.open(intent(m), '_blank', 'noopener'); return; }
+    if (UI.xBusy) return;   // 連打で二重に保存しない
+    UI.xBusy = true;
     var win = window.open('about:blank', '_blank');
     toast('カードを保存してから、X の投稿画面を開きます…');
+    var fail = function () {
+      // 保存できなかった時は X を開かない（古いプレビューのまま黙って共有しない）。入力とカードは端末に残っている
+      UI.xBusy = false; if (win) try { win.close(); } catch (e) { /* 閉じられなくても続ける */ }
+      openSheet('<div class="share-menu"><h2 class="sheet-t">更新できませんでした</h2><p class="muted">入力内容は残っています。もう一度お試しいただくか、画像だけで共有してください。</p>' +
+        '<button class="btn block" data-act="share-x" data-text="' + esc(text || '') + '">' + I.share + '再試行</button>' +
+        '<button class="btn line block" data-act="png">' + I.download + '画像だけを保存</button><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
+    };
     liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
-      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ } }
-      else toast(errText(x.j && x.j.error) + '（カードは保存されていません。前のプレビューのまま共有します）');
-      return liveLoad();
-    }).catch(function () { toast('通信できませんでした。前のプレビューのまま共有します'); }).then(function () {
-      var u = intent(me() || m);
-      if (win) win.location.href = u; else location.href = u;
-      rerenderKeep();
-    });
+      if (!(x.j && x.j.ok)) { fail(); return; }
+      try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ }
+      return liveLoad().then(function () {
+        UI.xBusy = false;
+        var u = intent(me() || m);
+        if (win) win.location.href = u; else location.href = u;
+        rerenderKeep();
+      });
+    }).catch(fail);
   }
   // カード作成画面の「X でシェア」から来た時：カードを保存して、共有の画面を開く（投稿は本人がボタンを押して行う）
   var SHARE_X_KEY = 'ed_traveler_share_x_v1';

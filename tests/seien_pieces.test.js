@@ -69,15 +69,15 @@ test('PC-05 「他の人からの見え方」の UID は本人として引かな
   const app = read('js/seien-app.js'); assert.match(app, /C\.uidPreview\(S, p\.id, UI\.previewAs\)/);
 });
 
-test('PC-06 ページで直した名前・ひとこと・推し・好きなものは、旅人カードの入力にも返る（カードで選べるタグだけ）', () => {
+test('PC-06 ページで直した名前・ひとこと・推しは旅人カードの入力にも返る（v6.1：タグは双方向に連携しない）', () => {
   const tags = require('../js/traveler-data.js').TAG_GROUPS.flatMap((g) => g.tags);
   const card = { name: '朔', bio: 'old', tags: ['読書'], theme: 'night', sample: true };
   const out = C.profileToCard({ name: '朔（さく）', headline: 'のんびり。', oshi: ['a', 'b', 'c', 'd'], likes: ['世界探索', 'ゲーム内撮影', 'カフェ巡り', '雪の街'] }, card, tags);
   assert.equal(out.name, '朔（さく）'); assert.equal(out.bio, 'のんびり。'); assert.deepEqual(out.oshi, ['a', 'b', 'c']);
-  assert.deepEqual(out.tags, ['世界探索', 'ゲーム内撮影', 'カフェ巡り']);   // 第35回：カードのタグも同じ名前になった
+  assert.deepEqual(out.tags, ['読書'], 'v6.1：ページの好きなものでカードのタグを書き換えない');
   assert.equal(out.theme, 'night'); assert.equal(out.sample, false);
-  // 往復しても同じ意味に戻る
-  assert.deepEqual(C.cardToProfile(out).likes, ['世界探索', 'ゲーム内撮影', 'カフェ巡り']);
+  // v6.1：往復してもページの好きなものへタグを書き戻さない
+  assert.equal('likes' in C.cardToProfile(out), false);
 });
 
 test('PC-07 カード作成画面は、写真を選んでいる時は縮小画像を端末に残さない（画像はメモリ内だけ）', () => {

@@ -8,7 +8,6 @@
   'use strict';
   var D = window.TravelerData, C = window.TravelerCard;
   var PRODUCTION_HOST = 'element-diagnosis-five.vercel.app';
-  var SHARE_URL = 'https://element-diagnosis-five.vercel.app/';
   var STORE_KEY = 'ed_traveler_card_v1';
   var L = D.LIMITS;
   var $ = function (id) { return document.getElementById(id); };
@@ -24,8 +23,9 @@
 
   // ---------- 状態 ----------
   function load() {
-    try { var raw = localStorage.getItem(STORE_KEY); if (raw) return C.normalizeState(JSON.parse(raw), D); } catch (e) { /* 読めなければ見本から */ }
-    return C.normalizeState(C.sampleState(), D);
+    // v6.1 S2：見本は「見せるだけ」。本人の入力は空から始め、見本の値（AR・時間・端末・VC など）を本人のカードへ持ち込まない
+    try { var raw = localStorage.getItem(STORE_KEY); if (raw) { var sv = JSON.parse(raw); if (!(sv && sv.sample === true)) return C.normalizeState(sv, D); } } catch (e) { /* 読めなければ空から */ }
+    var fresh = C.normalizeState(C.defaultState(), D); fresh.sample = true; return fresh;
   }
   var state = load();
   var step = 0, tier = 0;
@@ -56,7 +56,8 @@
   try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth)) setTry(qth); } } catch (e) { /* 続ける */ }
   if (tryTheme && tryTheme === state.cardTheme) setTry('');
   function shownTheme() { return tryTheme || state.cardTheme || ''; }
-  function viewState() { var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
+  function baseState() { return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
+  function viewState() { var state = baseState(); var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
   function exportState() { return themeOwned(state.cardTheme) ? state : Object.assign({}, state, { cardTheme: '' }); }
   function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
   function unlockDiag(extra) {
@@ -81,6 +82,8 @@
   }
   // 入力で状態を変える。最初の編集で「見本」の印を外す
   function update(fn, keepSample) {
+    // 見本を表示中に最初の入力：本人の空の入力（デザインと色だけ引き継ぐ）に、その入力だけを入れる
+    if (state.sample && !keepSample) state = C.normalizeState(Object.assign(C.defaultState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D);
     fn(state);
     if (!keepSample) state.sample = false;
     state = C.normalizeState(state, D);
@@ -942,6 +945,9 @@
       else reject(new Error('toBlob'));
     }); });
   }
+  // 投稿文：本人が書き換えた文をそのまま使う（空なら初期の一文）。URL は付けない（画像だけの共有）
+  function postText() { var el = $('postText'); var v = el ? String(el.value || '').trim() : ''; return v || C.shareText(state, D); }
+  if ($('postText')) $('postText').value = C.shareText(state, D);
   function fileName() { return 'traveler-record-' + state.theme + '.png'; }
   $('savePng').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
@@ -961,11 +967,11 @@
     cardBlob().then(function (blob) {
       var file = new File([blob], fileName(), { type: 'image/png' });
       track('traveler_share_action', { theme: state.theme, method: 'web_share' });
-      return navigator.share({ files: [file], text: C.shareText(state, D, SHARE_URL) });
+      return navigator.share({ files: [file], text: postText() });
     }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
   });
   $('copyText').addEventListener('click', function () {
-    var text = C.shareText(state, D, SHARE_URL);
+    var text = postText();
     var done = function () { toast('投稿文をコピーしました'); track('traveler_share_action', { theme: state.theme, method: 'copy' }); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
@@ -990,7 +996,7 @@
   $('xShare').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
     if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる
-    var text = C.shareText(state, D, SHARE_URL);
+    var text = postText();
     if (canShareFiles()) {
       cardBlob().then(function (blob) {
         track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: owned ? 1 : 0 });

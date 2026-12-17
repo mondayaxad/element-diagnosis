@@ -175,14 +175,10 @@
     return s;
   }
 
-  // 投稿文（コピー用）。個人を特定する情報・自由記述は入れない（名前も入れない：本人が投稿時に足す）
+  // 投稿文（初期値）。v6.1 S1：診断トップの URL や診断の宣伝を足さない。名前・推し・ひとことなど本人の自由記述も入れない（本人が書き足す）。
+  //   url は本人が「リンクを添える」を選び、公開済みの本人ページの URL が確定した時だけ渡す
   function shareText(state, data, url) {
-    var lines = ['旅人の記録をつくりました。'];
-    if (ETI_SELF_SELECT && state.eti && state.eti.show && data && data.TYPES[state.eti.code]) {
-      var t = data.TYPES[state.eti.code];
-      lines.push('ETI：' + t.name + '（' + t.code + '・自己選択）');
-    }
-    lines.push('#元素診断 #旅人の記録');
+    var lines = ['プロフィールカードを作りました。'];
     if (url) lines.push(url);
     return lines.join('\n');
   }
