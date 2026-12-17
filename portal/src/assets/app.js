@@ -1,5 +1,5 @@
 // 元素診断（ElementDiagnosis）総合ポータル（暫定試作）— 画面の動き：モバイルメニュー・35タイプの絞り込み・書庫の検索/絞り込み/ページ送り
-// 外部への通信・計測は行わない。
+// 外部への通信は行わない。計測は、統合後に運営者が切り替えた時だけ（js/ga.js があるページで、2つのイベントだけ）。
 (function () {
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
@@ -213,6 +213,17 @@
       // 試作：ここで送信しない（本番は自前の API へ POST する想定。報告書 §8）
       confirmBox.hidden = true; doneBox.hidden = false; setStep(3);
       const h = $('#cd-h'); h.focus({ preventScroll: true }); doneBox.scrollIntoView({ block: 'start' });
+    });
+  }
+  // ---- 計測（scripts/portal-release.json の analytics が true の時だけ js/ga.js が読み込まれる。それ以外は何もしない） ----
+  //   送るのは2つだけ：診断カードのクリック（portal_diagnosis_click・diagnosis_type＝eti / jagan）と、スターコネクト紹介への移動（portal_starconnect_intro）
+  if (typeof window.gtag === 'function' && window.EdAnalytics) {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[data-track]');
+      if (!a) return;
+      const t = a.dataset.track;
+      if (t === 'diagnosis_entry') window.gtag('event', 'portal_diagnosis_click', { diagnosis_type: /\/jagan\//.test(a.getAttribute('href') || '') ? 'jagan' : 'eti', source: 'portal' });
+      else if (t === 'starconnect_intro') window.gtag('event', 'portal_starconnect_intro', { source: 'portal' });
     });
   }
 })();

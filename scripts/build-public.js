@@ -384,13 +384,36 @@ function stampAssetVersions(outDir, list) {
 //   ・合流の前に衝突を調べる：既存の dist と同じパスが1つでもあれば失敗（既存のページを上書きしない）
 //   ・試作だけのもの（pages.json・robots.txt・sitemap.prototype.xml・404.html・_ で始まる型紙）は合流しない
 const PORTAL_SKIP_FILES = new Set(['pages.json', 'robots.txt', 'sitemap.prototype.xml', '404.html']);
+// 公開の切り替え（運営者の承認で true にする。scripts/portal-release.json）
+function portalRelease(root = ROOT) {
+  const f = path.join(root, 'scripts', 'portal-release.json');
+  const j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+  return { index: j.index === true, analytics: j.analytics === true, links: j.links === true };
+}
+// 既存ページのフッターに「総合ポータル」の1行（links が true の時だけ）。隣の「特定商取引法に基づく表記」と同じ見た目で、その前に入れる
+const PORTAL_LINK_PAGES = ['index.html', 'jagan/index.html', 'mypage.html'];
+function addPortalLinks(outDir, pages = PORTAL_LINK_PAGES) {
+  const problems = [];
+  for (const f of pages) {
+    const file = path.join(outDir, f);
+    if (!fs.existsSync(file)) { problems.push(`総合ポータルへの導線：${f} がありません`); continue; }
+    const html = fs.readFileSync(file, 'utf8');
+    const foot = html.indexOf('<footer');
+    const m = foot < 0 ? null : /<a href="\/tokushoho"([^>]*)>/.exec(html.slice(foot));
+    if (!m) { problems.push(`総合ポータルへの導線：${f} のフッターに「特定商取引法に基づく表記」が見つかりません`); continue; }
+    const at = foot + m.index;
+    const indent = (/[ \t]*$/.exec(html.slice(0, at)) || [''])[0];
+    fs.writeFileSync(file, html.slice(0, at) + `<a href="/portal/"${m[1]}>総合ポータル</a>\n${indent}` + html.slice(at));
+  }
+  return problems;
+}
 function portalMode(env) { return env.PORTAL_INCLUDE_SAMPLES === 'true' && env.VERCEL_ENV !== 'production' ? 'prototype' : 'production'; }
-function buildPortal({ root = ROOT, env = process.env } = {}) {
+function buildPortal({ root = ROOT, env = process.env, release = portalRelease(root) } = {}) {
   const os = require('os');
   const { spawnSync } = require('child_process');
   if (!fs.existsSync(path.join(root, 'portal', 'build.mjs'))) return { dir: null, files: [], problems: [] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-'));
-  const args = [path.join(root, 'portal', 'build.mjs'), '--target=integrated', `--mode=${portalMode(env)}`, `--out=${dir}`, `--starconnect=${env.STARCONNECT_ENABLED === 'true' ? 'on' : 'off'}`];
+  const args = [path.join(root, 'portal', 'build.mjs'), '--target=integrated', `--mode=${portalMode(env)}`, `--out=${dir}`, `--starconnect=${env.STARCONNECT_ENABLED === 'true' ? 'on' : 'off'}`, `--index=${release.index ? 'on' : 'off'}`, `--analytics=${release.analytics ? 'on' : 'off'}`];
   const r = spawnSync(process.execPath, args, { cwd: path.join(root, 'portal'), encoding: 'utf8', env: { ...env, PORTAL_TARGET: 'integrated' } });
   if (r.status !== 0) return { dir, files: [], problems: [`ポータルの生成に失敗しました（終了コード ${r.status}）: ${(r.stderr || r.stdout || '').trim().slice(0, 500)}`] };
   const files = walk(dir).filter((f) => !PORTAL_SKIP_FILES.has(f) && !f.split('/').some((seg) => seg.startsWith('_')));
@@ -409,7 +432,7 @@ function portalCollisions(existing, portalFiles) {
   return out;
 }
 
-function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env, portal = files === PUBLIC_FILES } = {}) {
+function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env, portal = files === PUBLIC_FILES, release } = {}) {
   const { files: list, problems } = listPublicFiles(root, files, dirs);
   if (files === PUBLIC_FILES) problems.push(...legalPlaceholderProblems(root, env));
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -421,7 +444,8 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
   }
   let all = list;
   if (portal) {
-    const p = buildPortal({ root, env });
+    const rel = release || portalRelease(root);
+    const p = buildPortal({ root, env, release: rel });
     problems.push(...p.problems);
     const clash = portalCollisions(list, p.files);
     problems.push(...clash);
@@ -432,6 +456,7 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
         fs.copyFileSync(path.join(p.dir, f), dest);
       }
       all = list.concat(p.files);
+      if (rel.links) problems.push(...addPortalLinks(outDir));
     }
     if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
   }
@@ -443,7 +468,7 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
 module.exports = {
   SHARED_PUBLIC_MODULES, PUBLIC_FILES, PUBLIC_DIRS, FORBIDDEN, KNOWN_MISSING_ABSOLUTE, LEGAL_PAGES, legalPlaceholderProblems,
   listPublicFiles, walk, forbiddenIn, collectRefs, checkRefs, traceApiImports, apiFilesExposed, verifyDist, build,
-  buildPortal, portalCollisions, portalMode, PORTAL_SKIP_FILES,
+  buildPortal, portalCollisions, portalMode, PORTAL_SKIP_FILES, portalRelease, addPortalLinks, PORTAL_LINK_PAGES,
 };
 
 if (require.main === module) {
