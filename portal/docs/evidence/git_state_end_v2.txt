@@ -1,0 +1,62 @@
+# git state v2 end 2026-12-07T15:57:36Z
+release-c-preview
+a946d13
+porcelain lines: 0
+/home/user/element-diagnosis  a946d13 [release-c-preview]
+0
+  origin/ab-purchase-flow
+  origin/checkout-speed
+  origin/claude/handoff-pjrsoa
+  origin/claude/ideal-self-agent-phase1-91er9p
+  origin/claude/seien-social-demo
+  origin/claude/sleepy-cori-iunw8z
+  origin/codex/type-report-ga4
+  origin/complete-sample-42p
+  origin/eti-mini-step0
+  origin/fix-jagan-shared-buy
+  origin/fix-profile-param-limit
+  origin/fix-rec-context
+  origin/fix-save-return-scroll
+  origin/fix-small-safety
+  origin/fix/ga4-diagnosis-funnel-work
+  origin/ga4-attribution
+  origin/ga4-deep-measurement
+  origin/ga4-release-07ed5fa
+  origin/ga4-server-purchase
+  origin/ga4-trend-analysis
+  origin/gsc-verification
+  origin/hotfix/disable-unsupported-payment-links
+  origin/jagan-card-gradient
+  origin/jagan-ga4-fix
+  origin/jagan-mypage-hotfix
+  origin/jagan-og-fatui
+  origin/jagan-preview
+  origin/jagan-purchase-ga4
+  origin/jagan-release
+  origin/jagan-share-ogp-fix
+  origin/jagan-share-result
+  origin/legacy-handoff-p2
+  origin/legacy-report-followup
+  origin/legacy-report-sales
+  origin/legal-simplify
+  origin/main
+  origin/p0-shared-link-fix
+  origin/paypay-checkout
+  origin/perf-checkout-mypage
+  origin/perf-checkout-only
+  origin/qa-evidence
+  origin/release-b-save-rpc
+  origin/release-c-preview
+  origin/remove-price-note
+  origin/returning-travelers
+  origin/seo-content-optimization
+  origin/seo-foundation
+  origin/seo-index-guard
+  origin/seo/element-personalities-guide
+  origin/seo/pilot-diluc-personality
+  origin/seo/type-characters
+  origin/seo/type-report-ga4-and-related-types
+  origin/test-infra-full
+  origin/type-pages-renewal
+  origin/type-reading-preview
+  origin/verify-integration
