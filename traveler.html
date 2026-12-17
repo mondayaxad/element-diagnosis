@@ -514,7 +514,6 @@
           <input type="time" id="timeEnd" value="00:00" aria-label="終了">
         </div>
         <small class="note" id="timePreview"></small>
-        <div class="chips" id="timeTags" role="group" aria-label="朝型・夜型（タグとしてカードに載ります）" style="margin-top:8px"></div>
       </div>
       <div class="field">
         <div class="label"><span>プレイ環境<span class="opt">複数可</span></span></div>
@@ -528,15 +527,12 @@
         <label for="bio">一言<span class="count" id="bioCount">0/70</span></label>
         <textarea id="bio" rows="2" placeholder="例：気軽に一緒に旅を。"></textarea>
       </div>
+      <p class="note" id="tagMoved">プロフィールタグ（趣味や人柄）は、私のページの「私について」で選べます。カードには載りません。</p>
     </div>
 
-    <details class="sec more" data-panel="3" id="secMore">
+    <details class="sec more" data-panel="3" id="secMore" hidden>
       <summary><span class="eyebrow">SECTION 04</span><span class="h">もっと自分らしく<span class="opt">任意</span></span><span class="s">趣味や好きな遊び方を追加する</span></summary>
       <div class="more-in">
-      <div class="field">
-        <div class="label"><span>プロフィールタグ<span class="opt">最大6件（戦闘スタイルとは別枠）</span></span><span class="count" id="tagCount">0/6</span></div>
-        <div id="tagGroups"></div>
-      </div>
       <!-- テスター版では ETI の自己選択を使わない（js/traveler-card.js の ETI_SELF_SELECT） -->
       <div class="field" id="etiField" hidden>
         <div class="label">ETI（元素診断のタイプ）</div>

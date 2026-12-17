@@ -202,7 +202,7 @@
     if (state.favorites.length && data) {
       out.push(['好きな元素', data.ELEMENTS.filter(function (e) { return state.favorites.indexOf(e.key) >= 0; }).map(function (e) { return e.ja; }).join('・')]);
     }
-    if (state.tags.length) out.push(['タグ', state.tags.map(function (t) { return '#' + t; }).join(' ')]);
+    if (state.play && state.play.length) out.push(['原神で好きなこと', playText(state)]);
     if (state.battle && state.battle.length) out.push(['戦闘スタイル', state.battle.slice(0, BATTLE_MAX).map(function (b) { return BATTLE_INFO[b][0]; }).join('・')]);
     if (state.bio) out.push(['ひとこと', state.bio]);
     return out;
@@ -1354,6 +1354,19 @@
   // ---------- 本体 ----------
   // state：normalizeState の結果。assets：{ photo, emblems: {key: img}, emblemsGray: {key: canvas} }
   // opts：{ tier（0/3/5/6）, compare（Preview の比較見本）, data（TravelerData） }
+  // 原神で好きなこと（白銀・夜共通）：24px・通常の太さ・白銀 #586B74／夜 #A3B8C1。# は描く時だけ付ける（保存値はそのまま）。
+  //   語の間（全角空白）だけで折り返し、最大2行。X(y) は行の上端で測る（夜の斜線は上ほど右なので、上端の値が最も右）
+  var PLAY_COLOR = { light: '#586B74', dark: '#A3B8C1' };
+  function playText(state) { return (state.play || []).slice(0, 3).map(function (t) { return '#' + t; }).join('　'); }
+  function drawPlayLine(ctx, state, ops, truncated, y, X, R, S, light) {
+    var text = playText(state); if (!text) return y;
+    var font = { style: 'normal', weight: '400', family: SANS, size: S(24), track: 0.04, sep: '　' };
+    var top = y + S(6), xx = X(top), f = fit(ctx, text, font, R - xx, font.size, 2);
+    if (f.truncated) truncated.push('play');
+    var lh = f.font.size * 1.45, col = light ? PLAY_COLOR.light : PLAY_COLOR.dark;
+    ops.push(function () { ctx.save(); REC_ROLE = 'play'; drawLines(ctx, f, xx, top + f.font.size, lh, col); ctx.restore(); });
+    return top + f.font.size + (f.lines.length - 1) * lh + S(18);
+  }
   function draw(ctx, state, assets, opts) {
     opts = opts || {};
     var data = opts.data;
@@ -2071,21 +2084,7 @@
         y += pf.font.size + S(24);
       })(y + S(30), X(y));
     }
-    // タグ（間隔を広く。色は本文より一段控えめ）
-    if (state.tags.length) {
-      var tx2 = X(y);
-      var tsep = '　 ';
-      var tagText = state.tags.map(function (t) { return '#' + t; }).join(tsep);
-      var tfont = { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06, sep: '　 ' };
-      var tf = P ? fit(ctx, tagText, tfont, R - tx2, tfont.size, 2) : null;   // 有償：字を縮める前に 2 行まで（タグの途中では切らない）
-      if (!tf || tf.truncated) tf = fit(ctx, tagText, tfont, R - tx2, S(20), 2);
-      if (tf.truncated) truncated.push('tags');
-      (function (yy, f, xx) { ops.push(function () {
-        if (P) { ctx.save(); REC_ROLE = 'tag'; drawLines(ctx, f, xx, yy, f.font.size * 1.45, P.tag); ctx.restore(); return; }   // 有償：tag 色
-        drawLines(ctx, f, xx, yy, f.font.size * 1.45, pal.muted);
-      }); })(y + tf.font.size, tf, tx2);
-      y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.45 + S(24);
-    }
+    // v6.1：プロフィールタグ（state.tags）はカードに描かない（マイページだけで扱う）
     // 第35回：戦闘スタイルは通常タグとは別枠（3つまで）。紋章付きの細い枠のチップを一列に
     var bts = (state.battle || []).filter(function (b) { return BATTLE_INFO[b]; }).slice(0, BATTLE_MAX);
     if (bts.length) {
@@ -2118,6 +2117,8 @@
         y += hgt + S(8);   // 最後の列なので下の余白は小さく
       })();
     }
+    // v6.1 §5.1-D：原神で好きなこと（state.play）を戦闘スタイルのすぐ下に「#世界探索　#ストーリー鑑賞」。見出し・囲み・装飾なし。空なら行ごと省く
+    y = drawPlayLine(ctx, state, ops, truncated, y + S(bts.length ? 14 : 0), X, R, S, pal.light);
     var textBottom = y;
     // ひとこと（下端に固定。全幅の細い罫線と、分割線と同じ傾きの斜線）
     if (state.bio) {
@@ -2300,14 +2301,8 @@
     y += S(8);
     var emblemY = y;
     y += S(58) + S(34);
-    // タグ
-    if (state.tags.length) {
-      var tagText = state.tags.map(function (t) { return '#' + t; }).join('   ');
-      var tf = fit(ctx, tagText, { style: 'normal', weight: '400', family: JP, size: S(28) }, tw, S(20), 2);
-      if (tf.truncated) truncated.push('tags');
-      (function (yy, f) { ops.push(function () { drawLines(ctx, f, tx, yy, f.font.size * 1.4, pal.muted); }); })(y + tf.font.size, tf);
-      y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.4 + S(22);
-    }
+    // v6.1：プロフィールタグは描かない。原神で好きなことだけを1行で
+    y = drawPlayLine(ctx, state, ops, truncated, y, function () { return tx; }, tx + tw, S, pal.light);
     var textBottom = y;
     // ひとこと（下端に固定。EDGE は黒帯）
     if (state.bio) {

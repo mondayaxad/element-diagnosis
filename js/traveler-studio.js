@@ -679,39 +679,11 @@
       if (!on && state.play.length >= max) { toast('原神で好きなことは' + max + 'つまでです（選んだものはそのままです）'); return; }
       update(function (st) {
         st.play = on ? st.play.filter(function (v) { return v !== it.key; }) : st.play.concat([it.key]);
-        st.playDerived = st.playDerived || [];
-        if (!on && st.tags.indexOf(it.key) < 0 && st.tags.length < L.tags) { st.tags.push(it.key); st.playDerived.push(it.key); }   // 第36回：カードの #タグ にも自動で加える
-        else if (on && st.playDerived.indexOf(it.key) >= 0) { st.tags = st.tags.filter(function (v) { return v !== it.key; }); st.playDerived = st.playDerived.filter(function (v) { return v !== it.key; }); }
+        // v6.1：遊び方はカードの専用行にだけ。プロフィールタグへ自動で足したり外したりしない
       });
     });
     $('playCount').textContent = state.play.length + '/' + max;
-    // 朝型・夜型は活動時間の欄で（カードのタグ6件に数える）
-    chipButtons($('timeTags'), (D.TIME_TAGS || []).map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
-      update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); else toast('タグは' + L.tags + '件までです'); });
-    });
   }
-  function syncTags() {
-    var box = $('tagGroups');
-    box.replaceChildren();
-    // 入力済みの「原神で好きなこと」を先頭に（カードに載せるかは本人が選ぶ）
-    var groups = D.TAG_GROUPS.slice();
-    if (state.play.length) groups.unshift({ key: 'entered', label: '入力済みから選ぶ', tags: state.play.slice() });
-    // 一覧から外した古いタグを保存している人は、ここで外せるように
-    var known = []; D.TAG_GROUPS.forEach(function (g) { known = known.concat(g.tags); }); known = known.concat(D.TIME_TAGS || []);
-    var legacy = state.tags.filter(function (t) { return known.indexOf(t) < 0; });
-    if (legacy.length) groups.push({ key: 'legacy', label: '前に選んだタグ', tags: legacy });
-    groups.forEach(function (g) {
-      var wrap = document.createElement('div'); wrap.className = 'tag-group';
-      var h = document.createElement('div'); h.className = 'g'; h.textContent = g.label;
-      var chips = document.createElement('div'); chips.className = 'chips';
-      chipButtons(chips, g.tags.map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
-        update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); });
-      }, function (it) { return state.tags.length >= L.tags && state.tags.indexOf(it.key) < 0; });
-      wrap.append(h, chips); box.append(wrap);
-    });
-    $('tagCount').textContent = state.tags.length + '/' + L.tags;
-  }
-
   function syncChecklist() {
     var ul = $('checklist');
     ul.replaceChildren();
@@ -762,7 +734,7 @@
   }
   function sync() {
     if ((tryOn || state.cardTheme || (typeof tryTheme !== 'undefined' && tryTheme)) && $('paidField') && !$('paidField').__opened) { $('paidField').__opened = true; $('paidField').open = true; }   // 試着中・テーマ使用中は着せ替えを開いておく
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
     syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var cs = C.crestState(cardKey(), shownDiag(), D), stg = ['1/4', '', '', '2/4', '', '3/4', '4/4'];
@@ -891,6 +863,7 @@
     var first = step < 0;
     step = n;
     var sec = document.querySelector('.sec[data-panel="' + n + '"]');
+    if (n === 3 && sec && sec.hidden) { n = DONE; step = n; sec = document.querySelector('.sec[data-panel="' + n + '"]'); }
     if (n === 3 && sec) sec.open = true;
     if (n === DONE) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); }
     if (!first && sec && !fromHistory) {
