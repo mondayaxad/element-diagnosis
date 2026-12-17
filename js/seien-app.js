@@ -795,7 +795,7 @@
   }
   function ptagListHtml() {
     var d = UI.ptDraft, has = {}; d.tags.forEach(function (t) { has[t] = 1; });
-    var btn = function (it) { var on = has[it[0]] || has[it[1]]; return '<button class="chip-btn' + (on ? ' on' : '') + '" data-act="ptag-pick" data-id="' + esc(it[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">#' + esc(it[1]) + '</button>'; };
+    var btn = function (it) { var on = has[it[0]] || has[it[1]]; return '<button class="chip-btn' + (on ? ' on' : '') + '" data-act="ptag-pick" data-id="' + esc(it[1]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">#' + esc(it[1]) + '</button>'; };
     if (d.q && d.q.trim()) {
       var r = C.searchProfileTags(d.q);
       if (!r.length) return '<p class="faint">見つかりませんでした。</p><div class="row"><button class="btn line small" data-act="ptag-clear">検索をクリア</button><button class="btn line small" data-act="ptag-clear">分類から選ぶ</button></div>';
