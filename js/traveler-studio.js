@@ -229,18 +229,23 @@
       localStorage.setItem(AVATAR_HANDOFF_KEY, JSON.stringify({ at: Date.now(), src: c.toDataURL('image/jpeg', 0.82) }));
     } catch (e) { /* 渡せなくても登録は続けられる */ }
   }
+  function writePreview() {
+    try {
+      if (tier > 0 || state.sample || !state.name || tryOn || tryTheme) return;   // 試着中の画面は星縁へ渡さない
+      if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
+      var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
+      sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), src: sm.toDataURL('image/jpeg', 0.82) }));
+      return true;
+    } catch (e) { /* 置けなくても作成は続けられる */ }
+  }
   function schedulePreview() {
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(function () {
-      try {
-        if (tier > 0 || state.sample || !state.name || tryOn || tryTheme) return;   // 試着中の画面は星縁へ渡さない
-        if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
-        var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
-        sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
-        localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), src: sm.toDataURL('image/jpeg', 0.82) }));
-      } catch (e) { /* 置けなくても作成は続けられる */ }
-    }, 700);
+    previewTimer = setTimeout(writePreview, 700);
   }
+  // 「私のページの URL で X に共有」：この画面は通信しない。縮小画像を端末に置いて私のページへ進み、私のページがカードを保存してから
+  //   その URL（/t/:slug）で共有する → X のプレビュー（OGP）に、このカードがそのまま出る。写真を使ったカードは端末の外に出さない約束なので使えない
+  var SHARE_X_KEY = 'ed_traveler_share_x_v1';
   var thumbs = {};
   var thumbTimer = null;
   function renderThumbs() {
@@ -972,6 +977,15 @@
     }
   });
   // X で共有：画像つきで共有できる端末は共有シートへ（X を選ぶのは本人）。できない端末は PNG を保存して X の投稿画面を開く
+  $('xSharePage').addEventListener('click', function () {
+    if (tier > 0 || !state.name) return;
+    if (tryTheme) { nudgeTry(); return; }
+    if (photo) { toast('写真を使ったカードは、この端末の外に出しません。「X で共有」で画像を添えてください'); return; }
+    if (!writePreview()) { toast('カードを準備できませんでした。もう一度お試しください'); return; }
+    try { localStorage.setItem(SHARE_X_KEY, '1'); } catch (e) { /* 共有の画面が開くだけ */ }
+    track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: owned ? 1 : 0 });
+    location.href = '/seien#/me';
+  });
   $('xShare').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
     if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる

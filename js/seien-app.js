@@ -4293,6 +4293,42 @@
       return liveLoad().then(function () { rerenderKeep(); });
     }).catch(function () { if (el) el.disabled = false; toast('通信できませんでした。'); });
   }
+  // X でシェア：X のプレビュー（OGP）に、作ったプロフィールカードが出るようにする。
+  //   ①この端末で作り直したカードがまだ保存されていなければ、先に保存する（公開ページ /t/:slug の og:image になる）
+  //   ②共有する URL に版（?v=）を付ける：X は同じ URL のプレビューを長く覚えているため、カードを変えたら新しい URL で読み直させる
+  //   ポップアップを止められないよう、押した直後に窓を開き、保存が済んでから投稿画面へ進める
+  function shareUrlX(p) { return publicUrl(p) + (STANDALONE ? '' : '?v=' + ((p.publicVersion | 0) || 1)); }
+  function shareToX(text) {
+    var intent = function (p) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text || '') + '&url=' + encodeURIComponent(shareUrlX(p)); };
+    var m = me();
+    if (!LIVE.on || !m) { window.open(intent(m), '_blank', 'noopener'); return; }
+    var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
+    if (!pv || pv.sig === up) { window.open(intent(m), '_blank', 'noopener'); return; }
+    var win = window.open('about:blank', '_blank');
+    toast('カードを保存してから、X の投稿画面を開きます…');
+    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
+      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ } }
+      else toast(errText(x.j && x.j.error) + '（カードは保存されていません。前のプレビューのまま共有します）');
+      return liveLoad();
+    }).catch(function () { toast('通信できませんでした。前のプレビューのまま共有します'); }).then(function () {
+      var u = intent(me() || m);
+      if (win) win.location.href = u; else location.href = u;
+      rerenderKeep();
+    });
+  }
+  // カード作成画面の「X でシェア」から来た時：カードを保存して、共有の画面を開く（投稿は本人がボタンを押して行う）
+  var SHARE_X_KEY = 'ed_traveler_share_x_v1';
+  function takeShareRequest() {
+    var t = ''; try { t = localStorage.getItem(SHARE_X_KEY) || ''; localStorage.removeItem(SHARE_X_KEY); } catch (e) { t = ''; }
+    if (!t || !LIVE.on || !me()) return;
+    var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
+    var open = function () { if (route().name !== 'me') go('#/me'); setTimeout(shareMenu, 60); };
+    if (!pv || pv.sig === up || !me().published) { open(); return; }
+    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
+      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 続ける */ } toast('カードを保存しました。X のプレビューに使われます'); }
+      return liveLoad();
+    }).catch(function () { /* 共有の画面は出す */ }).then(function () { rerenderKeep(); open(); });
+  }
   function hasCard(p) { if (LIVE.on) return !!p.cardImage; return !(PROF.newcomers || []).some(function (n) { return n.id === p.id; }); }
   function cardPh(p) { return '<div class="card-ph"' + pac(p) + '>' + I.card + '<b>プロフィールカード</b><span>' + (LIVE.on ? 'カードはまだありません。カードの作成画面で作れます。' : '作ったカードの画像がここに入ります（デモでは画像を同梱していません）') + '</span></div>'; }
   var WEL_SHORT = { dm: 'DM歓迎', tame: 'タメ口OK', follow: '無言フォロー歓迎', multi: 'マルチ歓迎', vc: 'VC歓迎' };
@@ -5106,7 +5142,7 @@
       if (sp && sp.id === S.me && !guest()) { if (!F('interaction')) shareMenu(); else go('#/published'); return; }
       copyText(publicUrl(sp), 'ページの URL をコピーしました'); return;
     }
-    else if (a === 'x') { track('card_shared', { source: 'x' }); window.open('https://x.com/intent/post?text=' + encodeURIComponent(document.getElementById('postText').value) + '&url=' + encodeURIComponent(publicUrl(me())), '_blank', 'noopener'); return; }
+    else if (a === 'x') { track('card_shared', { source: 'x' }); shareToX(document.getElementById('postText').value); return; }
     else if (a === 'copy') { copyText(publicUrl(me()), 'URL をコピーしました'); return; }
     else if (a === 'share-native') { var mn = me(); try { navigator.share({ title: mn.name + 'のページ', url: publicUrl(mn) }).catch(function () {}); } catch (e2) { copyText(publicUrl(mn), 'URL をコピーしました'); } return; }
     else if (a === 'fc-add') { favAdd(); return; }
@@ -5114,7 +5150,7 @@
     else if (a === 'fc-del') { var it = el.closest('.fc-item'); if (it) it.remove(); return; }
     else if (a === 'copy-text') { copyText(el.getAttribute('data-text'), 'コピーしました'); return; }
     else if (a === 'png') { savePng(me()); return; }
-    else if (a === 'share-x') { track('card_shared', { source: 'x' }); window.open('https://x.com/intent/post?text=' + encodeURIComponent(el.getAttribute('data-text')) + '&url=' + encodeURIComponent(publicUrl(me())), '_blank', 'noopener'); return; }
+    else if (a === 'share-x') { track('card_shared', { source: 'x' }); shareToX(el.getAttribute('data-text')); return; }
     else if (a === 'preview-public') { closeSheet(true); UI.edit = false; UI.previewAs = 'public'; if (route().name !== 'me') { go('#/me'); return; } rerenderKeep(); return; }
     else if (a === 'preview-end') { UI.previewAs = ''; rerenderKeep(); return; }
     else if (a === 'preview-noop') { toast('見え方の確認中です（自分には送れません）'); return; }
@@ -5666,7 +5702,7 @@
       if (!REAL.user) { try { sessionStorage.setItem('seien_return', '1'); sessionStorage.setItem('seien_return_hash', location.hash || '#/me'); } catch (e) { /* 続ける */ } location.replace('/mypage.html'); return; }
       var ret = /[?&]sc_pair=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(location.search);
       if (ret) return livePairReturn(ret[1]);
-      return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); });
+      return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); takeShareRequest(); });
     }).catch(function () { root.innerHTML = '<div class="closed">読み込めませんでした。時間をおいて、もう一度開いてください。</div>'; });
   }
 })();

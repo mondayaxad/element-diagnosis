@@ -54,3 +54,16 @@ test('公開ページ：声のかけ方・リンク（決まったサイトの h
   assert.match(h, /自分の元素を調べる（無料）/); assert.match(h, /href="\/jagan\/"/);
   assert.equal(snsUrl('x', 'javascript:alert(1)'), ''); assert.equal(snsUrl('blog', 'http://a.test'), '');
 });
+
+test('X のプレビュー：保存したプロフィールカードを og:image・twitter:image（大きな画像・版つき・大きさと代わりの文）に使う。カードが無ければサイト共通の画像', () => {
+  const h = renderPublicProfile(Object.assign({}, P, { hasCard: true, publicVersion: 7 }), 'https://example.test');
+  assert.match(h, /<meta property="og:image" content="https:\/\/example\.test\/t\/sc-abc123\/card\?v=7">/);
+  assert.match(h, /<meta name="twitter:image" content="https:\/\/example\.test\/t\/sc-abc123\/card\?v=7">/);
+  assert.match(h, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.match(h, /og:image:width" content="800"/);
+  assert.match(h, /og:image:height" content="450"/);
+  assert.match(h, /twitter:image:alt" content="あかりさんのプロフィールカード"/);
+  const n = renderPublicProfile(P, 'https://example.test');
+  assert.match(n, /og:image" content="https:\/\/example\.test\/assets\/ogp\//);
+  assert.doesNotMatch(n, /og:image:width/);
+});
