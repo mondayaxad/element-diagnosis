@@ -73,3 +73,12 @@ test('タグ編集シート：検索結果（ID の配列）を名前で並べ�
   const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
   assert.match(app, /var id = typeof x === 'string' \? x : x\.id; return btn\(\[id, ptagLabel\(id\)\]\)/);
 });
+
+test('タグ編集シート：分類の候補は保存と同じ「名前」で選ぶ（ID で送ると保存されない）', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
+  assert.match(app, /data-act="ptag-pick" data-id="' \+ esc\(it\[1\]\)/);
+  const C = require('../js/seien-core.js');
+  const g = C.PTAG_GROUPS[0].i[0];
+  assert.deepEqual(C.cleanProfileTags([g[1]], []), [g[1]]);
+  assert.deepEqual(C.cleanProfileTags([g[0]], []), [], 'ID は候補外として捨てられる');
+});
