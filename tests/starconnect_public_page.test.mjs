@@ -8,10 +8,10 @@ const C = require('../js/seien-core.js');
 
 const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
 
-test('公開ページ：名前 → ひとこと → 一緒にできること → 交流の操作（この人と交流する・自分も無料でカードを作る）→ 好きなキャラ → 自己紹介の順。noindex', () => {
+test('公開ページ（v6.1 §3.1）：名前 → ひとこと → 私について → 交流（この人と交流する）→ 私の旅（好きなキャラ・活動時間・遊び方）→ 私らしさ → 自分も作る。noindex', () => {
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>一緒にできること</h2>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', 'この人と交流する', '自分も無料でカードを作る', '<dt>好きなキャラ</dt>', '<h2>私について</h2>'].map(at);
+  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', 'この人と交流する', '<h2>私の旅</h2>', '<dt>好きなキャラ</dt>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });
@@ -50,8 +50,12 @@ test('公開ページ：声のかけ方・リンク（決まったサイトの h
   assert.deepEqual(v.battle, ['元素反応']);
   assert.equal(v.diag.params.length, 5);
   const h = renderPublicProfile(v, 'https://example.test');
-  assert.match(h, /<h2>声のかけ方<\/h2>/); assert.match(h, /href="https:\/\/x\.com\/akari_g"/); assert.doesNotMatch(h, /evil\.example/);
-  assert.match(h, /自分の元素を調べる（無料）/); assert.match(h, /href="\/jagan\/"/);
+  assert.match(h, /<h2>交流<\/h2>/); assert.match(h, /href="https:\/\/x\.com\/akari_g"/); assert.doesNotMatch(h, /evil\.example/);
+  assert.match(h, /自分の元素も調べる（無料）/);
+  // v6.1 §7：邪眼を飾っていない人に「公開されていません」と推定させる文を出さない（邪眼の入口は飾った人のページだけ）
+  assert.doesNotMatch(h, /公開されていません/); assert.doesNotMatch(h, /href="\/jagan\/"/);
+  // 傾向は2軸＋もっと見る
+  assert.equal((h.split('<details class="more"><summary>もっと見る')[0].match(/<li><span>/g) || []).length, 2);
   assert.equal(snsUrl('x', 'javascript:alert(1)'), ''); assert.equal(snsUrl('blog', 'http://a.test'), '');
 });
 

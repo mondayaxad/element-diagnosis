@@ -177,7 +177,7 @@
   // ---------- LIVE：操作を記録してサーバーへ ----------
   //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
   //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
-  var LIVE_FNS = { setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
+  var LIVE_FNS = { setProfileTags: 1, setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
     sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
   var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
   function liveCommit(fn) {
@@ -764,6 +764,53 @@
     }).join('') + '</ul>';
     return h + '<button class="btn line block" data-act="add-start">プロフィールを充実させる' + I.plus + '</button><p class="faint mini-note">この案内はあなたにだけ表示されています。</p></div>';
   }
+  // v6.1：プロフィールタグ（私について）。最初の3件、残りは「ほかN件」。他人には本人が表示を選んだ時だけ
+  function ptagLabel(id) { var L = C.PTAG_LEGACY_ALIAS || {}; for (var i = 0; i < C.PTAG_GROUPS.length; i++) { var g = C.PTAG_GROUPS[i]; for (var j = 0; j < g.i.length; j++) if (g.i[j][0] === id || g.i[j][1] === id) return g.i[j][1]; } return L[id] || id; }
+  function ptagsHtml(p, o) {
+    var tags = (p.ptags || []).slice(0, C.PTAG_MAX), owner = o.own && !UI.previewAs;
+    if (!tags.length) return owner ? '<div class="ptags"><button class="pill-edit" data-act="ptag-edit">' + I.plus + 'タグを追加</button></div>' : '';
+    if (!owner && o.own && !p.ptagsShow) return '';
+    var n = C.PTAG_COLLAPSED, open = UI.ptOpen === p.id;
+    var chip = function (t) { return '<li class="chip">#' + esc(ptagLabel(t)) + '</li>'; };
+    var h = '<div class="ptags"><ul class="chips">' + tags.slice(0, open ? tags.length : n).map(chip).join('') + '</ul>';
+    if (tags.length > n) h += '<button class="link-btn" data-act="ptag-more" data-id="' + esc(p.id) + '">' + (open ? '閉じる' : 'ほか' + (tags.length - n) + '件') + '</button>';
+    if (owner) h += '<button class="pill-edit" data-act="ptag-edit">' + I.edit + 'プロフィールタグを編集</button>' + (p.ptagsShow ? '' : '<p class="faint mini-note">今は自分にだけ見えています。</p>');
+    return h + '</div>';
+  }
+  function ptagSheet() {
+    var d = UI.ptDraft, sel = d.tags, max = C.PTAG_MAX;
+    var h = '<h2 class="sheet-t">プロフィールタグ</h2><p class="faint">趣味や人柄を ' + max + ' 件まで。カードには載りません。</p>';
+    h += '<p class="pt-count">選択中 ' + sel.length + '/' + max + '</p>';
+    if (d.swap) h += '<div class="pt-swap"><p>「' + esc(ptagLabel(d.swap)) + '」と入れ替えるタグを選んでください。</p><button class="btn line small" data-act="ptag-swap-cancel">やめる</button></div>';
+    h += '<ul class="pt-sel">' + sel.map(function (t, i) {
+      return '<li><span class="chip' + (d.swap ? ' pick' : '') + '">#' + esc(ptagLabel(t)) + '</span>' +
+        (d.swap ? '<button class="btn small" data-act="ptag-swap-do" data-id="' + i + '">入れ替える</button>' :
+          '<button class="icon-btn" data-act="ptag-move" data-id="' + i + '" data-to="-1" aria-label="前へ"' + (i ? '' : ' disabled') + '>↑</button><button class="icon-btn" data-act="ptag-move" data-id="' + i + '" data-to="1" aria-label="後ろへ"' + (i < sel.length - 1 ? '' : ' disabled') + '>↓</button><button class="icon-btn" data-act="ptag-del" data-id="' + i + '" aria-label="外す">×</button>') + '</li>';
+    }).join('') + '</ul>';
+    if (d.last) h += '<button class="link-btn" data-act="ptag-undo">元に戻す</button>';
+    h += '<label class="pt-q"><span class="vh">タグを探す</span><input id="ptQ" type="search" placeholder="タグを探す（例：料理、夜型）" value="' + esc(d.q || '') + '" autocomplete="off"></label><div id="ptList">' + ptagListHtml() + '</div>';
+    h += '<label class="sw-row"><input type="checkbox" id="ptShow"' + (d.show ? ' checked' : '') + '> ページに表示する</label><p class="faint">オフの間は、あなたにだけ見えます。</p>';
+    h += '<div class="row"><button class="btn line" data-act="close-sheet">やめる</button><button class="btn" data-act="ptag-save">保存する</button></div>';
+    return h;
+  }
+  function ptagListHtml() {
+    var d = UI.ptDraft, has = {}; d.tags.forEach(function (t) { has[t] = 1; });
+    var btn = function (it) { var on = has[it[0]] || has[it[1]]; return '<button class="chip-btn' + (on ? ' on' : '') + '" data-act="ptag-pick" data-id="' + esc(it[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">#' + esc(it[1]) + '</button>'; };
+    if (d.q && d.q.trim()) {
+      var r = C.searchProfileTags(d.q);
+      if (!r.length) return '<p class="faint">見つかりませんでした。</p><div class="row"><button class="btn line small" data-act="ptag-clear">検索をクリア</button><button class="btn line small" data-act="ptag-clear">分類から選ぶ</button></div>';
+      return '<div class="pt-res">' + r.slice(0, 24).map(function (x) { return btn([x.id, x.label]); }).join('') + '</div>';
+    }
+    return C.PTAG_GROUPS.map(function (g) { return '<details class="pt-g"><summary>' + esc(g.t) + '</summary><div class="pt-res">' + g.i.map(btn).join('') + '</div></details>'; }).join('');
+  }
+  function ptagRepaint(keepQ) {
+    var sh = document.querySelector('#sheet .sheet'); if (!sh) return;
+    if (keepQ) { var l = document.getElementById('ptList'); if (l) l.innerHTML = ptagListHtml(); return; }
+    var open = Array.prototype.map.call(sh.querySelectorAll('details.pt-g'), function (x) { return x.open; });
+    UI.sheet = ptagSheet(); paintSheet();
+    Array.prototype.forEach.call(document.querySelectorAll('#sheet details.pt-g'), function (x, i) { if (open[i]) x.open = true; });
+    var q = document.getElementById('ptQ'); if (q && document.activeElement !== q && UI.ptDraft.q) {}
+  }
   function heroHtml(p, o, has, rx) {
     var edit = o.edit && o.home, mine = guest() || p.id === S.me ? [] : me().likes;
     var hl = heroHighlights(p, o);
@@ -782,7 +829,7 @@
       (p.headline ? '<p class="pf-hl ml">' + esc(p.headline) + '</p>' : o.own && !UI.previewAs && LIVE.on ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '一緒に遊びたいことをひとこと書く</button>' : '') +
       (sp && sp.quote && !paras.length ? '<p class="pf-quote">' + esc(sp.quote) + '</p>' : '') +
       (paras.length ? '<div class="hero-about">' + paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
-      heroMood(p, o) + hl + heroJumps(p, o) +
+      ptagsHtml(p, o) + heroMood(p, o) + hl + heroJumps(p, o) +
       (rx || '') + heroLinks(p, has.links || LIVE.on);
     if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年齢・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
     return h + '</header>';
@@ -1566,7 +1613,9 @@
     var P = LSHOP[pk], K = liveKind(P.kind);
     if (K.st === 'loading') return { status: 'loading', P: P };
     if (K.st === 'none') return { status: 'need_diag', P: P };
-    var r = recId ? K.recs.filter(function (x) { return x.id === recId; })[0] : null; r = r || K.recs[0];
+    // v6.1 S5：記録を指定された時は、その記録だけ。見つからなければ別の回（先頭）へ差し替えない
+    var r = recId ? K.recs.filter(function (x) { return x.id === recId; })[0] : K.recs[0];
+    if (!r) return { status: 'missing', P: P, recs: K.recs };
     if (!r.known) return { status: 'unknown', P: P, record: r, recs: K.recs };
     return { status: (P.p === 'a' ? r.hasA : r.hasB) ? 'owned' : 'buyable', P: P, record: r, recs: K.recs };
   }
@@ -1580,11 +1629,13 @@
     if (o.status === 'loading') return '記録を確認しています';
     if (o.status === 'need_diag') return LSHOP_KIND[o.P.kind].ja + 'の結果がまだありません';
     if (o.status === 'unknown') return '購入状態を確認できませんでした';
+    if (o.status === 'missing') return '対象の記録を確認できません';
     return o.status === 'owned' ? '購入済み・読めます' : '未購入';
   }
   function liveMain(o, cls) {
     var c = cls || 'btn block sh-go';
     if (o.status === 'loading' || o.status === 'unknown') return '<button class="' + c + '" data-act="sc-recheck">記録を再確認する</button>';
+    if (o.status === 'missing') return '<a class="' + c + '" href="/mypage">私の記録の診断履歴へ</a>';
     if (o.status === 'need_diag') return '<a class="' + c + '" href="' + LSHOP_KIND[o.P.kind].free + '">無料で' + LSHOP_KIND[o.P.kind].ja + 'を受ける</a>';
     if (o.status === 'owned') return '<a class="' + c + '" href="' + esc(liveRecHref(o)) + '">' + esc(o.P.short) + 'を読む</a>';
     return '<a class="' + c + ' buy-cta" href="' + esc(liveRecHref(o)) + '">税込 ' + yenT(o.P.price) + 'で購入へ</a>';
@@ -4174,7 +4225,9 @@
     if (st === 'basic' && !UI.cardTried) {
       UI.cardTried = true;
       var card = travelerCardData(), patch = card ? C.cardToProfile(card) : {};
-      if (Object.keys(patch).length && !m.likes.length) {
+      // v6.1 S3：ページに値がある項目はカードの値で上書きしない（空の項目だけ取り込む）。初回かどうかを好きなものの件数で決めない
+      Object.keys(patch).forEach(function (k) { var cur = m[k]; if (Array.isArray(cur) ? cur.length : cur) delete patch[k]; });
+      if (Object.keys(patch).length && !m.setupDone) {
         commit(function (s) { return C.setShared(s, s.me, s.me, patch); }); takeCardAvatar(); track('card_imported', { source: 'setup' }); UI.imported = Object.keys(patch); m = me();
         // 第31回：カードから来た人は、手順を踏まずに「もうできている自分のページ」へ（公開は本人が確認してから）
         if (patch.name && !m.setupDone) { UI.autoImp = S.me; UI.autoImpNow = true; setTimeout(function () { go('#/me'); }); return null; }
@@ -4316,19 +4369,31 @@
     var intent = function (p) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text || '') + '&url=' + encodeURIComponent(shareUrlX(p)); };
     var m = me();
     if (!LIVE.on || !m) { window.open(intent(m), '_blank', 'noopener'); return; }
+    // v6.1 S1・S4：リンクを添えるのは公開済みの本人ページだけ。未公開なら公開の確認へ（勝手に公開しない・存在しない URL を投稿させない）
+    if (!m.published || !m.slug) { shareMenu(); return; }
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
     if (!pv || pv.sig === up) { window.open(intent(m), '_blank', 'noopener'); return; }
+    if (UI.xBusy) return;   // 連打で二重に保存しない
+    UI.xBusy = true;
     var win = window.open('about:blank', '_blank');
     toast('カードを保存してから、X の投稿画面を開きます…');
+    var fail = function () {
+      // 保存できなかった時は X を開かない（古いプレビューのまま黙って共有しない）。入力とカードは端末に残っている
+      UI.xBusy = false; if (win) try { win.close(); } catch (e) { /* 閉じられなくても続ける */ }
+      openSheet('<div class="share-menu"><h2 class="sheet-t">更新できませんでした</h2><p class="muted">入力内容は残っています。もう一度お試しいただくか、画像だけで共有してください。</p>' +
+        '<button class="btn block" data-act="share-x" data-text="' + esc(text || '') + '">' + I.share + '再試行</button>' +
+        '<button class="btn line block" data-act="png">' + I.download + '画像だけを保存</button><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
+    };
     liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
-      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ } }
-      else toast(errText(x.j && x.j.error) + '（カードは保存されていません。前のプレビューのまま共有します）');
-      return liveLoad();
-    }).catch(function () { toast('通信できませんでした。前のプレビューのまま共有します'); }).then(function () {
-      var u = intent(me() || m);
-      if (win) win.location.href = u; else location.href = u;
-      rerenderKeep();
-    });
+      if (!(x.j && x.j.ok)) { fail(); return; }
+      try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ }
+      return liveLoad().then(function () {
+        UI.xBusy = false;
+        var u = intent(me() || m);
+        if (win) win.location.href = u; else location.href = u;
+        rerenderKeep();
+      });
+    }).catch(fail);
   }
   // カード作成画面の「X でシェア」から来た時：カードを保存して、共有の画面を開く（投稿は本人がボタンを押して行う）
   var SHARE_X_KEY = 'ed_traveler_share_x_v1';
@@ -4728,6 +4793,8 @@
     var none = document.querySelector('.cp-none'); if (none) none.hidden = n > 0;
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'ptQ' && UI.ptDraft) { UI.ptDraft.q = e.target.value; ptagRepaint(true); } });
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'ptShow' && UI.ptDraft) UI.ptDraft.show = !!e.target.checked; });
   document.addEventListener('input', function (e) { if (e.target && e.target.form && e.target.form.id === 'hlForm') hlPreview(); });
   document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('zooming')) { closeZoom(); return; } if (document.body.classList.contains('zooming') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { openZoom(UI.zoomSet, (UI.zoomI | 0) + (e.key === 'ArrowRight' ? 1 : -1)); return; } if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); if (e.target && e.target.id === 'fcIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); favAdd(); } });
@@ -4861,6 +4928,30 @@
     var a = el.getAttribute('data-act'), to = el.getAttribute('data-to'), id = el.getAttribute('data-id');
     var r;
     if (a === 'close-sheet') { closeSheet(); return; }
+    if (a === 'ptag-more') { UI.ptOpen = UI.ptOpen === id ? null : id; rerenderKeep(); return; }
+    if (a === 'ptag-edit') { var mp = me(); UI.ptDraft = { tags: (mp.ptags || []).slice(), show: mp.ptagsShow === true, q: '', swap: null, last: null }; openSheet(ptagSheet()); return; }
+    if (a && a.indexOf('ptag-') === 0 && UI.ptDraft) {
+      var d = UI.ptDraft, i = +id;
+      if (a === 'ptag-pick') {
+        var at = d.tags.indexOf(id);
+        if (at >= 0) { d.last = d.tags.slice(); d.tags.splice(at, 1); d.swap = null; }
+        else if (d.tags.length >= C.PTAG_MAX) d.swap = id;
+        else { d.last = d.tags.slice(); d.tags.push(id); }
+      } else if (a === 'ptag-swap-do' && d.swap) { d.last = d.tags.slice(); d.tags[i] = d.swap; d.swap = null; }
+      else if (a === 'ptag-swap-cancel') d.swap = null;
+      else if (a === 'ptag-undo' && d.last) { d.tags = d.last; d.last = null; }
+      else if (a === 'ptag-del') { d.last = d.tags.slice(); d.tags.splice(i, 1); }
+      else if (a === 'ptag-move') { var j = i + (+to); if (j >= 0 && j < d.tags.length) { d.last = d.tags.slice(); var t = d.tags[i]; d.tags[i] = d.tags[j]; d.tags[j] = t; } }
+      else if (a === 'ptag-clear') d.q = '';
+      else if (a === 'ptag-save') {
+        var sh = document.getElementById('ptShow'); if (sh) d.show = !!sh.checked;
+        var res = commit(function (st) { return C.setProfileTags(st, st.me, st.me, { tags: d.tags, show: d.show }); });
+        if (res && res.ok === false) { toast('保存できませんでした。選んだタグは残っています。'); return; }
+        UI.ptDraft = null; closeSheet(true); rerenderKeep(); toast('プロフィールタグを保存しました'); return;
+      }
+      ptagRepaint(false); return;
+    }
+
     if (a === 'demo-menu') { demoMenu(); return; }
     if (a === 'maker') { toast('カードの作成画面は Preview 版（/traveler）で開けます。'); return; }
     if (a === 'reset') {

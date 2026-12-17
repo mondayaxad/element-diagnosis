@@ -1,0 +1,692 @@
+{
+  "version": "6.1",
+  "purpose": "mypage_profile_tags_only",
+  "editorPath": [
+    "マイページ",
+    "私のページ",
+    "私について",
+    "プロフィールタグを編集"
+  ],
+  "limits": {
+    "profileSelection": 6,
+    "collapsedPublicView": 3,
+    "initialSuggestions": 6
+  },
+  "policy": {
+    "cardEditor": false,
+    "cardImage": false,
+    "cardShareText": false,
+    "cardMetadata": false,
+    "autoSelectFromPlay": false,
+    "autoSelectFromTime": false,
+    "autoPublish": false,
+    "visibilityDefault": "private",
+    "preserveLegacy": true
+  },
+  "groups": [
+    {
+      "key": "game",
+      "title": "旅の楽しみ方",
+      "items": [
+        {
+          "id": "game_01",
+          "label": "世界探索",
+          "keywords": [
+            "たんさく",
+            "マップ",
+            "探索好き",
+            "探索派"
+          ]
+        },
+        {
+          "id": "game_02",
+          "label": "ゲーム内撮影",
+          "keywords": [
+            "写真",
+            "スクショ",
+            "SS",
+            "撮影会",
+            "景色を撮る"
+          ]
+        },
+        {
+          "id": "game_03",
+          "label": "ストーリー鑑賞",
+          "keywords": [
+            "ストーリー重視"
+          ]
+        },
+        {
+          "id": "game_04",
+          "label": "世界観考察",
+          "keywords": []
+        },
+        {
+          "id": "game_05",
+          "label": "キャラ育成・厳選",
+          "keywords": [
+            "育成派"
+          ]
+        },
+        {
+          "id": "game_06",
+          "label": "高難度攻略",
+          "keywords": [
+            "ボス戦・腕試し",
+            "螺旋挑戦",
+            "高難度挑戦"
+          ]
+        },
+        {
+          "id": "game_07",
+          "label": "のんびりマルチ",
+          "keywords": [
+            "まったり協力"
+          ]
+        },
+        {
+          "id": "game_08",
+          "label": "塵歌壺づくり",
+          "keywords": [
+            "壺",
+            "ハウジング",
+            "壺作り",
+            "じんかつぼ"
+          ]
+        },
+        {
+          "id": "game_09",
+          "label": "推し活",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "explore",
+      "title": "探索・寄り道",
+      "items": [
+        {
+          "id": "explore_01",
+          "label": "宝箱探し",
+          "keywords": []
+        },
+        {
+          "id": "explore_02",
+          "label": "瞳集め",
+          "keywords": []
+        },
+        {
+          "id": "explore_03",
+          "label": "ギミック好き",
+          "keywords": []
+        },
+        {
+          "id": "explore_04",
+          "label": "探索度100％",
+          "keywords": []
+        },
+        {
+          "id": "explore_05",
+          "label": "素材集め",
+          "keywords": []
+        },
+        {
+          "id": "explore_06",
+          "label": "絶景探し",
+          "keywords": []
+        },
+        {
+          "id": "explore_07",
+          "label": "水中探索",
+          "keywords": []
+        },
+        {
+          "id": "explore_08",
+          "label": "目的地は未定",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "photo",
+      "title": "撮影・推し",
+      "items": [
+        {
+          "id": "photo_01",
+          "label": "推しと撮影",
+          "keywords": [
+            "写真",
+            "スクショ"
+          ]
+        },
+        {
+          "id": "photo_02",
+          "label": "合わせ撮影",
+          "keywords": [
+            "写真",
+            "ペア撮影",
+            "併せ",
+            "併せ撮影"
+          ]
+        },
+        {
+          "id": "photo_03",
+          "label": "風景写真",
+          "keywords": [
+            "撮影",
+            "絶景"
+          ]
+        },
+        {
+          "id": "photo_04",
+          "label": "ポーズ研究",
+          "keywords": []
+        },
+        {
+          "id": "photo_05",
+          "label": "推し語り",
+          "keywords": [
+            "推し活"
+          ]
+        },
+        {
+          "id": "photo_06",
+          "label": "ボイス好き",
+          "keywords": []
+        },
+        {
+          "id": "photo_07",
+          "label": "衣装好き",
+          "keywords": []
+        },
+        {
+          "id": "photo_08",
+          "label": "モーション好き",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "story",
+      "title": "物語・世界",
+      "items": [
+        {
+          "id": "story_01",
+          "label": "魔神任務",
+          "keywords": []
+        },
+        {
+          "id": "story_02",
+          "label": "伝説任務",
+          "keywords": []
+        },
+        {
+          "id": "story_03",
+          "label": "世界任務",
+          "keywords": []
+        },
+        {
+          "id": "story_04",
+          "label": "デートイベント",
+          "keywords": []
+        },
+        {
+          "id": "story_05",
+          "label": "任務の感想会",
+          "keywords": []
+        },
+        {
+          "id": "story_06",
+          "label": "伏線探し",
+          "keywords": []
+        },
+        {
+          "id": "story_07",
+          "label": "作中の本巡り",
+          "keywords": []
+        },
+        {
+          "id": "story_08",
+          "label": "劇伴好き",
+          "keywords": [
+            "BGM",
+            "音楽",
+            "サントラ"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "coop",
+      "title": "一緒に遊ぶ",
+      "items": [
+        {
+          "id": "coop_01",
+          "label": "秘境周回",
+          "keywords": [
+            "樹脂",
+            "マルチ"
+          ]
+        },
+        {
+          "id": "coop_02",
+          "label": "週ボス巡り",
+          "keywords": [
+            "週ボス",
+            "マルチ"
+          ]
+        },
+        {
+          "id": "coop_03",
+          "label": "お手伝い歓迎",
+          "keywords": []
+        },
+        {
+          "id": "coop_04",
+          "label": "手伝うのが好き",
+          "keywords": []
+        },
+        {
+          "id": "coop_05",
+          "label": "壺訪問",
+          "keywords": []
+        },
+        {
+          "id": "coop_06",
+          "label": "七聖召喚",
+          "keywords": [
+            "カードゲーム"
+          ]
+        },
+        {
+          "id": "coop_07",
+          "label": "アチーブ集め",
+          "keywords": [
+            "実績"
+          ]
+        },
+        {
+          "id": "coop_08",
+          "label": "イベント巡り",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "build",
+      "title": "編成・育成",
+      "items": [
+        {
+          "id": "build_01",
+          "label": "編成研究",
+          "keywords": []
+        },
+        {
+          "id": "build_02",
+          "label": "ビルド相談",
+          "keywords": []
+        },
+        {
+          "id": "build_03",
+          "label": "聖遺物鑑賞",
+          "keywords": [
+            "せいいぶつ"
+          ]
+        },
+        {
+          "id": "build_04",
+          "label": "推しを育成",
+          "keywords": []
+        },
+        {
+          "id": "build_05",
+          "label": "螺旋攻略",
+          "keywords": [
+            "深境螺旋"
+          ]
+        },
+        {
+          "id": "build_06",
+          "label": "幻想シアター",
+          "keywords": [
+            "シアター"
+          ]
+        },
+        {
+          "id": "build_07",
+          "label": "少人数縛り",
+          "keywords": []
+        },
+        {
+          "id": "build_08",
+          "label": "ダメチャレ",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "invite",
+      "title": "誘い方・ペース",
+      "items": [
+        {
+          "id": "invite_01",
+          "label": "初マルチ歓迎",
+          "keywords": [
+            "初心者"
+          ]
+        },
+        {
+          "id": "invite_02",
+          "label": "まずはリプから",
+          "keywords": [
+            "返信",
+            "リプライ"
+          ]
+        },
+        {
+          "id": "invite_03",
+          "label": "チャット中心",
+          "keywords": [
+            "テキスト"
+          ]
+        },
+        {
+          "id": "invite_04",
+          "label": "短時間でも歓迎",
+          "keywords": [
+            "短時間マルチ"
+          ]
+        },
+        {
+          "id": "invite_05",
+          "label": "週末中心",
+          "keywords": []
+        },
+        {
+          "id": "invite_06",
+          "label": "飛び入り歓迎",
+          "keywords": []
+        },
+        {
+          "id": "invite_07",
+          "label": "事前に相談",
+          "keywords": []
+        },
+        {
+          "id": "invite_08",
+          "label": "ネタバレ配慮",
+          "keywords": []
+        },
+        {
+          "id": "invite_09",
+          "label": "途中抜けOK",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "hobby",
+      "title": "ゲーム以外の趣味",
+      "items": [
+        {
+          "id": "hobby_01",
+          "label": "読書",
+          "keywords": []
+        },
+        {
+          "id": "hobby_02",
+          "label": "映画・アニメ",
+          "keywords": [
+            "映画"
+          ]
+        },
+        {
+          "id": "hobby_03",
+          "label": "音楽",
+          "keywords": []
+        },
+        {
+          "id": "hobby_04",
+          "label": "写真",
+          "keywords": []
+        },
+        {
+          "id": "hobby_05",
+          "label": "カフェ巡り",
+          "keywords": []
+        },
+        {
+          "id": "hobby_06",
+          "label": "料理",
+          "keywords": [
+            "料理好き"
+          ]
+        },
+        {
+          "id": "hobby_07",
+          "label": "旅行",
+          "keywords": []
+        },
+        {
+          "id": "hobby_08",
+          "label": "散歩",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "create",
+      "title": "創作・活動",
+      "items": [
+        {
+          "id": "create_01",
+          "label": "イラスト",
+          "keywords": []
+        },
+        {
+          "id": "create_02",
+          "label": "文章",
+          "keywords": []
+        },
+        {
+          "id": "create_03",
+          "label": "動画編集",
+          "keywords": []
+        },
+        {
+          "id": "create_04",
+          "label": "配信",
+          "keywords": []
+        },
+        {
+          "id": "create_05",
+          "label": "音楽制作",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "relate",
+      "title": "人との距離感",
+      "items": [
+        {
+          "id": "relate_01",
+          "label": "少人数だと話しやすい",
+          "keywords": []
+        },
+        {
+          "id": "relate_02",
+          "label": "まずは聞き役",
+          "keywords": []
+        },
+        {
+          "id": "relate_03",
+          "label": "自分のペースで仲良くなりたい",
+          "keywords": []
+        },
+        {
+          "id": "relate_04",
+          "label": "一緒に達成したい",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "mind",
+      "title": "性格",
+      "items": [
+        {
+          "id": "mind_01",
+          "label": "聞き上手",
+          "keywords": []
+        },
+        {
+          "id": "mind_02",
+          "label": "人見知り",
+          "keywords": []
+        },
+        {
+          "id": "mind_03",
+          "label": "マイペース",
+          "keywords": []
+        },
+        {
+          "id": "mind_04",
+          "label": "好奇心旺盛",
+          "keywords": []
+        },
+        {
+          "id": "mind_05",
+          "label": "慎重派",
+          "keywords": []
+        },
+        {
+          "id": "mind_06",
+          "label": "直感派",
+          "keywords": []
+        },
+        {
+          "id": "mind_07",
+          "label": "凝り性",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "values",
+      "title": "価値観",
+      "items": [
+        {
+          "id": "values_01",
+          "label": "推しを極める",
+          "keywords": []
+        },
+        {
+          "id": "values_02",
+          "label": "誠実第一",
+          "keywords": []
+        },
+        {
+          "id": "values_03",
+          "label": "自由が好き",
+          "keywords": []
+        },
+        {
+          "id": "values_04",
+          "label": "仲間思い",
+          "keywords": []
+        },
+        {
+          "id": "values_05",
+          "label": "コツコツ型",
+          "keywords": []
+        },
+        {
+          "id": "values_06",
+          "label": "挑戦したい",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "gourmet",
+      "title": "グルメ",
+      "items": [
+        {
+          "id": "gourmet_01",
+          "label": "甘いもの好き",
+          "keywords": []
+        },
+        {
+          "id": "gourmet_02",
+          "label": "辛党",
+          "keywords": []
+        },
+        {
+          "id": "gourmet_03",
+          "label": "ラーメン好き",
+          "keywords": []
+        },
+        {
+          "id": "gourmet_04",
+          "label": "パン好き",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "key": "life",
+      "title": "生活",
+      "items": [
+        {
+          "id": "life_01",
+          "label": "猫好き",
+          "keywords": []
+        },
+        {
+          "id": "life_02",
+          "label": "犬好き",
+          "keywords": []
+        },
+        {
+          "id": "life_03",
+          "label": "インドア派",
+          "keywords": []
+        },
+        {
+          "id": "life_04",
+          "label": "アウトドア派",
+          "keywords": []
+        }
+      ]
+    }
+  ],
+  "extraTimeOptions": [
+    {
+      "id": "time_01",
+      "label": "朝型",
+      "keywords": []
+    },
+    {
+      "id": "time_02",
+      "label": "夜型",
+      "keywords": []
+    }
+  ],
+  "legacyReadOnly": [
+    "手芸"
+  ],
+  "legacyAliases": {
+    "ボス戦・腕試し": "高難度攻略",
+    "探索好き": "世界探索",
+    "探索派": "世界探索",
+    "育成派": "キャラ育成・厳選",
+    "螺旋挑戦": "高難度攻略",
+    "高難度挑戦": "高難度攻略",
+    "景色を撮る": "ゲーム内撮影",
+    "ストーリー重視": "ストーリー鑑賞",
+    "まったり協力": "のんびりマルチ",
+    "料理好き": "料理",
+    "映画": "映画・アニメ"
+  }
+}

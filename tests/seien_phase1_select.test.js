@@ -28,9 +28,10 @@ test('SL-02 好きなものは20個まで。カタログにない本人の言葉
   assert.deepEqual(r.state.people.B.likes, ['世界探索', '雪の街を歩く']);   // 第35回：同じ意味の古い名前は新しい名前に
 });
 
-test('SL-03 カードのタグは同じ意味の好みカードにそろえる（重複はまとめる）', () => {
+test('SL-03 v6.1：カードのタグからプロフィールタグ（好きなもの）を作らない（タグはマイページだけで選ぶ）', () => {
   const p = C.cardToProfile({ name: 'A', tags: ['探索好き', '探索派', '景色を撮る', '猫好き', '推しを極める', '螺旋挑戦'] });
-  assert.deepEqual(p.likes, ['世界探索', 'ゲーム内撮影', '猫好き', '推しの育成を極める', '高難度攻略']);   // 第35回：螺旋挑戦は戦闘スタイルの「高難度攻略」にしない
+  assert.equal('likes' in p, false);
+  assert.equal(p.name, 'A');
 });
 
 test('SL-04 関わり方は選択式だけ。選択肢にない値・本人以外は受け付けない', () => {
@@ -156,9 +157,10 @@ test('SL-13 画面：人気の数字を大きく見せない（タブは点だ�
 test('SL-14 カード作成は1ページの4セクション（2026-12-16：名前と画像 → デザイン〔有料テーマは「着せ替える」で開く〕 → 基本プロフィール → もっと自分らしく〔任意・畳む〕）と完成。第37回：戦闘スタイルは好きな元素の直後', () => {
   const html = read('traveler.html'); const js = read('js/traveler-studio.js');
   assert.match(js, /STEP_NAMES = \['design', 'name', 'basic', 'more', 'done'\]/);
-  const order = ['data-panel="1"', 'id="name"', 'id="drop"', 'data-panel="0"', 'id="themes"', 'id="accents"', 'data-panel="2"', 'id="gender"', 'id="ar"', 'id="mbti"', 'id="oshiList"', 'id="favorites"', 'id="battle"', 'id="vc"', 'id="bio"', 'data-panel="3"', 'id="tagGroups"', 'data-panel="4"', 'id="savePng"', 'id="seienLink"'];
+  const order = ['data-panel="1"', 'id="name"', 'id="drop"', 'data-panel="0"', 'id="themes"', 'id="accents"', 'data-panel="2"', 'id="gender"', 'id="ar"', 'id="mbti"', 'id="oshiList"', 'id="favorites"', 'id="battle"', 'id="vc"', 'id="bio"', 'id="tagMoved"', 'data-panel="3"', 'data-panel="4"', 'id="savePng"', 'id="seienLink"'];
   let at = -1; for (const k of order) { const i = html.indexOf(k); assert.ok(i > at, k); at = i; }
-  assert.match(html, /<details class="sec more" data-panel="3"/);   // 任意は畳んでおく
+  assert.match(html, /<details class="sec more" data-panel="3" id="secMore" hidden>/);   // v6.1：カードのタグ欄と開閉は撤去（タグはマイページ）
+  assert.doesNotMatch(html, /id="tagGroups"|id="timeTags"/);
   assert.match(html, /<details class="field paid-fold" id="paidField">/);   // 有料テーマは最初は畳む（試着中は開く）
   assert.match(html, /id="dockBtn"/); assert.doesNotMatch(html, /id="nextBtn"/);
   // 必須は名前だけ

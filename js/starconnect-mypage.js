@@ -101,7 +101,7 @@
   //   プロフィールカードは「私のページ」で作るので、私の記録には出さない（運営者の指示 2026-12-16）
   var HUB_CSS =
     /* 代表の証（v52b の見せ方）・コレクションの数の印・証の段階 */
-    '.sc-ak{grid-template-columns:132px 1fr;gap:8px 16px;padding:18px 18px 12px}.sc-ak-emb{width:132px;height:132px}.sc-ak .sc-proof.lg{width:124px;height:124px}' +
+    '.sc-ak{gap:8px 16px;padding:18px 18px 12px}' +
     '.sc-ak > .t{display:grid;gap:3px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}' +
     '.sc-ak .st{font-size:13.5px;color:var(--text);font-weight:600;letter-spacing:.04em;margin-top:2px}.sc-ak .nt{font-size:12px;color:var(--faint)}' +
     '.sc-ak .sc-nm .type{font-size:26px}' +
@@ -113,7 +113,7 @@
     '.sc-sw .tr{position:relative;width:40px;height:22px;border-radius:999px;background:var(--line2);transition:background .2s}.sc-sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#d9e1e7;transition:transform .2s}' +
     '.sc-sw input:checked + .tr{background:color-mix(in srgb,var(--c,var(--ac)) 60%,var(--line2))}.sc-sw input:checked + .tr::after{transform:translateX(18px);background:#fff}.sc-sw input:focus-visible + .tr{outline:2px solid var(--silver);outline-offset:2px}' +
     '.sc-sw-msg{grid-column:1/-1;margin:0;font-size:12px;color:var(--sub)}.sc-real-run{flex-basis:100%}.sc-real-run > :not(.mp-checkout-msg){display:none!important}.sc-real-run .mp-checkout-msg{margin:0;font-size:12.5px;color:var(--sub)}' +
-    '@media (max-width:380px){.sc-ak{grid-template-columns:96px 1fr}.sc-ak-emb{width:96px;height:96px}.sc-ak .sc-proof.lg{width:92px;height:92px}.sc-ak .sc-nm .type{font-size:22px}}' +
+    '@media (max-width:380px){.sc-ak .sc-nm .type{font-size:22px}}' +
     '.sc-pcoll > button{position:relative}.sc-pcoll .cnt{position:absolute;top:6px;right:6px;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line2);border-radius:999px;display:grid;place-items:center;font-style:normal;font-size:10.5px;line-height:1;color:var(--sub)}' +
     '.sc-ladder{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 4px;padding:0;width:100%;position:relative}.sc-ladder::before{content:"";position:absolute;top:22px;left:16%;right:16%;height:1px;background:var(--line2)}' +
     '.sc-ladder li{position:relative;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--faint)}.sc-ladder .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line2)}' +
@@ -132,6 +132,8 @@
     '.sc-proof .pr-glow{position:absolute;inset:14%;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 26%,transparent),transparent 72%)}' +
     '.sc-proof.k-jagan .pr-glow{inset:20%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),transparent 78%)}' +
     '.sc-proof.sm{width:46px;height:46px}.sc-proof.lg{width:96px;height:96px}.sc-proof.xl{width:132px;height:132px}' +
+    '.sc-ak .sc-live{font-size:11.5px;color:var(--text);letter-spacing:.04em;order:-1}' +
+    '.sc-ak .sc-proof.lg{box-sizing:border-box;width:var(--proof-size);height:var(--proof-size);max-width:100%;padding:0}.sc-ak .t{min-width:0;overflow-wrap:anywhere}.sc-ak .sc-nm{display:flex;flex-wrap:wrap;gap:4px 8px}' +
     // 初回の完全解析だけ：約1秒（0–250ms 光を集める／250–650ms 外周へ／650–1000ms 完成で落ち着く）
     '@keyframes scRevFrame{0%{opacity:0;transform:scale(.8)}25%{opacity:.15;transform:scale(.86)}65%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}' +
     '@keyframes scRevFrameJ{0%{opacity:0;transform:scale(.75)}25%{opacity:.15;transform:scale(.8)}65%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:scale(.935)}}' +
@@ -139,8 +141,8 @@
     '.sc-proof.sc-reveal .pr-frame{animation:scRevFrame 1s cubic-bezier(.2,.7,.2,1) both}.sc-proof.k-jagan.sc-reveal .pr-frame{animation-name:scRevFrameJ}.sc-proof.sc-reveal .pr-emb{animation:scRevEmb 1s ease both}' +
     '@media (prefers-reduced-motion:reduce){.sc-proof.sc-reveal .pr-frame,.sc-proof.sc-reveal .pr-emb{animation:none}}' +
     // 上段のカード
-    '.sc-ak{display:grid;grid-template-columns:96px 1fr;gap:6px 14px;align-items:center;margin:14px 0;padding:16px;border:1px solid var(--line2);border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--c,var(--ac)) 10%,var(--surface)),var(--surface) 70%)}' +
-    '.sc-ak-emb{width:96px;height:96px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}.sc-lockimg{width:64px;height:64px;filter:grayscale(1) brightness(.45);opacity:.7}' +
+    '.sc-ak{--proof-size:clamp(80px,24vw,116px);display:grid;grid-template-columns:var(--proof-size) minmax(0,1fr);gap:6px 14px;align-items:center;margin:14px 0;padding:16px;border:1px solid var(--line2);border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--c,var(--ac)) 10%,var(--surface)),var(--surface) 70%)}' +
+    '.sc-ak-emb{box-sizing:border-box;width:var(--proof-size);height:var(--proof-size);max-width:100%;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}.sc-lockimg{width:64px;height:64px;filter:grayscale(1) brightness(.45);opacity:.7}' +
     '.sc-ak .t{display:grid;gap:3px;min-width:0}.sc-ak .en{font-family:var(--serif);font-size:11px;letter-spacing:.24em;color:var(--faint)}.sc-ak .dg{font-size:12.5px;color:var(--sub);font-weight:400}' +
     '.sc-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}.sc-nm .type{font-family:"Noto Serif JP",var(--serif);font-size:22px;font-weight:600;letter-spacing:.04em;color:var(--text);overflow-wrap:anywhere;line-height:1.3}' +
     '.sc-nm .code{font-family:var(--serif);font-size:14px;font-weight:500;letter-spacing:.14em;color:var(--sub);overflow-wrap:anywhere}' +
@@ -156,7 +158,7 @@
     '.sc-label{display:flex;align-items:baseline;gap:10px;margin:30px 0 12px}.sc-label .en{font-family:var(--serif);font-size:14px;letter-spacing:.22em;color:var(--silver)}.sc-label .ja{font-size:12px;color:var(--faint);padding-left:10px;border-left:1px solid var(--line2)}' +
     // 証のコレクション（絞り込み・1つの証＝1枚）
     '.sc-filter{display:flex;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}.sc-filter button{border:1px solid var(--line2);background:transparent;color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}.sc-filter button[aria-pressed="true"]{background:var(--silver);border-color:var(--silver);color:#0c141b}' +
-    '.sc-pcoll{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:0 0 18px}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:10.5px;cursor:pointer;font-family:inherit;line-height:1.35;text-align:center}' +
+    '.sc-pcoll{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(78px,calc((100% - 24px) / 4)),1fr));gap:8px;margin:0 0 18px}.sc-pcoll .sc-proof.sm{width:min(100%,72px);height:auto;aspect-ratio:1}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:10.5px;cursor:pointer;font-family:inherit;line-height:1.35;text-align:center}' +
     '.sc-pcoll > button[hidden]{display:none}.sc-pcoll .cnt{color:var(--faint);font-size:10px}.sc-pcoll .pc-lock{border-style:dashed;justify-content:center;color:var(--faint);cursor:default}.sc-pcoll .pc-lock svg{width:18px;height:18px}' +
     '.sc-flist{border-top:1px solid var(--line);margin:4px 0 10px}.sc-frow{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}' +
     '.sc-frow > a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 0;text-decoration:none;color:var(--text)}.sc-frow > a > svg{width:22px;height:22px;color:var(--sub);flex:none}.sc-frow > a > svg:last-child{margin-left:auto;width:18px;height:18px;color:var(--faint)}' +
@@ -257,7 +259,7 @@
     var fin = !real ? '' : /disabled|準備中/.test(real) ? '<span class="sc-ak-buy">' + real + '</span>' :
       '<template class="sc-real">' + real + '</template><button type="button" class="mp-btn sc-finish" data-sc-finish>証を完成させる（' + (x.hasB ? '1,000' : '3,000') + '円）</button>';
     var st = x.known ? TIER[x.tier] + (x.tier === 'diagnosed' ? '' : '解放済み') : '診断済み';
-    return '<div class="sc-ak t-' + x.tier + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
+    return '<div class="sc-ak t-' + x.tier + '" data-sc-ak="' + kind + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
       '<button type="button" class="t" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) +
       '<span class="st">' + st + '</span><span class="nt">' + (x.known ? NOTE[x.tier] : '') + '</span></button>' +
       (!x.known ? '<div class="sc-ak-acts">' + unknownHtml() + '</div>' :
@@ -449,23 +451,35 @@
     PUB.p = p; PUB.pv = pv || null; PUB.shown = shown || null;
     if (jv !== undefined) PUB.jagan = { pv: jv || null, shown: jshown || null };
     markShown();
-    [['element', PUB.pv, PUB.shown], ['jagan', PUB.jagan.pv, PUB.jagan.shown]].forEach(function (k) {
-      var sw = CTX.root && CTX.root.querySelector('[data-sc-pubsw="' + k[0] + '"]');
-      if (!sw) return;
-      sw.hidden = !p || !k[1];
-      var inp = sw.querySelector('input'); if (inp) inp.checked = !!k[2];
-    });
   }
   function setPubMe(j) { setPub(j.profile || null, j.diagnosisPreview, j.shownRecordId, j.jaganPreview, j.shownJaganId); }
   // 私のページに出している記録（本人にだけ「展示中」と出す）
   var SHOWN_BADGE = '<b class="sc-badge sc-shown">私のページに展示中</b>';
+  // v6.1 S7：展示中の証は記録IDで一つに決める。展示がオンなら上段にその記録を出し「展示中・最新の結果と連動」と書く。
+  //   オフなら元の代表の証に戻す。展示中の記録をこの画面で確認できない時は、スイッチを確定表示しない
   function markShown() {
     var root = CTX.root, H = CTX.H; if (!root || !H) return;
+    if (!H.top0) H.top0 = { element: H.top.element, jagan: H.top.jagan };
     var old = root.querySelectorAll('.sc-shown'); for (var k = 0; k < old.length; k++) old[k].remove();
-    if (!PUB.shown) return;
-    H.recs.forEach(function (x) {
-      if (x.kind !== 'element' || x.id !== PUB.shown) return;
-      var m = root.querySelector('#mp-rec-' + x.i + ' > summary .sc-rmeta'); if (m) m.insertAdjacentHTML('beforeend', ' ' + SHOWN_BADGE);
+    [['element', PUB.pv, PUB.shown], ['jagan', PUB.jagan.pv, PUB.jagan.shown]].forEach(function (k) {
+      var kind = k[0], id = k[2], j = null;
+      if (id) H.recs.forEach(function (x) { if (x.kind === kind && x.id === id) j = x.i; });
+      var want = j != null ? j : H.top0[kind];
+      if (want !== H.top[kind]) {
+        H.top[kind] = want;
+        var box = root.querySelector('[data-sc-ak="' + kind + '"]');
+        if (box) box.outerHTML = akHtml(kind, H, {});
+      }
+      var ak = root.querySelector('[data-sc-ak="' + kind + '"]');
+      if (ak) {
+        var cap = ak.querySelector('.sc-live'); if (cap) cap.remove();
+        if (j != null) { var t = ak.querySelector('.t'); if (t) t.insertAdjacentHTML('afterbegin', '<span class="sc-live">展示中・最新の結果と連動</span>'); }
+      }
+      if (j != null) { var m = root.querySelector('#mp-rec-' + j + ' > summary .sc-rmeta'); if (m) m.insertAdjacentHTML('beforeend', ' ' + SHOWN_BADGE); }
+      var sw = root.querySelector('[data-sc-pubsw="' + kind + '"]');
+      if (!sw) return;
+      sw.hidden = !PUB.p || !k[1] || (!!id && j == null);
+      var inp = sw.querySelector('input'); if (inp) inp.checked = !!id;
     });
   }
   // 「ページに飾る」：オンで最新の元素診断を私のページに出す（出すのはタイプ名・元素・武器・国と5つの傾向だけ）。オフで出さない
