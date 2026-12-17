@@ -749,7 +749,7 @@ a:hover .emblem .em-ring, a:focus-visible .emblem .em-ring { transform: rotate(3
 .pv-role { font-size: var(--t-small); color: var(--text-2); }
 a.pv-in:hover .pv-name { color: var(--gold); }
 /* II. 35タイプ：元素の輪 */
-.types-v { display: grid; gap: var(--s6); align-items: center; }
+.types-v { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); align-items: center; }
 @media (min-width: 900px) { .types-v { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } .types-all { grid-column: 1 / -1; } }
 .types-copy { display: grid; gap: var(--s4); justify-items: start; }
 .types-copy .sec-title { margin: 0; }

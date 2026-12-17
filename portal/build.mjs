@@ -19,14 +19,29 @@ const ARCHIVE_DIR = path.resolve(ARG.archive || path.join(ROOT, 'content/archive
 const site = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/site.json'), 'utf8'));
 const T = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/types.json'), 'utf8'));
 const PROD = site.production;
+// 統合（--target=integrated）：元素診断のサイトの dist に合流させる形。TOP は /portal/、資産は /assets/portal/、
+//   既存のページ（診断・タイプ解説・マイページ・規約など）へは同じドメインの相対パスで移動する（テスト環境の中で完結させる）
+const INTEG = (ARG.target || process.env.PORTAL_TARGET || 'prototype') === 'integrated';
+if (ARG.target && !['prototype', 'integrated'].includes(ARG.target)) { console.error(`--target は prototype か integrated（指定：${ARG.target}）`); process.exit(1); }
+// スターコネクトの旗（STARCONNECT_ENABLED）。--starconnect=on|off が優先。公開状況・作成ボタン・相性解析の表示が切り替わる
+const SC_ON = ARG.starconnect ? ARG.starconnect === 'on' : process.env.STARCONNECT_ENABLED === 'true';
+const HOME = INTEG ? '/portal/' : '/';
+const ASSETS = INTEG ? '/assets/portal' : '/assets';
+const MYPAGE = INTEG ? '/mypage' : '/mypage/';
+const SC_INTRO = '/starconnect/';
+const SC_CREATE = '/seien#/card';
+// 既存のページへのリンク：統合では本番ドメインを外して同じドメインの相対パスに
+const L = (u) => (INTEG && typeof u === 'string' && u.startsWith(PROD) ? u.slice(PROD.length) || '/' : u);
+const ASSET_DIR = INTEG ? 'assets/portal' : 'assets';
 // 本番に載せる場合の URL 案（案 A：既存の / はそのまま、総合トップは /portal/）。試作では canonical・OGP の設計例として出すだけ
-const PROPOSED = { home: '/portal/', diagnosis: '/diagnosis/', archive: '/archive/', tools: '/tools/', service: '/service/', about: '/about/', contact: '/contact/', mypage: '/mypage', seien: '/seien/' };
+const PROPOSED = { home: '/portal/', diagnosis: '/diagnosis/', archive: '/archive/', tools: '/tools/', service: '/service/', about: '/about/', contact: '/contact/', mypage: '/mypage', seien: '/starconnect/' };
 const BUILD_DATE = '2026-12-07';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = (n) => '¥' + Number(n).toLocaleString('ja-JP');
 const dot = (d) => d.replace(/-/g, '.');
-const ext = (href, label, cls = '') => `<a class="${cls} ext" href="${esc(href)}" rel="noopener">${label}<span class="visually-hidden">（本番サイト）</span></a>`;
+const ext = (href, label, cls = '') => (INTEG ? `<a${cls ? ` class="${cls}"` : ''} href="${esc(L(href))}">${label}</a>` : `<a class="${cls} ext" href="${esc(href)}" rel="noopener">${label}<span class="visually-hidden">（本番サイト）</span></a>`);
+const PRODNOTE = (t) => (INTEG ? '' : t);
 const catJa = Object.fromEntries(site.archiveCategories.map((c) => [c.key, c.ja]));
 const typeBy = Object.fromEntries(T.types.map((t) => [t.code, t]));
 
@@ -174,7 +189,7 @@ function storyArt(a) {
 
 // ---------- 共通の枠 ----------
 const SHOW_TOOLS = !!(site.flags && site.flags.tools);
-const NAV = site.nav.filter((n) => n.key !== 'tools' || SHOW_TOOLS);
+const NAV = site.nav.filter((n) => n.key !== 'tools' || SHOW_TOOLS).map((n) => (n.href === '/' ? { ...n, href: HOME } : n));
 function head({ title, description, canonicalPath, type = 'website', jsonld = [], ogImage }) {
   const canonical = PROD + canonicalPath;
   const img = ogImage || `${PROD}/assets/ogp/ogp-top-20261009.jpg`;
@@ -196,8 +211,8 @@ function head({ title, description, canonicalPath, type = 'website', jsonld = []
 <meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07070f">
-<link rel="preload" href="/assets/fonts/fonts.css" as="style">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="preload" href="${ASSETS}/fonts/fonts.css" as="style">
+<link rel="stylesheet" href="${ASSETS}/style.css">
 <script>document.documentElement.classList.add('js')</script>
 ${jsonld.map((j) => `<script type="application/ld+json">${jsonScript(j)}</script>`).join('\n')}
 </head>`;
@@ -206,15 +221,15 @@ const BRAND_GLYPH = `<svg class="brand-glyph" viewBox="0 0 32 32" aria-hidden="t
 const MENU_BARS = '<span class="bar" aria-hidden="true"></span><span class="bar" aria-hidden="true"></span>';
 function header(active, transparent) {
   const items = NAV.map((n) => `<li><a href="${n.href}"${n.key === active ? ' aria-current="page"' : ''}>${n.label}</a></li>`).join('');
-  const mitems = [...NAV, { key: 'contact', label: 'CONTACT', ja: 'お問い合わせ', href: '/contact/' }, { key: 'mypage', label: 'MY PAGE', ja: 'マイページ', href: '/mypage/' }].map((n, i) => `<li><a href="${n.href}"${n.key === active ? ' aria-current="page"' : ''}><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="en">${n.label.charAt(0) + n.label.slice(1).toLowerCase()}</span><span class="ja">${n.ja}</span></a></li>`).join('');
+  const mitems = [...NAV, { key: 'contact', label: 'CONTACT', ja: 'お問い合わせ', href: '/contact/' }, { key: 'mypage', label: 'MY PAGE', ja: 'マイページ', href: MYPAGE }].map((n, i) => `<li><a href="${n.href}"${n.key === active ? ' aria-current="page"' : ''}><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="en">${n.label.charAt(0) + n.label.slice(1).toLowerCase()}</span><span class="ja">${n.ja}</span></a></li>`).join('');
   return `<a class="skip" href="#main">本文へ移動</a>
-<div class="proto-bar" role="note">暫定試作（ローカル限定・非公開）｜価格・名称以外の文言と記事はサンプルです。購入・登録・ログインはできません。</div>
+<div class="proto-bar" role="note">${INTEG ? '総合ポータル（テスト公開・検索には出しません）｜価格・名称以外の文言は確認中です。診断・購入・ログインは既存のページで行います。' : '暫定試作（ローカル限定・非公開）｜価格・名称以外の文言と記事はサンプルです。購入・登録・ログインはできません。'}</div>
 <header class="site-header"${transparent ? ' data-transparent' : ''}>
   <div class="wrap">
-    <a class="brand" href="/" aria-label="元素診断（ElementDiagnosis）ホーム">${BRAND_GLYPH}<span class="brand-text"><span class="brand-mark">元素診断</span><span class="brand-sub">ELEMENT DIAGNOSIS</span></span></a>
+    <a class="brand" href="${HOME}" aria-label="元素診断（ElementDiagnosis）ホーム">${BRAND_GLYPH}<span class="brand-text"><span class="brand-mark">元素診断</span><span class="brand-sub">ELEMENT DIAGNOSIS</span></span></a>
     <nav class="gnav" aria-label="メインメニュー"><ul>${items}</ul></nav>
     <a class="btn-contact" href="/contact/"${active === 'contact' ? ' aria-current="page"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round">${G.mail()}</svg><span class="lbl">CONTACT</span><span class="visually-hidden">（お問い合わせ）</span></a>
-    <a class="btn-mypage" href="/mypage/"${active === 'mypage' ? ' aria-current="page"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4">${G.user()}</svg>MY PAGE</a>
+    <a class="btn-mypage" href="${MYPAGE}"${active === 'mypage' ? ' aria-current="page"' : ''}><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4">${G.user()}</svg>MY PAGE</a>
     <button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mnav">${MENU_BARS}<span class="visually-hidden">メニューを開く</span></button>
   </div>
 </header>
@@ -222,8 +237,8 @@ function header(active, transparent) {
   <div class="mnav-head"><span class="brand">${BRAND_GLYPH}<span class="brand-mark">元素診断</span></span><button class="menu-btn" type="button" data-menu-close>${MENU_BARS}<span class="visually-hidden">メニューを閉じる</span></button></div>
   <nav aria-label="メニュー（スマホ）"><ul>${mitems}</ul></nav>
   <div class="mnav-extra">
-    <a class="btn btn-primary" href="${site.diagnoses[0].url}">元素診断をはじめる<span class="arr" aria-hidden="true"></span></a>
-    <a class="btn btn-ghost" href="${site.diagnoses[1].url}">邪眼診断をはじめる<span class="arr" aria-hidden="true"></span></a>
+    <a class="btn btn-primary" href="${L(site.diagnoses[0].url)}">元素診断をはじめる<span class="arr" aria-hidden="true"></span></a>
+    <a class="btn btn-ghost" href="${L(site.diagnoses[1].url)}">邪眼診断をはじめる<span class="arr" aria-hidden="true"></span></a>
   </div>
 </div>`;
 }
@@ -244,15 +259,15 @@ function footer() {
     <div class="f-grid">
       <div><p style="font-family:var(--serif);color:var(--text);font-size:1.0625rem;margin-bottom:var(--s3)">${esc(site.brand.copy)}</p><p>${esc(site.brand.mission)}</p>
         <p style="font-size:var(--t-micro);color:var(--text-3)">原神のファンによる非公式の診断・考察サイトです。公式とは関係ありません。診断は医療診断ではありません。</p></div>
-      <div><h2>Site</h2><ul>${NAV.map((n) => `<li><a href="${n.href}">${n.ja}</a></li>`).join('')}<li><a href="/seien/">星縁（カードの見本）</a></li><li><a href="/contact/">お問い合わせ</a></li><li><a href="/mypage/">マイページ</a></li></ul></div>
+      <div><h2>Site</h2><ul>${NAV.map((n) => `<li><a href="${n.href}">${n.ja}</a></li>`).join('')}<li><a href="${SC_INTRO}">星縁スターコネクト</a></li><li><a href="/contact/">お問い合わせ</a></li><li><a href="${MYPAGE}">マイページ</a></li></ul></div>
       <div><h2>Diagnosis</h2><ul>${site.diagnoses.map((d) => `<li>${ext(d.url, d.name)}</li>`).join('')}<li><a href="/diagnosis/#types">35タイプ一覧</a></li></ul></div>
       <div><h2>Info</h2><ul>${site.legal.map((l) => `<li>${ext(l.href, l.label)}</li>`).join('')}${site.sns.map((s) => `<li>${ext(s.url, `${s.name}（${s.handle}）`)}</li>`).join('')}</ul></div>
     </div>
     <p class="f-word" aria-hidden="true">Element Diagnosis</p>
-    <div class="f-bottom"><span>© 元素診断（ElementDiagnosis）· 運営 MONDAY AXAD</span><span>PROTOTYPE ${BUILD_DATE} · NOINDEX</span></div>
+    <div class="f-bottom"><span>© 元素診断（ElementDiagnosis）· 運営 MONDAY AXAD</span><span>${INTEG ? 'PORTAL' : 'PROTOTYPE'} ${BUILD_DATE} · NOINDEX</span></div>
   </div>
 </footer>
-<script src="/assets/app.js" defer></script>
+<script src="${ASSETS}/app.js" defer></script>
 </body>
 </html>`;
 }
@@ -280,7 +295,7 @@ const secHead = (n, label, title, lead = '', id) => `<div class="sec-head reveal
 const ARR = '<span class="arr" aria-hidden="true"></span>';
 // 日本語の名前は「・」の後でだけ折り返す（語の途中で切れないように）
 const wbr = (t) => esc(t).replace(/・/g, '・<wbr>');
-const serviceCats = () => [{ key: 'diagnosis', title: site.reportsCategory.title, en: site.reportsCategory.en, emblem: site.reportsCategory.emblem, href: '/service/#reports', label: `レポート ${site.products.length}件` }, ...site.serviceGroups.map((g) => ({ key: g.key, title: g.title, en: g.en, emblem: g.emblem, href: `/service/#g-${g.key}`, label: `サービス ${site.offers.filter((o) => o.group === g.key).length}件` }))];
+const serviceCats = () => [{ key: 'diagnosis', title: site.reportsCategory.title, en: site.reportsCategory.en, emblem: site.reportsCategory.emblem, href: '/service/#reports', label: `レポート ${PRODUCTS.length}件` }, ...site.serviceGroups.map((g) => ({ key: g.key, title: g.title, en: g.en, emblem: g.emblem, href: `/service/#g-${g.key}`, label: `サービス ${site.offers.filter((o) => o.group === g.key).length}件` }))];
 function articleRow(a, headingLevel = 3) {
   return `<li class="a-item" data-article-status="${a.status}"><a class="a-link" href="/archive/${a.slug}/">
     <span class="a-meta"><span class="a-cat">${a.category}</span><time datetime="${a.updatedAt}">${dot(a.updatedAt)}</time>${sampleBadge(a)}</span>
@@ -300,31 +315,40 @@ function typeGrid(id) {
     </div>
     <p class="visually-hidden" aria-live="polite" data-type-status></p>
     <div class="type-grid" id="${id}">
-      ${T.types.map((t) => `<a class="type-cell" data-type-el="${t.element}" style="--c:${t.color}" href="${t.url}" rel="noopener"><span class="meta"><span class="dot" aria-hidden="true"></span>${t.elementName} × ${t.weaponName}</span><span class="tname">${t.name}</span><span class="code">${t.code.toUpperCase()}<span class="visually-hidden">（本番のタイプ解説ページ）</span></span></a>`).join('')}
+      ${T.types.map((t) => `<a class="type-cell" data-type-el="${t.element}" style="--c:${t.color}" href="${L(t.url)}" rel="noopener"><span class="meta"><span class="dot" aria-hidden="true"></span>${t.elementName} × ${t.weaponName}</span><span class="tname">${t.name}</span><span class="code">${t.code.toUpperCase()}${PRODNOTE('<span class="visually-hidden">（本番のタイプ解説ページ）</span>')}</span></a>`).join('')}
     </div>`;
 }
 function typeMatrix() {
   return `<div class="type-matrix" role="table" aria-label="35タイプ（行：元素、列：武器種）">
     <div class="h" role="columnheader"><span class="visually-hidden">元素</span></div>${T.weapons.map((w) => `<div class="h" role="columnheader">${w.name}</div>`).join('')}
-    ${T.elements.map((e) => `<div class="h" role="rowheader"><span class="dot" style="--c:${e.color}" aria-hidden="true"></span>${e.name}</div>${T.weapons.map((w) => { const t = typeBy[e.code + w.code]; return `<div role="cell"><a href="${t.url}" rel="noopener" aria-label="${t.elementName}×${t.weaponName}「${t.name}」（本番のタイプ解説）">${t.name}</a></div>`; }).join('')}`).join('')}
+    ${T.elements.map((e) => `<div class="h" role="rowheader"><span class="dot" style="--c:${e.color}" aria-hidden="true"></span>${e.name}</div>${T.weapons.map((w) => { const t = typeBy[e.code + w.code]; return `<div role="cell"><a href="${L(t.url)}" rel="noopener" aria-label="${t.elementName}×${t.weaponName}「${t.name}」（${INTEG ? '' : '本番の'}タイプ解説）">${t.name}</a></div>`; }).join('')}`).join('')}
   </div>`;
 }
 
 // ---------- 出力 ----------
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of fs.readdirSync(path.join(ROOT, 'src/assets'))) fs.copyFileSync(path.join(ROOT, 'src/assets', f), path.join(OUT, 'assets', f));
-fs.cpSync(path.join(ROOT, 'src/fonts'), path.join(OUT, 'assets/fonts'), { recursive: true });
+fs.mkdirSync(path.join(OUT, ASSET_DIR), { recursive: true });
+for (const f of fs.readdirSync(path.join(ROOT, 'src/assets'))) {
+  const src = path.join(ROOT, 'src/assets', f), dst = path.join(OUT, ASSET_DIR, f);
+  // CSS の中の /assets/ も統合の置き場所に合わせる
+  if (INTEG && f.endsWith('.css')) fs.writeFileSync(dst, fs.readFileSync(src, 'utf8').replace(/(["'(])\/assets\//g, `$1${ASSETS}/`)); else fs.copyFileSync(src, dst);
+}
+fs.cpSync(path.join(ROOT, 'src/fonts'), path.join(OUT, ASSET_DIR, 'fonts'), { recursive: true });
 const pages = [];
 const [ETI, DTI] = site.diagnoses;
-const SE = site.seien;
-const SEIEN_IMG = '/assets/seien/card-sample.jpg';
+// 星縁スターコネクト：旗が on の時は「公開中」の文言・段階と、追加の項目（X・付き合い方・ハート/スター・相性解析）を使う
+const SE0 = site.seien;
+const SE = SC_ON ? { ...SE0, status: SE0.statusOn || SE0.status, lead: SE0.leadOn || SE0.lead,
+  items: [...SE0.items.map((it) => ({ ...it, status: it.statusOn || it.status, d: it.dOn || it.d })), ...(SE0.itemsOn || [])],
+  phases: SE0.phases.filter((ph) => !ph.hideOn).map((ph) => ({ ...ph, status: ph.statusOn || ph.status, d: ph.dOn || ph.d })) } : SE0;
+const PRODUCTS = site.products.filter((p) => !p.starconnect || SC_ON);
+const SEIEN_IMG = `${ASSETS}/seien/card-sample.jpg`;
 const seienImg = (extra = '') => fs.existsSync(path.join(ROOT, 'src/seien/card-sample.jpg')) ? `<img src="${SEIEN_IMG}" width="1920" height="1080" alt="${esc(SE.alt)}" loading="lazy" decoding="async">` : `<div class="seien-missing">見本の画像を準備中です${esc(extra)}</div>`;
-if (fs.existsSync(path.join(ROOT, 'src/seien'))) fs.cpSync(path.join(ROOT, 'src/seien'), path.join(OUT, 'assets/seien'), { recursive: true });
+if (fs.existsSync(path.join(ROOT, 'src/seien'))) fs.cpSync(path.join(ROOT, 'src/seien'), path.join(OUT, ASSET_DIR, 'seien'), { recursive: true });
 
 // HOME
 pages.push(page({
-  file: 'index.html', active: 'home', transparent: true,
+  file: INTEG ? 'portal/index.html' : 'index.html', active: 'home', transparent: true,
   title: '元素診断（ElementDiagnosis）｜己を知り、世界を識る。性格の診断・心の影の診断と考察の書庫',
   description: '物語と心理学を通じて、自分と他者への理解を深めるサイト。原神の元素と武器種で性格を映す「元素診断」、心の影を映す「邪眼診断」、考察の書庫、ツール、詳細レポート。',
   canonicalPath: PROPOSED.home,
@@ -342,10 +366,10 @@ pages.push(page({
       <p class="hero-vertical" aria-hidden="true">光を<b>元素</b>に、影を<b>邪眼</b>に映す。</p>
     </div>
     <div class="dcards">
-      ${site.diagnoses.map((d, i) => `<a class="dcard" href="${d.url}" rel="noopener" data-diag="${d.key}" data-track="diagnosis_entry">
+      ${site.diagnoses.map((d, i) => `<a class="dcard" href="${L(d.url)}" rel="noopener" data-diag="${d.key}" data-track="diagnosis_entry">
         ${glyph(i === 0 ? 'element' : 'eye', 40, 'ico')}
         <span class="en" aria-hidden="true">${String(i + 1).padStart(2, '0')} — ${d.en}</span>
-        <span class="name">${d.name}<span class="visually-hidden">（本番サイトで開く）</span></span>
+        <span class="name">${d.name}${PRODNOTE('<span class="visually-hidden">（本番サイトで開く）</span>')}</span>
         <span class="desc">${esc(d.lead)}</span>
         <span class="foot"><span class="free">${esc(d.free)}</span><span class="cta">無料で診断する <span aria-hidden="true">→</span></span></span>
         ${glyph(i === 0 ? 'element' : 'eye', 150, 'deco')}
@@ -356,10 +380,10 @@ pages.push(page({
 </section>
 
 <section class="sec sec-seien" id="seien" aria-labelledby="h-seien"><div class="wrap seien-v">
-  <div class="seien-head reveal">${eyebrow('I', 'Hoshien')}${status(SE.status)}<h2 class="sec-title" id="h-seien">${SE.title.split('。').filter(Boolean).map((x) => `<span class="l">${esc(x)}。</span>`).join('')}</h2></div>
+  <div class="seien-head reveal">${eyebrow('I', 'Star Connect')}${status(SE.status)}<h2 class="sec-title" id="h-seien">${SE.title.split('。').filter(Boolean).map((x) => `<span class="l">${esc(x)}。</span>`).join('')}</h2></div>
   <figure class="seien-fig">${seienImg('（開発中・架空のプロフィール）')}<figcaption>開発中の見本。架空のプロフィールです。</figcaption></figure>
   <div class="seien-body reveal"><p>${esc(SE.lead)}</p>
-    <a class="btn btn-primary" href="/seien/" data-track="seien_intro">${esc(SE.cta)} <span aria-hidden="true">→</span></a></div>
+    <a class="btn btn-primary" href="${SC_INTRO}" data-track="starconnect_intro">${esc(SE.cta)} <span aria-hidden="true">→</span></a></div>
 </div></section>
 
 <section class="sec" aria-labelledby="h-types"><div class="wrap types-v">
@@ -407,7 +431,7 @@ pages.push(page({
 const faq = [
   ['無料でどこまで読めますか', '診断の結果ページ（元素診断ならタイプと要点、邪眼診断なら邪眼元素・異相・近いファトゥスなど）は無料です。さらに詳しい解析は有料のレポートです。'],
   ['医療診断ですか', 'いいえ。自己理解のための読み物です。病気や障害の有無を判断するものではありません。'],
-  ['結果を保存できますか', 'できます。マイページにログインすると、元素診断・邪眼診断の結果を保存できます（本番の既存機能）。'],
+  ['結果を保存できますか', `できます。マイページにログインすると、元素診断・邪眼診断の結果を保存できます${INTEG ? '' : '（本番の既存機能）'}。`],
   ['どちらから受けるのがよいですか', '性格や関わり方を知りたいなら元素診断、心が揺れたときの反応や欲求を知りたいなら邪眼診断から。両方受けると、強みと影を並べて読めます。'],
 ];
 pages.push(page({
@@ -415,13 +439,13 @@ pages.push(page({
   title: '診断｜元素診断と邪眼診断の違い・35タイプ｜元素診断',
   description: '性格・行動様式・価値観を映す元素診断（100問）と、欲求・葛藤・反応傾向を映す邪眼診断（50問）の違い、無料で読める範囲、詳細レポート、35タイプ一覧。',
   canonicalPath: PROPOSED.diagnosis,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '診断', href: '/diagnosis/', proposed: PROPOSED.diagnosis }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: '診断', href: '/diagnosis/', proposed: PROPOSED.diagnosis }],
   jsonld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'Diagnosis')}<h1>二つの診断</h1><span class="en-title">Light &amp; Shadow</span>
   <p>光の側から自分を映す「元素診断」と、影の側から映す「邪眼診断」。どちらも無料で、結果まで読めます。</p>
   <div class="diag-entries" style="margin-top:var(--s6)">
-    ${site.diagnoses.map((d, i) => `<a class="diag-entry" href="${d.url}" rel="noopener"><span class="en">${d.en}</span><span class="name">${d.name}<span class="visually-hidden">（本番サイトで開く）</span></span><span class="qnum">${d.questions}<small>QUESTIONS · FREE</small></span><span class="lens">${d.lens}</span><span class="cta">${d.name}をはじめる ${ARR}</span>${glyph(i === 0 ? 'element' : 'eye', 140, 'glyph')}</a>`).join('')}
+    ${site.diagnoses.map((d, i) => `<a class="diag-entry" href="${L(d.url)}" rel="noopener"><span class="en">${d.en}</span><span class="name">${d.name}${PRODNOTE('<span class="visually-hidden">（本番サイトで開く）</span>')}</span><span class="qnum">${d.questions}<small>QUESTIONS · FREE</small></span><span class="lens">${d.lens}</span><span class="cta">${d.name}をはじめる ${ARR}</span>${glyph(i === 0 ? 'element' : 'eye', 140, 'glyph')}</a>`).join('')}
   </div>
 </div>
 
@@ -444,7 +468,7 @@ pages.push(page({
 </div></section>
 
 <section class="sec" id="types" aria-labelledby="h-types"><div class="wrap">
-  ${secHead('02', '35 Types', '元素診断の<em>35</em>タイプ', '元素で絞り込めます。タイプを選ぶと、本番のタイプ解説ページ（/type/…）が開きます。', 'h-types')}
+  ${secHead('02', '35 Types', '元素診断の<em>35</em>タイプ', `元素で絞り込めます。タイプを選ぶと、${INTEG ? '' : '本番の'}タイプ解説ページ（/type/…）が開きます。`, 'h-types')}
   ${typeGrid('types-grid')}
 </div></section>
 
@@ -452,7 +476,7 @@ pages.push(page({
   ${secHead('03', 'Theory', '理論と読み方', '', 'h-theory')}
   <div class="rows reveal">
     ${['big-five-basics', 'values-schwartz', 'dti-twelve-traits', 'not-medical'].filter((s) => bySlug[s] && visible(bySlug[s].status)).map((s) => { const a = bySlug[s]; return `<div class="row" data-article-status="${a.status}"><span class="k">${a.category}</span><div><h3><a href="/archive/${a.slug}/" style="color:var(--text);text-decoration:none">${esc(a.title)}</a></h3><p>${esc(a.description)}</p></div>${sampleBadge(a)}</div>`; }).join('') || '<p class="empty-note">記事を準備しています。</p>'}
-    <div class="row"><span class="k">DELUSION</span><div><h3>${ext(PROD + '/jagan/about', '邪眼診断の理論のページ')}</h3><p>本番の既存ページ（基にした理論・邪眼とは・異相とは）。</p></div></div>
+    <div class="row"><span class="k">DELUSION</span><div><h3>${ext(PROD + '/jagan/about', '邪眼診断の理論のページ')}</h3><p>${INTEG ? '既存のページ' : '本番の既存ページ'}（基にした理論・邪眼とは・異相とは）。</p></div></div>
   </div>
 </div></section>
 
@@ -463,7 +487,7 @@ pages.push(page({
 
 <section class="sec" aria-labelledby="h-my"><div class="wrap">
   ${secHead('05', 'My Page', '結果を残す', '結果の保存と、購入したレポートの閲覧は、既存のマイページで行います。', 'h-my')}
-  <a class="btn btn-ghost" href="/mypage/">マイページについて ${ARR}</a>
+  <a class="btn btn-ghost" href="${MYPAGE}">${INTEG ? 'マイページを開く' : 'マイページについて'} ${ARR}</a>
 </div></section>`,
 }));
 
@@ -480,7 +504,7 @@ pages.push(page({
   title: '書庫（ARCHIVE）｜キャラクター・元素・心理学・邪眼・自己理解の考察｜元素診断',
   description: '原神のキャラクター考察、元素と武器種、性格心理学の基礎、邪眼と心の影、自己理解の方法をまとめた書庫。カテゴリーと言葉で探せます。',
   canonicalPath: PROPOSED.archive,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }],
   body: `
 <div class="wrap page-head page-head-compact">${eyebrow('§', 'Archive')}<h1>書庫</h1><span class="en-title">The Library of Light &amp; Shadow</span>
   <p>物語と心理学の考察を、五つの棚に分けて収めています。言葉と棚で探せます。</p>
@@ -533,7 +557,7 @@ for (const c of site.archiveCategories) {
       title: `${c.ja}${pi > 1 ? `（${pi}ページ目）` : ''}｜書庫｜元素診断`,
       description: `${c.desc || c.ja}の記事一覧（${list.length}件）。元素診断の書庫。`,
       canonicalPath: url,
-      crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }, { label: c.ja, href: base, proposed: base }],
+      crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }, { label: c.ja, href: base, proposed: base }],
       jsonld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${c.ja}｜書庫`, description: c.desc || '', url: PROD + url, inLanguage: 'ja', mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: chunk.map((a, k) => ({ '@type': 'ListItem', position: (pi - 1) * PER_CAT + k + 1, url: PROD + `/archive/${a.slug}/`, name: a.title })) } }],
       body: `
 <div class="wrap page-head page-head-compact">${eyebrow(c.key, 'Shelf')}<h1>${esc(c.ja)}</h1><span class="en-title">${c.key.charAt(0) + c.key.slice(1).toLowerCase()}</span>
@@ -554,7 +578,7 @@ for (const c of site.archiveCategories) {
 }
 
 // 記事ごとの OGP 画像：src/ogp/<slug>.jpg があれば使う（tools/ogp.mjs で生成）。なければ ogImage、それもなければ共通の画像
-const ogpOf = (a) => { if (a.ogImage) return a.ogImage; const f = path.join(ROOT, 'src/ogp', `${a.slug}.jpg`); if (!fs.existsSync(f)) return undefined; fs.mkdirSync(path.join(OUT, 'assets/ogp/archive'), { recursive: true }); fs.copyFileSync(f, path.join(OUT, 'assets/ogp/archive', `${a.slug}.jpg`)); return `${PROD}/assets/ogp/archive/${a.slug}.jpg`; };
+const ogpOf = (a) => { if (a.ogImage) return a.ogImage; const f = path.join(ROOT, 'src/ogp', `${a.slug}.jpg`); if (!fs.existsSync(f)) return undefined; fs.mkdirSync(path.join(OUT, ASSET_DIR, 'ogp/archive'), { recursive: true }); fs.copyFileSync(f, path.join(OUT, ASSET_DIR, 'ogp/archive', `${a.slug}.jpg`)); return `${PROD}${ASSETS}/ogp/archive/${a.slug}.jpg`; };
 // 試作だけ：OGP 画像の型紙（1200×630。tools/ogp.mjs が撮影する。ページ一覧・サイトマップには入れない）
 if (MODE === 'prototype') for (const a of published) {
   fs.mkdirSync(path.join(OUT, '_ogp'), { recursive: true });
@@ -582,7 +606,7 @@ for (const a of published) {
     file: `archive/${a.slug}/index.html`, active: 'archive', type: 'article',
     title: `${a.title}｜書庫｜元素診断`, description: a.description,
     canonicalPath: `/archive/${a.slug}/`, ogImage: ogpOf(a),
-    crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }, { label: catJa[a.category], href: catHref(a.category), proposed: catHref(a.category) }, { label: a.title, href: `/archive/${a.slug}/` }],
+    crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: '書庫', href: '/archive/', proposed: PROPOSED.archive }, { label: catJa[a.category], href: catHref(a.category), proposed: catHref(a.category) }, { label: a.title, href: `/archive/${a.slug}/` }],
     jsonld: [{ '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.description, datePublished: a.publishedAt, dateModified: a.updatedAt, author: { '@type': 'Person', name: a.author }, publisher: { '@type': 'Organization', name: 'MONDAY AXAD' }, mainEntityOfPage: PROD + `/archive/${a.slug}/`, inLanguage: 'ja' }],
     body: `
 <div class="read-progress" aria-hidden="true" data-progress></div>
@@ -603,7 +627,7 @@ for (const a of published) {
       <section class="sources" aria-labelledby="src-h"><h2 id="src-h">根拠・参考資料</h2>
         ${a.sources.length ? `<ol>${a.sources.map((s) => `<li>${esc(s.label)}${s.url ? ` <a href="${esc(s.url)}" rel="noopener">リンク</a>` : ''}</li>`).join('')}</ol>${a.status === 'sample' ? '<p style="font-size:var(--t-micro);color:var(--text-3)">出典の書き方の例です。内容の確認・監修は公開前に行います。</p>' : ''}` : '<p style="color:var(--text-2);font-size:var(--t-small)">この記事には参考資料がありません（公開時は、根拠となる原作の場面・文献を記載する）。</p>'}
       </section>
-      ${types.length ? `<section class="related" aria-labelledby="types-h"><h2 id="types-h">この記事に関係するタイプ</h2><div class="btn-row">${types.map((t) => `<a class="chip" href="${t.url}" rel="noopener"><span class="dot" style="--c:${t.color}" aria-hidden="true"></span>${t.elementName}×${t.weaponName}「${t.name}」<span class="visually-hidden">（本番のタイプ解説ページ）</span></a>`).join('')}</div></section>` : ''}
+      ${types.length ? `<section class="related" aria-labelledby="types-h"><h2 id="types-h">この記事に関係するタイプ</h2><div class="btn-row">${types.map((t) => `<a class="chip" href="${L(t.url)}" rel="noopener"><span class="dot" style="--c:${t.color}" aria-hidden="true"></span>${t.elementName}×${t.weaponName}「${t.name}」${PRODNOTE('<span class="visually-hidden">（本番のタイプ解説ページ）</span>')}</a>`).join('')}</div></section>` : ''}
       <section class="next-step" aria-labelledby="next-h">${glyph(isDelusion ? 'eye' : 'element', 160, 'glyph')}<span class="eyebrow">Next</span><h2 id="next-h" style="margin-top:var(--s3)">${isDelusion ? '自分の邪眼を知る' : '自分のタイプを知る'}</h2>
         <p style="color:var(--text-2);font-size:var(--t-small)">${isDelusion ? '50問の邪眼診断で、あなたの邪眼元素・異相・近いファトゥスがわかります。' : '100問の元素診断で、あなたの元素・武器・国家と35タイプがわかります。'}</p>
         ${ext(isDelusion ? DTI.url : ETI.url, isDelusion ? '邪眼診断をはじめる（無料）' : '元素診断をはじめる（無料）', 'btn btn-primary')}
@@ -621,7 +645,7 @@ if (SHOW_TOOLS) pages.push(page({
   title: 'ツール｜自己紹介カード・星願手帳｜元素診断',
   description: '診断の結果を使うツールの案内。自己紹介カード（星縁）、星願手帳、今後の拡張。公開中と準備中を分けて表示します。',
   canonicalPath: PROPOSED.tools,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: 'ツール', href: '/tools/', proposed: PROPOSED.tools }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: 'ツール', href: '/tools/', proposed: PROPOSED.tools }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'Tools')}<h1>ツール</h1><span class="en-title">Instruments for the Self</span>
   <p>診断の結果を、日々の表現や記録に使うための道具です。公開中のものだけが使えます。</p>
@@ -650,11 +674,11 @@ pages.push(page({
   title: 'サービス｜診断・自己理解、個人相談、クリエイター支援、AI・事業開発、組織・人材支援、執筆・パートナーシップ｜元素診断',
   description: '元素診断・邪眼診断の詳細レポート（¥1,000〜¥3,000）、お悩み相談（個人）、配信者向けWebコンサルティング、AIコンサルティング、新規事業・Webサービス開発支援、労務DX支援、組織づくり・人材育成支援、執筆・コラム、コラボ・連携、スポンサー。',
   canonicalPath: PROPOSED.service,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: 'サービス', href: '/service/', proposed: PROPOSED.service }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: 'サービス', href: '/service/', proposed: PROPOSED.service }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'Services')}<h1>サービス</h1><span class="en-title">Reports, Counsel &amp; Collaboration</span>
   <p>診断を詳しく読むレポートと、相談・コンサルティング・執筆・連携のご依頼を受け付けています。</p>
-  <p class="note"><strong>この試作では購入・申し込みはできません。</strong>レポートの価格・販売状況は 2026-12-07 の本番の設定を読み取ったものです。相談・依頼のサービスは<strong>受付準備中</strong>で、提供範囲・料金・受付開始日は未確定です。説明文は運営者の確認前の<span class="badge badge-sample">仮文</span>、実績は運営者の申告に基づきます。</p>
+  <p class="note">${INTEG ? 'レポートの申し込みと決済は、既存の入口（結果ページ・タイプ解説・マイページ）で行います。価格は決済の設定（サーバー側）が正で、このページは表示だけです。' : '<strong>この試作では購入・申し込みはできません。</strong>レポートの価格・販売状況は 2026-12-07 の本番の設定を読み取ったものです。'}相談・依頼のサービスは<strong>受付準備中</strong>で、提供範囲・料金・受付開始日は未確定です。説明文は運営者の確認前の<span class="badge badge-sample">仮文</span>、実績は運営者の申告に基づきます。</p>
   <nav class="svc-index" aria-label="サービスの一覧">
     ${serviceCats().map((c) => `<a href="${c.href.replace('/service/', '')}">${emblem(c.emblem, 44, 'emblem si-em')}<span class="v">${esc(c.title)}</span><span class="c">${c.label}</span></a>`).join('')}
   </nav>
@@ -670,12 +694,12 @@ pages.push(page({
       <tr><th scope="row">価格</th><td>無料</td><td>${yen(1000)}〜${yen(3000)}（税込・買い切り）</td></tr>
     </tbody>
   </table></div>
-  <div class="products reveal" style="margin-top:var(--s7)">${site.products.map((p) => `<article class="product" aria-labelledby="p-${p.id}">
-    <div class="p-top"><span class="p-diag">${p.diagnosis === '元素診断' ? 'ELEMENT' : 'DELUSION'} · ${esc(p.diagnosis)}</span>${status(p.status)}</div>
+  <div class="products reveal" style="margin-top:var(--s7)">${PRODUCTS.map((p) => `<article class="product" aria-labelledby="p-${p.id}">
+    <div class="p-top"><span class="p-diag">${p.diagnosis === '元素診断' ? 'ELEMENT' : p.starconnect ? 'STAR CONNECT' : 'DELUSION'} · ${esc(p.diagnosis)}</span>${status(p.status)}</div>
     <h3 id="p-${p.id}">${esc(p.name)}</h3>
     <p class="price">${yen(p.price)}<small>税込・買い切り</small></p>
     <p class="where">${p.pages ? esc(p.pages) + '｜' : ''}申し込み：${esc(p.where)}</p>
-    <div class="btn-row">${p.sample ? ext(p.sample, 'サンプルを読む', 'btn btn-ghost') : ''}<span class="btn" role="link" aria-disabled="true">試作では購入できません</span></div>
+    <div class="btn-row">${p.sample ? ext(p.sample, 'サンプルを読む', 'btn btn-ghost') : ''}${INTEG && p.entry ? `<a class="btn btn-primary" href="${esc(L(p.entry))}">申し込みの入口へ ${ARR}</a>` : '<span class="btn" role="link" aria-disabled="true">試作では購入できません</span>'}</div>
   </article>`).join('')}</div>
   <h3 class="sub-h">申し込みの流れ</h3>
   <div class="rows">
@@ -714,7 +738,7 @@ pages.push(page({
   title: '運営について（ABOUT）｜メッセージ・理念・できること｜元素診断',
   description: '元素診断（ElementDiagnosis）を運営する MONDAY AXAD（マンデー）のメッセージ、理念、できること。物語と心理学、人と組織の仕組みづくりの経験から、診断と相談を届けています。',
   canonicalPath: PROPOSED.about,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '運営について', href: '/about/', proposed: PROPOSED.about }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: '運営について', href: '/about/', proposed: PROPOSED.about }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'About')}<h1>運営について</h1><span class="en-title">${esc(site.brand.name)} — ${esc(site.brand.kana)}</span>
   <p>${esc(site.brand.copy)}　元素診断は、マンデー（${esc(site.brand.name)}）が運営しています。</p>
@@ -756,7 +780,7 @@ pages.push(page({
     <dt>TYPES</dt><dd>35タイプの解説ページ</dd>
     <dt>REPORTS</dt><dd>解析レポート・完全解析・タイプ別レポート・邪眼解析レポート・邪眼完全解析</dd>
     <dt>RECORD</dt><dd>${site.stats.label} ${site.stats.value}（${esc(site.stats.note)}）</dd>
-    <dt>NEXT</dt><dd>理想の自分に近づく AI（Ideal Self Agent）、性格と価値観から深く関われる交流サービス「星縁」（仮称）などを試作・開発中</dd>
+    <dt>NEXT</dt><dd>理想の自分に近づく AI（Ideal Self Agent）、性格と価値観から深く関われる交流サービス「星縁スターコネクト」などを${SC_ON ? '公開・' : ''}開発中</dd>
   </dl>
 </div></section>
 
@@ -788,7 +812,7 @@ pages.push(page({
   title: 'お問い合わせ｜元素診断',
   description: '元素診断・邪眼診断、診断レポート、お悩み相談、配信者向けWebコンサルティング、AIコンサルティング、労務DX支援、執筆・コラム、コラボ・連携、スポンサーについてのご相談・ご依頼はこちらから。',
   canonicalPath: PROPOSED.contact,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: 'お問い合わせ', href: '/contact/', proposed: PROPOSED.contact }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: 'お問い合わせ', href: '/contact/', proposed: PROPOSED.contact }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'Contact')}<h1>お問い合わせ</h1><span class="en-title">Write to Monday</span>
   <p>ご相談やご依頼については、以下のフォームよりお気軽にお問い合わせください。</p>
@@ -830,20 +854,20 @@ pages.push(page({
     ${glyph('star', 96, 'glyph')}
     <h2 id="cd-h" tabindex="-1">お問い合わせを受け付けました</h2>
     <p>ありがとうございます。内容を確認のうえ、ご入力のメールアドレスにお返事します。</p>
-    <p class="note"><strong>試作のため、実際には送信していません。</strong>本番では、ここで送信され、受付の確認メールが届く想定です。</p>
-    <div class="btn-row"><a class="btn btn-ghost" href="/">HOME へ</a><a class="btn btn-ghost" href="/service/">サービスを見る</a></div>
+    <p class="note">${INTEG ? '<strong>フォームは受付の準備中のため、実際には送信していません。</strong>' : '<strong>試作のため、実際には送信していません。</strong>本番では、ここで送信され、受付の確認メールが届く想定です。'}</p>
+    <div class="btn-row"><a class="btn btn-ghost" href="${HOME}">HOME へ</a><a class="btn btn-ghost" href="/service/">サービスを見る</a></div>
   </section>
   </div>
 </div>`,
 }));
 
-// MY PAGE（統合の導線案だけ）
-pages.push(page({
+// MY PAGE（統合の導線案だけ）。統合では作らず、MY PAGE は既存の /mypage へ直接
+if (!INTEG) pages.push(page({
   file: 'mypage/index.html', active: 'mypage',
   title: 'マイページ｜元素診断',
   description: '診断の結果の保存と、購入したレポートの閲覧は既存のマイページで行います。',
   canonicalPath: PROPOSED.mypage,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: 'マイページ', href: '/mypage/', proposed: PROPOSED.mypage }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: 'マイページ', href: '/mypage/', proposed: PROPOSED.mypage }],
   body: `
 <div class="wrap page-head">${eyebrow('§', 'My Page')}<h1>マイページ</h1><span class="en-title">Your Records</span>
   <p>結果の保存と、購入したレポートの閲覧は、既存のマイページ（本番 /mypage）で行います。</p>
@@ -862,13 +886,13 @@ pages.push(page({
 
 // 星縁（自己紹介カード）の紹介：見本 → 載せられる項目 → 公開状況。ツールのページ（flags.tools）とは別
 pages.push(page({
-  file: 'seien/index.html', active: '',
-  title: '星縁｜自己紹介カードの見本（開発中）｜元素診断',
-  description: '好きなことや遊び方を一枚にまとめる自己紹介カード「星縁」の見本、載せられる項目、公開状況。現在開発中です。',
+  file: 'starconnect/index.html', active: '',
+  title: `${SE.name}｜自己紹介カードの見本${SC_ON ? '' : '（開発中）'}｜元素診断`,
+  description: `好きなことや遊び方を一枚にまとめる自己紹介カード「${SE.name}」の見本、載せられる項目、公開状況。${SC_ON ? 'マイページからカードを作れます。' : '現在開発中です。'}`,
   canonicalPath: PROPOSED.seien,
-  crumbList: [{ label: 'HOME', href: '/', proposed: PROPOSED.home }, { label: '星縁', href: '/seien/', proposed: PROPOSED.seien }],
+  crumbList: [{ label: 'HOME', href: HOME, proposed: PROPOSED.home }, { label: SE.name, href: SC_INTRO, proposed: PROPOSED.seien }],
   body: `
-<div class="wrap page-head">${eyebrow('§', 'Hoshien')}<h1>星縁 ${status(SE.status)}</h1><span class="en-title">Self-introduction Card</span>
+<div class="wrap page-head">${eyebrow('§', 'Star Connect')}<h1>${esc(SE.name)} ${status(SE.status)}</h1><span class="en-title">Self-introduction Card</span>
   <p>${esc(SE.lead)}</p>
 </div>
 <section class="sec sec-tight" aria-labelledby="h-sample"><div class="wrap">
@@ -880,9 +904,9 @@ pages.push(page({
   <ul class="seien-items reveal">${SE.items.map((it) => `<li><span class="k">${esc(it.k)}${it.status ? ' ' + status(it.status) : ''}</span><span class="d">${esc(it.d)}</span></li>`).join('')}</ul>
 </div></section>
 <section class="sec" aria-labelledby="h-phase"><div class="wrap">
-  ${secHead('03', 'Status', '公開状況', 'いまはカードの見本を見られます。作成や通知の登録は、一般の方が使える段階になったら、このページに追加します。', 'h-phase')}
+  ${secHead('03', 'Status', '公開状況', SC_ON ? 'カードの作成と、元素診断のタイプの連携を公開しています。カードはマイページから作れます。' : 'いまはカードの見本を見られます。作成や通知の登録は、一般の方が使える段階になったら、このページに追加します。', 'h-phase')}
   <div class="rows reveal" data-seien-phases>${SE.phases.map((p) => `<div class="row"><span class="k">${p.k}</span><div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>${status(p.status)}</div>`).join('')}</div>
-  <div class="btn-row" style="margin-top:var(--s6)"><a class="btn btn-ghost" href="/diagnosis/">二つの無料診断を選ぶ ${ARR}</a></div>
+  <div class="btn-row" style="margin-top:var(--s6)">${SC_ON ? `<a class="btn btn-primary" href="${SC_CREATE}" data-sc-create>${esc(SE.create)} <span aria-hidden="true">→</span></a>` : ''}<a class="btn btn-ghost" href="/diagnosis/">二つの無料診断を選ぶ ${ARR}</a></div>
 </div></section>`,
 }));
 
@@ -935,7 +959,7 @@ pages.push(page({
   canonicalPath: '/404',
   body: `<div class="wrap nf"><p class="code" aria-hidden="true">404</p><h1>ページが見つかりません</h1>
   <p style="color:var(--text-2);margin-top:var(--s4)">星図のこの場所には、まだ何もありません。移動したか、準備中のページです。</p>
-  <div class="btn-row" style="justify-content:center;margin-top:var(--s6)"><a class="btn btn-primary" href="/">HOME へ ${ARR}</a><a class="btn btn-ghost" href="/diagnosis/">診断を選ぶ</a><a class="btn btn-ghost" href="/archive/">書庫を見る</a></div></div>`,
+  <div class="btn-row" style="justify-content:center;margin-top:var(--s6)"><a class="btn btn-primary" href="${HOME}">HOME へ ${ARR}</a><a class="btn btn-ghost" href="/diagnosis/">診断を選ぶ</a><a class="btn btn-ghost" href="/archive/">書庫を見る</a></div></div>`,
 }));
 
 // サイトマップ（公開記事と固定ページだけ。本番の sitemap.xml に足す時の差分の見本）

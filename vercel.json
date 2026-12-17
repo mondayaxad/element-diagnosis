@@ -260,6 +260,24 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/(portal|starconnect|diagnosis|service|about|contact){/}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/archive{/:rest(.*)}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "regions": [

@@ -86,7 +86,8 @@
    "pages": null,
    "status": "販売中",
    "where": "元素診断の結果ページ・マイページ",
-   "sample": "https://element-diagnosis-five.vercel.app/report_sample"
+   "sample": "https://element-diagnosis-five.vercel.app/report_sample",
+   "entry": "https://element-diagnosis-five.vercel.app/"
   },
   {
    "id": "eti_complete_v1",
@@ -96,7 +97,8 @@
    "pages": "全46ページ",
    "status": "販売中",
    "where": "元素診断の結果ページ・マイページ",
-   "sample": "https://element-diagnosis-five.vercel.app/complete-sample"
+   "sample": "https://element-diagnosis-five.vercel.app/complete-sample",
+   "entry": "https://element-diagnosis-five.vercel.app/"
   },
   {
    "id": "eti_type_report_v1",
@@ -106,7 +108,8 @@
    "pages": null,
    "status": "販売中",
    "where": "タイプ解説ページ（/type/…）",
-   "sample": null
+   "sample": null,
+   "entry": "/diagnosis/#types"
   },
   {
    "id": "jagan_report_v1",
@@ -116,7 +119,8 @@
    "pages": null,
    "status": "販売中",
    "where": "邪眼診断の結果ページ・共有リンク・マイページ",
-   "sample": "https://element-diagnosis-five.vercel.app/jagan/sample"
+   "sample": "https://element-diagnosis-five.vercel.app/jagan/sample",
+   "entry": "https://element-diagnosis-five.vercel.app/jagan/"
   },
   {
    "id": "jagan_complete_v1",
@@ -126,7 +130,20 @@
    "pages": "全23ページ",
    "status": "販売中",
    "where": "邪眼診断の結果ページ・共有リンク・マイページ",
-   "sample": "https://element-diagnosis-five.vercel.app/jagan/complete-sample"
+   "sample": "https://element-diagnosis-five.vercel.app/jagan/complete-sample",
+   "entry": "https://element-diagnosis-five.vercel.app/jagan/"
+  },
+  {
+   "id": "pair_report_v1",
+   "diagnosis": "星縁スターコネクト",
+   "name": "二人の相性解析",
+   "price": 1000,
+   "pages": null,
+   "status": "販売中",
+   "where": "星縁スターコネクトの相手のページ",
+   "sample": null,
+   "starconnect": true,
+   "entry": "https://element-diagnosis-five.vercel.app/seien#/shop"
   }
  ],
  "tools": [
@@ -453,11 +470,11 @@
   "emblem": "diag"
  },
  "seien": {
-  "_note": "星縁（自己紹介カード）の紹介。見本は架空のプロフィールを、このサイト独自の素材（幾何学の図形・同梱フォント）で組み直したもの。開発中のカード（別ブランチ）の画像・素材は使わない。作成・通知登録のボタンは、一般の方が使える段階で追加する。",
+  "_note": "星縁スターコネクト（自己紹介カード）の紹介。見本は架空のプロフィールを、このサイト独自の素材（幾何学の図形・同梱フォント）で組み直したもの。本物のカード（js/traveler-card.js）の素材は、利用条件の確認（docs/traveler/ASSETS.md）と運営者の承認まで使わない。公開状況・作成ボタン・相性解析は、スターコネクトの旗（STARCONNECT_ENABLED）に連動する（build.mjs の --starconnect）。",
   "status": "開発中",
   "title": "推しも、遊び方も。あなたらしさが伝わる一枚に。",
-  "lead": "星縁は、好きなことや遊び方を一枚にまとめる自己紹介カードです。元素診断のタイプも添えられるよう開発しています。",
-  "cta": "星縁のカード見本を見る",
+  "lead": "星縁スターコネクトは、好きなことや遊び方を一枚にまとめる自己紹介カードです。元素診断のタイプも添えられるよう開発しています。",
+  "cta": "スターコネクトのカード見本を見る",
   "sample": {
    "name": "澪",
    "nameEn": "MIO",
@@ -473,7 +490,7 @@
    "vc": "初回はなし",
    "type": "開発中"
   },
-  "alt": "星縁のカードの見本（開発中・架空のプロフィール）。名前「澪」、ひとこと「好きな景色を、教え合いたい。」、推し「ユキネ」、遊び方のタグ「世界探索」「ゲーム内撮影」「のんびり育成」、好きな元素「氷」、活動時間「20:00–22:00」、VC「初回はなし」、元素診断のタイプ「開発中」。",
+  "alt": "星縁スターコネクトのカードの見本（開発中・架空のプロフィール）。名前「澪」、ひとこと「好きな景色を、教え合いたい。」、推し「ユキネ」、遊び方のタグ「世界探索」「ゲーム内撮影」「のんびり育成」、好きな元素「氷」、活動時間「20:00–22:00」、VC「初回はなし」、元素診断のタイプ「開発中」。",
   "items": [
    {
     "k": "名前・ひとこと",
@@ -510,7 +527,9 @@
    {
     "k": "元素診断のタイプ",
     "d": "診断の結果をカードに添える機能です。",
-    "status": "開発中"
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "最新の元素診断のタイプを、カードと自分のページに添えられます（出さないこともできます）。"
    }
   ],
   "phases": [
@@ -524,19 +543,46 @@
     "k": "CREATE",
     "t": "カードの作成",
     "d": "一般の方が使える段階になったら、このページに作成ボタンを置きます。",
-    "status": "開発中"
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "マイページから、カードを作れます。"
    },
    {
     "k": "TYPE",
     "t": "元素診断のタイプの連携",
     "d": "診断の結果をカードに添える機能を開発しています。",
-    "status": "開発中"
+    "status": "開発中",
+    "statusOn": "公開中",
+    "dOn": "最新の元素診断のタイプを、カードに添えられます。"
    },
    {
     "k": "NOTICE",
     "t": "公開のお知らせ",
     "d": "お知らせの登録は、受け付けられる段階で追加します。",
-    "status": "準備中"
+    "status": "準備中",
+    "hideOn": true
+   }
+  ],
+  "name": "星縁スターコネクト",
+  "statusOn": "公開中",
+  "leadOn": "星縁スターコネクトは、好きなことや遊び方を一枚にまとめる自己紹介カードです。元素診断のタイプを添えて、気の合う旅人とつながれます。",
+  "create": "マイページでカードを作る",
+  "itemsOn": [
+   {
+    "k": "X のプロフィール",
+    "d": "X のアカウントを1つ載せられます。ほかの SNS も、名前の横のマークから開けます。"
+   },
+   {
+    "k": "付き合い方",
+    "d": "DM・マルチ・ボイスチャットなど、声のかけ方の希望を伝えられます。"
+   },
+   {
+    "k": "ハート・スター・旅の仲間",
+    "d": "気になる人にハート、もっと話したい人にスター。お互いにスターを送ると旅の仲間になります。"
+   },
+   {
+    "k": "二人の相性解析",
+    "d": "元素診断の結果をもとにした二人のレポート（¥1,000・税込・買い切り）。相手にも、相手の視点のレポートが無料で届きます。"
    }
   ]
  }

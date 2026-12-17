@@ -1,10 +1,10 @@
 {
  "env": {
   "version": "v2.8",
-  "date": "2026-12-17T03:43:35.741Z",
+  "date": "2026-12-17T04:06:31.106Z",
   "node": "v22.23.5",
   "playwright": "1.63.0",
-  "chromium": "158.0.8127.36",
+  "chromium": "158.0.8127.88",
   "base": "http://127.0.0.1（ローカル）"
  },
  "results": [
@@ -586,25 +586,25 @@
   },
   {
    "group": "表示",
-   "name": "/seien/ @375px 応答200",
+   "name": "/starconnect/ @375px 応答200",
    "status": "成功",
    "detail": "200"
   },
   {
    "group": "表示",
-   "name": "/seien/ @375px 横スクロールなし",
+   "name": "/starconnect/ @375px 横スクロールなし",
    "status": "成功",
    "detail": "scrollWidth 375 / 幅 375"
   },
   {
    "group": "表示",
-   "name": "/seien/ @375px 見出し・パンくずの左の余白 16px 以上",
+   "name": "/starconnect/ @375px 見出し・パンくずの左の余白 16px 以上",
    "status": "成功",
    "detail": "h1 20px・パンくず 20px"
   },
   {
    "group": "表示",
-   "name": "/seien/ @375px コンソールエラーなし",
+   "name": "/starconnect/ @375px コンソールエラーなし",
    "status": "成功",
    "detail": ""
   },
@@ -2050,61 +2050,61 @@
   },
   {
    "group": "表示",
-   "name": "/seien/ @390px 応答200",
+   "name": "/starconnect/ @390px 応答200",
    "status": "成功",
    "detail": "200"
   },
   {
    "group": "表示",
-   "name": "/seien/ @390px 横スクロールなし",
+   "name": "/starconnect/ @390px 横スクロールなし",
    "status": "成功",
    "detail": "scrollWidth 390 / 幅 390"
   },
   {
    "group": "表示",
-   "name": "/seien/ @390px 見出し・パンくずの左の余白 16px 以上",
+   "name": "/starconnect/ @390px 見出し・パンくずの左の余白 16px 以上",
    "status": "成功",
    "detail": "h1 20px・パンくず 20px"
   },
   {
    "group": "表示",
-   "name": "/seien/ @390px コンソールエラーなし",
+   "name": "/starconnect/ @390px コンソールエラーなし",
    "status": "成功",
    "detail": ""
   },
   {
    "group": "構造",
-   "name": "/seien/ h1 が1つ",
+   "name": "/starconnect/ h1 が1つ",
    "status": "成功",
    "detail": "h1=1"
   },
   {
    "group": "構造",
-   "name": "/seien/ noindex",
+   "name": "/starconnect/ noindex",
    "status": "成功",
    "detail": "noindex, nofollow"
   },
   {
    "group": "構造",
-   "name": "/seien/ title・description・canonical",
+   "name": "/starconnect/ title・description・canonical",
    "status": "成功",
-   "detail": "星縁｜自己紹介カードの見本（開発中）｜元素診断…"
+   "detail": "星縁スターコネクト｜自己紹介カードの見本（開発中）｜元素診断…"
   },
   {
    "group": "構造",
-   "name": "/seien/ 画像の代替テキスト・装飾SVG",
+   "name": "/starconnect/ 画像の代替テキスト・装飾SVG",
    "status": "成功",
    "detail": "alt なし 0・名前なし SVG 0"
   },
   {
    "group": "構造",
-   "name": "/seien/ 名前のないリンクなし",
+   "name": "/starconnect/ 名前のないリンクなし",
    "status": "成功",
    "detail": "0"
   },
   {
    "group": "構造",
-   "name": "/seien/ 押せる部品の大きさ40px以上",
+   "name": "/starconnect/ 押せる部品の大きさ40px以上",
    "status": "成功",
    "detail": "40px 未満 0件"
   },
@@ -2686,25 +2686,25 @@
   },
   {
    "group": "表示",
-   "name": "/seien/ @768px 応答200",
+   "name": "/starconnect/ @768px 応答200",
    "status": "成功",
    "detail": "200"
   },
   {
    "group": "表示",
-   "name": "/seien/ @768px 横スクロールなし",
+   "name": "/starconnect/ @768px 横スクロールなし",
    "status": "成功",
    "detail": "scrollWidth 768 / 幅 768"
   },
   {
    "group": "表示",
-   "name": "/seien/ @768px 見出し・パンくずの左の余白 32px 以上",
+   "name": "/starconnect/ @768px 見出し・パンくずの左の余白 32px 以上",
    "status": "成功",
    "detail": "h1 40px・パンくず 40px"
   },
   {
    "group": "表示",
-   "name": "/seien/ @768px コンソールエラーなし",
+   "name": "/starconnect/ @768px コンソールエラーなし",
    "status": "成功",
    "detail": ""
   },
@@ -3286,25 +3286,25 @@
   },
   {
    "group": "表示",
-   "name": "/seien/ @1440px 応答200",
+   "name": "/starconnect/ @1440px 応答200",
    "status": "成功",
    "detail": "200"
   },
   {
    "group": "表示",
-   "name": "/seien/ @1440px 横スクロールなし",
+   "name": "/starconnect/ @1440px 横スクロールなし",
    "status": "成功",
    "detail": "scrollWidth 1440 / 幅 1440"
   },
   {
    "group": "表示",
-   "name": "/seien/ @1440px 見出し・パンくずの左の余白 32px 以上",
+   "name": "/starconnect/ @1440px 見出し・パンくずの左の余白 32px 以上",
    "status": "成功",
    "detail": "h1 120px・パンくず 120px"
   },
   {
    "group": "表示",
-   "name": "/seien/ @1440px コンソールエラーなし",
+   "name": "/starconnect/ @1440px コンソールエラーなし",
    "status": "成功",
    "detail": ""
   },
@@ -3544,13 +3544,13 @@
   },
   {
    "group": "リンク",
-   "name": "内部 /seien/",
+   "name": "内部 /service/",
    "status": "成功",
    "detail": "200"
   },
   {
    "group": "リンク",
-   "name": "内部 /service/",
+   "name": "内部 /starconnect/",
    "status": "成功",
    "detail": "200"
   },
@@ -3702,7 +3702,7 @@
    "group": "書庫",
    "name": "PC：注目の記事は横一列（高さがそろい、大きな空白なし）・検索が最初の画面に入る",
    "status": "成功",
-   "detail": "{\"tops\":[935,935,935],\"hs\":[398,398,398],\"searchTop\":709,\"h\":900}"
+   "detail": "{\"tops\":[936,936,936],\"hs\":[398,398,398],\"searchTop\":709,\"h\":900}"
   },
   {
    "group": "書庫",
@@ -3966,7 +3966,7 @@
    "group": "HOME（v2.8）",
    "name": "TOP の順番：無料診断 → 星縁 → 35タイプ → 書庫 → サービス",
    "status": "成功",
-   "detail": "144 < 815 < 1696 < 2580 < 3393"
+   "detail": "144 < 815 < 1703 < 2587 < 3400"
   },
   {
    "group": "HOME（v2.8）",
@@ -3976,9 +3976,9 @@
   },
   {
    "group": "HOME（v2.8）",
-   "name": "星縁の欄：見出し・本文・状態「開発中」・ボタン「星縁のカード見本を見る →」（ポータル内の紹介ページへ）",
+   "name": "星縁の欄：見出し・本文・状態「開発中」・ボタン「スターコネクトのカード見本を見る →」（ポータル内の紹介ページへ）",
    "status": "成功",
-   "detail": "推しも、遊び方も。あなたらしさが伝わる一枚に。／星縁のカード見本を見る → → /seien/"
+   "detail": "推しも、遊び方も。あなたらしさが伝わる一枚に。／スターコネクトのカード見本を見る → → /starconnect/"
   },
   {
    "group": "HOME（v2.8）",
@@ -3994,7 +3994,7 @@
   },
   {
    "group": "計測",
-   "name": "ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）と星縁紹介への移動（seien_intro）だけ。外部の計測タグは入れていない",
+   "name": "ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）とスターコネクト紹介への移動（starconnect_intro）だけ。外部の計測タグは入れていない",
    "status": "成功",
    "detail": ""
   },
@@ -4002,7 +4002,7 @@
    "group": "HOME（v2.8）",
    "name": "星縁のボタンを押すとポータル内の星縁紹介ページに着く",
    "status": "成功",
-   "detail": "/seien/"
+   "detail": "/starconnect/"
   },
   {
    "group": "HOME",
@@ -4044,7 +4044,7 @@
    "group": "HOME",
    "name": "TOP の本文の文字数（スマホ 1,300字以下。v2.6 は 1,904字・v2.7 は 1,059字。v2.8 は指示による星縁の欄と診断の説明文の分を見込む）",
    "status": "成功",
-   "detail": "1226字"
+   "detail": "1242字"
   },
   {
    "group": "HOME",
@@ -4200,7 +4200,7 @@
    "group": "公開管理",
    "name": "本番のビルド（--mode=production）：今のサンプル12件・下書き1件は1件も出ない・検査に合格",
    "status": "成功",
-   "detail": "../../../../../portal-check-bbUnqU/prod-real/ を生成（production）：9ページ（記事 0件・除外 13件：draft 1・sample 12） / 公開前の検査：サンプル・下書きの混入なし"
+   "detail": "../../../../tmp/portal-check-3GfqDT/prod-real/ を生成（production）：9ページ（記事 0件・除外 13件：draft 1・sample 12） / 公開前の検査：サンプル・下書きの混入なし"
   },
   {
    "group": "公開管理",

@@ -258,7 +258,7 @@ rec('記事', 'robots.txt は全体を Disallow', fs.readFileSync(path.join(ROOT
 {
   const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/site.json'), 'utf8'));
   const pg = await newPage(390);
-  await pg.goto(BASE + '/seien/');
+  await pg.goto(BASE + '/starconnect/');
   await pg.$eval('.seien-fig img', (e) => e.scrollIntoView());
   await pg.waitForFunction(() => { const i = document.querySelector('.seien-fig img'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {});
   const sp = await pg.evaluate(() => ({ heads: [...document.querySelectorAll('main h2')].map((h) => h.textContent), h1: document.querySelector('h1').textContent, items: [...document.querySelectorAll('.seien-items li')].map((l) => l.innerText.replace(/\s+/g, ' ')), phases: [...document.querySelectorAll('[data-seien-phases] .row')].map((r) => [r.querySelector('h3').textContent, r.querySelector('.badge').textContent]), forms: document.querySelectorAll('main form, main button, main input').length, actions: [...document.querySelectorAll('main a')].map((a) => a.textContent).filter((t) => /作成する|カードを作る|通知を受け取る|登録する/.test(t)), img: (() => { const i = document.querySelector('.seien-fig img'); return { nw: i.naturalWidth, w: i.getBoundingClientRect().width }; })(), cap: document.querySelector('.seien-fig figcaption').textContent }));
@@ -267,7 +267,7 @@ rec('記事', 'robots.txt は全体を Disallow', fs.readFileSync(path.join(ROOT
   rec('星縁', '載せられる項目に推し・遊び方・活動時間があり、元素診断のタイプの連携は「開発中」', ['推し', '遊び方のタグ', '活動時間'].every((k) => sp.items.some((t) => t.startsWith(k))) && sp.items.some((t) => t.startsWith('元素診断のタイプ') && t.includes('開発中')), sp.items.length + '項目');
   rec('星縁', '公開状況：見本は公開中、作成・タイプ連携は開発中、お知らせは準備中（閲覧者が現在の段階を判断できる）', JSON.stringify(sp.phases) === JSON.stringify(SITE.seien.phases.map((p) => [p.t, p.status])) && sp.phases[0][1] === '公開中', sp.phases.map((p) => p.join('：')).join('／'));
   rec('星縁', '作成・通知登録のボタンやフォームはまだ置かない', sp.forms === 0 && sp.actions.length === 0, String(sp.forms));
-  rec('星縁', 'ツールのページの公開フラグとは独立（flags.tools が false でも星縁の紹介ページは出る）', SITE.flags.tools === false && fs.existsSync(path.join(ROOT, 'site/seien/index.html')) && !fs.existsSync(path.join(ROOT, 'site/tools/index.html')), '');
+  rec('星縁', 'ツールのページの公開フラグとは独立（flags.tools が false でも星縁の紹介ページは出る）', SITE.flags.tools === false && fs.existsSync(path.join(ROOT, 'site/starconnect/index.html')) && !fs.existsSync(path.join(ROOT, 'site/tools/index.html')), '');
   await pg.context().close();
   const pd = await newPage(1440);
   await pd.goto(BASE + '/');
@@ -304,12 +304,12 @@ for (const [w, h] of [[390, 844], [375, 667], [768, 1024], [1440, 900]]) {
   await pg.$eval('#seien', (e) => e.scrollIntoView());
   await pg.waitForFunction(() => { const i = document.querySelector('#seien img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {});
   const se = await pg.evaluate(() => { const s = document.querySelector('#seien'); const img = s.querySelector('img'); const b = s.querySelector('a.btn'); return { badge: s.querySelector('.seien-head .badge').textContent, h2: s.querySelector('h2').textContent, lead: s.querySelector('.seien-body p').textContent, btn: b.textContent.replace(/\s+/g, ' ').trim(), href: b.getAttribute('href'), track: b.dataset.track, nw: img.naturalWidth, w: img.getBoundingClientRect().width, alt: img.alt, cap: s.querySelector('figcaption').textContent }; });
-  rec('HOME（v2.8）', '星縁の欄：見出し・本文・状態「開発中」・ボタン「星縁のカード見本を見る →」（ポータル内の紹介ページへ）', se.badge === '開発中' && se.h2 === '推しも、遊び方も。あなたらしさが伝わる一枚に。' && se.lead === SITE.seien.lead && se.btn === '星縁のカード見本を見る →' && se.href === '/seien/', `${se.h2}／${se.btn} → ${se.href}`);
+  rec('HOME（v2.8）', '星縁の欄：見出し・本文・状態「開発中」・ボタン「スターコネクトのカード見本を見る →」（ポータル内の紹介ページへ）', se.badge === '開発中' && se.h2 === '推しも、遊び方も。あなたらしさが伝わる一枚に。' && se.lead === SITE.seien.lead && se.btn === 'スターコネクトのカード見本を見る →' && se.href === '/starconnect/', `${se.h2}／${se.btn} → ${se.href}`);
   rec('HOME（v2.8）', '星縁の見本：画像が読み込まれ、架空のプロフィールと明記。代替テキストに名前・推し・遊び方', se.nw >= 1600 && /架空/.test(se.cap) && ['澪', 'ユキネ', '世界探索', 'ゲーム内撮影', 'のんびり育成'].every((k) => se.alt.includes(k)), `${se.nw}px / ${se.cap}`);
   rec('HOME（v2.8）', '星縁の見本（スマホ 390px）：画面の幅いっぱいに出し、画像の中の遊び方のタグ・推しが約12px以上', se.w >= 385 && (40 * se.w) / 1200 >= 12, `表示幅 ${Math.round(se.w)}px → タグ ${(40 * se.w / 1200).toFixed(1)}px・推し ${(54 * se.w / 1200).toFixed(1)}px`);
-  rec('計測', 'ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）と星縁紹介への移動（seien_intro）だけ。外部の計測タグは入れていない', dc.every((d) => d.track === 'diagnosis_entry') && se.track === 'seien_intro' && JSON.stringify(await pg.$$eval('[data-track]', (es) => [...new Set(es.map((e) => e.dataset.track))].sort())) === '["diagnosis_compare","diagnosis_entry","seien_intro"]' && !(await pg.content()).match(/googletagmanager|gtag\(|google-analytics/), '');
-  await Promise.all([pg.waitForURL('**/seien/'), pg.click('#seien a.btn')]);
-  rec('HOME（v2.8）', '星縁のボタンを押すとポータル内の星縁紹介ページに着く', new URL(pg.url()).pathname === '/seien/' && (await pg.$eval('h1', (h) => h.textContent)).startsWith('星縁'), pg.url().replace(BASE, ''));
+  rec('計測', 'ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）とスターコネクト紹介への移動（starconnect_intro）だけ。外部の計測タグは入れていない', dc.every((d) => d.track === 'diagnosis_entry') && se.track === 'starconnect_intro' && JSON.stringify(await pg.$$eval('[data-track]', (es) => [...new Set(es.map((e) => e.dataset.track))].sort())) === '["diagnosis_compare","diagnosis_entry","starconnect_intro"]' && !(await pg.content()).match(/googletagmanager|gtag\(|google-analytics/), '');
+  await Promise.all([pg.waitForURL('**/starconnect/'), pg.click('#seien a.btn')]);
+  rec('HOME（v2.8）', '星縁のボタンを押すとポータル内の星縁紹介ページに着く', new URL(pg.url()).pathname === '/starconnect/' && (await pg.$eval('h1', (h) => h.textContent)).startsWith('星縁'), pg.url().replace(BASE, ''));
   await pg.goto(BASE + '/');
   const tiles = await pg.$$eval('.svc-tile', (ts) => ts.map((t) => ({ href: t.getAttribute('href'), name: t.querySelector('.st-name').textContent, text: t.innerText.replace(/\s+/g, ''), svg: t.querySelector('svg').getAttribute('aria-hidden'), r: t.getBoundingClientRect().toJSON() })));
   rec('HOME', 'サービス欄は紋章つきの6分類（リンク先・名前）', JSON.stringify(tiles.map((t) => [t.name, t.href])) === JSON.stringify([['診断・自己理解', '/service/#reports'], ['個人相談', '/service/#g-personal'], ['クリエイター支援', '/service/#g-creator'], ['AI・事業開発', '/service/#g-venture'], ['組織・人材支援', '/service/#g-people'], ['執筆・パートナーシップ', '/service/#g-partnership']]), tiles.map((t) => t.name).join('・'));
@@ -499,7 +499,7 @@ for (const w of [390, 1440]) {
 }
 
 // ---- 6. スクリーンショット ----
-const SHOT_PAGES = [['home', '/'], ['diagnosis', '/diagnosis/'], ['archive', '/archive/'], ['archive-category', '/archive/category/psychology/'], ['archive-detail', '/archive/big-five-basics/'], ['service', '/service/'], ['contact', '/contact/'], ['about', '/about/'], ['seien', '/seien/'], ['mypage', '/mypage/'], ['404', '/no-such-page/']];
+const SHOT_PAGES = [['home', '/'], ['diagnosis', '/diagnosis/'], ['archive', '/archive/'], ['archive-category', '/archive/category/psychology/'], ['archive-detail', '/archive/big-five-basics/'], ['service', '/service/'], ['contact', '/contact/'], ['about', '/about/'], ['seien', '/starconnect/'], ['mypage', '/mypage/'], ['404', '/no-such-page/']];
 for (const [w, dpr] of [[390, 1.5], [768, 1], [1440, 1]]) {
   const pg = await newPage(w, dpr);
   for (const [name, u] of SHOT_PAGES) {
