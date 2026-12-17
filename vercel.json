@@ -262,16 +262,7 @@
       ]
     },
     {
-      "source": "/(portal|starconnect|diagnosis|service|about|contact){/}?",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        }
-      ]
-    },
-    {
-      "source": "/archive{/:rest(.*)}?",
+      "source": "/contact{/}?",
       "headers": [
         {
           "key": "X-Robots-Tag",
