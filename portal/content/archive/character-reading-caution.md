@@ -1,13 +1,14 @@
 ---
 slug: "character-reading-caution"
 title: "キャラクター考察の読み方：物語から性格を推測するときの注意"
-description: "物語の行動から性格を推測するときの注意点（描写の偏り・場面の違い・翻訳）を整理する記事のサンプル。"
+description: "物語の行動から性格を推測するときの注意点（描写の偏り・場面の違い・翻訳）を整理します。"
 category: "CHARACTER"
 tags: ["キャラクター考察", "注意事項"]
 publishedAt: "2026-11-22"
 updatedAt: "2026-11-22"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: []
 relatedArticles: ["same-element-characters"]
 sources: []

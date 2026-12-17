@@ -1,13 +1,14 @@
 ---
 slug: "self-three-questions"
 title: "診断結果を自己理解に使うための3つの問い"
-description: "結果を読んだあとに自分に向ける三つの問いと、記録の残し方を紹介する記事のサンプル。"
+description: "結果を読んだあとに自分に向ける三つの問いと、記録の残し方を紹介します。"
 category: "SELF"
 tags: ["自己理解", "振り返り"]
 publishedAt: "2026-11-10"
 updatedAt: "2026-11-29"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: ["desw", "hysw"]
 relatedArticles: ["mypage-records", "not-medical"]
 sources: []

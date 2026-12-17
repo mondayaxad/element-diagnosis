@@ -1,13 +1,14 @@
 ---
 slug: "values-schwartz"
 title: "価値観の理論と「国家」"
-description: "シュワルツの価値観理論を参考にした「国家」の考え方を、価値観どうしの近さと対立の図で説明する記事のサンプル。"
+description: "シュワルツの価値観理論を参考にした「国家」の考え方を、価値観どうしの近さと対立から説明します。"
 category: "PSYCHOLOGY"
 tags: ["価値観", "シュワルツ", "国家"]
 publishedAt: "2026-11-18"
 updatedAt: "2026-11-18"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: []
 relatedArticles: ["big-five-basics"]
 sources: [{"label": "Schwartz, S. H. (1992). Universals in the content and structure of values. Advances in Experimental Social Psychology, 25, 1–65.", "url": ""}]

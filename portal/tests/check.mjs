@@ -190,7 +190,7 @@ rec('記事', 'robots.txt は全体を Disallow', fs.readFileSync(path.join(ROOT
   const listSlugs = await pg.evaluate(() => JSON.parse(document.getElementById('archive-data').textContent).articles.map((a) => a.slug));
   rec('書庫', '下書きは一覧のデータに入らない', !listSlugs.includes(pagesMeta.drafts[0]), '');
   const sampleBadges = await pg.evaluate(() => ({ rows: document.querySelectorAll('[data-archive-list] .a-item').length, badges: document.querySelectorAll('[data-archive-list] .badge-sample').length, st: JSON.parse(document.getElementById('archive-data').textContent).articles.map((a) => a.status) }));
-  rec('公開管理', '試作の記事は status: sample・一覧の全件に SAMPLE', sampleBadges.st.every((x) => x === 'sample') && sampleBadges.rows === sampleBadges.badges, JSON.stringify({ rows: sampleBadges.rows, badges: sampleBadges.badges }));
+  rec('公開管理', '記事は status: approved（2026-12-17 正式記事に承認）・一覧に SAMPLE の表示なし', sampleBadges.st.length === 12 && sampleBadges.st.every((x) => x === 'approved') && sampleBadges.badges === 0, JSON.stringify({ rows: sampleBadges.rows, badges: sampleBadges.badges }));
   await pg.goto(BASE + '/archive/category/delusion/');
   const cp = await pg.evaluate(() => ({ h1: document.querySelector('h1').textContent, n: document.querySelectorAll('.articles .a-item').length, ld: Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map((x) => JSON.parse(x.textContent)['@type']), canon: document.querySelector('link[rel=canonical]').href }));
   rec('書庫', '棚のページ（/archive/category/delusion/）：見出し・2件・CollectionPage・canonical', cp.h1 === '邪眼と影' && cp.n === 2 && cp.ld.includes('CollectionPage') && cp.canon.endsWith('/archive/category/delusion/'), JSON.stringify(cp));
@@ -305,7 +305,7 @@ for (const [w, h] of [[390, 844], [375, 667], [768, 1024], [1440, 900]]) {
   await pg.waitForFunction(() => { const i = document.querySelector('#seien img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {});
   const se = await pg.evaluate(() => { const s = document.querySelector('#seien'); const img = s.querySelector('img'); const b = s.querySelector('a.btn'); return { badge: s.querySelector('.seien-head .badge').textContent, h2: s.querySelector('h2').textContent, lead: s.querySelector('.seien-body p').textContent, btn: b.textContent.replace(/\s+/g, ' ').trim(), href: b.getAttribute('href'), track: b.dataset.track, nw: img.naturalWidth, w: img.getBoundingClientRect().width, alt: img.alt, cap: s.querySelector('figcaption').textContent }; });
   rec('HOME（v2.8）', '星縁の欄：見出し・本文・状態「開発中」・ボタン「スターコネクトのカード見本を見る →」（ポータル内の紹介ページへ）', se.badge === '開発中' && se.h2 === '推しも、遊び方も。あなたらしさが伝わる一枚に。' && se.lead === SITE.seien.lead && se.btn === 'スターコネクトのカード見本を見る →' && se.href === '/starconnect/', `${se.h2}／${se.btn} → ${se.href}`);
-  rec('HOME（v2.8）', '星縁の見本：画像が読み込まれ、架空のプロフィールと明記。代替テキストに名前・推し・遊び方', se.nw >= 1600 && /架空/.test(se.cap) && ['澪', 'ユキネ', '世界探索', 'ゲーム内撮影', 'のんびり育成'].every((k) => se.alt.includes(k)), `${se.nw}px / ${se.cap}`);
+  rec('HOME（v2.8）', '星縁の見本：画像が読み込まれ、架空のプロフィールと明記。代替テキストに名前・推し・遊び方', se.nw >= 1600 && /架空/.test(se.cap) && ['澪', 'ユキネ', '世界探索', 'ゲーム内撮影', 'のんびりマルチ'].every((k) => se.alt.includes(k)), `${se.nw}px / ${se.cap}`);
   rec('HOME（v2.8）', '星縁の見本（スマホ 390px）：画面の幅いっぱいに出し、画像の中の遊び方のタグ・推しが約12px以上', se.w >= 385 && (40 * se.w) / 1200 >= 12, `表示幅 ${Math.round(se.w)}px → タグ ${(40 * se.w / 1200).toFixed(1)}px・推し ${(54 * se.w / 1200).toFixed(1)}px`);
   rec('計測', 'ポータルの計測の印は診断リンク（diagnosis_entry・diagnosis_compare）とスターコネクト紹介への移動（starconnect_intro）だけ。外部の計測タグは入れていない', dc.every((d) => d.track === 'diagnosis_entry') && se.track === 'starconnect_intro' && JSON.stringify(await pg.$$eval('[data-track]', (es) => [...new Set(es.map((e) => e.dataset.track))].sort())) === '["diagnosis_compare","diagnosis_entry","starconnect_intro"]' && !(await pg.content()).match(/googletagmanager|gtag\(|google-analytics/), '');
   await Promise.all([pg.waitForURL('**/starconnect/'), pg.click('#seien a.btn')]);
@@ -433,7 +433,7 @@ for (const w of [390, 1440]) {
     const out = path.join(TMP, 'prod-real');
     const r = build(path.join(ROOT, 'content/archive'), out, 'production');
     const meta = r.status === 0 ? JSON.parse(fs.readFileSync(path.join(out, 'pages.json'), 'utf8')) : { pages: [], excluded: [] };
-    rec('公開管理', '本番のビルド（--mode=production）：今のサンプル12件・下書き1件は1件も出ない・検査に合格', r.status === 0 && meta.pages.filter((x) => x.file.startsWith('archive/') && x.file !== 'archive/index.html').length === 0 && meta.excluded.length === 13 && r.stdout.includes('混入なし'), (r.stdout + r.stderr).trim().split('\n').slice(-2).join(' / '));
+    rec('公開管理', '本番のビルド（--mode=production）：承認済みの12件だけが出て、下書き1件は出ない・検査に合格', r.status === 0 && meta.pages.filter((x) => /^archive\/[a-z0-9-]+\/index\.html$/.test(x.file) && !x.file.startsWith('archive/category/')).length === 12 && meta.excluded.length === 1 && r.stdout.includes('混入なし'), (r.stdout + r.stderr).trim().split('\n').slice(-2).join(' / '));
     const fx = fixture('mixed', [{ slug: 'ok-approved', category: 'SELF', status: 'approved', approvedAt: '2026-12-01' }, { slug: 'only-sample', category: 'SELF', status: 'sample', rel: ['ok-approved'] }, { slug: 'hidden-draft', category: 'SELF', status: 'draft' }]);
     const rp = build(fx, path.join(TMP, 'prod-mixed'), 'production');
     const rt = build(fx, path.join(TMP, 'proto-mixed'), 'prototype');
@@ -441,8 +441,8 @@ for (const w of [390, 1440]) {
     rec('公開管理', '承認済み＋サンプル＋下書き：本番は承認済みだけ、試作は承認済み＋サンプル（下書きはどちらも出ない）', rp.status === 0 && rt.status === 0 && ex('prod-mixed', 'ok-approved') && !ex('prod-mixed', 'only-sample') && ex('proto-mixed', 'ok-approved') && ex('proto-mixed', 'only-sample') && !ex('proto-mixed', 'hidden-draft') && !ex('prod-mixed', 'hidden-draft'), rp.stderr.slice(0, 120));
     const apHtml = rt.status === 0 ? fs.readFileSync(path.join(TMP, 'proto-mixed/archive/ok-approved/index.html'), 'utf8') : '';
     rec('公開管理', '承認済みの記事には SAMPLE の表示・サンプルの注記が出ない', apHtml && !apHtml.includes('badge-sample">SAMPLE') && !apHtml.includes('構成確認用のサンプル'), '');
-    const chk = spawnSync(process.execPath, [path.join(ROOT, 'tools/check-release.mjs'), path.join(ROOT, 'site'), path.join(ROOT, 'content/archive')], { encoding: 'utf8' });
-    rec('公開管理', '公開前の検査（tools/check-release.mjs）は、試作の site/ のサンプル混入を検出して失敗する', chk.status === 1 && chk.stderr.includes('sample'), chk.stderr.split('\n')[0]);
+    const chk = spawnSync(process.execPath, [path.join(ROOT, 'tools/check-release.mjs'), path.join(TMP, 'proto-mixed'), fx], { encoding: 'utf8' });
+    rec('公開管理', '公開前の検査（tools/check-release.mjs）は、サンプルを含む試作の出力を検出して失敗する', chk.status === 1 && chk.stderr.includes('sample'), chk.stderr.split('\n')[0]);
     const leak = path.join(TMP, 'prod-mixed/index.html');
     fs.appendFileSync(leak, '<li data-article-status="sample"><a href="/archive/only-sample/">x</a></li>');
     const { checkRelease } = await import(path.join(ROOT, 'tools/check-release.mjs'));

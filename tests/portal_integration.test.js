@@ -109,9 +109,19 @@ test('スターコネクトの旗：未設定（本番の今）は見本だけ�
   assert.match(on.read('portal/index.html'), /スターコネクトのカード見本を見る/);
 });
 
-test('記事：承認済みだけ（今は0件。サンプル12件は入らない）', () => {
+test('記事：承認済みの12件だけが入り、下書き・サンプルの表示は無い（2026-12-17 運営者が正式記事に承認）', () => {
   const d = distWith('off', OFF);
-  assert.ok(!fs.existsSync(path.join(d.outDir, 'archive/big-five-basics')));
+  const dir = path.join(ROOT, 'portal/content/archive');
+  const st = Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => [f.slice(0, -3), fs.readFileSync(path.join(dir, f), 'utf8').match(/^status:\s*"([a-z]+)"/m)[1]]));
+  const approved = Object.keys(st).filter((k) => st[k] === 'approved');
+  assert.equal(approved.length, 12);
+  for (const s of approved) {
+    const html = fs.readFileSync(path.join(d.outDir, `archive/${s}/index.html`), 'utf8');
+    assert.doesNotMatch(html, /SAMPLE|構成確認用のサンプル|data-article-status="(sample|draft)"|（ここに/, s);
+    assert.match(html, /noindex/, `${s} は検索公開の判断まで noindex`);
+  }
+  for (const s of Object.keys(st).filter((k) => st[k] !== 'approved')) assert.ok(!fs.existsSync(path.join(d.outDir, `archive/${s}`)), `${s}（${st[s]}）は出さない`);
+  assert.doesNotMatch(d.read('archive/index.html'), /構成確認用のサンプル|badge-sample/);
   assert.equal(B.portalMode({ PORTAL_INCLUDE_SAMPLES: 'true', VERCEL_ENV: 'production' }), 'production', 'Production ではサンプルを入れない');
   assert.equal(B.portalMode({ PORTAL_INCLUDE_SAMPLES: 'true', VERCEL_ENV: 'preview' }), 'prototype');
   assert.equal(B.portalMode({}), 'production');
@@ -149,7 +159,7 @@ function serve(dir) {
   });
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
-const PAGE_URLS = ['/portal/', '/starconnect/', '/diagnosis/', '/archive/', '/service/', '/about/', '/contact/'];
+const PAGE_URLS = ['/portal/', '/starconnect/', '/diagnosis/', '/archive/', '/archive/big-five-basics/', '/archive/category/psychology/', '/service/', '/about/', '/contact/'];
 
 test('ブラウザ：最初の画面に二つの診断（375・390・768・1440）、押すとテスト環境の / と /jagan/ に着く。紹介と「カードを作る」も同じドメインの中', { skip: !chromium }, async () => {
   const d = distWith('on', ON);

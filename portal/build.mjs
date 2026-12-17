@@ -343,7 +343,7 @@ const SE = SC_ON ? { ...SE0, status: SE0.statusOn || SE0.status, lead: SE0.leadO
   phases: SE0.phases.filter((ph) => !ph.hideOn).map((ph) => ({ ...ph, status: ph.statusOn || ph.status, d: ph.dOn || ph.d })) } : SE0;
 const PRODUCTS = site.products.filter((p) => !p.starconnect || SC_ON);
 const SEIEN_IMG = `${ASSETS}/seien/card-sample.jpg`;
-const seienImg = (extra = '') => fs.existsSync(path.join(ROOT, 'src/seien/card-sample.jpg')) ? `<img src="${SEIEN_IMG}" width="1920" height="1080" alt="${esc(SE.alt)}" loading="lazy" decoding="async">` : `<div class="seien-missing">見本の画像を準備中です${esc(extra)}</div>`;
+const seienImg = (extra = '') => fs.existsSync(path.join(ROOT, 'src/seien/card-sample.jpg')) ? `<img src="${SEIEN_IMG}" width="1600" height="900" alt="${esc(SE.alt)}" loading="lazy" decoding="async">` : `<div class="seien-missing">見本の画像を準備中です${esc(extra)}</div>`;
 if (fs.existsSync(path.join(ROOT, 'src/seien'))) fs.cpSync(path.join(ROOT, 'src/seien'), path.join(OUT, ASSET_DIR, 'seien'), { recursive: true });
 
 // HOME

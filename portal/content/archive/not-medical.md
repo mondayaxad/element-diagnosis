@@ -1,13 +1,14 @@
 ---
 slug: "not-medical"
 title: "心理診断と医療診断は、どう違うのか"
-description: "このサイトの診断が医療診断ではない理由と、結果を受け取るときの距離の取り方を説明する記事のサンプル。"
+description: "このサイトの診断が医療診断ではない理由と、結果を受け取るときの距離の取り方を説明します。"
 category: "PSYCHOLOGY"
 tags: ["医療診断ではない", "注意事項"]
 publishedAt: "2026-11-15"
 updatedAt: "2026-12-03"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: []
 relatedArticles: ["big-five-basics", "dti-twelve-traits"]
 sources: []

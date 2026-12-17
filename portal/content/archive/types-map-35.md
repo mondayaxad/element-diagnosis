@@ -1,13 +1,14 @@
 ---
 slug: "types-map-35"
 title: "35タイプの見取り図：7元素×5武器種の読み方"
-description: "元素（気質）と武器種（関わり方）の組み合わせで35タイプが決まる仕組みを、一覧表と読み方の順番で整理する構成サンプル。"
+description: "元素（気質）と武器種（関わり方）の組み合わせで35タイプが決まる仕組みを、一覧の読み方の順番とあわせて整理します。"
 category: "ELEMENT"
 tags: ["35タイプ", "元素", "武器種"]
 publishedAt: "2026-12-01"
 updatedAt: "2026-12-05"
 author: "マンデー"
-status: "sample"
+status: "approved"
+approvedAt: "2026-12-17"
 relatedTypeCodes: ["pysw", "hyct", "anbw", "gepl", "decm"]
 relatedArticles: ["element-weapon-axes", "dti-twelve-traits"]
 sources: []
