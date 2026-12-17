@@ -68,3 +68,8 @@ test('サーバー：保存できる操作と項目に入っている。タグ�
   assert.match(src, /'bio', 'ptags', 'ptagsShow'\]/);
   assert.match(src, /if \(patch\.published && !calls\.every\(\(c\) => c\.fn === 'setProfileTags'\)\) patch\.public_version/);
 });
+
+test('タグ編集シート：検索結果（ID の配列）を名前で並べる', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
+  assert.match(app, /var id = typeof x === 'string' \? x : x\.id; return btn\(\[id, ptagLabel\(id\)\]\)/);
+});
