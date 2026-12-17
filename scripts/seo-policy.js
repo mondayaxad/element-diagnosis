@@ -37,6 +37,10 @@ const ELEMENTS = ['py', 'hy', 'cr', 'el', 'an', 'ge', 'de'];
 const WEAPONS = ['sw', 'cm', 'pl', 'ct', 'bw'];
 const TYPE_CODES = ELEMENTS.flatMap((e) => WEAPONS.map((w) => e + w));
 for (const c of TYPE_CODES) PAGES[`type/${c}.html`] = { path: `/type/${c}`, policy: 'index' };
+// 総合ポータル（portal/ から build-public が合流させる静的ページ。当面は検索に出さない：meta robots と vercel.json の X-Robots-Tag）
+//   書庫の記事・棚のページ（archive/<slug>/・archive/category/<key>/）は、記事を承認して公開する時にここへ足す（今は記事0件）
+const PORTAL_DIRS = ['portal', 'starconnect', 'diagnosis', 'archive', 'service', 'about', 'contact'];
+for (const d of PORTAL_DIRS) PAGES[`${d}/index.html`] = { path: `/${d}/`, policy: 'noindex' };
 
 // rewrite・API が返す HTML（ルートのパターン → 方針と、テストで使う具体例）
 const DYNAMIC = [
@@ -53,4 +57,5 @@ const DYNAMIC = [
 
 const indexUrls = () => Object.values(PAGES).filter((p) => p.policy === 'index').map((p) => ORIGIN + p.path);
 
-module.exports = { ORIGIN, PAGES, DYNAMIC, TYPE_CODES, indexUrls };
+module.exports = {
+  PORTAL_DIRS, ORIGIN, PAGES, DYNAMIC, TYPE_CODES, indexUrls };

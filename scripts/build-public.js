@@ -376,7 +376,40 @@ function stampAssetVersions(outDir, list) {
   }
 }
 
-function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env } = {}) {
+// ---- 総合ポータル（portal/。静的な生成器）を dist に合流させる。2026-12-17 ----
+//   ・portal/build.mjs を統合の形（--target=integrated）で一時フォルダに作り、既存の dist に足す。TOP は /portal/、紹介は /starconnect/、資産は /assets/portal/
+//   ・既定は承認済みの記事だけ（--mode=production。サンプル・下書きが混ざると生成器が終了コード 2 で止まる）。
+//     テスト環境だけサンプルも見たい時は PORTAL_INCLUDE_SAMPLES=true（Production では無視する）
+//   ・スターコネクトの旗（STARCONNECT_ENABLED）を生成器に渡す（公開状況・作成ボタン・相性解析の表示がスターコネクトと同時に切り替わる）
+//   ・合流の前に衝突を調べる：既存の dist と同じパスが1つでもあれば失敗（既存のページを上書きしない）
+//   ・試作だけのもの（pages.json・robots.txt・sitemap.prototype.xml・404.html・_ で始まる型紙）は合流しない
+const PORTAL_SKIP_FILES = new Set(['pages.json', 'robots.txt', 'sitemap.prototype.xml', '404.html']);
+function portalMode(env) { return env.PORTAL_INCLUDE_SAMPLES === 'true' && env.VERCEL_ENV !== 'production' ? 'prototype' : 'production'; }
+function buildPortal({ root = ROOT, env = process.env } = {}) {
+  const os = require('os');
+  const { spawnSync } = require('child_process');
+  if (!fs.existsSync(path.join(root, 'portal', 'build.mjs'))) return { dir: null, files: [], problems: [] };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-'));
+  const args = [path.join(root, 'portal', 'build.mjs'), '--target=integrated', `--mode=${portalMode(env)}`, `--out=${dir}`, `--starconnect=${env.STARCONNECT_ENABLED === 'true' ? 'on' : 'off'}`];
+  const r = spawnSync(process.execPath, args, { cwd: path.join(root, 'portal'), encoding: 'utf8', env: { ...env, PORTAL_TARGET: 'integrated' } });
+  if (r.status !== 0) return { dir, files: [], problems: [`ポータルの生成に失敗しました（終了コード ${r.status}）: ${(r.stderr || r.stdout || '').trim().slice(0, 500)}`] };
+  const files = walk(dir).filter((f) => !PORTAL_SKIP_FILES.has(f) && !f.split('/').some((seg) => seg.startsWith('_')));
+  return { dir, files, problems: [] };
+}
+function portalCollisions(existing, portalFiles) {
+  const have = new Set(existing);
+  // cleanUrls：portal/index.html と portal.html は同じ URL（/portal）になるので、同じ URL も衝突として数える
+  const urlOf = (f) => f.replace(/(?:^|\/)index\.html$/, '').replace(/\.html$/, '');
+  const urls = new Map(existing.filter((f) => f.endsWith('.html')).map((f) => [urlOf(f), f]));
+  const out = [];
+  for (const f of portalFiles) {
+    if (have.has(f)) out.push(`ポータルの出力が既存の dist と重なります: ${f}`);
+    else if (f.endsWith('.html') && urls.has(urlOf(f))) out.push(`ポータルの出力が既存の dist と同じ URL になります: ${f}（既存：${urls.get(urlOf(f))}）`);
+  }
+  return out;
+}
+
+function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env, portal = files === PUBLIC_FILES } = {}) {
   const { files: list, problems } = listPublicFiles(root, files, dirs);
   if (files === PUBLIC_FILES) problems.push(...legalPlaceholderProblems(root, env));
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -386,14 +419,31 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(path.join(root, f), dest);
   }
-  stampAssetVersions(outDir, list);
-  const v = verifyDist(outDir, { root, expected: list });
-  return { ...v, problems: [...problems, ...v.problems], copied: list };
+  let all = list;
+  if (portal) {
+    const p = buildPortal({ root, env });
+    problems.push(...p.problems);
+    const clash = portalCollisions(list, p.files);
+    problems.push(...clash);
+    if (!clash.length) {
+      for (const f of p.files) {
+        const dest = path.join(outDir, f);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(path.join(p.dir, f), dest);
+      }
+      all = list.concat(p.files);
+    }
+    if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
+  }
+  stampAssetVersions(outDir, all);
+  const v = verifyDist(outDir, { root, expected: all });
+  return { ...v, problems: [...problems, ...v.problems], copied: all };
 }
 
 module.exports = {
   SHARED_PUBLIC_MODULES, PUBLIC_FILES, PUBLIC_DIRS, FORBIDDEN, KNOWN_MISSING_ABSOLUTE, LEGAL_PAGES, legalPlaceholderProblems,
   listPublicFiles, walk, forbiddenIn, collectRefs, checkRefs, traceApiImports, apiFilesExposed, verifyDist, build,
+  buildPortal, portalCollisions, portalMode, PORTAL_SKIP_FILES,
 };
 
 if (require.main === module) {
