@@ -24,7 +24,9 @@ const PORTAL_PAGES = ['portal/index.html', 'starconnect/index.html', 'diagnosis/
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ed-portal-'));
 const OFF = { STARCONNECT_ENABLED: '' }, ON = { STARCONNECT_ENABLED: 'true' };
 const builds = {};
-function distWith(name, env, release) {
+// 切り替え（scripts/portal-release.json）は既定で3つとも false として作る（統合そのものの確認）。true の出力は下の「切り替え」のテストで確かめる
+const DARK = { index: false, analytics: false, links: false };
+function distWith(name, env, release = DARK) {
   if (builds[name]) return builds[name];
   const outDir = path.join(tmp(), 'dist');
   const r = B.build({ outDir, env: { ...process.env, ...env, VERCEL_ENV: 'preview' }, release });
@@ -235,15 +237,25 @@ test('ブラウザ：ポータルの全ページで横スクロールなし・�
 
 // ---- 公開の切り替え（scripts/portal-release.json）。今は3つとも false。true にした時の出力も先に確かめておく ----
 const LIVE = { index: true, analytics: true, links: true };
-test('切り替え（今）：3つとも false。ポータルは noindex・計測なし・既存ページに導線なし', () => {
-  assert.deepEqual(B.portalRelease(), { index: false, analytics: false, links: false });
+test('切り替え（false の時）：ポータルは noindex・計測なし・既存ページに導線なし', () => {
   const d = distWith('off', OFF);
   for (const f of ['portal/index.html', 'starconnect/index.html', 'archive/big-five-basics/index.html']) {
     assert.match(d.read(f), /<meta name="robots" content="noindex, nofollow">/, f);
     assert.doesNotMatch(d.read(f), /js\/ga\.js/, `${f} に計測を入れない`);
   }
   for (const f of B.PORTAL_LINK_PAGES) assert.doesNotMatch(d.read(f), /href="\/portal\/"/, `${f} に導線を足さない`);
-  assert.equal(require('../scripts/seo-policy.js').PORTAL_INDEX, false);
+});
+test('切り替えの今の値：scripts/portal-release.json・SEO 方針・vercel.json・sitemap.xml が同じ状態を指す', () => {
+  const rel = B.portalRelease();
+  const P = require('../scripts/seo-policy.js');
+  assert.equal(P.PORTAL_INDEX, rel.index);
+  const { robotsHeaders, sitemapLocs } = require('./seo_helpers.js');
+  const noHdr = (p) => !robotsHeaders(p).some((h) => /noindex/.test(h));
+  for (const p of ['/portal/', '/starconnect/', '/archive/', '/archive/big-five-basics/']) {
+    assert.equal(noHdr(p), rel.index, `${p} の vercel.json ヘッダー`);
+    assert.equal(sitemapLocs().includes(P.ORIGIN + p), rel.index, `${p} の sitemap`);
+  }
+  assert.ok(!noHdr('/contact/') && !sitemapLocs().includes(P.ORIGIN + '/contact/'), 'お問い合わせはどちらでも noindex');
 });
 test('切り替え（true にした時）：お問い合わせ以外は index・試作の帯なし、計測は js/ga.js、既存3ページのフッターに1行だけ', () => {
   const d = distWith('live', { STARCONNECT_ENABLED: 'true' }, LIVE);
