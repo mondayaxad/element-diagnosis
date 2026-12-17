@@ -791,3 +791,28 @@ test('邪眼診断は任意：初期値は出さない。「ページに飾る�
   assert.equal(m.shownJaganId, null);
   assert.equal((await e.call('person', { slug }, 'tb')).body.person.jagan, null);
 });
+
+test('state に slug：紹介に載せていない・つながりのない公開ページも、その1人だけ加える（非公開・ブロック中・形の違う値は加えない）', async () => {
+  const e = setup();
+  await member(e, 'tv', '見る人', S1);
+  const u = e.db.addUser('tu'); e.db.addRecord(u, S2);
+  let r = await e.call('save', { shared: { name: '共有した人' }, published: true, listed: false }, 'tu');
+  assert.equal(r.statusCode, 200); const slug = r.body.profile.slug;
+  r = await e.call('state', {}, 'tv');
+  assert.ok(!r.body.people.some((p) => p.slug === slug), '紹介に載せていない人は、ふだんは入らない');
+  r = await e.call('state', { slug }, 'tv');
+  assert.equal(r.statusCode, 200);
+  assert.ok(r.body.people.some((p) => p.slug === slug && p.name === '共有した人'), 'slug を渡すとその人が入る');
+  r = await e.call('pair-quote', { slug }, 'tv');
+  assert.equal(r.body.canBuy, true, JSON.stringify(r.body));
+  assert.equal((await e.call('state', { slug: 'x/../y' }, 'tv')).body.people.length, (await e.call('state', {}, 'tv')).body.people.length, '形の違う slug は無視');
+  assert.equal((await e.call('state', { slug, extra: 1 }, 'tv')).statusCode, 400);
+  await e.call('save', { published: false }, 'tu');
+  r = await e.call('state', { slug }, 'tv');
+  assert.ok(!r.body.people.some((p) => p.slug === slug), '非公開にした人は入らない');
+  await e.call('save', { published: true }, 'tu');
+  const uid = (await e.call('state', { slug }, 'tv')).body.people.find((p) => p.slug === slug).id;
+  assert.equal((await e.call('block', { to: uid }, 'tv')).statusCode, 200);
+  r = await e.call('state', { slug }, 'tv');
+  assert.ok(!r.body.people.some((p) => p.slug === slug && p.name === '共有した人' && p.published), 'ブロックした相手のページは入らない');
+});

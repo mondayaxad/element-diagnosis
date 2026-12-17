@@ -264,8 +264,11 @@
     st.guest = false; st.auth = {}; st.auth[d.me] = 'real';
     return st;
   }
+  // 共有 URL などから他の人のページ（#/p・#/pair・#/compat）を開いた時は、その人の slug も渡す（紹介に載っていない・つながりのない公開ページも開けるように）
+  function liveSlug() { var m = /^#\/(?:p|pair|compat)\/([a-z0-9][a-z0-9-]{0,62})$/i.exec(location.hash || ''); return m ? m[1] : ''; }
   function liveLoad() {
-    return liveApi('state', {}).then(function (x) {
+    var sl = liveSlug();
+    return liveApi('state', sl ? { slug: sl } : {}).then(function (x) {
       if (!x.j || !x.j.ok) throw new Error(x.j && x.j.error || 'state');
       LIVE.account = x.j.account; LIVE.pairSalesOpen = !!x.j.pairSalesOpen;
       S = liveState(x.j);
@@ -570,9 +573,19 @@
   };
 
   // 他の人のページ（公開プロフィール）
+  // LIVE：画面にまだない人のページは、一度だけサーバーから読み直してから描く（見つからなければ「見つかりません」）
+  var LIVE_TRIED = {};
+  function liveFetchPerson(slug) {
+    if (!LIVE.on || guest() || C.personBySlug(S, slug) || LIVE_TRIED[slug] || !/^[a-z0-9][a-z0-9-]{0,62}$/i.test(String(slug || ''))) return false;
+    LIVE_TRIED[slug] = 1;
+    liveLoad().then(function () { render(); }, function () { render(); });
+    return true;
+  }
+  function liveLoading(title) { return { title: title, back: '#/me', body: '<div class="page"><div class="skeleton" style="height:120px"></div></div>' }; }
   V.p = function (slug) {
     // 公開ページ（/t/:slug）の「ログインしてハート・スターを送る」から：ログイン後にこの相手のページへ戻す（許可した形の slug だけ覚える）
     if (LIVE.on && guest() && /^[a-z0-9][a-z0-9-]{0,62}$/i.test(String(slug || '')) && needAuth('#/p/' + slug)) return null;
+    if (liveFetchPerson(slug)) return liveLoading('');
     var who = C.personBySlug(S, slug);
     if (who && who.id === S.me && !guest()) { setTimeout(function () { go(F('interaction') ? '#/profile' : '#/me'); }, 0); return null; }
     if (who) pushRecent(who.id);
@@ -1756,6 +1769,7 @@
   // LIVE：二人の相性解析の購入（買えるか・金額はサーバーが決める。決済は Stripe の画面）
   var LIVE_PAIR_WHY = { 'private': 'この方は相性解析を受け付けていません。', companions_only: 'この方は、旅の仲間（相互スター）にだけ相性解析を許可しています。', sales_closed: '二人の相性解析は、いまは販売していません。', not_found: '見つかりません。', profile_required: '先にページを作ってください。', attempt_conflict: '処理中です。少し待ってから、もう一度お試しください。' };
   function livePairView(slug) {
+    if (liveFetchPerson(slug)) return liveLoading('二人の相性解析');
     var who = C.personBySlug(S, slug);
     if (!who) return { title: '二人の相性解析', back: '#/connect', body: '<div class="page">' + emptyState(I.info, errText('not_found')) + '</div>' };
     var ch = (C.PAIR_CHAPTERS_V2 || []).slice(0, 17);
