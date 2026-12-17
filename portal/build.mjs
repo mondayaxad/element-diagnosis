@@ -902,7 +902,7 @@ pages.push(page({
 </div>
 <section class="sec sec-tight" aria-labelledby="h-sample"><div class="wrap">
   ${secHead('01', 'Sample', 'カードの見本', '', 'h-sample')}
-  <figure class="seien-fig seien-fig-lg">${seienImg()}<figcaption><span class="badge badge-dev">開発中の見本</span>架空のプロフィールを、このサイトの素材で組み直したものです。実際のカードとは色や配置が変わることがあります。</figcaption></figure>
+  <figure class="seien-fig seien-fig-lg">${seienImg()}<figcaption><span class="badge badge-dev">開発中の見本</span>架空のプロフィールで、スターコネクトのカードを描いた見本です。項目や見た目は開発に合わせて変わることがあります。</figcaption></figure>
 </div></section>
 <section class="sec" aria-labelledby="h-items"><div class="wrap">
   ${secHead('02', 'Items', '載せられる項目', '', 'h-items')}
