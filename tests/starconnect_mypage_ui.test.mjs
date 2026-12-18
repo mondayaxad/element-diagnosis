@@ -51,6 +51,8 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.pvConsentBox, 0, '同意の欄は出さない');
   assert.equal(i.pvPrivate, 'private');
   assert.equal(i.pvSaved, 'members');
+  assert.equal(i.heartSheet, 1, '初めての共感は確認シートを通す（v6.2 §1.1）');
+  assert.notEqual(i.heartNameDefault, true, '一覧に名前を出す欄は既定で外れている');
   assert.match(i.heartToast, /共感/);
   assert.match(i.starToast, /仲良くしたい/);
   assert.equal(i.dbHeartsOut, 1);

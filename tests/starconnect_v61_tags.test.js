@@ -38,9 +38,11 @@ test('初期は自分だけ：本人は読めるが、他の人・未ログイ�
   assert.equal(C.setProfileTags(r.state, 'b', 'a', { show: false }).error, 'forbidden');
 });
 
-test('6件まで：7件目は足さない。並び替え・入れ替えは同じ位置で保存', () => {
+test('6件まで：7件目は切り捨てず保存しない（v6.2）。並び替え・入れ替えは同じ位置で保存', () => {
   const six = ['世界探索', '宝箱探し', '推し語り', '合わせ撮影', 'マイペース', '聞き上手'];
-  let r = C.setProfileTags(st0(), 'a', 'a', { tags: six.concat(['猫好き']) });
+  const r0 = C.setProfileTags(st0(), 'a', 'a', { tags: six.concat(['猫好き']) });
+  assert.equal(r0.ok, false); assert.equal(r0.error, 'too_many'); assert.deepEqual(r0.state.people.a.ptags, []);
+  let r = C.setProfileTags(st0(), 'a', 'a', { tags: six });
   assert.deepEqual(r.state.people.a.ptags, six);
   const swapped = six.slice(); swapped[2] = '猫好き';
   r = C.setProfileTags(r.state, 'a', 'a', { tags: swapped });
@@ -64,8 +66,8 @@ test('タグだけの保存はカードの項目・好きなもの・遊び方�
 
 test('サーバー：保存できる操作と項目に入っている。タグだけの保存では公開の版を上げない', () => {
   const src = fs.readFileSync(path.join(__dirname, '../lib/starconnect.mjs'), 'utf8');
-  assert.match(src, /'setAgeGender', 'setProfileTags'\]\)/);
-  assert.match(src, /'bio', 'ptags', 'ptagsShow'\]/);
+  assert.match(src, /'setAgeGender', 'setProfileTags'(, '[A-Za-z]+')*\]\)/);
+  assert.match(src, /'bio', 'ptags', 'ptagsShow'(, '[A-Za-z]+')*\]/);
   assert.match(src, /if \(patch\.published && !calls\.every\(\(c\) => c\.fn === 'setProfileTags'\)\) patch\.public_version/);
 });
 
@@ -81,4 +83,24 @@ test('タグ編集シート：分類の候補は保存と同じ「名前」で�
   const g = C.PTAG_GROUPS[0].i[0];
   assert.deepEqual(C.cleanProfileTags([g[1]], []), [g[1]]);
   assert.deepEqual(C.cleanProfileTags([g[0]], []), [], 'ID は候補外として捨てられる');
+});
+
+test('v6.2 追加04：新規1件を先頭・末尾に足しても7件にならない。以前からの7件は無変更で残る。超過は元の値を保つ', () => {
+  const C = require('../js/seien-core.js');
+  const L = C.PTAG_GROUPS.flatMap((g) => g.i.map((x) => x[1]));
+  const six = L.slice(0, 6), extra = L[10];
+  assert.equal(C.cleanProfileTags([extra].concat(six), six), null, '先頭に新規');
+  assert.equal(C.cleanProfileTags(six.concat([extra]), six), null, '末尾に新規');
+  const seven = L.slice(0, 7);
+  assert.deepEqual(C.cleanProfileTags(seven, seven), seven, '以前からの7件はそのまま');
+  assert.deepEqual(C.cleanProfileTags(seven.slice().reverse(), seven), seven.slice().reverse(), '並べ替えは可');
+  assert.deepEqual(C.cleanProfileTags(seven.slice(0, 5), seven), seven.slice(0, 5), '外すのは可');
+  // 保存経路：超過はエラーで、保存済みの値は変わらない
+  const st = st0();
+  const me = 'a';
+  let r = C.setProfileTags(st, me, me, { tags: six });
+  assert.equal(r.ok, true);
+  const r2 = C.setProfileTags(r.state, me, me, { tags: [extra].concat(six) });
+  assert.equal(r2.ok, false); assert.equal(r2.error, 'too_many');
+  assert.deepEqual(r2.state.people[me].ptags, six);
 });

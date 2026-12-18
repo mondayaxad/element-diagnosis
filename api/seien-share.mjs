@@ -45,7 +45,8 @@ export async function handleShare(req, res, { env = process.env, fetchImpl = fet
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (!img) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end('not found'); return; }
     res.setHeader('Content-Type', img.mime);
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    // v6.2：公開をやめた・画像を外した後に古い画像を配らない（共有キャッシュに置かない）
+    res.setHeader('Cache-Control', 'private, no-store');
     res.end(img.buf);
     return;
   }
@@ -58,7 +59,8 @@ export async function handleShare(req, res, { env = process.env, fetchImpl = fet
   res.statusCode = out.status;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  // v6.2：スターコネクトの公開ページは本人の公開設定に即時に従う（共有キャッシュに置かない）。デモは従来どおり
+  res.setHeader('Cache-Control', env.STARCONNECT_ENABLED === 'true' ? 'private, no-store' : 'public, max-age=0, s-maxage=60');
   res.end(out.html);
 }
 
