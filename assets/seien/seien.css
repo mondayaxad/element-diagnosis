@@ -3379,3 +3379,11 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .pf-bar.prev .mp-status.on { border-color: var(--ac, #7aa); }
 .pv-url { margin: 4px 16px 0; font-size: 12px; word-break: break-all; }
 .sh-season { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+/* v6.2 QA29：文字200%の狭い画面（CSS幅 240px 以下）でも横にはみ出さない */
+@media (max-width: 240px) {
+  .pf-bar, .hero-row, .sh-top { flex-wrap: wrap; }
+  .pf-top + .hero-row { margin-top: -28px; padding-left: 0; }
+  .pf-top + .hero-row .hero-share { margin-top: 0; }
+  .sh-top > * { min-width: 0; }
+  .sc-label { flex-wrap: wrap; }
+}
