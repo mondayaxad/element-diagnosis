@@ -45,14 +45,15 @@ test('RL-03 一緒に旅をするなら：遊び方・時間・交流の希望�
   assert.equal(pub(r.state, 'B', 'A').together.text.length, C.TOGETHER_MAX);
   // 名前のすぐ後に出す
   const app = read('js/seien-app.js');
-  // 運営者の指示（2026-12-16）：名前の欄 → 診断から分かる私 → 旅人の記録（カード）→ 原神での私 → 一緒に旅をするなら
-  assert.match(app, /var tog = togetherHtml\(p, o\) \+ commonCard\(p, o\) \+ talkHtml\(p, o\)/);
+  // v6.2 S6（運営方針で確定・2026-12-17）：公開 URL と同じ並び。顔と声 → 私について → 交流 → 私の旅（カード → 好きなキャラ → 活動時間・遊び方 → 一緒に旅をするなら）→ 私らしさ
+  //   旧：運営者の指示（2026-12-16）名前の欄 → 診断から分かる私 → カード → 原神での私 → 一緒に旅をするなら
   const rp = app.slice(app.indexOf('function renderProfile('), app.indexOf('function statsLine('));
   const at = (x) => { const i = rp.indexOf(x); assert.ok(i > 0, x); return i; };
-  assert.ok(at('h += heroHtml(') < at("if (selfBody) h += '<div class=\"pf-blocks pf-self-top\">'"));
-  assert.ok(at("if (selfBody) h +=") < at("if (card) h += '<section class=\"pf-record\""));
-  assert.ok(at("if (card) h += '<section class=\"pf-record\"") < at("h += '<div class=\"pf-blocks\">'"));
-  assert.match(rp, /if \(!togDone && area === 'journey'\) \{ body \+= tog;/);   // 一緒に旅をするなら は「原神での私」の後
+  assert.ok(at('h += heroHtml(') < at('body += aboutHtml('));
+  assert.ok(at('body += aboutHtml(') < at("body += openArea('welcome')"));
+  assert.ok(at("body += openArea('welcome')") < at("body += openArea('journey')"));
+  assert.ok(at("body += openArea('journey')") < at("['self', 'about', 'world'].forEach"));
+  assert.match(rp, /\(jh \|\| ''\) \+ jb \+ tog;/);   // 一緒に旅をするなら は「私の旅」の最後
 });
 
 test('RL-04 身近な価値観：6つの質問。答えは残し、ページに飾るのは3つまで（ほかは本人だけ）', () => {

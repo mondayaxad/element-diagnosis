@@ -51,6 +51,12 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.pvConsentBox, 0, '同意の欄は出さない');
   assert.equal(i.pvPrivate, 'private');
   assert.equal(i.pvSaved, 'members');
+  // v6.2 S6：相手のページは 私について → 交流 → 私の旅 → 私らしさ の順（出ている見出しだけ）
+  const want = ['intro', 'welcome', 'journey', 'self', 'about', 'world'];
+  assert.ok(i.pAreas.length >= 2, JSON.stringify(i.pAreas));
+  assert.deepEqual(i.pAreas, [...i.pAreas].sort((a, b) => want.indexOf(a) - want.indexOf(b)), JSON.stringify(i.pAreas));
+  // v6.2 D：相手のページの人数（新しいページは公開。送る前は 0 と出る。取得は op=reactions）
+  assert.match(i.rxText, /共感\s*0[\s\S]*仲良くしたい\s*0[\s\S]*旅の仲間\s*0/); assert.equal(i.rxCalls, 3);
   assert.equal(i.heartSheet, 1, '初めての共感は確認シートを通す（v6.2 §1.1）');
   assert.notEqual(i.heartNameDefault, true, '一覧に名前を出す欄は既定で外れている');
   assert.match(i.heartToast, /共感/);
