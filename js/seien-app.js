@@ -4559,6 +4559,7 @@
   function doStar(to, reason, source, opts) {
     var op = opId(), r = commit(function (s) { return C.sendStar(s, s.me, to, op, undefined, reason || undefined, opts || {}); });
     closeSheet(true);
+    if (r.ok) rxDrop(to);
     if (r.ok && !r.duplicate) track('star_sent', { source: source || route().name, kind: r.reply ? 'reply' : reason ? 'reason_' + reason : 'new' });
     if (r.ok && r.mutual && !r.duplicate) { track('companion_made', {}); rerenderKeep(); becameFriends(to); return; }
     toast(r.ok ? (r.duplicate ? '送り済みです' : r.reply ? 'スターを返しました' : F('interaction') ? 'スターを送りました' : '「仲良くしたい」を伝えました（今日はあと ' + r.left + ' 人）') : errText(r.error));
@@ -4918,6 +4919,8 @@
   }
   // 人数は相手ごとに1回だけ取りにいき、描き直し（render）のたびに手元の結果で埋め直す
   var RXC = {};
+  // 送った後は、その人の公開人数を取り直す（自分の反応を含めた数にする）
+  function rxDrop(to) { var p = person(to); if (p && p.slug) delete RXC[p.slug]; }
   function rxPaint(box, slug, rs) {
     box.innerHTML = rs.map(function (j, i) {
       var k = C.REACT_KINDS[i];
@@ -5265,6 +5268,7 @@
       if (!show) { try { localStorage.setItem('sc_heart_ok', '1'); } catch (e) { /* 次回も確認を出すだけ */ } }
       closeSheet(true);
       r = commit(function (s) { return C.sendHeart(s, s.me, to, undefined, { showName: show }); });
+      if (r.ok) rxDrop(to);
       if (r.ok && !r.duplicate) track('heart_sent', { source: 'profile' });
       toast(r.ok ? (r.duplicate ? '今日は送り済みです' : '「共感した」を伝えました') : errText(r.error)); rerenderKeep(); return;
     }
