@@ -3386,4 +3386,8 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
   .pf-top + .hero-row .hero-share { margin-top: 0; }
   .sh-top > * { min-width: 0; }
   .sc-label { flex-wrap: wrap; }
+  .sh-row { grid-template-columns: 1fr; }
+  .sh-row img { width: 40px; height: 60px; }
+  .sh-row .sh-price, .sh-price { white-space: normal; flex-wrap: wrap; }
+  .page { overflow-wrap: anywhere; }
 }
