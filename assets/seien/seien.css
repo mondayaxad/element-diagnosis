@@ -3378,3 +3378,4 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .pf-bar.prev .mp-status { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
 .pf-bar.prev .mp-status.on { border-color: var(--ac, #7aa); }
 .pv-url { margin: 4px 16px 0; font-size: 12px; word-break: break-all; }
+.sh-season { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }

@@ -48,12 +48,12 @@
   var ownedThemes = unlock && Array.isArray(unlock.themes) ? unlock.themes.filter(function (k) { return !!C.PAID_THEMES[k]; }) : [];
   function themeOwned(k) { return !!k && ownedThemes.indexOf(k) >= 0; }
   var tryTheme = '';
-  try { var tt0 = localStorage.getItem(TRY_THEME_KEY) || ''; if (C.PAID_THEMES[tt0]) tryTheme = tt0; } catch (e) { tryTheme = ''; }
+  try { var tt0 = localStorage.getItem(TRY_THEME_KEY) || ''; if (C.PAID_THEMES[tt0] && C.themeSalePhase() === 'during') tryTheme = tt0; } catch (e) { tryTheme = ''; }
   function setTry(k) { tryTheme = k || ''; try { if (tryTheme) localStorage.setItem(TRY_THEME_KEY, tryTheme); else localStorage.removeItem(TRY_THEME_KEY); } catch (e) { /* 続ける */ } }
   // 保存済みのテーマが使えなくなった（未所有・返金）時は無料のデザインへ戻す。プロフィールの情報は消さない
   if (state.cardTheme && !themeOwned(state.cardTheme)) { state.cardTheme = ''; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } }
   var justBought = '';
-  try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth)) setTry(qth); } } catch (e) { /* 続ける */ }
+  try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth) && C.themeSalePhase() === 'during') setTry(qth); } } catch (e) { /* 続ける */ }
   if (tryTheme && tryTheme === state.cardTheme) setTry('');
   function shownTheme() { return tryTheme || state.cardTheme || ''; }
   function baseState() { return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
@@ -401,6 +401,8 @@
   })();
   function pickPaid(k) {
     if (themeOwned(k)) { setTry(''); justBought = ''; update(function (st) { st.cardTheme = k; }, true); return; }
+    // v6.2：販売期間の外は試着もしない（購入済みのテーマは期間に関係なく使える）
+    if (C.themeSalePhase() !== 'during') { setTry(''); sync(); return; }
     setTry(tryTheme === k ? '' : k);
     track('card_theme_try', { theme: k });
     sync(); schedule();
@@ -414,7 +416,8 @@
       var k = b.dataset.paid, own = themeOwned(k);
       b.setAttribute('aria-pressed', String(state.cardTheme === k && !tryTheme));
       b.dataset.try = tryTheme === k ? '1' : '';
-      var em = b.querySelector('em'); em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : tryTheme === k ? '試着中' : '税込500円'; em.className = own ? 'own' : '';
+      var em = b.querySelector('em'); var ph = C.themeSalePhase(); b.disabled = !own && ph !== 'during';
+      em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : ph !== 'during' ? C.THEME_SALE_LABEL[ph] : tryTheme === k ? '試着中' : '税込500円・' + C.THEME_SALE_LABEL[ph]; em.className = own ? 'own' : '';
     });
     // 第53回：有償テーマは左寄せ（紋章は右上）に固定。夜／白銀の選択で配置を変えないため、位置の選択は出さない
     var et = etiElJa(), elT = cur ? D.ELEMENTS.filter(function (e) { return e.key === cur; })[0] : null;

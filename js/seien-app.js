@@ -1342,7 +1342,7 @@
   };
   // 第45回：ショップのカードテーマ（一覧 → 詳細。主操作は「自分のカードで試す」、副操作は既存の購入画面へ）
   function shopThemeRow() {
-    return '<section class="sh-themes"><div class="sh-th-h"><h2>カードテーマ</h2><a class="mini" href="#/shop/theme">すべて見る</a></div><p class="faint">プロフィールカードの完成デザイン・各 税込' + yenT(C.PRODUCTS.card_theme.priceJPY) + '・買い切り</p><div class="sh-th-strip">' +
+    return '<section class="sh-themes"><div class="sh-th-h"><h2>カードテーマ</h2><a class="mini" href="#/shop/theme">すべて見る</a></div><p class="faint">冬限定・プロフィールカードの完成デザイン・各 税込' + yenT(C.PRODUCTS.card_theme.priceJPY) + '・買い切り・' + esc(C.themeSaleLabel()) + '</p><div class="sh-th-strip">' +
       C.CARD_THEME_KEYS.map(function (k) { return '<a class="sh-th" href="#/shop/theme/' + k + '"><img src="' + themeImg(k) + '" alt="" loading="lazy"><span><b>' + esc(C.CARD_THEME_JA[k]) + '</b><small>' + esc(C.CARD_THEME_EL_JA[k]) + '</small></span></a>'; }).join('') + '</div></section>';
   }
   function shopTheme(sel) {
@@ -1351,9 +1351,10 @@
       var o = offerOf('card_theme', { code: sel }), nm = C.CARD_THEME_JA[sel], ej = C.CARD_THEME_EL_JA[sel];
       var main = o.status === 'owned' ? (STANDALONE ? '<button class="btn block sh-go" disabled>購入済み（作成画面は Preview 版で）</button>' : '<a class="btn block sh-go" href="' + themeCardHref(sel) + '" data-act="theme-go">カードに使う</a>') :
         o.status === 'pending' ? '<a class="btn block sh-go buy-cta" href="' + esc(buyHash('card_theme', { code: sel }, 'shop')) + '">決済を再開</a>' :
+        o.status === 'stopped' && /^season_/.test(o.reason) ? '<p class="sh-season">' + esc(o.season.phase === 'before' ? '販売は' + o.season.label + 'です。' : 'この冬限定テーマの販売は終了しました。購入済みの方は引き続き使えます。') + '</p>' :
         (STANDALONE ? '' : '<a class="btn block sh-go" href="' + themeCardHref(sel) + '" data-act="theme-go">自分のカードで試す</a>') + (o.status === 'buyable' || o.status === 'login' ? '<a class="btn line block buy-cta" data-buy="card_theme" href="' + esc(buyHash('card_theme', { code: sel }, 'shop')) + '">税込 ' + yenT(o.priceJPY) + 'で購入へ</a>' : o.status === 'preparing' ? '<button class="btn line block" disabled>準備中</button>' : '');
       h += '<figure class="sh-th-big"><img src="' + themeImg(sel) + '" alt="カードテーマ「' + esc(nm) + '」の装着見本（架空の旅人）"><figcaption>装着見本・架空の旅人</figcaption></figure>' +
-        '<div class="sh-th-meta"><div><b class="sh-th-name">' + esc(nm) + '</b><span>' + esc(ej) + 'のテーマ</span></div>' + shopPriceTag(o, C.PRODUCTS.card_theme.priceJPY) + '</div>' +
+        '<div class="sh-th-meta"><div><b class="sh-th-name">' + esc(nm) + '</b><span>' + esc(ej) + 'のテーマ・冬限定（' + esc(o.season ? o.season.label : '') + '）</span></div>' + shopPriceTag(o, C.PRODUCTS.card_theme.priceJPY) + '</div>' +
         '<ul class="checks sh-know"><li>' + I.check + 'ETIの1/4〜4/4で同じ背景と枠を使います</li><li>' + I.check + '紋章の形とタイプ名はあなたのETI、色はこのテーマの' + esc(ej) + 'の色</li><li>' + I.check + '菱形はあなたのETI段階で点灯（未診断は1つ）</li><li>' + I.check + '購入しても、ETIの結果・段階・レポートの権限は変わりません</li></ul>' +
         '<div class="sh-cta"><div class="sh-cta-in">' + main + '</div></div>';
       h += '<h2 class="sec-title">ほかのテーマ</h2>';
@@ -1400,6 +1401,7 @@
   }
   function shopPriceTag(o, list) {
     if (o.status === 'owned') return '<span class="sh-price own">購入済み</span>';
+    if (o.status === 'stopped' && o.season && /^season_/.test(o.reason)) return '<span class="sh-price">' + esc(o.season.label) + '</span>';   // v6.2：冬限定の期間外
     if (o.status === 'pending') return '<span class="sh-price">支払い途中</span>';
     if (o.upgrade && o.priceJPY > 0) return '<span class="sh-price"><small>差額 税込</small>' + yenT(o.priceJPY) + '</span>';
     return '<span class="sh-price"><small>税込</small>' + yenT(o.priceJPY > 0 ? o.priceJPY : list) + '</span>';
