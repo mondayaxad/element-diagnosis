@@ -91,7 +91,8 @@ test('PC-08 編集の道具は「編集」を押した時だけ。キャラク�
   const app = read('js/seien-app.js');
   assert.match(app, /o\.tap = false;/);                       // 常に出る鉛筆はやめた
   assert.doesNotMatch(app, /class="tap-note"/);
-  assert.match(app, /class="hero-edit">.*data-act="shared-edit"/);   // 編集中だけ上部の道具
+  // v6.3（12/18 運営者の指示）：上部の鉛筆の案内（hero-edit）は見づらいためやめ、各欄の見出しの右に「編集」（旧：編集中だけ上部の道具）
+  assert.doesNotMatch(app, /class="hero-edit"/); assert.match(app, /class="sec-ed" data-act="/);
   assert.match(app, /data-act="pslot"/); assert.match(app, /id="cpQ"/); assert.match(app, /data-cpel=/); assert.match(app, /data-act="pk-clear"/);
   const pf = app.slice(app.indexOf('function partyForm()'), app.indexOf('function partyRefresh()'));
   assert.doesNotMatch(pf, /piece\(/);                          // 選ぶ画面に駒を並べない

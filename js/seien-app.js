@@ -744,7 +744,8 @@
       // 登録済みの人に「登録する」は出さない。カードは実際に保存（またはこの端末で作成）した時だけ済み
       ['プロフィールカードを作成', LIVE.on ? hasCard(m) || !!localCardPreview() : true, LIVE.on ? 'link:/traveler?from=seien' : ''],
       ['私との付き合い方を設定する', C.welcomeIsSet(m), 'welcome-edit'],
-      ['好きなものを追加する', !!(m.likes && m.likes.length), 'like-pick'],
+      ['プロフィールタグを選ぶ', !!((m.ptags && m.ptags.length) || (m.likes && m.likes.length)), 'ptag-edit'],
+      ['自己紹介を書く', !!(m.about || m.headline), 'intro-edit'],
       ['元素診断と連携する', hasK('element'), 'link:/'],
       ['邪眼診断と連携する', hasK('jagan'), 'link:#/archive'],
     ];
@@ -779,11 +780,11 @@
   }
   function ptagSheet() {
     var d = UI.ptDraft, sel = d.tags, max = C.PTAG_MAX;
-    var h = '<h2 class="sheet-t">プロフィールタグ</h2><p class="faint">趣味や人柄を ' + max + ' 件まで。カードには載りません。</p>';
+    var h = '<h2 class="sheet-t">プロフィールタグ</h2><p class="faint">好きなもの・人柄を ' + max + ' 件まで。分類を押して選びます。カードには載りません。</p>';
     h += '<p class="pt-count">選択中 ' + sel.length + '/' + max + '</p>';
     if (d.swap) h += '<div class="pt-swap"><p>「' + esc(ptagLabel(d.swap)) + '」と入れ替えるタグを選んでください。</p><button class="btn line small" data-act="ptag-swap-cancel">やめる</button></div>';
     h += '<ul class="pt-sel">' + sel.map(function (t, i) {
-      return '<li><span class="chip' + (d.swap ? ' pick' : '') + '">#' + esc(ptagLabel(t)) + '</span>' +
+      return '<li><span class="chip lchip tg63' + (d.swap ? ' pick' : '') + '">' + lg(ptagIcon(ptagLabel(t))) + esc(ptagLabel(t)) + '</span>' +
         (d.swap ? '<button class="btn small" data-act="ptag-swap-do" data-id="' + i + '">入れ替える</button>' :
           '<button class="icon-btn" data-act="ptag-move" data-id="' + i + '" data-to="-1" aria-label="前へ"' + (i ? '' : ' disabled') + '>↑</button><button class="icon-btn" data-act="ptag-move" data-id="' + i + '" data-to="1" aria-label="後ろへ"' + (i < sel.length - 1 ? '' : ' disabled') + '>↓</button><button class="icon-btn" data-act="ptag-del" data-id="' + i + '" aria-label="外す">×</button>') + '</li>';
     }).join('') + '</ul>';
@@ -793,15 +794,22 @@
     h += '<div class="row"><button class="btn line" data-act="close-sheet">やめる</button><button class="btn" data-act="ptag-save">保存する</button></div>';
     return h;
   }
+  // v6.3：最初の画面はアイコン付きの分類パネル。押すとその分類のタグ（アイコン付き）を出す
   function ptagListHtml() {
     var d = UI.ptDraft, has = {}; d.tags.forEach(function (t) { has[t] = 1; });
-    var btn = function (it) { var on = has[it[0]] || has[it[1]]; return '<button class="chip-btn' + (on ? ' on' : '') + '" data-act="ptag-pick" data-id="' + esc(it[1]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">#' + esc(it[1]) + '</button>'; };
+    var btn = function (it) { var on = has[it[0]] || has[it[1]]; return '<button class="chip-btn tg63' + (on ? ' on' : '') + '" data-act="ptag-pick" data-id="' + esc(it[1]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + lg(ptagIcon(it[1])) + esc(it[1]) + '</button>'; };
     if (d.q && d.q.trim()) {
       var r = C.searchProfileTags(d.q);
       if (!r.length) return '<p class="faint">見つかりませんでした。</p><div class="row"><button class="btn line small" data-act="ptag-clear">検索をクリア</button><button class="btn line small" data-act="ptag-clear">分類から選ぶ</button></div>';
       return '<div class="pt-res">' + r.slice(0, 24).map(function (x) { var id = typeof x === 'string' ? x : x.id; return btn([id, ptagLabel(id)]); }).join('') + '</div>';
     }
-    return C.PTAG_GROUPS.map(function (g) { return '<details class="pt-g"><summary>' + esc(g.t) + '</summary><div class="pt-res">' + g.i.map(btn).join('') + '</div></details>'; }).join('');
+    var groups = C.PTAG_GROUPS.concat([{ k: 'time', t: '時間帯', i: C.PTAG_TIME }]);
+    var g = groups.filter(function (x) { return x.k === d.g; })[0];
+    if (g) return '<div class="pt-gh"><button class="link-btn" data-act="ptag-back">分類に戻る</button><b>' + lg(PTAG_GROUP_ICON[g.k] || 'spark') + esc(g.t) + '</b></div><div class="pt-res">' + g.i.map(btn).join('') + '</div>';
+    return '<div class="pt-tiles">' + groups.map(function (x) {
+      var n = x.i.filter(function (it) { return has[it[0]] || has[it[1]]; }).length;
+      return '<button class="pt-tile' + (n ? ' on' : '') + '" data-act="ptag-group" data-id="' + esc(x.k) + '">' + lg(PTAG_GROUP_ICON[x.k] || 'spark') + '<span>' + esc(x.t) + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>';
+    }).join('') + '</div>';
   }
   function ptagRepaint(keepQ) {
     var sh = document.querySelector('#sheet .sheet'); if (!sh) return;
@@ -819,17 +827,16 @@
     var ag = [p.age, p.gender, p.mbti].filter(Boolean).join('・'), sp = p.spot || null;
     var top = p.banner || (sp && sp.photo ? sp.photo.src : ''), cbg = top ? '' : cardCover(p);
     var dg = p.diagnosis && p.diagnosis.label ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
+    var agl = agShort(p, o.own && !UI.previewAs);   // v6.3：タイプの横に「年代 / 性別 / MBTI」
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
     var h = '<header class="pf-hero v8">' +
       (top ? '<figure class="pf-top"><img src="' + esc(asset(top)) + '" alt="' + esc(!p.banner && sp.photo.caption ? sp.photo.caption : '') + '"></figure>' :
         cbg ? (edit ? '<button class="pf-top card-bg" data-act="ava-menu" aria-label="背景を選ぶ"><img src="' + esc(cbg) + '" alt=""><span class="pf-top-chg">' + I.image + '背景を選ぶ</span></button>' : '<figure class="pf-top card-bg"><img src="' + esc(cbg) + '" alt=""></figure>') :
         (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
-      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + dg + '</div>' + share + '</div>' +
-      (p.headline ? '<p class="pf-hl ml">' + esc(p.headline) + '</p>' : o.own && !UI.previewAs && LIVE.on ? '<button class="pill-edit" data-act="shared-edit">' + I.edit + '一緒に遊びたいことをひとこと書く</button>' : '') +
+      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
       // v6.2 S6：名前の欄は「顔と声」だけ（名前・ひとこと・直下に SNS）。紹介文・タグ・気分・伝えたいことは「私について」へ
       heroLinks(p, has.links || LIVE.on) + heroJumps(p, o);
-    if (edit) h += '<div class="hero-edit"><button class="pill-edit" data-act="shared-edit">' + I.edit + '名前・ひとこと</button><button class="pill-edit" data-act="ag-edit">' + I.edit + '年齢・性別</button><button class="pill-edit" data-act="sec-edit" data-sec="about">' + I.edit + '自己紹介</button><button class="pill-edit" data-act="spot-edit">' + I.edit + '一文と一枚</button><button class="pill-edit" data-act="like-pick">' + I.edit + '好きなもの</button></div>';
     return h + '</header>';
   }
   function cardFigure(p, o) {
@@ -854,12 +861,202 @@
     return '<section class="pf-about-s"><h2 class="area-h" data-area="intro"><span class="en">ABOUT</span>私について</h2>' + inner +
       (owner && o.home && !o.edit ? '<button class="pill-edit" data-act="intro-edit">' + I.edit + '自己紹介を編集</button>' : '') + '</section>';
   }
+  // =====================================================================
+  // v6.3（運営者の指示 12/18）：私のページは、見ている画面から項目ごとに直す。
+  //   顔（名前・タイプ・年代/性別/MBTI・SNS）→ 私について（自己紹介＋タグ）→ 交流 → 私の旅
+  //   （カード → 好きなキャラ → 好きな元素・戦い方 → プレイ情報 → UID → 編成 → 好きなこと・旅の楽しみ方）→ 私らしさ → 価値観 → 自分で足した項目
+  //   伝えたいこと3つ・今の遊び方・ひとこと・どんなふうに仲良くなりたい・一緒に旅をするなら・私の世界（既製）は表示しない（保存済みの値は消さない）
+  // =====================================================================
+  var PTAG_GROUP_ICON = { game: 'gamepad', explore: 'compass', photo: 'camera', story: 'book', coop: 'users', build: 'swords', invite: 'chat', hobby: 'cup', create: 'palette', relate: 'ear', mind: 'smile', values: 'gem', gourmet: 'cake', life: 'home', time: 'clock' };
+  function ptagGroupOf(label) { for (var i = 0; i < C.PTAG_GROUPS.length; i++) { var g = C.PTAG_GROUPS[i]; for (var j = 0; j < g.i.length; j++) if (g.i[j][1] === label) return g.k; } return ''; }
+  function ptagIcon(label) {
+    if (label === '朝型') return 'sun'; if (label === '夜型') return 'moon';
+    return C.likeIcon(label) || PTAG_GROUP_ICON[ptagGroupOf(label)] || 'spark';
+  }
+  // 好きなもの（旧）とプロフィールタグを1つの並びにする。タグを選んでいない人は、好きなもの（原神の遊び方を除く）をそのまま出す
+  function tagList(p) {
+    var t = (p.ptags || []).slice(0, C.PTAG_MAX).map(ptagLabel);
+    if (t.length) return t;
+    var pl = C.playOf(p);
+    return (p.likes || []).map(C.likeName).filter(function (l) { return pl.indexOf(l) < 0 && l !== '朝型' && l !== '夜型'; }).slice(0, C.PTAG_MAX);
+  }
+  function tagPills(list, mine, open, id) {
+    var n = C.PTAG_COLLAPSED, sh = open ? list : list.slice(0, n);
+    var pill = function (l) { return '<li class="chip lchip tg63' + (mine && mine.indexOf(l) >= 0 ? ' common' : '') + '">' + lg(ptagIcon(l)) + esc(l) + '</li>'; };
+    return '<ul class="chips tg63-l">' + sh.map(pill).join('') + '</ul>' + (list.length > n ? '<button class="link-btn" data-act="ptag-more" data-id="' + esc(id) + '">' + (open ? '閉じる' : 'ほか' + (list.length - n) + '件') + '</button>' : '');
+  }
+  // 名前の横の一行：年代・性別・MBTI（例：20↑ / ♀ / INFP）。年代・性別は本人が「ページに出す」を選んだ時だけ（publicProfile が渡す）
+  var AGE_SHORT = { '20歳以上': '20↑', '50代以上': '50代↑' }, GENDER_MARK = { '女性': '♀', '男性': '♂' };
+  function agShort(p, own) {
+    var age = p.age, gen = p.gender;   // publicProfile が「ページに出す」を選んだ時だけ渡す（本人の画面も同じ見え方）
+    if (age === '10代') age = '';
+    return [age ? AGE_SHORT[age] || age : '', gen ? GENDER_MARK[gen] || gen : '', p.mbti || ''].filter(Boolean).join(' / ');
+  }
+  function v63Own(o) { return o.own && !UI.previewAs && o.home; }
+  // 見出しの右に「編集」（本人だけ・見え方の確認中は出さない）
+  function v63Head(area, title, act, o, sub) {
+    var ed = act && v63Own(o) ? '<button class="sec-ed" data-act="' + act + '" aria-label="' + esc(title) + 'を編集">' + I.edit + '<span>編集</span></button>' : '';
+    if (sub) return '<div class="v63-sh"><h3>' + esc(title) + '</h3>' + ed + '</div>';
+    return '<div class="v63-h"><h2 class="area-h" data-area="' + area + '"><span class="en">' + (SEC_EN_AREA[area] || '') + '</span>' + esc(title) + '</h2>' + ed + '</div>';
+  }
+  function v63Empty(act, text, o) { return v63Own(o) ? '<button class="cb-empty" data-act="' + act + '">' + I.plus + esc(text) + '</button>' : ''; }
+  function aboutText(p) { return String(p.about || p.headline || ''); }
+  function aboutV63(p, o) {
+    var own = v63Own(o), txt = aboutText(p), tags = tagList(p);
+    if (o.own && !own && !p.ptagsShow && (p.ptags || []).length) tags = [];   // 見え方の確認：非公開のタグは出さない
+    if (!txt && !tags.length && !own) return '';
+    var mine = guest() || p.id === S.me ? [] : (me().ptags || []).map(ptagLabel).concat(me().likes || []);
+    return '<section class="pf-about-s v63">' + v63Head('intro', '私について', 'intro-edit', o) +
+      (txt ? '<p class="v63-about">' + esc(txt) + '</p>' : v63Empty('intro-edit', '自己紹介を書く', o)) +
+      (tags.length ? tagPills(tags, mine, UI.ptOpen === p.id, p.id) : '') +
+      (own ? '<button class="pill-edit tg63-ed" data-act="ptag-edit">' + I.edit + (tags.length ? 'タグを編集' : 'タグを選ぶ') + '</button>' + ((p.ptags || []).length && !p.ptagsShow ? '<p class="faint mini-note">タグは今、自分にだけ見えています。</p>' : '') : '') +
+      '</section>';
+  }
+  function favV63(p, o) {
+    var list = (p.oshi || []).slice(0, FAV_CHAR_MAX), notes = p.oshiNotes || {};
+    if (!list.length) return v63Own(o) ? v63Head('', '好きなキャラ', 'fav-edit', o, true) + v63Empty('fav-edit', '好きなキャラと理由を書く', o) : '';
+    return v63Head('', '好きなキャラ', 'fav-edit', o, true) + '<ul class="fav63">' + list.map(function (n) {
+      return '<li>' + favChip(n) + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function elbV63(p, o) {
+    var els = elementsOf(p), bts = (p.battle || []).map(C.battleById).filter(Boolean);
+    if (!els.length && !bts.length) return v63Own(o) ? v63Head('', '好きな元素・戦い方', 'elb-edit', o, true) + v63Empty('elb-edit', '好きな元素と戦い方を選ぶ', o) : '';
+    return v63Head('', '好きな元素・戦い方', 'elb-edit', o, true) +
+      (els.length ? '<div class="chips el63">' + els.map(function (e) { var x = EL.filter(function (y) { return y.ja === e; })[0]; return '<span class="chip elc"' + (x ? ' style="--c:' + x.color + '"' : '') + '>' + (x ? ELI[x.key] || '' : '') + esc(e) + '</span>'; }).join('') + '</div>' : '') +
+      (bts.length ? '<div class="bt-chips">' + bts.map(function (b) { return '<span class="bt-chip">' + battleArt(b.id) + '<b>' + esc(b.label) + '</b></span>'; }).join('') + '</div>' : '');
+  }
+  var BASIC63 = [['ar', '冒険ランク'], ['worldLevel', '世界ランク'], ['hours', '活動時間'], ['platform', 'プレイ環境'], ['server', 'サーバー'], ['since', 'プレイ歴']];
+  function basicV63(p, o) {
+    var rows = BASIC63.map(function (r) {
+      var v = r[0] === 'ar' ? (p.ar ? 'AR ' + p.ar : '') : r[0] === 'worldLevel' ? (p.worldLevel ? 'WL ' + String(p.worldLevel).replace(/^WL\s*/i, '') : '') : r[0] === 'platform' ? String(p.platform || '').replace(/・/g, ' / ') : String(p[r[0]] || '');
+      if (v) return '<div><dt>' + r[1] + '</dt><dd>' + esc(v) + '</dd></div>';
+      if ((p.hidden || []).indexOf(r[0]) >= 0) return '<div class="locked"><dt>' + r[1] + '</dt><dd>' + I.lock + '</dd></div>';
+      return '';
+    }).join('');
+    if (!rows) return v63Own(o) ? v63Head('', 'プレイ情報', 'basic-edit', o, true) + v63Empty('basic-edit', '冒険ランク・活動時間などを入れる', o) : '';
+    return v63Head('', 'プレイ情報', 'basic-edit', o, true) + '<dl class="jh-basic">' + rows + '</dl>';
+  }
+  function playV63(p, o) {
+    var play = C.playOf(p).length ? C.playOf(p) : (p.playstyle || []), lf = p.lookingFor || [];
+    var mine = guest() || p.id === S.me ? [] : me().likes, mlf = guest() || p.id === S.me ? [] : me().lookingFor;
+    if (!play.length && !lf.length) return v63Own(o) ? v63Head('', '原神で好きなこと・旅の楽しみ方', 'play-edit', o, true) + v63Empty('play-edit', '好きなことと、出会いたい仲間を選ぶ', o) : '';
+    return v63Head('', '原神で好きなこと・旅の楽しみ方', 'play-edit', o, true) +
+      (play.length ? '<div class="chips">' + play.map(function (l) { return likeChip(l, mine); }).join('') + '</div>' : '') +
+      (lf.length ? '<p class="mini">出会いたい仲間</p><div class="chips">' + lf.map(function (t) { return '<span class="chip' + (mlf.indexOf(t) >= 0 ? ' common' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '');
+  }
+  // 価値観：大切にしていること（パネルで選ぶ）。保存は values の「大切にしていること」1件（ほかの問いは消さずに残す）
+  var CARE_Q = '大切にしていること';
+  var VALUE_PICKS = [['お互いのペース', 'clock'], ['楽しむ気持ち', 'smile'], ['相手への思いやり', 'heart'], ['自分らしさ', 'leaf'], ['誠実さ', 'shield'], ['長く続く関係', 'users'],
+    ['感謝を伝えること', 'gift'], ['挑戦する気持ち', 'trophy'], ['好きを大切に', 'star'], ['のんびりした時間', 'cup'], ['約束を守ること', 'pen'], ['新しい発見', 'compass']];
+  var VALUE_PICK_MAX = 5;
+  function careValues(p) { var v = (p.values || []).filter(function (x) { return x && x.q === CARE_Q && x.show !== false; })[0]; return v ? String(v.a || '').split('・').map(function (x) { return x.trim(); }).filter(Boolean) : []; }
+  function valueIcon(l) { var x = VALUE_PICKS.filter(function (v) { return v[0] === l; })[0]; return x ? x[1] : 'spark'; }
+  function valuesV63(p, o) {
+    var list = careValues(p);
+    if (!list.length) return v63Own(o) ? v63Head('values', '価値観', 'care-edit', o) + v63Empty('care-edit', '大切にしていることを選ぶ', o) : '';
+    return v63Head('values', '価値観', 'care-edit', o) + '<p class="mini">' + CARE_Q + '</p><ul class="chips tg63-l">' + list.map(function (l) { return '<li class="chip lchip tg63">' + lg(valueIcon(l)) + esc(l) + '</li>'; }).join('') + '</ul>';
+  }
+  // v6.3：本文の並び（本人・公開確認・相手のページで同じ。/t/ も lib/starconnect-share.mjs で同じ順）
+  function bodyV63(p, o, vis, order, raw) {
+    var own = v63Own(o), body = '', shown = 0, seenA = {};
+    var bl = function (b) { var x = blockHtml({ id: b.id, show: true }, p, o, b.idx, raw.length, true); if (x) shown++; return x || ''; };
+    var builtIn = function (id) { return C.BLOCK_IDS ? C.BLOCK_IDS.indexOf(id) >= 0 : !(p.custom && p.custom[id]); };
+    var isOn = function (id) { return o.own && !UI.previewAs ? true : vis.indexOf(id) >= 0; };
+    body += aboutV63(p, o);
+    // 交流（声のかけ方 → 人数 → 送る操作）
+    var wel = order.filter(function (b) { return b.id === 'welcome'; }).map(bl).join('');
+    var rxs = !o.own || UI.previewAs ? reactStrip(p, !!UI.previewAs) : '', cnt = !o.own && LIVE.on ? rxAppHtml(p) : '';
+    var social = commonCard(p, o) + talkHtml(p, o) + (!o.own && F('interaction') ? relationPanel(p) : '');
+    var gp = C.GENDER_PREFS[p.genderPref] ? '<p class="v63-gp"><span>交流したい相手</span>' + esc(C.GENDER_PREFS[p.genderPref]) + '</p>' : '';
+    if (wel || rxs || cnt || social || gp || own) body += v63Head('welcome', '交流', 'welcome-edit', o) + (wel || gp ? '' : v63Empty('welcome-edit', 'DM・タメ口・マルチ・VC などを選ぶ', o)) + wel + gp + cnt + rxs + social;
+    // 私の旅
+    var card = cardFigure(p, o), party = '';
+    if (isOn('party')) { var px = SEC.party(p, o); if (px || own) party = v63Head('', 'お気に入り編成', 'party-edit', o, true) + (px || v63Empty('party-edit', 'お気に入りの編成を登録する（4人を選ぶだけ）', o)); }
+    var uid = typeof uidRow === 'function' ? uidRow(p, o) : '';
+    var jr = favV63(p, o) + elbV63(p, o) + basicV63(p, o) + (uid ? '<div class="v63-uid">' + uid + '</div>' : '') + party + playV63(p, o);
+    if (card || jr) { body += '<span id="pf-journey"></span>' + v63Head('journey', '私の旅', '', o) + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + '<div class="v63-j">' + jr + '</div>'; shown++; }
+    // 私らしさ（診断。本人が飾った時だけ）
+    var self = order.filter(function (b) { return b.area === 'self'; }).map(bl).join('');
+    if (self) { body += v63Head('self', S6_AREA.self, '', o) + self; seenA.self = 1; }
+    // 価値観（大切にしていること）
+    if (isOn('values') || own) { var vv = valuesV63(p, o); if (vv) { body += vv; shown++; } }
+    // 自分で足した項目（「＋」から）。既製の「私の世界」などは出さない
+    var cust = order.filter(function (b) { return !builtIn(b.id) && b.area !== 'self' && b.area !== 'welcome'; }).map(bl).join('');
+    if (cust) body += '<div class="v63-cust">' + cust + '</div>';
+    return { html: body, shown: shown, seen: seenA };
+  }
+  // ---------- v6.3：項目ごとの編集シート ----------
+  function v63Actions() { return '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div>'; }
   function introSheet() {
-    openSheet('<h2 class="sheet-t">自己紹介を編集</h2><p class="faint">表示名・紹介文・年齢・性別を直せます。タグとリンクは、それぞれの欄から直せます。</p>' +
-      '<div class="menu-list"><button class="mi" data-act="shared-edit">' + I.edit + '<span>表示名</span>' + I.chev + '</button>' +
-      '<button class="mi" data-act="sec-edit" data-sec="about">' + I.edit + '<span>紹介文</span>' + I.chev + '</button>' +
-      '<button class="mi" data-act="ag-edit">' + I.edit + '<span>年齢・性別</span>' + I.chev + '</button></div>' +
-      '<button class="btn line block" data-act="close-sheet">閉じる</button>');
+    var m = me(), v = m.about || m.headline || '', tags = tagList(m);
+    openSheet('<form id="introForm"><h2 class="sheet-t">私について</h2><p class="faint">自由に書けます（' + C.ABOUT_LINES + '行・' + C.ABOUT_MAX + '字まで）。</p>' +
+      '<label class="field"><span class="vh">自己紹介</span><textarea name="about" rows="10" maxlength="' + C.ABOUT_MAX + '" placeholder="例：週末の夜に、のんびり探索しています。&#10;推しはタルタリヤ。景色のいい場所を見つけるのが好きです。">' + esc(v) + '</textarea></label>' +
+      '<p class="faint" id="introCount"></p>' +
+      '<p class="mini">プロフィールタグ</p>' + (tags.length ? '<ul class="chips tg63-l">' + tags.map(function (l) { return '<li class="chip lchip tg63">' + lg(ptagIcon(l)) + esc(l) + '</li>'; }).join('') + '</ul>' : '<p class="faint">まだ選んでいません。</p>') +
+      '<button type="button" class="btn line block" data-act="ptag-edit">' + I.edit + 'タグを選ぶ（' + C.PTAG_MAX + '件まで）</button>' + v63Actions() + '</form>');
+    introCount();
+  }
+  function introCount() { var t = document.querySelector('#introForm textarea'), c = document.getElementById('introCount'); if (!t || !c) return; var n = t.value.split('\n').length; c.textContent = n + '/' + C.ABOUT_LINES + '行・' + t.value.length + '/' + C.ABOUT_MAX + '字'; c.classList.toggle('warn', n > C.ABOUT_LINES); }
+  function favSheet() {
+    var m = me(), list = (m.oshi || []).slice(0, FAV_CHAR_MAX), notes = m.oshiNotes || {}, rows = '';
+    for (var i = 0; i < FAV_CHAR_MAX; i++) {
+      var n = list[i] || '';
+      rows += '<div class="fav63-f"><label class="field"><span>' + (i + 1) + '人目</span><input name="fav' + i + '" list="fcChars" maxlength="20" autocomplete="off" value="' + esc(n) + '" placeholder="キャラの名前（例：タルタリヤ）"></label>' +
+        '<label class="field"><span>好きな理由 <em>任意・' + C.OSHI_NOTE_LINES + '行まで</em></span><textarea name="why' + i + '" rows="3" maxlength="' + C.OSHI_NOTE_MAX + '" placeholder="例：不器用でも信念を貫くところ">' + esc(notes[n] || '') + '</textarea></label></div>';
+    }
+    openSheet('<form id="favForm"><h2 class="sheet-t">好きなキャラ</h2><p class="faint">' + FAV_CHAR_MAX + '人まで。選んだキャラの元素の色で表示します。</p>' + rows +
+      '<datalist id="fcChars">' + C.CHARACTERS.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>' + v63Actions() + '</form>');
+  }
+  function elbSheet() {
+    var m = me(), cur = m.battle || [];
+    openSheet('<form id="elbForm" class="bt-pick"><h2 class="sheet-t">好きな元素・戦い方</h2>' + elementPicker(elementsOf(m)) +
+      '<p class="mini">戦い方のこだわり <em class="faint">' + C.BATTLE_MAX + 'つまで</em></p>' + (cur.length > C.BATTLE_MAX ? '<p class="notice">' + I.info + '<span>前に' + cur.length + 'つ選んでいます。残したい' + C.BATTLE_MAX + 'つになるよう外してください。</span></p>' : '') +
+      '<div class="bt-grid">' + C.BATTLE_STYLES.map(function (b) { return battleCard(b, cur.indexOf(b.id) >= 0, 'bt-tap'); }).join('') + '</div>' + v63Actions() + '</form>');
+  }
+  var PLATFORMS63 = ['PC', 'PS5', 'PS4', 'iOS', 'Android', 'Xbox'];
+  function basicSheet() {
+    var m = me(), plat = String(m.platform || '').split(/[・\/、,\s]+/).filter(Boolean);
+    var sel = function (name, list, v) { var has = !v || list.indexOf(v) >= 0; return '<select name="' + name + '"><option value="">未設定</option>' + (has ? '' : '<option selected>' + esc(v) + '</option>') + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; };
+    var wl = String(m.worldLevel || '').replace(/^WL\s*/i, '');
+    openSheet('<form id="basicForm"><h2 class="sheet-t">プレイ情報</h2><p class="faint">どれも任意です。プロフィールカードにも使われます。</p>' +
+      '<div class="row"><label class="field"><span>冒険ランク</span><input name="ar" inputmode="numeric" maxlength="2" value="' + esc(m.ar || '') + '" placeholder="1〜60"></label>' +
+      '<label class="field"><span>世界ランク</span>' + sel('worldLevel', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], wl) + '</label></div>' +
+      '<label class="field"><span>活動時間</span><input name="hours" maxlength="30" value="' + esc(m.hours || '') + '" placeholder="例：平日 21:00–24:00"></label>' +
+      '<div class="field"><span>プレイ環境 <em>複数選べます</em></span><div class="seg-chips">' + PLATFORMS63.map(function (x) { return '<button type="button" class="chip" data-multi="plat" data-v="' + x + '" aria-pressed="' + (plat.indexOf(x) >= 0) + '">' + x + '</button>'; }).join('') + '</div></div>' +
+      '<div class="row"><label class="field"><span>サーバー</span>' + sel('server', PROF.options.server || [], m.server || '') + '</label>' +
+      '<label class="field"><span>プレイ歴</span><input name="since" maxlength="30" value="' + esc(m.since || '') + '" placeholder="例：2021年から"></label></div>' +
+      '<p class="faint">UID は別の欄（UID）から登録します。</p>' + v63Actions() + '</form>');
+  }
+  function playSheet() {
+    var m = me(), cur = C.playOf(m), lf = m.lookingFor || [];
+    openSheet('<form id="playForm"><h2 class="sheet-t">原神で好きなこと・旅の楽しみ方</h2>' +
+      '<div class="field"><span>原神で好きなこと <em>' + C.PLAY_MAX + 'つまで</em></span><div class="seg-chips">' + C.GAME_LIKES.map(function (l) { return '<button type="button" class="chip" data-act="play-tap" data-v="' + esc(l) + '" aria-pressed="' + (cur.indexOf(l) >= 0) + '">' + lg(C.likeIcon(l) || 'spark') + esc(l) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="field"><span>出会いたい仲間 <em>複数選べます</em></span><div class="seg-chips">' + (PROF.options.lookingFor || []).map(function (l) { return '<button type="button" class="chip" data-multi="lf" data-v="' + esc(l) + '" aria-pressed="' + (lf.indexOf(l) >= 0) + '">' + esc(l) + '</button>'; }).join('') + '</div></div>' + v63Actions() + '</form>');
+  }
+  function careSheet() {
+    var cur = careValues(me());
+    openSheet('<form id="careForm"><h2 class="sheet-t">価値観</h2><p class="faint">' + CARE_Q + 'を ' + VALUE_PICK_MAX + ' つまで選べます。</p><div class="lk-grid v63-vg">' +
+      VALUE_PICKS.map(function (v) { var on = cur.indexOf(v[0]) >= 0; return '<button type="button" class="lk' + (on ? ' on' : '') + '" data-multi="care63" data-v="' + esc(v[0]) + '" aria-pressed="' + on + '">' + lg(v[1]) + '<span>' + esc(v[0]) + '</span></button>'; }).join('') +
+      '</div>' + v63Actions() + '</form>');
+  }
+  // 「プロフィールを編集」（X と同じ）：アイコン・背景・名前・年代・性別・MBTI・SNS。タイプ・自己紹介は各欄で
+  function quickKeep() { var f = document.getElementById('quickForm'); if (!f) return; var d = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name) d[el.name] = el.type === 'checkbox' ? el.checked : el.value; }); UI.quickDraft = d; }
+  function quickFields(m) {
+    var d = UI.quickDraft || {}, val = function (k, v) { return k in d ? d[k] : v; }, minor = m.minor || m.age === '10代';
+    var opt = function (list, v, none) { return '<option value="">' + (none || '未設定') + '</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
+    var age = val('age', m.age || ''), gen = val('gender', m.gender || '');
+    return '<hr class="rule"><form id="quickForm" class="quick-f">' +
+      '<label class="field"><span>名前</span><input name="name" maxlength="24" value="' + esc(val('name', m.name)) + '"></label>' +
+      '<div class="row"><label class="field"><span>年齢の表示</span><select name="age">' + opt(C.AGE_BANDS, age) + '</select></label><label class="field"><span>性別</span><select name="gender">' + opt(C.GENDERS, gen) + '</select></label></div>' +
+      '<div class="row sf-pub"><label class="chk"><input type="checkbox" name="agePublic"' + (val('agePublic', !!m.agePublic) && !minor ? ' checked' : '') + (minor ? ' disabled' : '') + '> 年齢をページに出す</label><label class="chk"><input type="checkbox" name="genderPublic"' + (val('genderPublic', !!m.genderPublic) ? ' checked' : '') + '> 性別をページに出す</label></div>' +
+      (minor ? '<p class="faint">10代の方は、年齢をページに出せません。</p>' : '') +
+      '<label class="field"><span>MBTI <em>自己申告・任意</em></span><select name="mbti"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (val('mbti', m.mbti || '') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>交流したい相手 <em>任意・選んだ時だけページに出ます</em></span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + (val('genderPref', m.genderPref || '') === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
+      '<p class="mini sf-h">SNS・リンク</p><p class="faint">入れたものは、名前の下のマークから開けます。空にすると外します。</p>' +
+      SNS_FIELDS.map(function (r) { var v0 = r[0] === 'x' ? (snsOf(m, 'x') || (LIVE.on && LIVE.account && LIVE.account.xUrl ? '@' + LIVE.account.xUrl.replace(/^https:\/\/x\.com\//, '') : '')) : snsOf(m, r[0]); return '<label class="field sns-f"><span class="sns-k">' + linkIcon(r[0]) + esc(r[1]) + '</span><input name="sns_' + r[0] + '" maxlength="200" autocomplete="off" value="' + esc(val('sns_' + r[0], v0)) + '" placeholder="' + esc(r[2]) + '"></label>'; }).join('') +
+      '<p class="faint">年齢・性別は「ページに出す」を選んだ時だけ、名前の横に出ます（例：20↑ / ♀ / INFP）。MBTI は自己申告で、元素診断の結果とは別です。</p>' +
+      '<button class="btn block" type="submit">保存</button></form>';
   }
   function renderProfile(p, o) {
     var m = o.own ? me() : null, cov = coverOf(p);
@@ -897,7 +1094,7 @@
     var raw = o.edit ? m.blocks.map(function (b) { return { id: b.id, show: b.show }; }) : p.blocks.map(function (id) { return { id: id, show: true }; });
     var AO = ['welcome', 'journey', 'self', 'about', 'world'];
     var order = C.groupByArea(raw, p.custom).filter(function (b) { return b.show; }).sort(function (x, y) { return (AO.indexOf(x.area) - AO.indexOf(y.area)) || (x.idx - y.idx); });
-    var shown = 0, body = '', seen = {}, card = cardFigure(p, o), jh = journeyHead(p, o);
+    var shown = 0, body = '', seen = {};
     var openArea = function (a) {
       if (seen[a]) return '';
       seen[a] = true; return '<h2 class="area-h" data-area="' + a + '">' + '<span class="en">' + (SEC_EN_AREA[a] || '') + '</span>' + esc(S6_AREA[a] || C.AREAS[a]) + '</h2>';
@@ -910,15 +1107,7 @@
       });
       return out;
     };
-    body += aboutHtml(p, o, has);
-    // 交流：声のかけ方（本人の設定）→ 人数（押すと一覧）→ 送る操作。本人のページには送るボタンを出さない
-    var wel = blocksOf('welcome'), rxs = !o.own || prev ? reactStrip(p, prev) : '', cnt = !o.own && LIVE.on ? rxAppHtml(p) : '';
-    var social = commonCard(p, o) + talkHtml(p, o) + (!o.own && F('interaction') ? relationPanel(p) : '');
-    if (wel || rxs || cnt || social) body += openArea('welcome') + wel + cnt + rxs + social;
-    // 私の旅
-    var jb = blocksOf('journey'), tog = togetherHtml(p, o);
-    if (card || jh || jb || tog) { body += '<span id="pf-journey"></span>' + openArea('journey') + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + (jh || '') + jb + tog; if (jh) shown++; }
-    ['self', 'about', 'world'].forEach(function (a) { var x = blocksOf(a); if (x) body += openArea(a) + x; });
+    var bv = bodyV63(p, o, vis, order, raw); body += bv.html; shown += bv.shown; seen.self = bv.seen.self;
     h += '<div class="pf-blocks">' + (o.edit ? '<button class="ins" data-act="add-sec" data-after="-1" aria-label="先頭にブロックを追加">' + I.plus + '</button>' : '') + body + '</div>';
     if (o.edit) h += '<button class="add-sec" data-act="add-sec">' + I.plus + 'ブロックを追加</button>';
     else if (owner && P1 && o.home) h += growGuide(m);
@@ -935,7 +1124,7 @@
     return '<div class="own-stats" aria-label="このページの反応（この集計は本人だけに表示）"><span><b>' + st.views + '</b>ページ閲覧</span><span><b>' + st.hearts + '</b>共感</span><span><b>' + st.stars + '</b>仲良くしたい</span><em>この集計は本人だけに表示</em></div>';
   }
   function paraOf(p) { return !!(p.about || p.headline); }
-  var SEC_EN_AREA = { about: 'FAVORITES', journey: 'JOURNEY', welcome: 'SOCIAL', world: 'WORLD', self: 'NATURE' };
+  var SEC_EN_AREA = { intro: 'ABOUT', values: 'VALUES', about: 'FAVORITES', journey: 'JOURNEY', welcome: 'SOCIAL', world: 'WORLD', self: 'NATURE' };
   var AREA_SKIP_TITLE = { journey: 1, welcome: 1, eti: 1 };   // 領域の見出しと同じ名前のブロックは、小見出しを省く
   function linkIcon(kind) { return ({ x: I.xMark, youtube: I.play, twitch: I.broadcast, instagram: I.camera, hoyolab: I.layers, blog: I.book })[kind] || I.globe; }
   // 他の人のページ：あなたとの共通点と、控えめな交流の操作（常時固定はしない）
@@ -3295,12 +3484,12 @@
   function talkHtml(p, o) {
     if (o.own || guest() || !(F('reactions') || F('interaction'))) return '';
     var tt = C.talkTopics(S, S.me, p.id);
-    if (!tt || (!tt.topics.length && !tt.closeness.length)) return '';
+    if (!tt || !tt.topics.length) return '';   // v6.3：距離の縮め方は出さない
     var ib = C.icebreaker(S, S.me, p.id);
     return '<details class="talk"><summary>' + I.spark + esc(p.name) + 'さんに声をかけるなら</summary>' +
       (tt.rest ? '<p class="faint">いまは交流をお休み中です。落ち着いた頃に声をかけてみてください。</p>' : '') +
       (tt.topics.length ? '<p class="mini">公開しているページから見つかった話題</p><ul class="talk-list">' + tt.topics.map(function (x) { return '<li><span>' + esc(x) + '</span><button class="icon-btn" data-act="talk-copy" data-t="' + esc(x) + '" aria-label="コピー">' + ICOPY + '</button></li>'; }).join('') + '</ul>' : '') +
-      (tt.closeness.length ? '<p class="mini">' + esc(p.name) + 'さんの距離の縮め方</p><p class="talk-close">' + tt.closeness.map(esc).join('・') + '</p>' : '') +
+      (false ? '<p class="mini">' + esc(p.name) + 'さんの距離の縮め方</p><p class="talk-close">' + tt.closeness.map(esc).join('・') + '</p>' : '') +
       (ib && ib.text ? '<p class="mini">はじめのひとことの例</p><p class="ib-text">' + esc(ib.text) + '</p><button class="btn line small" data-act="ib-copy" data-to="' + esc(p.id) + '">' + ICOPY + '例文をコピー</button>' : '') +
       '<p class="faint">送るかどうかは、あなたが決めます。星縁から自動で送ることはありません。</p></details>';
   }
@@ -3415,14 +3604,13 @@
     var m = me(), pv = C.publicProfile(S, m.id, m.id) || {}, pos = m.avatarPos || { x: 50, y: 50 };
     var up = function (kind, label) { return '<label class="btn line small upl">' + I.image + label + '<input type="file" accept="image/*" data-mupload="' + kind + '" data-from="ava" hidden></label>'; };
     var qk = !!UI.avaQuick, hlv = UI.quickHl != null ? UI.quickHl : (m.headline || '');
-    openSheet('<h2 class="sheet-t">' + (qk ? 'プロフィールを編集' : '写真と背景') + '</h2><p class="faint">' + (qk ? 'アイコン・背景・ひとことを変えられます。旅人カードの画像とは別です。' : '旅人カードの画像とは別に選べます。') + '</p>' +
+    openSheet('<h2 class="sheet-t">' + (qk ? 'プロフィールを編集' : '写真と背景') + '</h2><p class="faint">' + (qk ? 'アイコン・背景・名前・年代・性別・MBTI・SNS を変えられます。自己紹介やほかの項目は、ページの各欄の「編集」から直せます。' : '旅人カードの画像とは別に選べます。') + '</p>' +
       '<div class="ava-prev"' + pac(m) + '>' + (pv.avatar ? '<span class="hero-ava">' + avaImg(pv) + '</span>' : '<span class="hero-ava glyph">' + (ELI[keyOf(m)] || '') + '</span>') + '</div>' +
       '<div class="row center">' + up('avatar', pv.avatar ? '写真を選び直す' : '写真を選ぶ') + (pv.avatar ? '<button class="btn line small" data-act="ava-clear">元素の印に戻す</button>' : '') + '</div>' +
       (pv.avatar ? (qk ? '<div class="row center"><button class="btn line small" data-act="ava-menu">写真の位置を調整</button></div>' : cropHtml(asset(pv.avatar), pos)) : '<p class="faint">写真がない時は、名前と本人の言葉がページの主役になります。</p>') +
       '<hr class="rule"><p class="mini">背景（ページのいちばん上に横長で出ます）</p>' + (pv.banner ? '<figure class="ava-bn"><img src="' + esc(asset(pv.banner)) + '" alt=""></figure>' : '') +
       '<div class="row">' + up('banner', pv.banner ? '背景を選び直す' : '背景を選ぶ') + (pv.banner ? '<button class="btn line small" data-act="banner-clear">背景を外す</button>' : '') + '</div>' +
-      (qk ? '<hr class="rule"><form id="quickForm" class="quick-f"><label class="field"><span>ひとこと（' + C.HEADLINE_LINES + '行・' + C.HEADLINE_MAX + '字まで）</span><textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '" placeholder="例：週末の夜に、のんびり探索できる人を探しています">' + esc(hlv) + '</textarea></label>' +
-        '<button class="btn block" type="submit">保存</button></form>' : '') +
+      (qk ? quickFields(m) : '') +
       '<button class="btn line block" data-act="close-sheet">' + (qk ? 'キャンセル' : '閉じる') + '</button>');
     if (!qk) cropBind();
   }
@@ -3749,10 +3937,10 @@
   }
   // 第29回：編集できるものを5つの分類にまとめた入口（ページ上の各項目を直接押しても同じ画面が開く。設定は一か所ずつ）
   var EDIT_GROUPS = [
-    ['基本情報', [['shared-edit', '', '名前・ひとこと'], ['ag-edit', '', '年齢の表示・性別'], ['sec-edit', 'about', '自己紹介'], ['hl-edit', '', '伝えたいこと3つ'], ['mood-edit', '', '今の気分']]],
+    ['基本情報', [['prof-quick', '', '名前・年代・性別・MBTI・SNS'], ['intro-edit', '', '自己紹介'], ['ptag-edit', '', 'プロフィールタグ']]],
     ['見た目', [['design-open', '', 'テーマ・表紙'], ['ava-menu', '', '写真と背景'], ['starter-open', '', '項目の並び（はじめ方）']]],
-    ['私との付き合い方', [['welcome-edit', '', '交流の歓迎・距離の縮め方'], ['together-edit', '', '一緒に旅をするなら']]],
-    ['趣味・価値観', [['like-pick', '', '好きなもの'], ['sec-edit', 'values', '大切にしていること'], ['sec-edit', 'playstyle', '旅の楽しみ方']]],
+    ['交流', [['welcome-edit', '', '交流の歓迎・配慮してほしいこと']]],
+    ['原神・価値観', [['fav-edit', '', '好きなキャラ'], ['elb-edit', '', '好きな元素・戦い方'], ['basic-edit', '', 'プレイ情報'], ['play-edit', '', '原神で好きなこと・旅の楽しみ方'], ['care-edit', '', '価値観（大切にしていること）']]],
   ];
   function editMenuSheet() {
     openSheet('<h2 class="sheet-t">編集する項目</h2>' + EDIT_GROUPS.map(function (g) {
@@ -3887,7 +4075,6 @@
     // 一覧表ではなく、短い文章とタグ。未設定の項目は何も言わない
     var sm = C.welcomeSummary(p), h = '';
     if (p.welcomeNote) h += '<p class="wel-lead">' + esc(p.welcomeNote) + '</p>';
-    if (p.closeness && p.closeness.length) h += '<div class="wel-close"><span class="k">どんなふうに仲良くなりたい？</span><p>' + p.closeness.map(esc).join('<br>') + '</p>' + (p.closenessNote ? '<p class="faint">' + esc(p.closenessNote) + '</p>' : '') + '</div>';
     // 第12回：同じ条件はまとめる（「仲良くなってから」を項目ごとに繰り返さない）
     var g = C.welcomeGroups(p);
     var grp = function (cls, icon, k, items) { return items.length ? '<div class="wg ' + cls + '"><span class="wg-k">' + icon + esc(k) + '</span><div class="wg-chips">' + items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' : ''; };
@@ -3910,8 +4097,6 @@
           return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.WELCOME_LEVELS[v]) : '選ばない') + '</button>';
         }).join('') + '</div></div>';
       }).join('') +
-      '<div class="dz"><p class="mini">どんなふうに仲良くなりたい？ <em>自分に近いものを ' + C.CLOSE_MAX + ' つまで</em></p><div class="chips">' + C.CLOSENESS.map(function (x) { return '<button type="button" class="chip" data-multi="closeness" data-v="' + esc(x) + '" aria-pressed="' + ((m.closeness || []).indexOf(x) >= 0) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
-      '<label class="field"><span>自分の言葉で補足 <em>' + C.CLOSE_NOTE_MAX + '字まで</em></span><input name="cnote" maxlength="' + C.CLOSE_NOTE_MAX + '" value="' + esc(m.closenessNote || '') + '" placeholder="例：最初はリプで少しずつ話せるとうれしいです。"></label></div>' +
       '<label class="field"><span>ひとこと <em>' + C.WELCOME_NOTE_MAX + '字まで</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
       '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
   }
@@ -4699,8 +4884,6 @@
   function interactionEditor() {
     var m = me(), w = m.welcome || {}, care = m.care || [];
     openSheet('<form id="welForm" class="wel-form"><h2 class="sheet-t">私との付き合い方</h2><p class="faint">自分が心地よい交流スタイルを選びましょう。選ばない項目は表示しません（「歓迎」とはみなしません）。いつでも変えられます。</p>' +
-      '<div class="wf-row"><p class="wf-k">どんなふうに仲良くなりたい？ <em class="faint">自分に近いものを ' + C.CLOSE_MAX + ' つまで</em></p><div class="seg-chips">' + C.CLOSENESS.map(function (x) { return '<button type="button" class="pill" data-multi="closeness" data-v="' + esc(x) + '" aria-pressed="' + ((m.closeness || []).indexOf(x) >= 0) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
-      '<label class="field"><span>自分の言葉で補足 <em>任意・' + C.CLOSE_NOTE_MAX + '字まで</em></span><input name="cnote" maxlength="' + C.CLOSE_NOTE_MAX + '" value="' + esc(m.closenessNote || '') + '" placeholder="例：最初はリプで少しずつ話せるとうれしいです。"></label></div><hr class="rule">' +
       C.WELCOME_KEYS.map(function (k) {
         var d = C.WELCOME_OPTS[k];
         return '<div class="wf-row"><p class="wf-k">' + esc(d.label) + '</p><div class="seg-chips">' + Object.keys(d.opts).map(function (v) {
@@ -4862,7 +5045,7 @@
   document.addEventListener('input', function (e) { var r = e.target && e.target.closest && e.target.closest('[data-crop]'); if (!r || !UI.crop) return; UI.crop[r.getAttribute('data-crop')] = +r.value; cropPaint(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('zooming')) { closeZoom(); return; } if (document.body.classList.contains('zooming') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { openZoom(UI.zoomSet, (UI.zoomI | 0) + (e.key === 'ArrowRight' ? 1 : -1)); return; } if (e.target && (e.target.id === 'cpQ' || /^iq_/.test(e.target.name || '')) && e.key === 'Enter') e.preventDefault(); if (e.target && e.target.id === 'fcIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); favAdd(); } });
   // 自分の言葉に書き換えたら、選んでいた選択肢の印を外す
-  document.addEventListener('input', function (e) { var n = e.target && e.target.name; if (n && /^iq_/.test(n)) { var fm = e.target.form; Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + n.slice(3) + '"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === e.target.value)); }); } });
+  document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#introForm')) introCount(); var n = e.target && e.target.name; if (n && /^iq_/.test(n)) { var fm = e.target.form; Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + n.slice(3) + '"]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === e.target.value)); }); } });
   function editActFor(id) { return ({ welcome: 'welcome-edit', likes: 'like-pick', battle: 'battle-pick', party: 'party-edit' })[id] || 'sec-edit'; }
 
   SEC_EN.battle = 'BATTLE STYLE'; SEC_EN.party = 'MY PARTY';
@@ -5041,7 +5224,7 @@
     if (a === 'rx-retry') { var bx = document.querySelector('[data-rx-slug]'); if (bx) { delete RXC[bx.getAttribute('data-rx-slug')]; fillRx(); } return; }
     if (a === 'close-sheet-go') { closeSheet(true); location.hash = el.getAttribute('href') || '#/me'; return; }
     if (a === 'ptag-more') { UI.ptOpen = UI.ptOpen === id ? null : id; rerenderKeep(); return; }
-    if (a === 'ptag-edit') { var mp = me(); UI.ptDraft = { tags: (mp.ptags || []).slice(), show: mp.ptagsShow === true, q: '', swap: null, last: null }; openSheet(ptagSheet()); return; }
+    if (a === 'ptag-edit') { var mp = me(); UI.ptDraft = { tags: (mp.ptags || []).slice(), show: mp.ptagsShow === true || !(mp.ptags || []).length, q: '', g: '', swap: null, last: null }; openSheet(ptagSheet()); return; }
     if (a && a.indexOf('ptag-') === 0 && UI.ptDraft) {
       var d = UI.ptDraft, i = +id;
       if (a === 'ptag-pick') {
@@ -5054,11 +5237,13 @@
       else if (a === 'ptag-undo' && d.last) { d.tags = d.last; d.last = null; }
       else if (a === 'ptag-del') { d.last = d.tags.slice(); d.tags.splice(i, 1); }
       else if (a === 'ptag-move') { var j = i + (+to); if (j >= 0 && j < d.tags.length) { d.last = d.tags.slice(); var t = d.tags[i]; d.tags[i] = d.tags[j]; d.tags[j] = t; } }
-      else if (a === 'ptag-clear') d.q = '';
+      else if (a === 'ptag-clear') { d.q = ''; d.g = ''; }
+      else if (a === 'ptag-group') { d.g = id; d.q = ''; }
+      else if (a === 'ptag-back') d.g = '';
       else if (a === 'ptag-save') {
         var sh = document.getElementById('ptShow'); if (sh) d.show = !!sh.checked;
         var res = commit(function (st) { return C.setProfileTags(st, st.me, st.me, { tags: d.tags, show: d.show }); });
-        if (res && res.ok === false) { toast(res.error === 'too_many' ? '新しく足すときは合計6件までです。先に外してから足してください。' : '保存できませんでした。選んだタグは残っています。'); return; }
+        if (res && res.ok === false) { toast(res.error === 'too_many' ? '新しく足すときは合計' + C.PTAG_MAX + '件までです。先に外してから足してください。' : '保存できませんでした。選んだタグは残っています。'); return; }
         UI.ptDraft = null; closeSheet(true); rerenderKeep(); toast('プロフィールタグを保存しました'); return;
       }
       ptagRepaint(false); return;
@@ -5287,7 +5472,7 @@
     }
     else if (a === 'ib-copy') { var ibx = C.icebreaker(S, S.me, el.getAttribute('data-to')); if (ibx) { track('icebreaker_copy', { source: 'profile' }); copyText(ibx.text, '例文をコピーしました。X で、自分の言葉に直して送ってください。'); } return; }
     else if (a === 'welcome-edit') { interactionEditor(); return; }
-    else if (a === 'shared-edit') { UI.avaQuick = false; UI.quickHl = null; sharedEditor(); return; }
+    else if (a === 'shared-edit') { UI.avaQuick = true; UI.quickDraft = null; avaSheet(); return; }   // v6.3：全体の入力フォームはやめ、名前の欄の「プロフィールを編集」へ
     else if (a === 'setup-back') { var si = C.SETUP_STEPS.indexOf(UI.setupStep); UI.setupStep = C.SETUP_STEPS[Math.max(0, si - 1)]; render(); return; }
     else if (a === 'setup-skip') { UI.skipSocial = true; UI.setupStep = 'design'; track('setup_step', { mode: 'welcome_skipped' }); render(); return; }
     else if (a === 'setup-later') { toast('保存しました。マイページからいつでも公開できます。'); go('#/me'); return; }
@@ -5482,7 +5667,12 @@
     else if (a === 'proof') { proofSheet(el.getAttribute('data-owner'), el.getAttribute('data-rec')); return; }
     else if (a === 'proof-edit') { if (needAuth(location.hash)) return; proofEditSheet(); return; }
     else if (a === 'ava-menu') { UI.avaQuick = false; UI.quickHl = null; avaSheet(); return; }
-    else if (a === 'prof-quick') { UI.avaQuick = true; UI.quickHl = null; avaSheet(); return; }
+    else if (a === 'prof-quick') { UI.avaQuick = true; UI.quickDraft = null; avaSheet(); return; }
+    else if (a === 'fav-edit') { favSheet(); return; }
+    else if (a === 'elb-edit') { elbSheet(); return; }
+    else if (a === 'basic-edit') { basicSheet(); return; }
+    else if (a === 'play-edit') { playSheet(); return; }
+    else if (a === 'care-edit') { careSheet(); return; }
     else if (a === 'crop-reset') { UI.crop = { x: 50, y: 50, z: 100 }; cropPaint(); return; }
     else if (a === 'crop-save') { cropSave(); return; }
     else if (a === 'memorial') { memorialSheet(); return; }
@@ -5520,7 +5710,7 @@
       rerenderKeep(); return;
     }
     else if (a === 'ava-clear' || a === 'banner-clear') {
-      var qta2 = document.querySelector('#quickForm textarea'); if (qta2) UI.quickHl = qta2.value;
+      quickKeep();
       var ra = commit(function (s) { return C.setAvatar(s, s.me, s.me, a === 'ava-clear' ? { clear: true } : { clearBanner: true }); });
       toast(ra.ok ? (a === 'ava-clear' ? '元素の印に戻しました' : '背景を外しました') : errText(ra.error)); rerenderKeep(); avaSheet(); return;
     } else if (a === 'spot-set') {
@@ -5695,7 +5885,8 @@
     if (iq) { var qid = iq.getAttribute('data-iq'), was = iq.getAttribute('aria-pressed') === 'true', fm = iq.closest('form'); Array.prototype.forEach.call(fm.querySelectorAll('[data-iq="' + qid + '"]'), function (b) { b.setAttribute('aria-pressed', 'false'); }); if (!was) iq.setAttribute('aria-pressed', 'true'); fm.elements['iq_' + qid].value = was ? '' : iq.getAttribute('data-v'); return; }
     var mu = t.closest('[data-multi]');
     if (mu && mu.getAttribute('data-multi') === 'play' && mu.getAttribute('aria-pressed') !== 'true' && document.querySelectorAll('[data-multi="play"][aria-pressed="true"]').length >= C.PLAY_MAX) { toast('原神で好きなことは' + C.PLAY_MAX + 'つまでです（選んだものはそのままです）'); return; }
-    if (mu) { mu.setAttribute('aria-pressed', mu.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
+    if (mu && mu.getAttribute('data-multi') === 'care63' && mu.getAttribute('aria-pressed') !== 'true' && document.querySelectorAll('[data-multi="care63"][aria-pressed="true"]').length >= VALUE_PICK_MAX) { toast(VALUE_PICK_MAX + 'つまで選べます'); return; }
+    if (mu) { var mon = mu.getAttribute('aria-pressed') !== 'true'; mu.setAttribute('aria-pressed', String(mon)); if (mu.classList.contains('lk')) mu.classList.toggle('on', mon); return; }
     var tz = t.closest('[data-tap]');
     if (tz && !t.closest('a[href], button, input, textarea, select, label, [data-act], .proofs')) { var pen = tz.querySelector('.sec-pen'); if (pen) { pen.click(); return; } }
     var a = t.closest('[data-act]');
@@ -5743,7 +5934,7 @@
     if ((bu || mu2) && e.target.files && e.target.files[0]) {
       var kind = mu2 ? mu2.getAttribute('data-mupload') : 'image', maxKB = kind === 'avatar' ? C.MEDIA_LIMITS.avatarKB : kind === 'banner' ? C.MEDIA_LIMITS.bannerKB : C.MEDIA_LIMITS.imageKB;
       if (bu) syncDraft();
-      var qta = document.querySelector('#quickForm textarea'); if (qta) UI.quickHl = qta.value;
+      quickKeep();
       toast('画像を縮めています…');
       compressImage(e.target.files[0], maxKB, function (err, d) {
         if (err) { toast(err === 'decode' ? '画像を読めませんでした。' : maxKB + 'KB 以下に縮められませんでした。'); return; }
@@ -5839,9 +6030,8 @@
       var ru = commit(function (s) { return C.setUid(s, s.me, s.me, f.elements.uid.value, vis2, !!(f.elements.understood && f.elements.understood.checked)); });
       toast(ru.ok ? '保存しました' : errText(ru.error)); if (ru.ok) { UI.uidVis = null; closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'welForm') {
-      var cl = Array.prototype.map.call(f.querySelectorAll('[data-multi="closeness"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
-      if (cl.length > C.CLOSE_MAX) { toast('距離の縮め方は ' + C.CLOSE_MAX + ' つまで選べます'); return; }
-      var rw = commit(function (s) { var r0 = C.setInteraction(s, s.me, s.me, readInteraction(f)); if (!r0.ok) return r0; return C.setCloseness(r0.state, s.me, s.me, cl, f.elements.cnote.value); });
+      // v6.3：「どんなふうに仲良くなりたい」はやめた（保存済みの値は消さない）
+      var rw = commit(function (s) { return C.setInteraction(s, s.me, s.me, readInteraction(f)); });
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
       var playSel = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
@@ -5861,9 +6051,64 @@
       if (rsh.ok) cardWriteBack();
       toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'quickForm') {
-      var rq = commit(function (s) { return C.setShared(s, s.me, s.me, { headline: f.elements.headline.value }); });
+      // v6.3：名前・年代・性別・MBTI・交流したい相手・SNS（X と同じ「プロフィールを編集」）
+      var qBad = '', qLinks = [];
+      SNS_FIELDS.forEach(function (r) { var v = String(f.elements['sns_' + r[0]].value || '').trim(); if (!v) return; if (!snsUrl(r[0], v)) { qBad = qBad || r[1]; return; } qLinks.push({ kind: r[0], label: r[1], handle: v.slice(0, 200) }); });
+      if (qBad) { toast(qBad + ' は @ユーザー名 か https:// から始まる URL で入れてください'); return; }
+      if (!String(f.elements.name.value || '').trim()) { toast('名前を入れてください'); return; }
+      var qKeep = (me().links || []).filter(function (l) { return !SNS_FIELDS.some(function (r) { return r[0] === l.kind; }); });
+      var qx = (qLinks.filter(function (l) { return l.kind === 'x'; })[0] || {}).handle || '';
+      var rq = commit(function (s) {
+        var a1 = C.setShared(s, s.me, s.me, { name: f.elements.name.value, mbti: f.elements.mbti.value, genderPref: f.elements.genderPref.value });
+        var a2 = a1.ok ? C.setAgeGender(a1.state, s.me, s.me, { age: f.elements.age.value, gender: f.elements.gender.value, agePublic: !!f.elements.agePublic.checked, genderPublic: !!f.elements.genderPublic.checked }) : a1;
+        return a2.ok ? C.setProfile(a2.state, s.me, s.me, { links: qLinks.concat(qKeep).slice(0, 8) }, PROF.options) : a2;
+      });
+      if (rq.ok && LIVE.on) { var qOld = LIVE.account && LIVE.account.xUrl ? LIVE.account.xUrl : ''; var qNew = snsUrl('x', qx); if ((qNew || '') !== qOld) liveSave({ x: qx || null }, 'X も保存しました'); }
       if (rq.ok) cardWriteBack();
-      toast(rq.ok ? 'プロフィールを保存しました' : errText(rq.error)); if (rq.ok) { UI.avaQuick = false; UI.quickHl = null; closeSheet(true); rerenderKeep(); }
+      toast(rq.ok ? 'プロフィールを保存しました' : errText(rq.error)); if (rq.ok) { UI.avaQuick = false; UI.quickDraft = null; closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'introForm') {
+      var ab = String(f.elements.about.value || '');
+      if (ab.split('\n').length > C.ABOUT_LINES) { toast('自己紹介は' + C.ABOUT_LINES + '行までです'); return; }
+      var hl0 = me().headline;
+      // ひとことは自己紹介にまとめた（入力欄の初期値に入れてある）。保存したら、ひとこと側は空にして二重に出さない
+      var ri = commit(function (s) { var r1 = C.setProfile(s, s.me, s.me, { about: ab }, PROF.options); return r1.ok && hl0 ? C.setShared(r1.state, s.me, s.me, { headline: '' }) : r1; });
+      toast(ri.ok ? '保存しました' : errText(ri.error)); if (ri.ok) { closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'favForm') {
+      var fl = [], fn = {};
+      for (var fi = 0; fi < FAV_CHAR_MAX; fi++) { var nm = String(f.elements['fav' + fi].value || '').replace(/[、,，]/g, ' ').trim().slice(0, 20); if (!nm || fl.indexOf(nm) >= 0) continue; fl.push(nm); fn[nm] = f.elements['why' + fi].value; }
+      var rf = commit(function (s) { return C.setShared(s, s.me, s.me, { oshi: fl, oshiNotes: fn }); });
+      if (rf.ok) cardWriteBack();
+      toast(rf.ok ? '保存しました' : errText(rf.error)); if (rf.ok) { closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'elbForm') {
+      var els2 = Array.prototype.map.call(f.querySelectorAll('[data-multi="elements"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var bts2 = Array.prototype.map.call(f.querySelectorAll('.bt[aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      if (bts2.length > C.BATTLE_MAX) { toast('戦い方は' + C.BATTLE_MAX + 'つまでです'); return; }
+      var re2 = commit(function (s) { var r1 = C.setShared(s, s.me, s.me, { elements: els2 }); return r1.ok ? C.setBattle(r1.state, s.me, s.me, bts2) : r1; });
+      if (re2.ok) cardWriteBack();
+      toast(re2.ok ? '保存しました' : errText(re2.error)); if (re2.ok) { closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'basicForm') {
+      var arv = String(f.elements.ar.value || '').trim();
+      if (arv && !/^\d{1,2}$/.test(arv)) { toast('冒険ランクは数字で入れてください'); return; }
+      var plv = Array.prototype.map.call(f.querySelectorAll('[data-multi="plat"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); }).join('・');
+      var rb2 = commit(function (s) {
+        var r1 = C.setShared(s, s.me, s.me, { ar: arv, hours: f.elements.hours.value, platform: plv });
+        return r1.ok ? C.setProfile(r1.state, s.me, s.me, { server: f.elements.server.value, worldLevel: f.elements.worldLevel.value, since: f.elements.since.value }, PROF.options) : r1;
+      });
+      if (rb2.ok) cardWriteBack();
+      toast(rb2.ok ? '保存しました' : errText(rb2.error)); if (rb2.ok) { closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'playForm') {
+      var pls = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var lfs = Array.prototype.map.call(f.querySelectorAll('[data-multi="lf"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      var rp3 = commit(function (s) { var r1 = C.setShared(s, s.me, s.me, { play: pls }); return r1.ok ? C.setProfile(r1.state, s.me, s.me, { lookingFor: lfs }, PROF.options) : r1; });
+      if (rp3.ok) cardWriteBack();
+      toast(rp3.ok ? '保存しました' : errText(rp3.error)); if (rp3.ok) { closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'careForm') {
+      var cv = Array.prototype.map.call(f.querySelectorAll('[data-multi="care63"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
+      if (cv.length > VALUE_PICK_MAX) { toast(VALUE_PICK_MAX + 'つまで選べます'); return; }
+      var others = (me().values || []).filter(function (v) { return v.q !== CARE_Q; });
+      var vals = (cv.length ? [{ q: CARE_Q, a: cv.join('・'), show: true }] : []).concat(others);
+      var rc = commit(function (s) { return C.setProfile(s, s.me, s.me, { values: vals }, PROF.options); });
+      toast(rc.ok ? '保存しました' : errText(rc.error)); if (rc.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'setupForm') {
       var rsu = saveSetupStep(f);
       if (!rsu.ok) { toast(errText(rsu.error)); return; }

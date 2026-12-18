@@ -7,17 +7,26 @@ const path = require('path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
 const slice = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
 
-test('B：プロフィールを編集はアイコン・背景・ひとことだけ（全体編集への導線を出さない）', () => {
+// v6.3（12/18 運営者の指示）：「プロフィールを編集」＝アイコン・背景・名前・年代・性別・MBTI（＋交流したい相手・SNS）。ひとことはやめ、自己紹介は「私について」の編集（20行まで）
+//   旧（v6.2）：アイコン・背景・ひとことだけ／自己紹介を編集＝表示名・紹介文・年齢・性別のメニュー
+test('B：プロフィールを編集はアイコン・背景・名前・年代・性別・MBTI（全体編集のフォームは出さない）', () => {
   const av = slice('function avaSheet()', 'function agSheet()');
   assert.doesNotMatch(av, /quick-more/);
-  assert.match(av, /アイコン・背景・ひとことを変えられます/);
+  assert.match(av, /アイコン・背景・名前・年代・性別・MBTI・SNS を変えられます/);
+  const qf = slice('function quickFields(', '  function renderProfile(');
+  for (const k of ['name="name"', 'name="age"', 'name="gender"', 'name="mbti"']) assert.ok(qf.includes(k), k);
+  assert.doesNotMatch(qf, /name="headline"/);
+  assert.match(app, /a === 'shared-edit'\) \{ UI\.avaQuick = true;/);   // 全体の入力フォーム（sharedEditor）へは行かない
 });
 
-test('B：自己紹介を編集＝表示名・紹介文・年齢・性別。今の気分の見出しは出さない（データと設定は残す）', () => {
-  const is = slice('function introSheet()', '  function renderProfile(');
-  for (const k of ['表示名', '紹介文', '年齢・性別']) assert.match(is, new RegExp(k));
+test('B：私について＝自己紹介（20行・1000字まで）とタグ。今の気分・伝えたいこと3つは出さない（データと設定は残す）', () => {
+  const is = slice('function introSheet()', 'function introCount(');
+  assert.match(is, /name="about" rows="10" maxlength="' \+ C\.ABOUT_MAX/);
+  assert.match(is, /data-act="ptag-edit"/);
+  const ab = slice('function aboutV63(', 'function favV63(');
+  assert.doesNotMatch(ab, /heroMood|heroHighlights/);
   assert.doesNotMatch(app, /<span class="k">今の気分<\/span>/);
-  assert.match(app, /function heroMood\(p, o\)/);   // 気分そのものは表示を続ける
+  assert.match(app, /function heroMood\(p, o\)/);   // 関数と保存済みの値は残す
 });
 
 test('S6：公開確認は URL を開いた人から。差がある時だけ切り替え。下書き／公開中を表示し、実 URL は公開中だけ', () => {
@@ -30,8 +39,8 @@ test('S6：公開確認は URL を開いた人から。差がある時だけ切�
 });
 
 test('S6：自分のページには送るボタンを出さない（交流の人数と送信は相手のページだけ）', () => {
-  const rp = slice('function renderProfile(', 'function statsLine(');
-  assert.match(rp, /rxs = !o\.own \|\| prev \? reactStrip\(p, prev\) : ''/);
+  const rp = slice('function bodyV63(', 'function renderProfile(');   // v6.3：本文の並びは bodyV63
+  assert.match(rp, /rxs = !o\.own \|\| UI\.previewAs \? reactStrip\(p, !!UI\.previewAs\) : ''/);
   assert.match(rp, /cnt = !o\.own && LIVE\.on \? rxAppHtml\(p\) : ''/);
 });
 
