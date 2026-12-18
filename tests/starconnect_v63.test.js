@@ -80,3 +80,13 @@ test('価値観：大切にしていることだけ（パネルで5つまで）�
   const r = C.setProfile(st, 'a', 'a', { values: [{ q: '大切にしていること', a: 'お互いのペース・誠実さ', show: true }].concat(st.people.a.values) }, {});
   assert.deepEqual(r.state.people.a.values.map((v) => v.q), ['大切にしていること', '苦手な関わり方は？']);
 });
+
+test('サーバー→アプリでもう一度 publicProfile を通しても、公開した年代・性別と好きなキャラの理由は消えない', () => {
+  const st = st0({ age: '20歳以上', agePublic: true, gender: '女性', genderPublic: true, mbti: 'INFP', oshi: ['鍾離'], oshiNotes: { '鍾離': '落ち着き' } });
+  const once = C.publicProfile(st, 'a', 'b');
+  const again = C.initialState({ people: [Object.assign({}, once, { id: 'a', published: true }), { id: 'b', slug: 'sc-b', name: 'B', published: true }] }, {});
+  const twice = C.publicProfile(again, 'a', 'b');
+  assert.equal(twice.age, '20歳以上'); assert.equal(twice.gender, '女性'); assert.deepEqual(twice.oshiNotes, { '鍾離': '落ち着き' });
+  // 公開していない年代は印も渡さない
+  assert.equal(C.publicProfile(st0({ age: '20代', agePublic: false }), 'a', 'b').agePublic, undefined);
+});
