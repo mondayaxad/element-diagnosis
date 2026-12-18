@@ -3382,6 +3382,8 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 /* v6.2 QA29：文字200%の狭い画面（CSS幅 240px 以下）でも横にはみ出さない */
 @media (max-width: 240px) {
   .pf-bar, .hero-row, .sh-top { flex-wrap: wrap; }
+  .hero-row { flex-direction: column; align-items: flex-start; }
+  .hero-row > * { min-width: 0; max-width: 100%; }
   .pf-top + .hero-row { margin-top: -28px; padding-left: 0; }
   .pf-top + .hero-row .hero-share { margin-top: 0; }
   .sh-top > * { min-width: 0; }
