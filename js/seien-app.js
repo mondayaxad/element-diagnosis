@@ -917,7 +917,7 @@
     if (wel || rxs || cnt || social) body += openArea('welcome') + wel + cnt + rxs + social;
     // 私の旅
     var jb = blocksOf('journey'), tog = togetherHtml(p, o);
-    if (card || jh || jb || tog) { body += openArea('journey') + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + (jh || '') + jb + tog; if (jh) shown++; }
+    if (card || jh || jb || tog) { body += '<span id="pf-journey"></span>' + openArea('journey') + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + (jh || '') + jb + tog; if (jh) shown++; }
     ['self', 'about', 'world'].forEach(function (a) { var x = blocksOf(a); if (x) body += openArea(a) + x; });
     h += '<div class="pf-blocks">' + (o.edit ? '<button class="ins" data-act="add-sec" data-after="-1" aria-label="先頭にブロックを追加">' + I.plus + '</button>' : '') + body + '</div>';
     if (o.edit) h += '<button class="add-sec" data-act="add-sec">' + I.plus + 'ブロックを追加</button>';
@@ -4512,7 +4512,16 @@
       '<button class="rxm star' + (ss ? ' on' : '') + '" data-act="' + act('star') + '" data-to="' + esc(p.id) + '" aria-pressed="' + ss + '">' + (ss ? I.starF : I.star) + '<span>' + (rs && !ss ? 'スターを返す' : '仲良くしたい') + '</span></button>' +
       (xh || p.sample ? '<button class="rxm x" data-act="' + act('x-contact') + '" data-to="' + esc(p.id) + '">' + ICHAT + '<span>X を開く</span></button>' : '') + '</div>';
     var note = mutual ? '旅の仲間です。お互いに「仲良くしたい」を送り合っています。' : rs && !ss ? p.name + 'さんから「仲良くしたい」が届いています。' : ss ? '「仲良くしたい」を送りました。' : '';
-    return h + (note ? '<p class="rx-note' + (mutual ? ' mutual' : '') + '">' + esc(note) + '</p>' : '');
+    return h + (note ? '<p class="rx-note' + (mutual ? ' mutual' : '') + '">' + esc(note) + '</p>' : '') + (mutual && !preview ? mateNext(p, xh) : '');
+  }
+  // v6.2 D：旅の仲間になった後は、公開済みの共通点1つと、相手が許可した連絡手段だけ（DM 不可・お休み中は尊重。有料の案内は挟まない）
+  function mateNext(p, xh) {
+    var cp = C.commonFor(S, S.me, p.id), first = cp && cp.chips && cp.chips[0];
+    var dm = (p.welcome || {}).dm, rest = p.mood && p.mood.key === 'rest';
+    var line = first ? 'ふたりとも「' + first + '」が共通です。' : '';
+    var go = xh && !rest && dm !== 'no' ? '<a class="btn line small" href="https://x.com/' + esc(String(xh).replace(/^@/, '')) + '" target="_blank" rel="noopener noreferrer">X でプロフィールを見る</a>' :
+      '<a class="btn line small" href="#pf-journey" data-act="jump" data-to="pf-journey">' + esc(p.name) + 'さんの私の旅を見る</a>';
+    return '<div class="mate-next">' + (line ? '<p>' + esc(line) + '</p>' : '') + (rest ? '<p class="faint">いまは交流をお休み中です。</p>' : '') + go + '</div>';
   }
   // スターに添える理由（任意・定型文だけ）
   // v6.2：名前の公開の選択（初期は未選択）

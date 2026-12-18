@@ -51,8 +51,8 @@ test('RL-03 一緒に旅をするなら：遊び方・時間・交流の希望�
   const at = (x) => { const i = rp.indexOf(x); assert.ok(i > 0, x); return i; };
   assert.ok(at('h += heroHtml(') < at('body += aboutHtml('));
   assert.ok(at('body += aboutHtml(') < at("body += openArea('welcome')"));
-  assert.ok(at("body += openArea('welcome')") < at("body += openArea('journey')"));
-  assert.ok(at("body += openArea('journey')") < at("['self', 'about', 'world'].forEach"));
+  assert.ok(at("body += openArea('welcome')") < at("'<span id=\"pf-journey\"></span>' + openArea('journey')"));
+  assert.ok(at("'<span id=\"pf-journey\"></span>' + openArea('journey')") < at("['self', 'about', 'world'].forEach"));
   assert.match(rp, /\(jh \|\| ''\) \+ jb \+ tog;/);   // 一緒に旅をするなら は「私の旅」の最後
 });
 

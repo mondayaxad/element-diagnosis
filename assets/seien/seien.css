@@ -3368,3 +3368,13 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .rv { border: 0; display: block; }
 .rv-opts { display: grid; gap: 4px; }
 .rv-opts label { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }
+/* v6.2 D：旅の仲間になった後の一歩（共通点1つと連絡手段） */
+.mate-next { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.mate-next p { margin: 0; font-size: 14px; }
+.mate-next .btn { justify-self: start; min-height: 44px; }
+/* v6.2 S6：私について・公開確認の表示 */
+.pf-about-s { margin: 14px 0 6px; }
+.pf-about-s .pf-ag-line { margin: 0 0 6px; }
+.pf-bar.prev .mp-status { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.pf-bar.prev .mp-status.on { border-color: var(--ac, #7aa); }
+.pv-url { margin: 4px 16px 0; font-size: 12px; word-break: break-all; }
