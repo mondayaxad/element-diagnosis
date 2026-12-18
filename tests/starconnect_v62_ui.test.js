@@ -50,3 +50,17 @@ test('D：初めての共感は確認シート。名前の公開は既定で外�
   // 人数は render のたびに手元の結果で埋め、相手ごとに1回だけ取りにいく
   assert.match(app, /paintSheet\(\);\n    syncFab\(\); fillRx\(\);\n  \}/);
 });
+
+test('v6.2 D: 交流の表示の保存（setReactVis）は LIVE でサーバーへ送る（クライアントの LIVE_FNS とサーバーの SELF_FNS の両方にある）', () => {
+  const fs = require('fs'), path = require('path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'lib', 'starconnect.mjs'), 'utf8');
+  const live = app.slice(app.indexOf('var LIVE_FNS = {'), app.indexOf('};', app.indexOf('var LIVE_FNS = {')));
+  assert.match(live, /\bsetReactVis: 1\b/);
+  assert.match(srv.slice(srv.indexOf('export const SELF_FNS'), srv.indexOf(']);', srv.indexOf('export const SELF_FNS'))), /'setReactVis'/);
+  // クライアントで呼ぶ自分用の関数は、サーバーも受け付けるものだけ
+  const grab = (name) => srv.slice(srv.indexOf(name), srv.indexOf(']);', srv.indexOf(name))).match(/'([A-Za-z]+)'/g).map((x) => x.slice(1, -1));
+  const self = grab('export const SELF_FNS').concat(grab('const SELF1_FNS'));
+  const ones = (live.match(/(\w+): 1\b/g) || []).map((x) => x.split(':')[0]);
+  for (const f of ones) assert.ok(self.includes(f), f + ' は LIVE_FNS にあるがサーバーの SELF_FNS にない');
+});
