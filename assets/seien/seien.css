@@ -3542,3 +3542,7 @@ li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
 .wa-mh[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
 .wa-more-b { padding: 10px 0 4px; }
 .wa-more-b .field select, .wa-more-b .field textarea { width: 100%; min-height: 48px; font-size: 16px; }
+/* 交流A案：文字200%・狭い幅でも、下のボタンと長いタグがはみ出さない */
+.wa-form .sheet-actions { flex-wrap: wrap; }
+.wa-form .sheet-actions .btn { flex: 1 1 120px; min-width: 0; }
+.chip.tg63 { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
