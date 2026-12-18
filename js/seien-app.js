@@ -177,7 +177,7 @@
   // ---------- LIVE：操作を記録してサーバーへ ----------
   //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
   //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
-  var LIVE_FNS = { setProfileTags: 1, setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
+  var LIVE_FNS = { setReactVis: 1, setProfileTags: 1, setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
     sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
   var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
   function liveCommit(fn) {
