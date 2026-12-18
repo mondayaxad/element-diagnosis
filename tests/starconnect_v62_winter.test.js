@@ -64,3 +64,13 @@ test('白銀・夜（無料のデザイン）は販売の対象外。有償は7�
   assert.match(studio, /if \(C\.themeSalePhase\(\) !== 'during'\) \{ setTry\(''\); sync\(\); return; \}/, '期間外は試着しない');
   assert.match(studio, /b\.disabled = !own && ph !== 'during';/, '購入済みは期間外でも選べる');
 });
+
+test('v6.2 E: LIVE のショップのタイプ解説は実販売のタイプ別レポート（/type/xxxx#report・¥1,000）へ案内し、デモの ¥500 を出さない', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
+  const i = src.indexOf('function shopType('), j = src.indexOf('V.shop = function', i);
+  const seg = src.slice(i, j);
+  assert.match(seg, /LIVE\.on[\s\S]*href="\/type\/' \+ esc\(sel\.toLowerCase\(\)\) \+ '#report"/);
+  assert.match(seg, /あなたの回答は使いません/);
+  const top = src.slice(src.indexOf('function liveShopTop()'), src.indexOf('function liveShopSelf'));
+  assert.match(top, /タイプ別レポート<\/b><span>35タイプ共通の読み物・税込 ¥1,000/);
+});

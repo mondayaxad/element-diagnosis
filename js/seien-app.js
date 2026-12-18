@@ -1554,7 +1554,8 @@
     var T = (TD && TD.TYPES) || {}, price = C.PRODUCTS.eti_type_report.priceJPY;
     var emb = function (k, cls) { var ej = ELJ[k.slice(0, 2)]; return '<img class="' + (cls || 'tg-emb') + '" src="' + esc(emblemSrc('element', ej, 'diagnosed')) + '" alt="" loading="lazy">'; };
     var h = '<div class="page shop2 sh-detail sh-types">' + shopHead('タイプ解説', 'TYPE GUIDE') +
-      '<p class="muted">35タイプそれぞれに共通する解説です（5章・税込' + yenT(price) + '）。<b>個人の診断データや背景特典は含みません。</b>自分と違うタイプも購入できます。</p>' +
+      (LIVE.on ? '<p class="muted"><b>タイプ共通の読み物です。あなたの回答は使いません。</b>自分の回答から作るレポートは「元素診断｜解析レポート」です。各タイプのページで「タイプ別レポート」（税込 ¥1,000）を購入できます。自分と違うタイプも購入できます。</p>'
+        : '<p class="muted">35タイプそれぞれに共通する解説です（5章・税込' + yenT(price) + '）。<b>個人の診断データや背景特典は含みません。</b>自分と違うタイプも購入できます。</p>') +
       '<div class="tg-els" role="group" aria-label="元素で絞り込む">' + [''].concat(els).map(function (e) {
         return '<button class="tg-el' + (f === e ? ' on' : '') + '" data-act="type-el" data-v="' + e + '"' + (e ? ' style="--c:' + elColor(ELJ[e]) + '"' : '') + ' aria-pressed="' + (f === e) + '">' + (e ? '<i></i>' + ELJ[e] : 'すべて') + '</button>'; }).join('') + '</div>';
     if (sel && T[sel]) {
@@ -1562,7 +1563,9 @@
       h += '<section class="tg-sel" style="--c:' + elColor(ej) + '"><div class="tg-sel-h">' + emb(sel, 'tg-sel-emb') + '<div><p class="tg-code">' + esc(sel) + '</p><h2>' + esc(T[sel].name) + '</h2><p class="tg-sub">' + esc(ej) + '元素・' + esc(weaponOf(sel)) + '</p></div></div>' +
         (T[sel].keywords ? '<p class="tg-kw">' + esc(T[sel].keywords) + '</p>' : '') +
         (pv && pv.sample ? '<blockquote class="tg-ex"><span>解説の抜粋</span>' + esc(pv.sample) + '</blockquote>' : '') +
-        '<div class="tg-buy">' + shopPriceTag(o, price) + shopMain(o, 'type_report', { code: sel }, 'shop', { cls: 'tg-go', buyLabel: '購入へ進む', readLabel: '解説を読む' }) + '</div></section>';
+        (LIVE.on   // v6.2 E：実際に販売しているのは /type/xxxx#report のタイプ別レポート（¥1,000）。参照元をそちらに統一する
+          ? '<div class="tg-buy"><span class="sh-price"><b>税込 ¥1,000</b></span><a class="btn tg-go" href="/type/' + esc(sel.toLowerCase()) + '#report">タイプ別レポートのページへ</a></div><p class="faint tg-note">タイプ共通の内容です（あなたの回答は使いません）。</p></section>'
+          : '<div class="tg-buy">' + shopPriceTag(o, price) + shopMain(o, 'type_report', { code: sel }, 'shop', { cls: 'tg-go', buyLabel: '購入へ進む', readLabel: '解説を読む' }) + '</div></section>');
     }
     h += '<div class="tg-grid">' + Object.keys(T).filter(function (k) { return !f || k.indexOf(f) === 0; }).map(function (k) {
       var ej = ELJ[k.slice(0, 2)];
@@ -1686,7 +1689,7 @@
       sec('element', 'ELEMENT DIAGNOSIS') + sec('jagan', 'DELUSION DIAGNOSIS') +
       '<section class="sh-sec"><p class="kicker">PAIR</p><h2 class="sec-title">二人の相性解析</h2><a class="sh-ent" href="#/shop/pair"><span class="ic">' + I.users + '</span><span class="t"><b>二人の相性解析</b><span>旅の仲間と、響き合うところと違うところ</span></span>' + I.chev + '</a></section>' +
       '<section class="sh-sec"><p class="kicker">CARD THEME</p><h2 class="sec-title">カードテーマ</h2>' + shopThemeRow() + '</section>' +
-      '<div class="sh-list"><a class="sh-ent" href="#/shop/type"><span class="ic">' + I.book + '</span><span class="t"><b>タイプ解説</b><span>35タイプ共通の解説（個人の診断データは含みません）</span></span>' + I.chev + '</a>' +
+      '<div class="sh-list"><a class="sh-ent" href="#/shop/type"><span class="ic">' + I.book + '</span><span class="t"><b>タイプ別レポート</b><span>35タイプ共通の読み物・税込 ¥1,000（あなたの回答は使いません）</span></span>' + I.chev + '</a>' +
       '<a class="sh-ent" href="#/shop/other"><span class="ic">' + I.compass + '</span><span class="t"><b>旅人の解析</b><span>本人が共有した解析を読む</span></span>' + I.chev + '</a></div>' +
       '<p class="faint sh-foot">購入したレポートは「私の記録」の診断回ごとにまとまります。購入は、選んだ診断回のページで進みます。</p></div>';
     return { title: 'ショップ', body: h };
