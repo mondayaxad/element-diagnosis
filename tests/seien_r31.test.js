@@ -36,7 +36,7 @@ test('R31-03 並び：名前の欄（旅人のプロフィール）→ 旅人の
   assert.deepEqual(C.AREA_ORDER, ['journey', 'welcome', 'self', 'about', 'world']);
   const app = read('js/seien-app.js');
   assert.match(app, /function journeyHead\(p, o\)/);
-  assert.match(app, /旅人の記録<\/h2>' \+ card/);
+  assert.match(app, /openArea\('journey'\) \+ \(card \? '<div class="pf-record" id="pf-record">' \+ card/);   // v6.2 S6：カードは「私の旅」の先頭
   // 空なら出さない
   assert.match(app, /\]\.filter\(function \(r\) \{ return r\[1\]; \}\);\n    var oshi/);
 });

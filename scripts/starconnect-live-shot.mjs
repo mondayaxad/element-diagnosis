@@ -151,13 +151,17 @@ await shot('4-settings');
 // 相手のページ：ハート・スター
 await go('#/p/' + B.slug);
 info.pB = (await text()).slice(0, 1500);
-await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+// v6.2 D：相手のページでは人数（公開設定どおり）と送るボタンを別に出す
+info.rxCounts = await page.locator('.rx-app li').count(); info.rxText = await page.locator('.rx-app').innerText().catch(() => ''); info.rxCalls = scCalls.filter((x) => x === 'reactions').length;
+const areas = () => page.evaluate(() => Array.from(document.querySelectorAll('.pf .area-h')).map((x) => x.getAttribute('data-area')));
+info.pAreas = await areas();
+await page.locator('.rxm.heart').first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
 // v6.2：初めての共感は確認シート（名前の公開は既定で外れている）を通ってから送る
 info.heartSheet = await page.locator('#sheet [data-act="heart-go"]').count();
 info.heartNameDefault = await page.locator('#sheet #rxName').isChecked().catch(() => null);
 if (info.heartSheet) await page.locator('#sheet [data-act="heart-go"]').click(); await page.waitForTimeout(1500);
 info.heartToast = await page.locator('.toast').textContent().catch(() => '');
-await page.getByText('仲良くしたい', { exact: false }).first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+await page.locator('.rxm.star').first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
 await page.getByRole('button', { name: 'スターを送る' }).click().catch((e) => { info.starErr2 = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
 info.starToast = await page.locator('.toast').textContent().catch(() => '');
 const rel = JSON.parse((await call('me', {}, 't')).body).reactions;

@@ -62,11 +62,14 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   const app = read('js/seien-app.js');
   const hero = app.slice(app.indexOf('function heroHtml('), app.indexOf('function cardFigure('));
   assert.doesNotMatch(hero, /cardSrc|proofsStrip|selfProofs|paramsHtml|typeReportBlock|eti-buy|tr-buy/);
-  assert.match(hero, /hero-about/); assert.match(hero, /heroJumps\(p, o\)/); assert.doesNotMatch(hero, /hero-chips|basicProfile/);   // 第35回：好きなものは下の欄で一度だけ
+  // v6.2 S6：名前の欄は顔と声（名前・ひとこと・SNS・本人の商品1件）。紹介文は「私について」（aboutHtml）へ
+  assert.match(hero, /heroLinks\(p, has\.links \|\| LIVE\.on\) \+ heroJumps\(p, o\)/); assert.doesNotMatch(hero, /hero-chips|basicProfile|hero-about|ptagsHtml/);
+  const ab = app.slice(app.indexOf('function aboutHtml('), app.indexOf('function introSheet('));
+  assert.match(ab, /hero-about/); assert.match(ab, /ptagsHtml\(p, o\)/); assert.match(ab, /自己紹介を編集/);
   const rs = app.slice(app.indexOf('function reactStrip('), app.indexOf('// スターに添える理由'));
   assert.match(rs, /class="rx-mini"/); assert.match(rs, /data-act="' \+ act\('heart'\)/); assert.match(rs, /act\('star'\)/); assert.match(rs, /act\('x-contact'\)/);
   // 第35回：旅人カードは領域のあとの「旅人の記録」へ。名前の欄から飛べる。傾向とレポートは「見る」を押した先
-  assert.match(app, /if \(card\) h \+= '<section class="pf-record" id="pf-record">/);
+  assert.match(app, /\(card \? '<div class="pf-record" id="pf-record">' \+ card/);   // v6.2：カードは「私の旅」の先頭
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
   assert.match(app, /<div class="prm5"/);   // 菱形の色は診断の元素（style を足すことがある）
   // 公開ページの区切りに英語の見出しを出さない（第29回：見出しの雰囲気は選べなくなったので、英語の小見出しは出さない）

@@ -1,0 +1,52 @@
+// v6.2 S6・B・D：画面の決まり（ソースの形で確かめる。ブラウザでの並びは tests/starconnect_mypage_ui.test.mjs）
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
+const slice = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+
+test('B：プロフィールを編集はアイコン・背景・ひとことだけ（全体編集への導線を出さない）', () => {
+  const av = slice('function avaSheet()', 'function agSheet()');
+  assert.doesNotMatch(av, /quick-more/);
+  assert.match(av, /アイコン・背景・ひとことを変えられます/);
+});
+
+test('B：自己紹介を編集＝表示名・紹介文・年齢・性別。今の気分の見出しは出さない（データと設定は残す）', () => {
+  const is = slice('function introSheet()', '  function renderProfile(');
+  for (const k of ['表示名', '紹介文', '年齢・性別']) assert.match(is, new RegExp(k));
+  assert.doesNotMatch(app, /<span class="k">今の気分<\/span>/);
+  assert.match(app, /function heroMood\(p, o\)/);   // 気分そのものは表示を続ける
+});
+
+test('S6：公開確認は URL を開いた人から。差がある時だけ切り替え。下書き／公開中を表示し、実 URL は公開中だけ', () => {
+  const rp = slice('function renderProfile(', 'function statsLine(');
+  assert.match(rp, /public: 'URLを開いた人の見え方'/);
+  assert.match(rp, /\(pvDiff \? '<button class="mode" data-act="preview-cycle">/);
+  assert.match(rp, /'下書き（未公開）'/);
+  assert.match(rp, /m\.published && p\.slug \? '<p class="pv-url/);
+  assert.match(app, /a === 'preview-public'\) \{[^}]*UI\.previewAs = 'public'/);
+});
+
+test('S6：自分のページには送るボタンを出さない（交流の人数と送信は相手のページだけ）', () => {
+  const rp = slice('function renderProfile(', 'function statsLine(');
+  assert.match(rp, /rxs = !o\.own \|\| prev \? reactStrip\(p, prev\) : ''/);
+  assert.match(rp, /cnt = !o\.own && LIVE\.on \? rxAppHtml\(p\) : ''/);
+});
+
+test('D：旅の仲間の後は共通点1つと許可された連絡手段だけ。DM 不可・お休み中は X に誘わない。有料の案内は挟まない', () => {
+  const mn = slice('function mateNext(', '// スターに添える理由');
+  assert.match(mn, /cp\.chips\[0\]/);
+  assert.match(mn, /xh && !rest && dm !== 'no'/);
+  assert.doesNotMatch(mn, /buy|offerOf|税込|pair_report/);
+});
+
+test('D：初めての共感は確認シート。名前の公開は既定で外れていて、相手が公開設定の時だけ選べる', () => {
+  const hs = slice('function heartSheet(', 'function starSheet(');
+  assert.match(hs, /相手にはあなたの名前が届きます。/);
+  assert.match(hs, /pub === 'public' \? rxCheck\('rxName'/);
+  assert.match(app, /function rxCheck\(id, label, note\) \{ return '<label class="rx-check"><input type="checkbox" id="' \+ id \+ '">/);
+  // 人数は render のたびに手元の結果で埋め、相手ごとに1回だけ取りにいく
+  assert.match(app, /paintSheet\(\);\n    syncFab\(\); fillRx\(\);\n  \}/);
+});
