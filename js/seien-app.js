@@ -753,7 +753,7 @@
     if (LIVE.on) {
       var dgy = m.diagnosis && m.diagnosis.consented && m.diagnosis.label, hasD = !!(LIVE.account && LIVE.account.hasDiagnosis);
       steps = steps.filter(function (x) { return x[0] !== '元素診断と連携する' && x[0] !== '邪眼診断と連携する'; });
-      steps.push(hasD ? ['診断タイプを表示する', !!dgy, 'link:#/settings'] : ['元素診断を受ける', false, 'link:/']);
+      if (!hasD) steps.push(['元素診断を受ける', false, 'link:/']); void dgy;
     }
     var left = steps.filter(function (s) { return !s[1]; }).length;
     var h = '<div class="grow"><b class="grow-h">' + I.spark + (left ? 'あなたの星縁を育てる' : 'もっと自分らしいプロフィールに') + '</b><p class="faint">' + (left ? 'あなたのことを、少しずつ伝えていきましょう。' : 'あなたの好きなものや、人との付き合い方を追加してみませんか？') + '</p>';
@@ -913,13 +913,14 @@
       (own ? '<button class="pill-edit tg63-ed" data-act="ptag-edit">' + I.edit + (tags.length ? 'タグを編集' : 'タグを選ぶ') + '</button>' + ((p.ptags || []).length && !p.ptagsShow ? '<p class="faint mini-note">タグは今、自分にだけ見えています。</p>' : '') : '') +
       '</section>';
   }
+  function favIconSrc(name) { var ch = C.charOf(name); return ch && EL_BY[ch.el] ? '/assets/traveler/icons/' + ch.el + '.webp' : '/assets/traveler/marks/plain.webp'; }
   function favV63(p, o) {
     var list = (p.oshi || []).slice(0, FAV_CHAR_MAX), notes = p.oshiNotes || {};
     if (!list.length) return v63Own(o) ? v63Head('', '好きなキャラ', 'fav-edit', o, true) + v63Empty('fav-edit', '好きなキャラと理由を書く', o) : '';
-    return v63Head('', '好きなキャラ', 'fav-edit', o, true) + '<ul class="fav63">' + list.map(function (n) {
-      // v6.4：名前と理由を一枚の札に（名前だけが浮かないよう、左の細い線を元素の色に）
-      var col = charColor(n);
-      return '<li class="fav64' + (col ? ' has-el' : '') + '"' + (col ? ' style="--c:' + col + '"' : '') + '><b class="fav64-n">' + esc(n) + '</b>' + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</li>';
+    return v63Head('', '好きなキャラ', 'fav-edit', o, true) + '<ul class="fav63 favA">' + list.map(function (n) {
+      // v6.5（A案）：元素の紋を丸の中に、右に名前と理由。行の間に細い線。プレイアブルでないキャラはカードの未診断と同じ「未明の星」
+      var ch = C.charOf(n), col = ch && EL_BY[ch.el] ? EL_BY[ch.el].color : '';
+      return '<li class="favA-i' + (col ? '' : ' plain') + '"' + (col ? ' style="--c:' + col + '"' : '') + '><span class="favA-ic" aria-hidden="true"><img src="' + favIconSrc(n) + '" alt="" width="30" height="30" loading="lazy"></span><div class="favA-t"><b class="favA-n">' + esc(n) + '</b>' + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function elbV63(p, o) {
@@ -2052,8 +2053,7 @@
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
       '<p class="faint">「ログインしている会員」「旅の仲間だけ」を選ぶと、購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めます。</p>' +
       '<button class="btn line block" type="submit">保存する</button></form>';
-    var dg = m.diagnosis && m.diagnosis.consented && m.diagnosis.label;
-    h += '<h2 class="sec-title">診断タイプの表示</h2><div class="panel"><div class="setting"><span class="t"><b>ページに診断タイプを出す</b><span>' + (dg ? '表示中：' + esc(m.diagnosis.label) + '（最新の元素診断）' : '元素診断（ETI v2）の最新の記録から出します。') + '<br>タイプ名・元素・武器・国と、5つの傾向（5段階）を出します。点数・回答・診断コードは出しません。はじめは表示する設定です。' + '</span></span>' + toggle('showDiag', !!dg, ' data-live-diag="1"') + '</div></div>';
+    // v6.5（運営者の指示 12/18）：「診断タイプの表示」の切り替えは設定から外す。診断していれば初期値で出る（隠す・飾るは私の記録の「ページに飾る」）
     var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
     h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
     return { title: '設定', back: '#/me', body: h + '</div>' };

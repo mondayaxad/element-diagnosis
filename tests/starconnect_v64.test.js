@@ -46,9 +46,23 @@ test('自己紹介：短い紹介は名前の下、長文は「私について�
   assert.match(app, /function aboutText\(p\) \{ return String\(p\.about \|\| ''\); \}/);
 });
 
-test('好きなキャラ：名前と理由を一枚の札に（左の線は元素の色）', () => {
+test('好きなキャラ（v6.5 A案）：丸の中に元素の紋、右に名前と理由。プレイアブルでないキャラは未診断と同じ未明の星', () => {
+  // v6.4 の「一枚の札（左の線）」は運営者が A案を選んだため置き換え
   const fv = slice('function favV63(', 'function elbV63(');
-  assert.match(fv, /class="fav64/); assert.match(fv, /fav64-n/); assert.match(fv, /--c:/);
+  assert.match(fv, /class="fav63 favA"/); assert.match(fv, /favA-ic/); assert.match(fv, /favA-n/);
+  assert.match(app, /'\/assets\/traveler\/icons\/' \+ ch\.el \+ '\.webp' : '\/assets\/traveler\/marks\/plain\.webp'/);
+  for (const f of ['assets/traveler/marks/plain.webp', 'assets/traveler/icons/hydro.webp']) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+  assert.equal(C.charOf('存在しないキャラ'), null);
   const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'seien', 'seien.css'), 'utf8');
-  assert.match(css, /\.fav63 li\.fav64 \{[^}]*border-left: 3px solid var\(--c/);
+  assert.match(css, /\.fav63 li\.favA-i \{[^}]*border-bottom: 1px solid/);
+});
+
+test('診断タイプの表示：設定の切り替えは無い（診断していれば初期値で出る。隠すのは私の記録の「ページに飾る」）', () => {
+  const st = slice('// LIVE：設定（', 'function liveSave(');
+  assert.doesNotMatch(st, /data-live-diag/); assert.doesNotMatch(st, /<h2 class="sec-title">診断タイプの表示<\/h2>/);
+  assert.doesNotMatch(app, /\['診断タイプを表示する'/);
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'lib', 'starconnect.mjs'), 'utf8');
+  assert.match(srv, /const autoShow = !decided \? await latestRecord/);   // まだ選んでいない人は最新の記録を出す（前に隠した人の選択は残す）
+  const mp = fs.readFileSync(path.join(__dirname, '..', 'js', 'starconnect-mypage.js'), 'utf8');
+  assert.match(mp, /showDiagnosis: true/); assert.match(mp, /showDiagnosis: false|showDiagnosis: on/);
 });
