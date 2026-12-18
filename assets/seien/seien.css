@@ -3436,3 +3436,33 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .v63-vg .lk svg { width: 22px; height: 22px; color: var(--sub); }
 .v63-vg .lk[aria-pressed="true"] { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 12%, transparent); }
 @media (max-width: 360px) { .pt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== v6.4 プロフィールを編集（X と同じ形）・好きなキャラの札 ===== */
+.x-head { position: relative; margin: 6px -4px 46px; }
+.x-bn { position: relative; display: block; aspect-ratio: 3 / 1; border-radius: 10px; background: var(--line2) center / cover no-repeat; cursor: pointer; overflow: hidden; }
+.x-bn::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .28); }
+.x-ava { position: absolute; left: 14px; bottom: -40px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--bg); background: var(--card, var(--bg)); overflow: hidden; display: grid; place-items: center; cursor: pointer; }
+.x-ava img { width: 100%; height: 100%; object-fit: cover; }
+.x-ava .glyph svg { width: 40px; height: 40px; }
+.x-ava::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .32); }
+.x-cam { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: rgba(0, 0, 0, .45); display: grid; place-items: center; color: #fff; }
+.x-cam svg { width: 20px; height: 20px; }
+.x-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 6px; font-size: 12.5px; }
+.x-sub .lnk { background: none; border: 0; padding: 0; color: var(--accent, var(--text)); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+.x-ed .xr { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.x-ed .xr-k { padding-top: 9px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.x-ed .xr-v { display: grid; gap: 8px; min-width: 0; }
+.x-ed .xr-v input:not([type="checkbox"]), .x-ed .xr-v select, .x-ed .xr-v textarea { width: 100%; box-sizing: border-box; }
+.x-ed .xr-v textarea { resize: vertical; line-height: 1.6; }
+.x-ed .chk { font-size: 12.5px; color: var(--sub); }
+.x-ed > .faint { margin: 12px 0; }
+.age-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.age-f > select:first-child { flex: 1 1 100%; }
+.age-n { display: none; align-items: center; gap: 6px; } .age-n input { width: 5.5em !important; } .age-n i { font-style: normal; color: var(--sub); font-size: 13.5px; }
+.age-f[data-am="exact"] .age-n, .age-f[data-am="plus"] .age-n { display: inline-flex; }
+.age-f .age-plus { display: none; } .age-f[data-am="plus"] .age-plus { display: inline; }
+.age-d { display: none; } .age-f[data-am="decade"] .age-d { display: block; flex: 1 1 100%; }
+.pf-bio { margin: 10px 0 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.7; color: var(--text); }
+.fav63 li.fav64 { display: block; padding: 10px 14px; border: 1px solid var(--line2); border-left: 3px solid var(--c, var(--line2)); border-radius: 8px; background: transparent; }
+.fav64-n { display: block; font-size: 14.5px; font-weight: 600; color: var(--text); letter-spacing: .02em; }
+.fav63 li.fav64 p { margin: 4px 0 0; padding: 0; color: var(--sub); font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; }

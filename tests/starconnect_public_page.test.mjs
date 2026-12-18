@@ -14,7 +14,9 @@ test('公開ページ（v6.3）：名前 → タイプ → 私について → �
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
   const order = ['<h1>あかり</h1>', '包容者', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', '>共感する</a>', '>仲良くしたい</a>', '<h2>私の旅</h2>', '<h3>好きなキャラ</h3>', '<h3>プレイ情報</h3>', '<dt>活動時間</dt>', '<h3>原神で好きなこと・旅の楽しみ方</h3>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
-  assert.ok(!h.includes('週末に一緒に探索したい'), '自己紹介がある時は、ひとことを二重に出さない');
+  // v6.4（12/18 運営者の指示）：短い自己紹介（3行・headline）は X と同じく名前の下に。長文の自己紹介は「私について」。同じ文を二度は出さない
+  assert.ok(at('週末に一緒に探索したい') < at('<h2>私について</h2>'), '短い自己紹介は名前の下');
+  assert.equal(h.split('週末に一緒に探索したい').length, 2, '一度だけ');
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });

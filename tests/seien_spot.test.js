@@ -63,7 +63,13 @@ test('SP-04 年代・性別は任意で片方だけでも。「ページに出�
   s = C.setAgeGender(s, 'B', 'B', { age: '10代', agePublic: true }).state;
   assert.equal(s.people.B.agePublic, false);
   assert.equal(pub(s, 'B', 'A').age, undefined);
-  assert.equal(C.setAgeGender(s, 'B', 'B', { age: '17歳' }).ok, false);
+  // v6.4（運営者の指示 12/18）：年齢は数値でも入れられる。ただし18歳未満は保存できてもページに出さない（旧：17歳は保存できない）
+  assert.equal(C.setAgeGender(s, 'B', 'B', { age: '7歳' }).ok, false);
+  s = C.setAgeGender(s, 'B', 'B', { age: '17歳', agePublic: true }).state;
+  assert.equal(s.people.B.agePublic, false);
+  assert.equal(pub(s, 'B', 'A').age, undefined);
+  s = C.setAgeGender(s, 'B', 'B', { age: '17歳以上', agePublic: true }).state;
+  assert.equal(pub(s, 'B', 'A').age, undefined);
   s = fresh(); s.people.B.minor = true;
   s = C.setAgeGender(s, 'B', 'B', { age: '20代', agePublic: true }).state;
   assert.equal(pub(s, 'B', 'A').age, undefined);

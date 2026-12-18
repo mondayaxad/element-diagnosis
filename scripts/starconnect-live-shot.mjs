@@ -134,13 +134,19 @@ await go('#/me');
 info.topBar = await page.locator('.pf-bar.own-top [data-act]').evaluateAll((a) => a.map((x) => x.getAttribute('data-act')).join(','));
 await page.locator('[data-act="prof-quick"]').click(); await page.waitForSelector('#quickForm input[name="name"]');
 info.quickUploads = await page.locator('#sheet input[type=file]').evaluateAll((a) => a.map((x) => x.getAttribute('data-mupload')).join(','));
-info.quickFields = await page.locator('#quickForm input, #quickForm select').evaluateAll((a) => a.map((x) => x.name).filter((n) => !/^sns_/.test(n)).join(','));
+info.quickFields = await page.locator('#quickForm input, #quickForm select, #quickForm textarea').evaluateAll((a) => a.map((x) => x.name).join(','));
 info.quickTextarea = await page.locator('#quickForm textarea').count();
+info.quickRows = await page.locator('#quickForm .xr-k').evaluateAll((a) => a.map((x) => x.textContent).join(','));
+info.quickTap = await page.evaluate(() => [!!document.querySelector('.x-bn input[data-mupload="banner"]'), !!document.querySelector('.x-ava input[data-mupload="avatar"]')].join(','));
 // v6.3：年代・性別・MBTI は名前の欄のタイプの横に出る
-await page.selectOption('#quickForm select[name="age"]', '20歳以上'); await page.selectOption('#quickForm select[name="gender"]', '女性'); await page.selectOption('#quickForm select[name="mbti"]', 'INFP');
+// v6.4：年齢は「以上」を選んで数字を入れる
+await page.selectOption('#quickForm select[name="ageMode"]', 'plus'); await page.fill('#quickForm input[name="ageNum"]', '18');
+info.ageNumShown = await page.locator('#quickForm input[name="ageNum"]').isVisible();
+await page.fill('#quickForm textarea[name="headline"]', '気軽に一緒に旅を\n探索が好きです'); await page.selectOption('#quickForm select[name="gender"]', '女性'); await page.selectOption('#quickForm select[name="mbti"]', 'INFP');
 await page.check('#quickForm input[name="agePublic"]'); await page.check('#quickForm input[name="genderPublic"]');
 await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(1800);
 info.agLine = (await page.locator('.pf-ag63').first().textContent().catch(() => '')) || '';
+info.bio = (await page.locator('.pf-bio').first().textContent().catch(() => '')) || '';
 // v6.3：自己紹介は「私について」の右の編集から（20行まで）
 await page.locator('.pf-about-s [data-act="intro-edit"]').first().click(); await page.waitForSelector('#introForm textarea');
 await page.fill('#introForm textarea', '週末の夜に探索\nのんびり遊べる人を探しています'); await page.locator('#introForm button[type=submit]').click(); await page.waitForTimeout(1800);

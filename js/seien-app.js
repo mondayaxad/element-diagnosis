@@ -835,7 +835,8 @@
         (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
       '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
-      // v6.2 S6：名前の欄は「顔と声」だけ（名前・ひとこと・直下に SNS）。紹介文・タグ・気分・伝えたいことは「私について」へ
+      // v6.4：X と同じく、名前の下に短い自己紹介（3行まで）→ SNS
+      (p.headline ? '<p class="pf-bio">' + esc(p.headline) + '</p>' : '') +
       heroLinks(p, has.links || LIVE.on) + heroJumps(p, o);
     return h + '</header>';
   }
@@ -888,9 +889,9 @@
   // 名前の横の一行：年代・性別・MBTI（例：20↑ / ♀ / INFP）。年代・性別は本人が「ページに出す」を選んだ時だけ（publicProfile が渡す）
   var AGE_SHORT = { '20歳以上': '20↑', '50代以上': '50代↑' }, GENDER_MARK = { '女性': '♀', '男性': '♂' };
   function agShort(p, own) {
-    var age = p.age, gen = p.gender;   // publicProfile が「ページに出す」を選んだ時だけ渡す（本人の画面も同じ見え方）
-    if (age === '10代') age = '';
-    return [age ? AGE_SHORT[age] || age : '', gen ? GENDER_MARK[gen] || gen : '', p.mbti || ''].filter(Boolean).join(' / ');
+    var age = p.age, gen = C.genderOf(p.gender);   // publicProfile が「ページに出す」を選んだ時だけ渡す（本人の画面も同じ見え方）
+    if (C.ageMinor(age)) age = '';
+    return [age ? C.ageShort(age) : '', gen ? GENDER_MARK[gen] || gen : '', p.mbti || ''].filter(Boolean).join(' / ');
   }
   function v63Own(o) { return o.own && !UI.previewAs && o.home; }
   // 見出しの右に「編集」（本人だけ・見え方の確認中は出さない）
@@ -900,7 +901,7 @@
     return '<div class="v63-h"><h2 class="area-h" data-area="' + area + '"><span class="en">' + (SEC_EN_AREA[area] || '') + '</span>' + esc(title) + '</h2>' + ed + '</div>';
   }
   function v63Empty(act, text, o) { return v63Own(o) ? '<button class="cb-empty" data-act="' + act + '">' + I.plus + esc(text) + '</button>' : ''; }
-  function aboutText(p) { return String(p.about || p.headline || ''); }
+  function aboutText(p) { return String(p.about || ''); }   // v6.4：短い自己紹介（headline）は名前の下。ここは長文だけ
   function aboutV63(p, o) {
     var own = v63Own(o), txt = aboutText(p), tags = tagList(p);
     if (o.own && !own && !p.ptagsShow && (p.ptags || []).length) tags = [];   // 見え方の確認：非公開のタグは出さない
@@ -916,7 +917,9 @@
     var list = (p.oshi || []).slice(0, FAV_CHAR_MAX), notes = p.oshiNotes || {};
     if (!list.length) return v63Own(o) ? v63Head('', '好きなキャラ', 'fav-edit', o, true) + v63Empty('fav-edit', '好きなキャラと理由を書く', o) : '';
     return v63Head('', '好きなキャラ', 'fav-edit', o, true) + '<ul class="fav63">' + list.map(function (n) {
-      return '<li>' + favChip(n) + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</li>';
+      // v6.4：名前と理由を一枚の札に（名前だけが浮かないよう、左の細い線を元素の色に）
+      var col = charColor(n);
+      return '<li class="fav64' + (col ? ' has-el' : '') + '"' + (col ? ' style="--c:' + col + '"' : '') + '><b class="fav64-n">' + esc(n) + '</b>' + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function elbV63(p, o) {
@@ -989,7 +992,7 @@
   // ---------- v6.3：項目ごとの編集シート ----------
   function v63Actions() { return '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div>'; }
   function introSheet() {
-    var m = me(), v = m.about || m.headline || '', tags = tagList(m);
+    var m = me(), v = m.about || '', tags = tagList(m);
     openSheet('<form id="introForm"><h2 class="sheet-t">私について</h2><p class="faint">自由に書けます（' + C.ABOUT_LINES + '行・' + C.ABOUT_MAX + '字まで）。</p>' +
       '<label class="field"><span class="vh">自己紹介</span><textarea name="about" rows="10" maxlength="' + C.ABOUT_MAX + '" placeholder="例：週末の夜に、のんびり探索しています。&#10;推しはタルタリヤ。景色のいい場所を見つけるのが好きです。">' + esc(v) + '</textarea></label>' +
       '<p class="faint" id="introCount"></p>' +
@@ -1042,20 +1045,36 @@
   }
   // 「プロフィールを編集」（X と同じ）：アイコン・背景・名前・年代・性別・MBTI・SNS。タイプ・自己紹介は各欄で
   function quickKeep() { var f = document.getElementById('quickForm'); if (!f) return; var d = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name) d[el.name] = el.type === 'checkbox' ? el.checked : el.value; }); UI.quickDraft = d; }
+  // v6.4：年齢は「数値」「以上」「〇〇代」から選ぶ
+  var AGE_DECADES = ['10代', '20代', '30代', '40代', '50代', '60代', '50代以上', '60代以上'];
+  function ageField(v, pre) {
+    var a = C.ageParts(v) || (v === '20歳以上' ? { mode: 'plus', n: 20 } : null), mode = a ? (a.mode === 'decade' ? 'decade' : a.mode) : '';
+    var dec = a && a.mode === 'decade' ? v : '', num = a && a.mode !== 'decade' ? a.n : '';
+    var mo = [['', '未設定'], ['exact', '数値（例：25歳）'], ['plus', '以上（例：18歳以上）'], ['decade', '〇〇代（例：20代）']];
+    return '<div class="age-f" data-am="' + mode + '"><select name="' + pre + 'ageMode" aria-label="年齢の入れ方">' + mo.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === mode ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+      '<span class="age-n"><input name="' + pre + 'ageNum" type="number" inputmode="numeric" min="' + 13 + '" max="99" value="' + esc(num) + '" aria-label="年齢（数字）"><i>歳</i><i class="age-plus">以上</i></span>' +
+      '<select class="age-d" name="' + pre + 'ageDec" aria-label="年代">' + AGE_DECADES.map(function (x) { return '<option' + (x === dec ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>';
+  }
+  function readAge(f, pre) {
+    pre = pre || ''; var mode = f.elements[pre + 'ageMode'].value, n = parseInt(f.elements[pre + 'ageNum'].value, 10);
+    if (!mode) return { ok: true, v: '' };
+    if (mode === 'decade') return { ok: true, v: f.elements[pre + 'ageDec'].value };
+    if (!(n >= 13 && n <= 99)) return { ok: false };
+    return { ok: true, v: n + '歳' + (mode === 'plus' ? '以上' : '') };
+  }
+  var QUICK_SNS = [['x', 'X', '@ユーザー名 か https://x.com/…'], ['blog', 'Web', 'https:// から始まる URL']];
   function quickFields(m) {
-    var d = UI.quickDraft || {}, val = function (k, v) { return k in d ? d[k] : v; }, minor = m.minor || m.age === '10代';
-    var opt = function (list, v, none) { return '<option value="">' + (none || '未設定') + '</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
-    var age = val('age', m.age || ''), gen = val('gender', m.gender || '');
-    return '<hr class="rule"><form id="quickForm" class="quick-f">' +
-      '<label class="field"><span>名前</span><input name="name" maxlength="24" value="' + esc(val('name', m.name)) + '"></label>' +
-      '<div class="row"><label class="field"><span>年齢の表示</span><select name="age">' + opt(C.AGE_BANDS, age) + '</select></label><label class="field"><span>性別</span><select name="gender">' + opt(C.GENDERS, gen) + '</select></label></div>' +
-      '<div class="row sf-pub"><label class="chk"><input type="checkbox" name="agePublic"' + (val('agePublic', !!m.agePublic) && !minor ? ' checked' : '') + (minor ? ' disabled' : '') + '> 年齢をページに出す</label><label class="chk"><input type="checkbox" name="genderPublic"' + (val('genderPublic', !!m.genderPublic) ? ' checked' : '') + '> 性別をページに出す</label></div>' +
-      (minor ? '<p class="faint">10代の方は、年齢をページに出せません。</p>' : '') +
-      '<label class="field"><span>MBTI <em>自己申告・任意</em></span><select name="mbti"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (val('mbti', m.mbti || '') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-      '<label class="field"><span>交流したい相手 <em>任意・選んだ時だけページに出ます</em></span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + (val('genderPref', m.genderPref || '') === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
-      '<p class="mini sf-h">SNS・リンク</p><p class="faint">入れたものは、名前の下のマークから開けます。空にすると外します。</p>' +
-      SNS_FIELDS.map(function (r) { var v0 = r[0] === 'x' ? (snsOf(m, 'x') || (LIVE.on && LIVE.account && LIVE.account.xUrl ? '@' + LIVE.account.xUrl.replace(/^https:\/\/x\.com\//, '') : '')) : snsOf(m, r[0]); return '<label class="field sns-f"><span class="sns-k">' + linkIcon(r[0]) + esc(r[1]) + '</span><input name="sns_' + r[0] + '" maxlength="200" autocomplete="off" value="' + esc(val('sns_' + r[0], v0)) + '" placeholder="' + esc(r[2]) + '"></label>'; }).join('') +
-      '<p class="faint">年齢・性別は「ページに出す」を選んだ時だけ、名前の横に出ます（例：20↑ / ♀ / INFP）。MBTI は自己申告で、元素診断の結果とは別です。</p>' +
+    var d = UI.quickDraft || {}, val = function (k, v) { return k in d ? d[k] : v; }, minor = m.minor || C.ageMinor(m.age);
+    var gen = val('gender', C.genderOf(m.gender));
+    var row = function (label, inner, cls) { return '<div class="xr' + (cls ? ' ' + cls : '') + '"><span class="xr-k">' + label + '</span><div class="xr-v">' + inner + '</div></div>'; };
+    return '<form id="quickForm" class="quick-f x-ed">' +
+      row('名前', '<input name="name" maxlength="24" aria-label="名前" value="' + esc(val('name', m.name)) + '">') +
+      row('自己紹介', '<textarea name="headline" rows="3" maxlength="' + C.HEADLINE_MAX + '" aria-label="自己紹介" placeholder="名前の下に出る、短い紹介（' + C.HEADLINE_LINES + '行まで）">' + esc(val('headline', m.headline || '')) + '</textarea>') +
+      QUICK_SNS.map(function (r) { var v0 = r[0] === 'x' ? (snsOf(m, 'x') || (LIVE.on && LIVE.account && LIVE.account.xUrl ? '@' + LIVE.account.xUrl.replace(/^https:\/\/x\.com\//, '') : '')) : snsOf(m, r[0]); return row(r[1], '<input name="sns_' + r[0] + '" maxlength="200" autocomplete="off" aria-label="' + r[1] + '" value="' + esc(val('sns_' + r[0], v0)) + '" placeholder="' + esc(r[2]) + '">', 'sns-f'); }).join('') +
+      row('年齢', ageField('ageMode' in d ? (d.ageMode === 'decade' ? d.ageDec : d.ageMode && d.ageNum ? d.ageNum + '歳' + (d.ageMode === 'plus' ? '以上' : '') : '') : m.age, '') + '<label class="chk"><input type="checkbox" name="agePublic"' + (val('agePublic', !!m.agePublic) && !minor ? ' checked' : '') + (minor ? ' disabled' : '') + '> ページに出す</label>' + (minor ? '<p class="faint">18歳未満・10代の方は、年齢をページに出せません。</p>' : '')) +
+      row('性別', '<select name="gender" aria-label="性別"><option value="">未設定</option>' + C.GENDERS.map(function (x) { return '<option' + (x === gen ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><label class="chk"><input type="checkbox" name="genderPublic"' + (val('genderPublic', !!m.genderPublic) ? ' checked' : '') + '> ページに出す</label>') +
+      row('MBTI', '<select name="mbti" aria-label="MBTI"><option value="">選ばない</option>' + MBTI.map(function (x) { return '<option' + (val('mbti', m.mbti || '') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>') +
+      '<p class="faint">年齢・性別は「ページに出す」を選んだ時だけ、タイプ名の横に出ます（例：18↑ / ♀ / INFP）。MBTI は自己申告で、元素診断の結果とは別です。</p>' +
       '<button class="btn block" type="submit">保存</button></form>';
   }
   function renderProfile(p, o) {
@@ -3604,6 +3623,15 @@
     var m = me(), pv = C.publicProfile(S, m.id, m.id) || {}, pos = m.avatarPos || { x: 50, y: 50 };
     var up = function (kind, label) { return '<label class="btn line small upl">' + I.image + label + '<input type="file" accept="image/*" data-mupload="' + kind + '" data-from="ava" hidden></label>'; };
     var qk = !!UI.avaQuick, hlv = UI.quickHl != null ? UI.quickHl : (m.headline || '');
+    if (qk) {
+      var cam = '<span class="x-cam" aria-hidden="true">' + I.image + '</span>';
+      openSheet('<h2 class="sheet-t">プロフィールを編集</h2>' +
+        '<div class="x-head"><label class="x-bn"' + (pv.banner ? ' style="background-image:url(\'' + esc(asset(pv.banner)) + '\')"' : '') + '>' + cam + '<span class="vh">背景を変える</span><input type="file" accept="image/*" data-mupload="banner" data-from="ava" hidden></label>' +
+        '<label class="x-ava"' + pac(m) + '>' + (pv.avatar ? avaImg(pv) : '<span class="glyph">' + (ELI[keyOf(m)] || '') + '</span>') + cam + '<span class="vh">アイコンを変える</span><input type="file" accept="image/*" data-mupload="avatar" data-from="ava" hidden></label></div>' +
+        '<p class="x-sub">' + (pv.avatar ? '<button class="lnk" data-act="ava-menu">位置を調整</button><button class="lnk" data-act="ava-clear">元素の印に戻す</button>' : '') + (pv.banner ? '<button class="lnk" data-act="banner-clear">背景を外す</button>' : '') + '<span class="faint">背景・アイコンはタップで変えられます</span></p>' +
+        quickFields(m) + '<button class="btn line block" data-act="close-sheet">キャンセル</button>');
+      return;
+    }
     openSheet('<h2 class="sheet-t">' + (qk ? 'プロフィールを編集' : '写真と背景') + '</h2><p class="faint">' + (qk ? 'アイコン・背景・名前・年代・性別・MBTI・SNS を変えられます。自己紹介やほかの項目は、ページの各欄の「編集」から直せます。' : '旅人カードの画像とは別に選べます。') + '</p>' +
       '<div class="ava-prev"' + pac(m) + '>' + (pv.avatar ? '<span class="hero-ava">' + avaImg(pv) + '</span>' : '<span class="hero-ava glyph">' + (ELI[keyOf(m)] || '') + '</span>') + '</div>' +
       '<div class="row center">' + up('avatar', pv.avatar ? '写真を選び直す' : '写真を選ぶ') + (pv.avatar ? '<button class="btn line small" data-act="ava-clear">元素の印に戻す</button>' : '') + '</div>' +
@@ -3623,7 +3651,7 @@
       '<p class="faint">ギャラリーや画像を隠すと、他の人にはその一枚も出ません。</p><button class="btn line block" data-act="close-sheet">閉じる</button>');
   }
   function agSheet() {
-    var m = me(), minor = m.minor || m.age === '10代';
+    var m = me(), minor = m.minor || C.ageMinor(m.age);
     var opt = function (list, v) { return '<option value="">未設定</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
     var line = [m.agePublic && m.age && !minor ? m.age : '', m.genderPublic && m.gender ? m.gender : ''].filter(Boolean).join('・');
     openSheet('<h2 class="sheet-t">年齢の表示・性別</h2><p class="faint">どちらも任意です。片方だけでも保存できます。旅人カードの画像とは別の設定です。「20歳以上」は自己申告の表記で、年齢の確認とは別です。</p>' +
@@ -4510,7 +4538,7 @@
   // 旅人カードと共通の情報（カードの画面から直す）
   var MBTI = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
   function sharedEditor() {
-    var m = me(), minor = m.minor || m.age === '10代';
+    var m = me(), minor = m.minor || C.ageMinor(m.age);
     var opt = function (list, v, none) { return '<option value="">' + (none || '未設定') + '</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); };
     openSheet('<form id="sharedForm"><h2 class="sheet-t">' + I.card + 'プロフィールを編集</h2><p class="faint">プロフィールカード（旅人の記録）と私のページの両方に使われます。ここで直すと、両方に反映されます。</p>' +
       '<p class="mini sf-h">基本</p>' +
@@ -4894,6 +4922,7 @@
       '<div class="seg-chips care">' + C.CARE_OPTS.map(function (c) { return '<button type="button" class="pill" data-care="' + esc(c) + '" aria-pressed="' + (care.indexOf(c) >= 0) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
       '<label class="field"><span>その他、伝えておきたいこと <em>任意・' + C.CARE_NOTE_MAX + '字まで</em></span><textarea name="careNote" rows="2" maxlength="' + C.CARE_NOTE_MAX + '">' + esc(m.careNote || '') + '</textarea></label>' +
       '<label class="field"><span>ひとこと <em>任意・名前の下に出ます</em></span><input name="note" maxlength="' + C.WELCOME_NOTE_MAX + '" value="' + esc(m.welcomeNote || '') + '" placeholder="例：気軽に話しかけてもらえると嬉しいです。"></label>' +
+      '<label class="field"><span>交流したい相手 <em>任意・選んだ時だけページに出ます</em></span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + ((m.genderPref || '') === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
       '<div class="row sheet-actions sticky"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
   }
   function readInteraction(f) {
@@ -5677,7 +5706,7 @@
     else if (a === 'crop-save') { cropSave(); return; }
     else if (a === 'memorial') { memorialSheet(); return; }
     else if (a === 'spot-edit') { spotSheet(); return; }
-    else if (a === 'ag-edit') { agSheet(); return; }
+    else if (a === 'ag-edit') { UI.avaQuick = true; avaSheet(); return; }
     else if (a === 'intro-edit') { introSheet(); return; }
     else if (a === 'hl-edit') { hlSheet(); return; }
     else if (a === 'mood-edit' || a === 'weekly-edit') { moodSheet(); return; }
@@ -5928,6 +5957,7 @@
     if (pmx) { var rp = commit(function (s) { return C.setParamPublic(s, s.me, s.me, pmx.getAttribute('data-param'), pmx.checked); }); toast(rp.ok ? '保存しました' : errText(rp.error)); rerenderKeep(); paramSheet(); return; }
     var ap = e.target.closest('[data-avapos]');
     if (ap) { var rngs = document.querySelectorAll('[data-avapos]'), pz = {}; Array.prototype.forEach.call(rngs, function (r) { pz[r.getAttribute('data-avapos')] = +r.value; }); commit(function (s) { return C.setAvatar(s, s.me, s.me, { pos: pz }); }); rerenderKeep(); avaSheet(); return; }
+    if (e.target.name && /ageMode$/.test(e.target.name)) { var af = e.target.closest('.age-f'); if (af) af.setAttribute('data-am', e.target.value); }
     var agx = e.target.closest('[data-ag]');
     if (agx) { var k7 = agx.getAttribute('data-ag'), pg = {}; pg[k7] = agx.type === 'checkbox' ? agx.checked : agx.value; var rg = commit(function (s) { return C.setAgeGender(s, s.me, s.me, pg); }); if (!rg.ok) toast(errText(rg.error)); rerenderKeep(); agSheet(); return; }
     var bu = e.target.closest('[data-bupload]'), mu2 = e.target.closest('[data-mupload]');
@@ -6031,7 +6061,7 @@
       toast(ru.ok ? '保存しました' : errText(ru.error)); if (ru.ok) { UI.uidVis = null; closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'welForm') {
       // v6.3：「どんなふうに仲良くなりたい」はやめた（保存済みの値は消さない）
-      var rw = commit(function (s) { return C.setInteraction(s, s.me, s.me, readInteraction(f)); });
+      var rw = commit(function (s) { var r1 = C.setInteraction(s, s.me, s.me, readInteraction(f)); return r1.ok && f.elements.genderPref ? C.setShared(r1.state, s.me, s.me, { genderPref: f.elements.genderPref.value }) : r1; });
       toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'sharedForm') {
       var playSel = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
@@ -6051,16 +6081,19 @@
       if (rsh.ok) cardWriteBack();
       toast(rsh.ok ? (hasCard(me()) ? 'ページに反映しました' : 'カードとページの両方に反映しました') : errText(rsh.error)); if (rsh.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'quickForm') {
-      // v6.3：名前・年代・性別・MBTI・交流したい相手・SNS（X と同じ「プロフィールを編集」）
+      // v6.4：X と同じ「プロフィールを編集」：名前・自己紹介（3行）・X・Web・年齢・性別・MBTI
       var qBad = '', qLinks = [];
-      SNS_FIELDS.forEach(function (r) { var v = String(f.elements['sns_' + r[0]].value || '').trim(); if (!v) return; if (!snsUrl(r[0], v)) { qBad = qBad || r[1]; return; } qLinks.push({ kind: r[0], label: r[1], handle: v.slice(0, 200) }); });
-      if (qBad) { toast(qBad + ' は @ユーザー名 か https:// から始まる URL で入れてください'); return; }
+      QUICK_SNS.forEach(function (r) { var v = String(f.elements['sns_' + r[0]].value || '').trim(); if (!v) return; if (!snsUrl(r[0], v)) { qBad = qBad || r[1]; return; } qLinks.push({ kind: r[0], label: r[0] === 'blog' ? 'Web' : r[1], handle: v.slice(0, 200) }); });
+      if (qBad) { toast(qBad === 'X' ? 'X は @ユーザー名 か https://x.com/… で入れてください' : 'Web は https:// から始まる URL で入れてください'); return; }
       if (!String(f.elements.name.value || '').trim()) { toast('名前を入れてください'); return; }
-      var qKeep = (me().links || []).filter(function (l) { return !SNS_FIELDS.some(function (r) { return r[0] === l.kind; }); });
+      if (String(f.elements.headline.value || '').split('\n').length > C.HEADLINE_LINES) { toast('自己紹介は' + C.HEADLINE_LINES + '行までです'); return; }
+      var qa = readAge(f, ''); if (!qa.ok) { toast('年齢は 13〜99 の数字で入れてください'); return; }
+      // ほかの SNS（Instagram など、前に入れたもの）は消さずに残す
+      var qKeep = (me().links || []).filter(function (l) { return !QUICK_SNS.some(function (r) { return r[0] === l.kind; }); });
       var qx = (qLinks.filter(function (l) { return l.kind === 'x'; })[0] || {}).handle || '';
       var rq = commit(function (s) {
-        var a1 = C.setShared(s, s.me, s.me, { name: f.elements.name.value, mbti: f.elements.mbti.value, genderPref: f.elements.genderPref.value });
-        var a2 = a1.ok ? C.setAgeGender(a1.state, s.me, s.me, { age: f.elements.age.value, gender: f.elements.gender.value, agePublic: !!f.elements.agePublic.checked, genderPublic: !!f.elements.genderPublic.checked }) : a1;
+        var a1 = C.setShared(s, s.me, s.me, { name: f.elements.name.value, headline: f.elements.headline.value, mbti: f.elements.mbti.value });
+        var a2 = a1.ok ? C.setAgeGender(a1.state, s.me, s.me, { age: qa.v, gender: f.elements.gender.value, agePublic: !!f.elements.agePublic.checked, genderPublic: !!f.elements.genderPublic.checked }) : a1;
         return a2.ok ? C.setProfile(a2.state, s.me, s.me, { links: qLinks.concat(qKeep).slice(0, 8) }, PROF.options) : a2;
       });
       if (rq.ok && LIVE.on) { var qOld = LIVE.account && LIVE.account.xUrl ? LIVE.account.xUrl : ''; var qNew = snsUrl('x', qx); if ((qNew || '') !== qOld) liveSave({ x: qx || null }, 'X も保存しました'); }
@@ -6069,9 +6102,8 @@
     } else if (f.id === 'introForm') {
       var ab = String(f.elements.about.value || '');
       if (ab.split('\n').length > C.ABOUT_LINES) { toast('自己紹介は' + C.ABOUT_LINES + '行までです'); return; }
-      var hl0 = me().headline;
       // ひとことは自己紹介にまとめた（入力欄の初期値に入れてある）。保存したら、ひとこと側は空にして二重に出さない
-      var ri = commit(function (s) { var r1 = C.setProfile(s, s.me, s.me, { about: ab }, PROF.options); return r1.ok && hl0 ? C.setShared(r1.state, s.me, s.me, { headline: '' }) : r1; });
+      var ri = commit(function (s) { return C.setProfile(s, s.me, s.me, { about: ab }, PROF.options); });
       toast(ri.ok ? '保存しました' : errText(ri.error)); if (ri.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'favForm') {
       var fl = [], fn = {};

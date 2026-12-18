@@ -43,11 +43,16 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.ok(i.xIcon >= 1, '登録した X は私のページのマークから開ける');
   assert.equal(i.topBar, 'preview-public,share,edit-mode', '右上に見え方・共有・編集');
-  assert.equal(i.quickUploads, 'avatar,banner', '簡単な編集はアイコンと背景を選べる');
+  assert.equal(i.quickUploads, 'banner,avatar', '簡単な編集はアイコンと背景を選べる');
   // v6.3（12/18 運営者の指示）：簡単な編集＝アイコン・背景・名前・年代・性別・MBTI・交流したい相手・SNS。自己紹介は「私について」の編集から（旧：ひとことの欄だけ）
-  assert.equal(i.quickFields, 'name,age,gender,agePublic,genderPublic,mbti,genderPref', i.quickFields);
-  assert.equal(i.quickTextarea, 0, '簡単な編集に長文の欄はない');
-  assert.equal(i.agLine, '20↑ / ♀ / INFP', 'タイプの横に年代・性別・MBTI');
+  // v6.4（運営者の指示 12/18）：X と同じ並び。名前→自己紹介（3行）→X→Web→年齢→性別→MBTI。交流したい相手・ほかの SNS は外した
+  assert.equal(i.quickFields, 'name,headline,sns_x,sns_blog,ageMode,ageNum,ageDec,agePublic,gender,genderPublic,mbti', i.quickFields);
+  assert.equal(i.quickRows, '名前,自己紹介,X,Web,年齢,性別,MBTI', i.quickRows);
+  assert.equal(i.quickTextarea, 1, '自己紹介の欄だけ（長文の「私について」は別）');
+  assert.equal(i.quickTap, 'true,true', '背景・アイコンはタップで変える');
+  assert.equal(i.ageNumShown, true, '「以上」を選ぶと数字の欄が出る');
+  assert.equal(i.agLine, '18↑ / ♀ / INFP', 'タイプの横に年代・性別・MBTI');
+  assert.equal(i.bio, '気軽に一緒に旅を\n探索が好きです', '名前の下に自己紹介（改行を保つ）');
   assert.match(i.quickHl, /週末の夜に探索\s*のんびり遊べる人/, '自己紹介は改行ごと保存される');
   for (const a of ['intro-edit', 'welcome-edit', 'fav-edit', 'elb-edit', 'basic-edit', 'play-edit', 'care-edit']) assert.ok(i.secEdits.split(',').includes(a), a + ' / ' + i.secEdits);
   assert.equal(i.pvInitial, 'members', '相性解析の受付の初期は全会員');

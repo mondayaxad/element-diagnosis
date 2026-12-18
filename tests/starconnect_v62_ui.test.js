@@ -12,10 +12,12 @@ const slice = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a))
 test('B：プロフィールを編集はアイコン・背景・名前・年代・性別・MBTI（全体編集のフォームは出さない）', () => {
   const av = slice('function avaSheet()', 'function agSheet()');
   assert.doesNotMatch(av, /quick-more/);
-  assert.match(av, /アイコン・背景・名前・年代・性別・MBTI・SNS を変えられます/);
+  // v6.4（12/18 運営者の指示）：X と同じ。背景・アイコンはタップで変え、下に名前・自己紹介（3行）・X・Web・年齢・性別・MBTI だけ
+  assert.match(av, /class="x-bn"[\s\S]*data-mupload="banner"/); assert.match(av, /class="x-ava"[\s\S]*data-mupload="avatar"/);
   const qf = slice('function quickFields(', '  function renderProfile(');
-  for (const k of ['name="name"', 'name="age"', 'name="gender"', 'name="mbti"']) assert.ok(qf.includes(k), k);
-  assert.doesNotMatch(qf, /name="headline"/);
+  for (const k of ['name="name"', 'name="headline"', 'name="gender"', 'name="mbti"']) assert.ok(qf.includes(k), k);
+  assert.match(qf, /ageField\(/); assert.doesNotMatch(qf, /genderPref/);
+  assert.match(app, /var QUICK_SNS = \[\['x', 'X'[^\]]*\], \['blog', 'Web'/);
   assert.match(app, /a === 'shared-edit'\) \{ UI\.avaQuick = true;/);   // 全体の入力フォーム（sharedEditor）へは行かない
 });
 
