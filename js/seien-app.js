@@ -607,7 +607,7 @@
     return p.avatar ? '<span class="hero-ava">' + avaImg(p) + '</span>' : '<span class="hero-ava glyph quiet"' + pac(p) + ' aria-hidden="true">' + (ELI[keyOf(p)] || '') + '</span>';
   }
   // SNS・リンク：入力（@ユーザー名か URL）から、飛び先の URL を作る。決まった形だけ受け付ける（javascript: などは作らない）
-  var SNS_FIELDS = [['x', 'X', '@ユーザー名 か https://x.com/…'], ['instagram', 'Instagram', '@ユーザー名 か URL'], ['youtube', 'YouTube', '@チャンネル か URL'], ['twitch', 'Twitch', 'ユーザー名 か URL'], ['hoyolab', 'HoYoLAB', 'https://www.hoyolab.com/… の URL'], ['blog', 'ブログ・サイト', 'https:// から始まる URL']];
+  var SNS_FIELDS = [['x', 'X', '@ユーザー名 か https://x.com/…'], ['instagram', 'Instagram', '@ユーザー名 か URL'], ['youtube', 'YouTube', '@チャンネル か URL'], ['twitch', 'Twitch', 'ユーザー名 か URL'], ['hoyolab', 'HoYoLAB', 'https://www.hoyolab.com/… の URL'], ['blog', 'Web', 'https:// から始まる URL']];
   var SNS_HOSTS = { x: ['x.com', 'twitter.com'], instagram: ['instagram.com'], youtube: ['youtube.com', 'youtu.be'], twitch: ['twitch.tv'], hoyolab: ['hoyolab.com'] };
   var SNS_BASE = { x: 'https://x.com/', instagram: 'https://www.instagram.com/', youtube: 'https://www.youtube.com/@', twitch: 'https://www.twitch.tv/' };
   function snsUrl(kind, v) {
