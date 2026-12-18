@@ -8,10 +8,13 @@ const C = require('../js/seien-core.js');
 
 const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
 
-test('公開ページ（v6.1 §3.1）：名前 → ひとこと → 私について → 交流（v6.2 D：共感する・仲良くしたいを分けたボタン）→ 私の旅（好きなキャラ・活動時間・遊び方）→ 私らしさ → 自分も作る。noindex', () => {
+// v6.3（12/18 運営者の指示）：ひとことは自己紹介にまとめた（自己紹介が無い時だけ、ひとことを「私について」に出す）。名前の下はタイプと年代・性別・MBTI。
+//   私の旅は 好きなキャラ → 好きな元素・戦い方 → プレイ情報 → 原神で好きなこと・旅の楽しみ方（旧：好きなキャラ・活動時間・遊び方の一覧）
+test('公開ページ（v6.3）：名前 → タイプ → 私について → 交流（共感する・仲良くしたいを分けたボタン）→ 私の旅（好きなキャラ・プレイ情報・好きなこと）→ 私らしさ → 自分も作る。noindex', () => {
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', '>共感する</a>', '>仲良くしたい</a>', '<h2>私の旅</h2>', '<dt>好きなキャラ</dt>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
+  const order = ['<h1>あかり</h1>', '包容者', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', '>共感する</a>', '>仲良くしたい</a>', '<h2>私の旅</h2>', '<h3>好きなキャラ</h3>', '<h3>プレイ情報</h3>', '<dt>活動時間</dt>', '<h3>原神で好きなこと・旅の楽しみ方</h3>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
+  assert.ok(!h.includes('週末に一緒に探索したい'), '自己紹介がある時は、ひとことを二重に出さない');
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });

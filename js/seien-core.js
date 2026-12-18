@@ -231,6 +231,7 @@
     out.welcome = clone(p.welcome || {}); out.welcomeNote = p.welcomeNote || '';
     out.care = (p.care || []).slice(); out.careNote = p.careNote || ''; out.careTitle = p.careTitle || CARE_TITLES[0];
     out.battle = (p.battle || []).slice();
+    out.oshiNotes = cleanOshiNotes(p.oshiNotes, p.oshi);
     out.ptags = self || p.ptagsShow ? (p.ptags || []).slice() : [];   // 非公開の時は外へ渡さない（見出しも出さない）
     if (self) out.ptagsShow = !!p.ptagsShow;
     else if (out.ptags.length) out.ptagsShow = true;   // v6.2 S6：公開済みのタグは、もう一度 publicProfile を通しても（サーバー→アプリ）消えない
@@ -999,13 +1000,30 @@
   // 交流したい相手の性別の希望（任意。本人が選んだ時だけページに出す）
   var GENDER_PREFS = { any: '性別は問いません', same: '同性の方を希望', noOpposite: '異性の方はご遠慮ください' };
   function pickList(v, allowed, n) { return (Array.isArray(v) ? v : []).filter(function (x, i, a) { return (!allowed || allowed.indexOf(x) >= 0) && a.indexOf(x) === i; }).slice(0, n); }
+  // v6.3：自己紹介（私について）は長文。行数は ABOUT_LINES まで（それより後ろは最後の行につなげる）
+  var ABOUT_MAX = 1000, ABOUT_LINES = 20;
+  function cleanAbout(v) {
+    var t = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, ABOUT_MAX);
+    var ls = t.split('\n'); if (ls.length > ABOUT_LINES) ls = ls.slice(0, ABOUT_LINES - 1).concat([ls.slice(ABOUT_LINES - 1).join(' ')]);
+    return ls.join('\n').replace(/^\s+|\s+$/g, '');
+  }
+  // v6.3：好きなキャラごとの「好きな理由」（複数行・任意）。今の好きなキャラの分だけ残す
+  var OSHI_NOTE_MAX = 200, OSHI_NOTE_LINES = 6;
+  function cleanOshiNotes(v, oshi) {
+    var out = {}, src = v && typeof v === 'object' ? v : {};
+    (oshi || []).forEach(function (n) {
+      var t = String(src[n] == null ? '' : src[n]).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, OSHI_NOTE_MAX).split('\n').slice(0, OSHI_NOTE_LINES).join('\n').trim();
+      if (t) out[n] = t;
+    });
+    return out;
+  }
   function setProfile(state, actor, id, patch, options) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     var s = clone(state), p = s.people[id];
     if (!p) return { state: state, ok: false, error: 'not_found' };
     var o = options || {}, x = patch || {};
     if ('headline' in x) p.headline = cleanHeadline(x.headline);
-    if ('about' in x) p.about = cleanStr(x.about, 400);
+    if ('about' in x) p.about = cleanAbout(x.about);   // v6.3：自己紹介は20行・1000字まで
     ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'firstContact'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
     if ('playstyle' in x) p.playstyle = pickList(x.playstyle, o.playstyle, 8);
     if ('lookingFor' in x) p.lookingFor = pickList(x.lookingFor, o.lookingFor, 6);
@@ -2145,7 +2163,7 @@
   var PTAG_TIME = [["time_01","朝型",[]],["time_02","夜型",[]]];
   var PTAG_LEGACY_ALIAS = {"ボス戦・腕試し":"高難度攻略","探索好き":"世界探索","探索派":"世界探索","育成派":"キャラ育成・厳選","螺旋挑戦":"高難度攻略","高難度挑戦":"高難度攻略","景色を撮る":"ゲーム内撮影","ストーリー重視":"ストーリー鑑賞","まったり協力":"のんびりマルチ","料理好き":"料理","映画":"映画・アニメ"};
   var PTAG_LEGACY_READONLY = ["手芸"];
-  var PTAG_MAX = 6, PTAG_COLLAPSED = 3;
+  var PTAG_MAX = 12, PTAG_COLLAPSED = 6;   // v6.3：12件まで（運営者の指示 12/18）
   var PTAG_ALL = []; PTAG_GROUPS.forEach(function (g) { g.i.forEach(function (x) { PTAG_ALL.push(x); }); }); PTAG_TIME.forEach(function (x) { PTAG_ALL.push(x); });
   var PTAG_LABELS = PTAG_ALL.map(function (x) { return x[1]; });
   // 検索の正規化：先頭の #、空白、全半角、英字の大小、カタカナとひらがなの違いを吸収（検索語は送信しない）
@@ -2537,6 +2555,7 @@
     if ('name' in x) { var n = cleanStr(x.name, 24); if (!n) return { state: state, ok: false, error: 'name' }; p.name = n; }
     if ('headline' in x) p.headline = cleanHeadline(x.headline);
     if ('oshi' in x) p.oshi = (Array.isArray(x.oshi) ? x.oshi : []).map(function (v) { return cleanStr(v, 20); }).filter(Boolean).slice(0, 8);
+    if ('oshiNotes' in x || 'oshi' in x) p.oshiNotes = cleanOshiNotes('oshiNotes' in x ? x.oshiNotes : p.oshiNotes, p.oshi);
     if ('likes' in x) p.likes = cleanLikes(x.likes);
     if ('play' in x) p.play = cleanPlay(x.play);
     ['hours', 'platform', 'vc'].forEach(function (k) { if (k in x) p[k] = cleanStr(x[k], 30); });
@@ -3459,7 +3478,7 @@
     CARD_THEME_KEYS: CARD_THEME_KEYS, CARD_THEME_JA: CARD_THEME_JA, CARD_THEME_EL_JA: CARD_THEME_EL_JA, cardThemeProductId: cardThemeProductId, cardThemeOwned: cardThemeOwned, cardThemesOf: cardThemesOf, cardThemeQuote: cardThemeQuote, cardThemeStart: cardThemeStart, cardThemeConfirm: cardThemeConfirm, cardThemeCancel: cardThemeCancel, cardThemeRefund: cardThemeRefund, cardThemeFor: cardThemeFor,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
     SHARE_TERMS_VERSION: SHARE_TERMS_VERSION, SHARED_PRODUCTS: SHARED_PRODUCTS, FLAG_KEYS: FLAG_KEYS, FLAG_DEFAULTS: FLAG_DEFAULTS, ensureCommerce: ensureCommerce, flagOn: flagOn, setFlag: setFlag, diagElementOf: diagElementOf, editionOf: editionOf, shareConsentOf: shareConsentOf, setShareConsent: setShareConsent, shareNeedsReview: shareNeedsReview, isAdultVerified: isAdultVerified, demoVerifyAge: demoVerifyAge, ownedShared: ownedShared, offerQuote: offerQuote, createOrder: createOrder, paymentEvent: paymentEvent, fulfillOrder: fulfillOrder, adminRefund: adminRefund, reconcile: reconcile, readShared: readShared, sharedSample: sharedSample, ownStage: ownStage, ownElement: ownElement, bgCaps: bgCaps, cardUnlock: cardUnlock, setBgChoice: setBgChoice, sharedLibrary: sharedLibrary, unusedBenefit: unusedBenefit, markBenefitSeen: markBenefitSeen, setPurchaseFeedback: setPurchaseFeedback, setEmergencyStop: setEmergencyStop, markRowsSeen: markRowsSeen, rowSeen: rowSeen, connCounts: connCounts, dissolveCompanion: dissolveCompanion, dissolveAt: dissolveAt, talkPlan: talkPlan, TALK_LINES: TALK_LINES, WEEKLY_DAYS: WEEKLY_DAYS, moodActive: moodActive, R36_EVENTS: R36_EVENTS, SERVER_ONLY_EVENTS: SERVER_ONLY_EVENTS, logMetric: logMetric, aggregateDaily: aggregateDaily, aggregateCsv: aggregateCsv,
-    PTAG_GROUPS: PTAG_GROUPS, PTAG_TIME: PTAG_TIME, PTAG_MAX: PTAG_MAX, PTAG_COLLAPSED: PTAG_COLLAPSED, PTAG_LEGACY_ALIAS: PTAG_LEGACY_ALIAS, searchProfileTags: searchProfileTags, cleanProfileTags: cleanProfileTags, setProfileTags: setProfileTags, ptagNorm: ptagNorm, setReactVis: setReactVis, reactVisOf: reactVisOf, REACT_VIS_JA: REACT_VIS_JA, setThemeClock: setThemeClock, themeSalePhase: themeSalePhase, themeSaleLabel: themeSaleLabel, THEME_SALE_LABEL: THEME_SALE_LABEL, REACT_KINDS: REACT_KINDS,
+    ABOUT_MAX: ABOUT_MAX, ABOUT_LINES: ABOUT_LINES, cleanAbout: cleanAbout, OSHI_NOTE_MAX: OSHI_NOTE_MAX, OSHI_NOTE_LINES: OSHI_NOTE_LINES, cleanOshiNotes: cleanOshiNotes, PTAG_GROUPS: PTAG_GROUPS, PTAG_TIME: PTAG_TIME, PTAG_MAX: PTAG_MAX, PTAG_COLLAPSED: PTAG_COLLAPSED, PTAG_LEGACY_ALIAS: PTAG_LEGACY_ALIAS, searchProfileTags: searchProfileTags, cleanProfileTags: cleanProfileTags, setProfileTags: setProfileTags, ptagNorm: ptagNorm, setReactVis: setReactVis, reactVisOf: reactVisOf, REACT_VIS_JA: REACT_VIS_JA, setThemeClock: setThemeClock, themeSalePhase: themeSalePhase, themeSaleLabel: themeSaleLabel, THEME_SALE_LABEL: THEME_SALE_LABEL, REACT_KINDS: REACT_KINDS,
     reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, GENDER_PREFS: GENDER_PREFS, HEADLINE_MAX: HEADLINE_MAX, HEADLINE_LINES: HEADLINE_LINES, cleanHeadline: cleanHeadline, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, ILLUST_MAX: ILLUST_MAX, illustrations: illustrations, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,

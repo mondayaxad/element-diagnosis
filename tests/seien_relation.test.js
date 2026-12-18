@@ -31,7 +31,8 @@ test('RL-02 以前の「最初の連絡」は、近い「距離の縮め方」�
   assert.deepEqual(s.people.S6.closeness, []);
   const app = read('js/seien-app.js');
   assert.doesNotMatch(app, /最初の声かけ：|>最初の連絡</);
-  assert.match(app, /どんなふうに仲良くなりたい？/);
+  // v6.3（12/18 運営者の指示）：「どんなふうに仲良くなりたい」は画面に出さない（保存済みの値と読み込みの置き換えは残す）
+  assert.doesNotMatch(app, /どんなふうに仲良くなりたい？/);
 });
 
 test('RL-03 一緒に旅をするなら：遊び方・時間・交流の希望から候補を作る（外部AIなし）。文140字・3つまで', () => {
@@ -49,11 +50,15 @@ test('RL-03 一緒に旅をするなら：遊び方・時間・交流の希望�
   //   旧：運営者の指示（2026-12-16）名前の欄 → 診断から分かる私 → カード → 原神での私 → 一緒に旅をするなら
   const rp = app.slice(app.indexOf('function renderProfile('), app.indexOf('function statsLine('));
   const at = (x) => { const i = rp.indexOf(x); assert.ok(i > 0, x); return i; };
-  assert.ok(at('h += heroHtml(') < at('body += aboutHtml('));
-  assert.ok(at('body += aboutHtml(') < at("body += openArea('welcome')"));
-  assert.ok(at("body += openArea('welcome')") < at("'<span id=\"pf-journey\"></span>' + openArea('journey')"));
-  assert.ok(at("'<span id=\"pf-journey\"></span>' + openArea('journey')") < at("['self', 'about', 'world'].forEach"));
-  assert.match(rp, /\(jh \|\| ''\) \+ jb \+ tog;/);   // 一緒に旅をするなら は「私の旅」の最後
+  // v6.3（12/18 運営者の指示）：「一緒に旅をするなら」は画面に出さない（composeTogether と保存済みの値は残す）。並びは bodyV63 に1か所
+  const bv = app.slice(app.indexOf('function bodyV63('), app.indexOf('function renderProfile('));
+  const bt = (x) => { const i = bv.indexOf(x); assert.ok(i > 0, x); return i; };
+  assert.ok(at('h += heroHtml(') < at('var bv = bodyV63('));
+  assert.ok(bt('body += aboutV63(') < bt("v63Head('welcome', '交流'"));
+  assert.ok(bt("v63Head('welcome', '交流'") < bt("v63Head('journey', '私の旅'"));
+  assert.ok(bt("v63Head('journey', '私の旅'") < bt("v63Head('self', S6_AREA.self"));
+  assert.ok(bt("v63Head('self', S6_AREA.self") < bt('valuesV63(p, o)'));
+  assert.doesNotMatch(bv, /togetherHtml\(/);
 });
 
 test('RL-04 身近な価値観：6つの質問。答えは残し、ページに飾るのは3つまで（ほかは本人だけ）', () => {

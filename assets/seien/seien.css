@@ -3393,3 +3393,46 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
   .sh-row .sh-price, .sh-price { white-space: normal; flex-wrap: wrap; }
   .page { overflow-wrap: anywhere; }
 }
+
+/* v6.3（12/18）：見ている画面から項目ごとに直す。見出しの右に「編集」 */
+.pf.v6 .v63-h { display: flex; align-items: flex-end; gap: 10px; margin: 26px 0 12px; padding-top: 26px; border-top: 1px solid var(--line); }
+.pf.v6 .v63-h .area-h { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pf.v6 .pf-about-s .v63-h { margin-top: 18px; }
+.sec-ed { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--sub); font-size: 12.5px; }
+.sec-ed svg { width: 14px; height: 14px; }
+.sec-ed:hover, .sec-ed:focus-visible { color: var(--text); border-color: var(--line3); }
+.v63-sh { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }
+.v63-sh h3 { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; color: var(--sub); letter-spacing: .04em; }
+.v63-j > .v63-sh:first-child { margin-top: 14px; }
+.v63-about { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85; }
+.pf-type-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+.pf-type-row .pf-type { margin: 0; }
+.pf-ag63 { font-size: 13px; color: var(--sub); letter-spacing: .03em; white-space: nowrap; }
+.pf-type-row .pf-type + .pf-ag63::before { content: '·'; margin-right: 10px; color: var(--faint); }
+/* タグ（好きなもの・人柄）：アイコンと文字の枠 */
+.tg63-l { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.chip.tg63 { min-height: 38px; padding: 0 14px; gap: 8px; border-radius: 10px; border-color: var(--line2); font-size: 14px; }
+.chip.tg63 svg { width: 16px; height: 16px; color: var(--sub); flex: none; }
+.chip-btn.tg63 { display: inline-flex; align-items: center; gap: 6px; }
+.chip-btn.tg63 svg { width: 15px; height: 15px; flex: none; }
+.tg63-ed { margin-top: 4px; }
+.fav63 { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fav63 li { display: grid; gap: 6px; justify-items: start; }
+.fav63 p { margin: 0; padding-left: 4px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--sub); font-size: 13.5px; line-height: 1.75; }
+.el63 { margin-bottom: 8px; }
+.v63-uid { margin-top: 14px; }
+.v63-gp { display: flex; gap: 10px; margin: 8px 0; font-size: 13.5px; } .v63-gp span { color: var(--faint); }
+.fav63-f { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#introCount.warn { color: var(--heart); }
+/* タグを選ぶ：最初はアイコン付きの分類パネル */
+.pt-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.pt-tile { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--text); font-size: 12.5px; text-align: center; }
+.pt-tile svg { width: 22px; height: 22px; color: var(--sub); }
+.pt-tile.on { border-color: var(--line3); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.pt-tile em { position: absolute; top: 6px; right: 8px; font-style: normal; font-size: 11px; color: var(--ac); }
+.pt-gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 8px; }
+.pt-gh b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; } .pt-gh svg { width: 16px; height: 16px; }
+.v63-vg .lk { flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 6px; border: 1px solid var(--line2); border-radius: 10px; background: transparent; color: var(--text); text-align: center; font-size: 12.5px; }
+.v63-vg .lk svg { width: 22px; height: 22px; color: var(--sub); }
+.v63-vg .lk[aria-pressed="true"] { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 12%, transparent); }
+@media (max-width: 360px) { .pt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

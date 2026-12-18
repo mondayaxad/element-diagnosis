@@ -75,7 +75,8 @@ test('R29-07 固定色を画面ごとに持たない：旧テーマの CSS が�
   assert.ok(!/color: #0[cd]141b/.test(css), 'ボタン文字は --on');
   for (const v of ['--on', '--panel', '--ok', '--heart', '--tint']) assert.ok(css.includes('var(' + v), v);
   assert.match(app, /PAL_VARS = \['bg', 'bg2', 'surface'/); assert.match(app, /applyPageTheme\(owner\)/);
-  for (const g of ['基本情報', '見た目', '私との付き合い方', '趣味・価値観', '公開設定']) assert.ok(app.includes("'" + g + "'") || app.includes('>' + g + '<') || app.includes(g), g);
+  for (const g of ['基本情報', '見た目', '交流', '原神・価値観', '公開設定'])   // v6.3：項目の分類名（旧：私との付き合い方・趣味・価値観）
+  assert.ok(app.includes("'" + g + "'") || app.includes('>' + g + '<') || app.includes(g), g);
 });
 
 test('R29-08 見本の3人は夜紺・元素カラー・白銀で、見た目がはっきり違う', () => {
