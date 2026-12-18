@@ -215,11 +215,11 @@ test('T12 計測：テストの操作とテスト注文は集計から外す。�
   if (p2.pick) assert.ok((p2.pick.chips || []).length <= 2);
 });
 
-test('R36 カード：遊び方を選ぶとタグに自動で加わり、外すと自動の分だけ外れる（normalize が playDerived を保つ）', () => {
+test('R36 カード：保存済みの playDerived は normalize で保つ（v6.1：遊び方からタグへの自動追加はしない）', () => {
   const s = T.normalizeState({ tags: ['世界探索', '読書'], play: ['世界探索'], playDerived: ['世界探索', '存在しない'] }, D);
   assert.deepEqual(s.playDerived, ['世界探索']);
   const studio = read('js/traveler-studio.js');
-  assert.match(studio, /st\.playDerived\.push\(it\.key\)/);
+  assert.doesNotMatch(studio, /st\.playDerived\.push\(it\.key\)/, 'v6.1：自動追加・自動解除をやめる');
   assert.match(studio, /ed_traveler_unlock_v1/);
   assert.match(studio, /試着中/);
 });

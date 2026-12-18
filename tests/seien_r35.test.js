@@ -21,7 +21,7 @@ test('R35-01 螺旋挑戦・高難度挑戦・ボス戦・腕試し（旧名）�
   assert.equal(C.battleById('abyss').label, '高難度攻略', '戦闘スタイルの高難度攻略は残す');
   // 両方選んでもそれぞれの欄に残る
   const p = C.cardToProfile({ name: 'A', tags: ['高難度攻略'], battle: ['abyss'] });
-  assert.ok(p.likes.includes('高難度攻略')); assert.deepEqual(p.battle, ['abyss']);
+  assert.equal('likes' in p, false, 'v6.1：カードのタグはページの好きなものへ移さない'); assert.deepEqual(p.battle, ['abyss']);
 });
 
 test('R35-02 戦闘スタイルは3つまで。保存済みの4つは消さない（次の編集で3つに選び直す）', () => {

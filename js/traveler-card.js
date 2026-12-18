@@ -175,14 +175,10 @@
     return s;
   }
 
-  // 投稿文（コピー用）。個人を特定する情報・自由記述は入れない（名前も入れない：本人が投稿時に足す）
+  // 投稿文（初期値）。v6.1 S1：診断トップの URL や診断の宣伝を足さない。名前・推し・ひとことなど本人の自由記述も入れない（本人が書き足す）。
+  //   url は本人が「リンクを添える」を選び、公開済みの本人ページの URL が確定した時だけ渡す
   function shareText(state, data, url) {
-    var lines = ['旅人の記録をつくりました。'];
-    if (ETI_SELF_SELECT && state.eti && state.eti.show && data && data.TYPES[state.eti.code]) {
-      var t = data.TYPES[state.eti.code];
-      lines.push('ETI：' + t.name + '（' + t.code + '・自己選択）');
-    }
-    lines.push('#元素診断 #旅人の記録');
+    var lines = ['プロフィールカードを作りました。'];
     if (url) lines.push(url);
     return lines.join('\n');
   }
@@ -206,7 +202,7 @@
     if (state.favorites.length && data) {
       out.push(['好きな元素', data.ELEMENTS.filter(function (e) { return state.favorites.indexOf(e.key) >= 0; }).map(function (e) { return e.ja; }).join('・')]);
     }
-    if (state.tags.length) out.push(['タグ', state.tags.map(function (t) { return '#' + t; }).join(' ')]);
+    if (state.play && state.play.length) out.push(['原神で好きなこと', playText(state)]);
     if (state.battle && state.battle.length) out.push(['戦闘スタイル', state.battle.slice(0, BATTLE_MAX).map(function (b) { return BATTLE_INFO[b][0]; }).join('・')]);
     if (state.bio) out.push(['ひとこと', state.bio]);
     return out;
@@ -638,6 +634,12 @@
   };
   // 署名（MONDAY）の右端。氷は右下の氷晶の上で消えるため、局所補正で足りない時は左へ寄せる（指示書の例外）
   var PAID_SIG_RIGHT = {};   // 位置は月夜と同じ（氷は背景側の作り直しで対応）
+  // v6.2 §1.2：冬限定テーマの販売期間（seien-core の themeSalePhase と同じ値・同じ境界。試験で一致を確かめる）
+  var THEME_SALE_START = Date.parse('2026-12-21T12:00:00+09:00'), THEME_SALE_END = Date.parse('2027-03-01T00:00:00+09:00');
+  var themeClock = function () { return Date.now(); };
+  function setThemeClock(fn) { themeClock = typeof fn === 'function' ? fn : function () { return Date.now(); }; }
+  function themeSalePhase(t) { var n = typeof t === 'number' ? t : themeClock(); return n < THEME_SALE_START ? 'before' : n < THEME_SALE_END ? 'during' : 'after'; }
+  var THEME_SALE_LABEL = { before: '12月21日 12時から', during: '2月28日まで（日本時間）', after: '販売終了' };
   function paidSrc(key) { return PAID_THEMES[key] ? '/assets/traveler/paid/' + PAID_THEMES[key].src + '.webp' : ''; }
   var FRAME = 46; // 外周フレームの内側の余白（px）
   var NAME_RIGHT = 1270; // v2：名前の右端（右上の紋章と称号を避ける）
@@ -1358,6 +1360,19 @@
   // ---------- 本体 ----------
   // state：normalizeState の結果。assets：{ photo, emblems: {key: img}, emblemsGray: {key: canvas} }
   // opts：{ tier（0/3/5/6）, compare（Preview の比較見本）, data（TravelerData） }
+  // 原神で好きなこと（白銀・夜共通）：24px・通常の太さ・白銀 #586B74／夜 #A3B8C1。# は描く時だけ付ける（保存値はそのまま）。
+  //   語の間（全角空白）だけで折り返し、最大2行。X(y) は行の上端で測る（夜の斜線は上ほど右なので、上端の値が最も右）
+  var PLAY_COLOR = { light: '#586B74', dark: '#A3B8C1' };
+  function playText(state) { return (state.play || []).slice(0, 3).map(function (t) { return '#' + t; }).join('　'); }
+  function drawPlayLine(ctx, state, ops, truncated, y, X, R, S, light) {
+    var text = playText(state); if (!text) return y;
+    var font = { style: 'normal', weight: '400', family: SANS, size: S(24), track: 0.04, sep: '　' };
+    var top = y + S(6), xx = X(top), f = fit(ctx, text, font, R - xx, font.size, 2);
+    if (f.truncated) truncated.push('play');
+    var lh = f.font.size * 1.45, col = light ? PLAY_COLOR.light : PLAY_COLOR.dark;
+    ops.push(function () { ctx.save(); REC_ROLE = 'play'; drawLines(ctx, f, xx, top + f.font.size, lh, col); ctx.restore(); });
+    return top + f.font.size + (f.lines.length - 1) * lh + S(18);
+  }
   function draw(ctx, state, assets, opts) {
     opts = opts || {};
     var data = opts.data;
@@ -2075,21 +2090,7 @@
         y += pf.font.size + S(24);
       })(y + S(30), X(y));
     }
-    // タグ（間隔を広く。色は本文より一段控えめ）
-    if (state.tags.length) {
-      var tx2 = X(y);
-      var tsep = '　 ';
-      var tagText = state.tags.map(function (t) { return '#' + t; }).join(tsep);
-      var tfont = { style: 'normal', weight: '400', family: SANS, size: S(v2 ? 25 : 29), track: v2 ? 0.08 : 0.06, sep: '　 ' };
-      var tf = P ? fit(ctx, tagText, tfont, R - tx2, tfont.size, 2) : null;   // 有償：字を縮める前に 2 行まで（タグの途中では切らない）
-      if (!tf || tf.truncated) tf = fit(ctx, tagText, tfont, R - tx2, S(20), 2);
-      if (tf.truncated) truncated.push('tags');
-      (function (yy, f, xx) { ops.push(function () {
-        if (P) { ctx.save(); REC_ROLE = 'tag'; drawLines(ctx, f, xx, yy, f.font.size * 1.45, P.tag); ctx.restore(); return; }   // 有償：tag 色
-        drawLines(ctx, f, xx, yy, f.font.size * 1.45, pal.muted);
-      }); })(y + tf.font.size, tf, tx2);
-      y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.45 + S(24);
-    }
+    // v6.1：プロフィールタグ（state.tags）はカードに描かない（マイページだけで扱う）
     // 第35回：戦闘スタイルは通常タグとは別枠（3つまで）。紋章付きの細い枠のチップを一列に
     var bts = (state.battle || []).filter(function (b) { return BATTLE_INFO[b]; }).slice(0, BATTLE_MAX);
     if (bts.length) {
@@ -2122,6 +2123,8 @@
         y += hgt + S(8);   // 最後の列なので下の余白は小さく
       })();
     }
+    // v6.1 §5.1-D：原神で好きなこと（state.play）を戦闘スタイルのすぐ下に「#世界探索　#ストーリー鑑賞」。見出し・囲み・装飾なし。空なら行ごと省く
+    y = drawPlayLine(ctx, state, ops, truncated, y + S(bts.length ? 14 : 0), X, R, S, pal.light);
     var textBottom = y;
     // ひとこと（下端に固定。全幅の細い罫線と、分割線と同じ傾きの斜線）
     if (state.bio) {
@@ -2304,14 +2307,8 @@
     y += S(8);
     var emblemY = y;
     y += S(58) + S(34);
-    // タグ
-    if (state.tags.length) {
-      var tagText = state.tags.map(function (t) { return '#' + t; }).join('   ');
-      var tf = fit(ctx, tagText, { style: 'normal', weight: '400', family: JP, size: S(28) }, tw, S(20), 2);
-      if (tf.truncated) truncated.push('tags');
-      (function (yy, f) { ops.push(function () { drawLines(ctx, f, tx, yy, f.font.size * 1.4, pal.muted); }); })(y + tf.font.size, tf);
-      y += tf.font.size + (tf.lines.length - 1) * tf.font.size * 1.4 + S(22);
-    }
+    // v6.1：プロフィールタグは描かない。原神で好きなことだけを1行で
+    y = drawPlayLine(ctx, state, ops, truncated, y, function () { return tx; }, tx + tw, S, pal.light);
     var textBottom = y;
     // ひとこと（下端に固定。EDGE は黒帯）
     if (state.bio) {
@@ -2391,7 +2388,7 @@
     graphemes: graphemes, cleanText: cleanText, textLength: textLength, formatActiveTime: formatActiveTime, parseTime: parseTime,
     defaultState: defaultState, sampleState: sampleState, drawWatermark: drawWatermark, normalizeState: normalizeState, shareText: shareText, visibleItems: visibleItems,
     BATTLE_IDS: BATTLE_IDS, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, BATTLE_INFO: BATTLE_INFO, ETI_SELF_SELECT: ETI_SELF_SELECT, NIGHT_FREE_V2: NIGHT_FREE_V2, freeV2: freeV2, SILVER_FREE_V2: SILVER_FREE_V2, SILVER_WINDOW: SILVER_WINDOW, SILVER_CREST: SILVER_CREST, silverV2: silverV2, silverStageKey: silverStageKey, cardStage: cardStage, tintIcon: tintIcon, accentElement: accentElement, palette: palette, imageRect: imageRect, layoutFor: layoutFor, mix: mix,
-    draw: draw, grayEmblem: grayEmblem, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc, PAID_TEXT: PAID_TEXT, PAID_SIG_RIGHT: PAID_SIG_RIGHT,
+    draw: draw, grayEmblem: grayEmblem, themeSalePhase: themeSalePhase, setThemeClock: setThemeClock, THEME_SALE_LABEL: THEME_SALE_LABEL, PAID_THEMES: PAID_THEMES, PAID_ORDER: PAID_ORDER, paidSrc: paidSrc, PAID_TEXT: PAID_TEXT, PAID_SIG_RIGHT: PAID_SIG_RIGHT,
   };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.TravelerCard = API;

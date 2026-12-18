@@ -47,6 +47,8 @@ check() { # <name> <tap file>
     if [ "${n:-1}" != "0" ]; then echo "::error::$1: $k=$n" ; status=1; fi
   done
   grep -E '^not ok |# SKIP|# TODO' "$f" | sed "s/^/  [$1] /" || true
+  # 失敗の中身（期待値・実際の値・メッセージ）もログに残す（成果物を取り出せない環境でも原因を追えるように）
+  awk '/^not ok /{p=1; n=0} p{print "  [detail] " $0; n++; if (n>40 || /^  \.\.\.$/) p=0}' "$f" || true
 }
 export COMPLETE_DB_BACKEND="$PWD/tests/pg/backend.js"
 echo "== 1/3 全試験（npm test の対象）・DB は実PG17（Preview 相当・Stripe Test）"

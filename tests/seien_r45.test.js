@@ -13,6 +13,8 @@ const profiles = require('../assets/seien/profiles.json');
 const ETI = require('../assets/seien/eti-demo.json');
 const PAIR = require('../assets/seien/pair-demo.json');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+// v6.2 §1.2：冬限定の販売期間（2026-12-21 12:00〜2027-02-28 JST）の中で購入の流れを確かめる。期間の外は tests/starconnect_v62_winter.test.js
+C.setThemeClock(() => Date.parse('2027-01-10T12:00:00+09:00'));
 const fresh = () => C.ensureCommerce(C.initialState(demo, { sessionId: 't', profiles, store: ETI }));
 const recs = (id) => (profiles.records[id] || []).map((r) => Object.assign({}, r));
 const ctx = { eti: ETI, pair: PAIR, records: recs };

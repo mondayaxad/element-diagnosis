@@ -35,10 +35,11 @@ test('R31-03 並び：名前の欄（旅人のプロフィール）→ 旅人の
   // 第35回で並びを変更（tests/seien_r35.test.js）：基本情報は「原神での私」の先頭、カードは領域のあと
   assert.deepEqual(C.AREA_ORDER, ['journey', 'welcome', 'self', 'about', 'world']);
   const app = read('js/seien-app.js');
-  assert.match(app, /function journeyHead\(p, o\)/);
-  assert.match(app, /旅人の記録<\/h2>' \+ card/);
-  // 空なら出さない
-  assert.match(app, /\]\.filter\(function \(r\) \{ return r\[1\]; \}\);\n    var oshi/);
+  // v6.3（12/18 運営者の指示）：「私の旅」はカード → 好きなキャラ → 好きな元素・戦い方 → プレイ情報 → UID → 編成 → 好きなこと・旅の楽しみ方（旧：journeyHead の一枠）
+  assert.match(app, /v63Head\('journey', '私の旅', '', o\) \+ \(card \? '<div class="pf-record" id="pf-record">' \+ card/);
+  assert.match(app, /var jr = favV63\(p, o\) \+ elbV63\(p, o\) \+ basicV63\(p, o\) \+ \(uid \? '<div class="v63-uid">' \+ uid \+ '<\/div>' : ''\) \+ party \+ playV63\(p, o\);/);
+  // 空なら出さない（本人には入れる入口だけ）
+  assert.match(app, /if \(!rows\) return v63Own\(o\) \?/);
 });
 
 test('R31-04 表紙の画像がない間は、カードの背景（デザイン×テーマ元素×段階）を使う', () => {

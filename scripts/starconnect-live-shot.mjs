@@ -122,21 +122,36 @@ await shot('2-publish');
 for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 1500); await shot('3' + h.replace(/[#\/]+/g, '_')); }
 // X・SNS は「プロフィールを編集」で入れる（運営者の指示で設定から移動）
 await go('#/me');
-const openEditor = async () => { await page.locator('[data-act="shared-edit"]').first().click(); await page.waitForSelector('#sharedForm input[name="sns_x"]'); };
+const openEditor = async () => { await page.locator('[data-act="prof-quick"]').first().click(); await page.waitForSelector('#quickForm input[name="sns_x"]'); };
 await openEditor();
-await page.fill('#sharedForm input[name="sns_x"]', 'https://example.com/a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(1200);
+await page.fill('#quickForm input[name="sns_x"]', 'https://example.com/a'); await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(1200);
 info.xBad = await page.locator('.toast').textContent().catch(() => '');
-await page.fill('#sharedForm input[name="sns_x"]', '@tester_a'); await page.locator('#sharedForm button[type=submit]').click(); await page.waitForTimeout(2000);
+await page.fill('#quickForm input[name="sns_x"]', '@tester_a'); await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(2000);
 info.xSaved = JSON.parse((await call('me', {}, 't')).body).profile.xUrl;
 info.xIcon = await page.locator('a[href="https://x.com/tester_a"]').count();
 // 右上の編集・共有・見え方と、X と同じ簡単な編集（アイコン・背景・ひとことだけ）
 await go('#/me');
 info.topBar = await page.locator('.pf-bar.own-top [data-act]').evaluateAll((a) => a.map((x) => x.getAttribute('data-act')).join(','));
-await page.locator('[data-act="prof-quick"]').click(); await page.waitForSelector('#quickForm textarea');
+await page.locator('[data-act="prof-quick"]').click(); await page.waitForSelector('#quickForm input[name="name"]');
 info.quickUploads = await page.locator('#sheet input[type=file]').evaluateAll((a) => a.map((x) => x.getAttribute('data-mupload')).join(','));
-info.quickInputs = await page.locator('#quickForm input, #quickForm select').count();
-await page.fill('#quickForm textarea', '週末の夜に探索\nのんびり遊べる人を探しています'); await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(1800);
-info.quickHl = (await page.locator('.pf-hl').first().textContent().catch(() => '')) || '';
+info.quickFields = await page.locator('#quickForm input, #quickForm select, #quickForm textarea').evaluateAll((a) => a.map((x) => x.name).join(','));
+info.quickTextarea = await page.locator('#quickForm textarea').count();
+info.quickRows = await page.locator('#quickForm .xr-k').evaluateAll((a) => a.map((x) => x.textContent).join(','));
+info.quickTap = await page.evaluate(() => [!!document.querySelector('.x-bn input[data-mupload="banner"]'), !!document.querySelector('.x-ava input[data-mupload="avatar"]')].join(','));
+// v6.3：年代・性別・MBTI は名前の欄のタイプの横に出る
+// v6.4：年齢は「以上」を選んで数字を入れる
+await page.selectOption('#quickForm select[name="ageMode"]', 'plus'); await page.fill('#quickForm input[name="ageNum"]', '18');
+info.ageNumShown = await page.locator('#quickForm input[name="ageNum"]').isVisible();
+await page.fill('#quickForm textarea[name="headline"]', '気軽に一緒に旅を\n探索が好きです'); await page.selectOption('#quickForm select[name="gender"]', '女性'); await page.selectOption('#quickForm select[name="mbti"]', 'INFP');
+await page.check('#quickForm input[name="agePublic"]'); await page.check('#quickForm input[name="genderPublic"]');
+await page.locator('#quickForm button[type=submit]').click(); await page.waitForTimeout(1800);
+info.agLine = (await page.locator('.pf-ag63').first().textContent().catch(() => '')) || '';
+info.bio = (await page.locator('.pf-bio').first().textContent().catch(() => '')) || '';
+// v6.3：自己紹介は「私について」の右の編集から（20行まで）
+await page.locator('.pf-about-s [data-act="intro-edit"]').first().click(); await page.waitForSelector('#introForm textarea');
+await page.fill('#introForm textarea', '週末の夜に探索\nのんびり遊べる人を探しています'); await page.locator('#introForm button[type=submit]').click(); await page.waitForTimeout(1800);
+info.quickHl = (await page.locator('.v63-about').first().textContent().catch(() => '')) || '';
+info.secEdits = await page.locator('.sec-ed').evaluateAll((a) => a.map((x) => x.getAttribute('data-act')).join(','));
 info.selfFirst = await page.evaluate(() => { const a = document.querySelector('.pf-self-top'), r = document.querySelector('#pf-record'), j = document.querySelector('[data-area="journey"]'); const pos = (e) => e ? e.getBoundingClientRect().top + scrollY : -1; return [pos(a), pos(r), pos(j)].join(','); });
 // 設定：相性解析の受付（同意の欄は無く、選んで保存すると同意として送る）。初期は全会員
 await go('#/settings');
@@ -151,9 +166,17 @@ await shot('4-settings');
 // 相手のページ：ハート・スター
 await go('#/p/' + B.slug);
 info.pB = (await text()).slice(0, 1500);
-await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
+// v6.2 D：相手のページでは人数（公開設定どおり）と送るボタンを別に出す
+info.rxCounts = await page.locator('.rx-app li').count(); info.rxText = await page.locator('.rx-app').innerText().catch(() => ''); info.rxCalls = scCalls.filter((x) => x === 'reactions').length;
+const areas = () => page.evaluate(() => Array.from(document.querySelectorAll('.pf .area-h')).map((x) => x.getAttribute('data-area')));
+info.pAreas = await areas();
+await page.locator('.rxm.heart').first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+// v6.2：初めての共感は確認シート（名前の公開は既定で外れている）を通ってから送る
+info.heartSheet = await page.locator('#sheet [data-act="heart-go"]').count();
+info.heartNameDefault = await page.locator('#sheet #rxName').isChecked().catch(() => null);
+if (info.heartSheet) await page.locator('#sheet [data-act="heart-go"]').click(); await page.waitForTimeout(1500);
 info.heartToast = await page.locator('.toast').textContent().catch(() => '');
-await page.getByText('仲良くしたい', { exact: false }).first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+await page.locator('.rxm.star').first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
 await page.getByRole('button', { name: 'スターを送る' }).click().catch((e) => { info.starErr2 = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
 info.starToast = await page.locator('.toast').textContent().catch(() => '');
 const rel = JSON.parse((await call('me', {}, 't')).body).reactions;

@@ -46,7 +46,8 @@ test('R12-04 付き合い方：同じ条件をまとめる（気軽にどうぞ�
   assert.deepEqual(n.open, []); assert.deepEqual(n.later, []); assert.equal(n.notes.length, 2);
   assert.deepEqual(C.welcomeGroups({}), { open: [], later: [], notes: [] });   // 未設定は何も言わない
   const app = read('js/seien-app.js');
-  assert.match(app, /'気軽にどうぞ', g\.open/); assert.match(app, /'仲良くなってから', g\.later/); assert.match(app, /X から交流する/);
+  // 交流A案：表示は interactionGroups の4つのまとまり（welcomeGroups は互換のため残す）。見出しは core の IG_TITLES
+  assert.match(app, /igHtml\(C\.interactionGroups\(p\)\)/); assert.equal(C.IG_TITLES.open, '気軽にどうぞ'); assert.match(app, /X から交流する/);
   // 領域の見出しと同じ名前の小見出しは出さない
   assert.match(app, /var areaName = Object\.keys\(C\.AREAS\)/);
 });
