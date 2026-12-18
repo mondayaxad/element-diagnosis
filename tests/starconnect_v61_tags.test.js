@@ -13,7 +13,8 @@ test('辞書：渡された JSON と同じ14分類96件＋朝型・夜型（ID�
   assert.equal(C.PTAG_GROUPS.reduce((n, g) => n + g.i.length, 0), 96);
   assert.deepEqual(C.PTAG_TIME.map((x) => x[1]), ['朝型', '夜型']);
   assert.deepEqual(C.PTAG_LEGACY_ALIAS, J.legacyAliases);
-  assert.equal(C.PTAG_MAX, J.limits.profileSelection); assert.equal(C.PTAG_COLLAPSED, J.limits.collapsedPublicView);
+  // v6.3（12/18 運営者の指示）：選べるのは12件・最初に見せるのは6件（旧：辞書の limits の6件・3件）。分類・名前・補助語は辞書のまま
+  assert.equal(J.limits.profileSelection, 6); assert.equal(C.PTAG_MAX, 12); assert.equal(C.PTAG_COLLAPSED, 6);
 });
 
 test('検索：#・全角・カタカナの違いを吸収し、別名から見つける。完全一致→前方→部分→補助語の順', () => {
@@ -38,8 +39,8 @@ test('初期は自分だけ：本人は読めるが、他の人・未ログイ�
   assert.equal(C.setProfileTags(r.state, 'b', 'a', { show: false }).error, 'forbidden');
 });
 
-test('6件まで：7件目は切り捨てず保存しない（v6.2）。並び替え・入れ替えは同じ位置で保存', () => {
-  const six = ['世界探索', '宝箱探し', '推し語り', '合わせ撮影', 'マイペース', '聞き上手'];
+test('上限（v6.3：12件）まで：上限を超える1件は切り捨てず保存しない（v6.2）。並び替え・入れ替えは同じ位置で保存', () => {
+  const six = C.PTAG_GROUPS.flatMap((g) => g.i.map((x) => x[1])).filter((l) => l !== '猫好き').slice(0, C.PTAG_MAX);
   const r0 = C.setProfileTags(st0(), 'a', 'a', { tags: six.concat(['猫好き']) });
   assert.equal(r0.ok, false); assert.equal(r0.error, 'too_many'); assert.deepEqual(r0.state.people.a.ptags, []);
   let r = C.setProfileTags(st0(), 'a', 'a', { tags: six });
@@ -88,10 +89,10 @@ test('タグ編集シート：分類の候補は保存と同じ「名前」で�
 test('v6.2 追加04：新規1件を先頭・末尾に足しても7件にならない。以前からの7件は無変更で残る。超過は元の値を保つ', () => {
   const C = require('../js/seien-core.js');
   const L = C.PTAG_GROUPS.flatMap((g) => g.i.map((x) => x[1]));
-  const six = L.slice(0, 6), extra = L[10];
+  const N = C.PTAG_MAX, six = L.slice(0, N), extra = L[N + 4];   // v6.3：上限は12件（旧6件）
   assert.equal(C.cleanProfileTags([extra].concat(six), six), null, '先頭に新規');
   assert.equal(C.cleanProfileTags(six.concat([extra]), six), null, '末尾に新規');
-  const seven = L.slice(0, 7);
+  const seven = L.slice(0, N + 1);
   assert.deepEqual(C.cleanProfileTags(seven, seven), seven, '以前からの7件はそのまま');
   assert.deepEqual(C.cleanProfileTags(seven.slice().reverse(), seven), seven.slice().reverse(), '並べ替えは可');
   assert.deepEqual(C.cleanProfileTags(seven.slice(0, 5), seven), seven.slice(0, 5), '外すのは可');
