@@ -64,3 +64,18 @@ test('v6.2 D: 交流の表示の保存（setReactVis）は LIVE でサーバー�
   const ones = (live.match(/(\w+): 1\b/g) || []).map((x) => x.split(':')[0]);
   for (const f of ones) assert.ok(self.includes(f), f + ' は LIVE_FNS にあるがサーバーの SELF_FNS にない');
 });
+
+test('v6.2 S6: 公開済みのプロフィールタグは publicProfile を二度通しても残り（サーバー→アプリ）、非公開のタグは二度目でも出ない', () => {
+  const C = require('../js/seien-core.js');
+  const st0 = () => C.initialState({ people: [{ id: 'a', slug: 'sc-a', name: 'A', published: true, listed: true }, { id: 'b', slug: 'sc-b', name: 'B', published: true }] }, {});
+  for (const show of [true, false]) {
+    let r = C.setProfileTags(st0(), 'a', 'a', { tags: ['聞き上手', '推し語り'] });
+    r = C.setProfileTags(r.state, 'a', 'a', { show });
+    const once = C.publicProfile(r.state, 'a', 'b');
+    assert.ok(once, 'fixture must produce a public profile');
+    assert.deepEqual(once.ptags, show ? ['聞き上手', '推し語り'] : []);
+    // サーバーが返した形（publicProfile の結果）を、アプリがもう一度 publicProfile に通す
+    const s2 = JSON.parse(JSON.stringify(r.state)); s2.people.a = Object.assign({}, s2.people.a, once, { id: 'a' }); if (!once.ptagsShow) delete s2.people.a.ptagsShow;
+    assert.deepEqual(C.publicProfile(s2, 'a', 'b').ptags, show ? ['聞き上手', '推し語り'] : []);
+  }
+});
