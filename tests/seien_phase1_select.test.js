@@ -36,7 +36,9 @@ test('SL-03 v6.1：カードのタグからプロフィールタグ（好きな�
 
 test('SL-04 関わり方は選択式だけ。選択肢にない値・本人以外は受け付けない', () => {
   const s = fresh();
-  assert.deepEqual(C.WELCOME_KEYS, ['dm', 'tame', 'follow', 'multi', 'vc', 'oshi']);
+  // 交流A案：同担・他担を足した（oshi は旧設定として読むだけ）。編集は7行
+  assert.deepEqual(C.WELCOME_KEYS, ['dm', 'tame', 'follow', 'multi', 'vc', 'oshi', 'same', 'other']);
+  assert.deepEqual(C.WELCOME_EDIT_KEYS, ['follow', 'dm', 'tame', 'multi', 'vc', 'same', 'other']);
   assert.deepEqual(Object.keys(C.WELCOME_OPTS.tame.opts), ['yes', 'later', 'no']);
   assert.deepEqual(Object.keys(C.WELCOME_OPTS.multi.opts), ['yes', 'plan', 'solo']);
   let r = C.setInteraction(s, 'B', 'B', { welcome: { tame: 'yes', multi: 'plan', oshi: 'care' } }); assert.equal(r.ok, true);

@@ -38,7 +38,7 @@ test('プロフィールを編集：背景・アイコンはタップ、下に�
   assert.match(sub, /QUICK_SNS\.some\(function \(r\) \{ return r\[0\] === l\.kind; \}\)/);   // 入れていない SNS は残す
   assert.match(sub, /headline: f\.elements\.headline\.value/);
   // 交流したい相手は「交流」の編集へ移した（消さない）
-  assert.match(slice('function interactionEditor()', 'function readInteraction('), /name="genderPref"/);
+  assert.match(slice('function welPaint(', 'function welPayload('), /name="genderPref"/);
 });
 
 test('自己紹介：短い紹介は名前の下、長文は「私について」。同じ文を二度出さない', () => {

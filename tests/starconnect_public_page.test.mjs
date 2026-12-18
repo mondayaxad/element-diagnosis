@@ -50,7 +50,8 @@ test('公開ページ：声のかけ方・リンク（決まったサイトの h
   assert.equal(C.publicProfile(st0, 'a', null).diagnosis, null);   // デモの同意のままでは出ない（サーバーは本人の選択で出す）
   const st = miniState([{ id: 'a', slug: 'sc-abc123', name: 'あかり', published: true, listed: true, body: st0.people.a }]);
   const v = publicView(C.publicProfile(st, 'a', null), { slug: 'sc-abc123', public_version: 2, card_image_path: '' });
-  assert.deepEqual(v.welcome.open, ['DM']); assert.deepEqual(v.welcome.later, ['VC']);
+  // 交流A案：アプリと同じ4つのまとまり（旧 welcome.open / later から置き換え）
+  assert.deepEqual(v.interaction.groups.map((g) => g.k + ':' + g.chips.join('|')), ['open:DM', 'cond:VC：仲良くなってから']);
   assert.deepEqual(v.links, [{ kind: 'x', url: 'https://x.com/akari_g' }]);
   assert.deepEqual(v.battle, ['元素反応']);
   assert.equal(v.diag.params.length, 5);

@@ -972,7 +972,7 @@
     var wel = order.filter(function (b) { return b.id === 'welcome'; }).map(bl).join('');
     var rxs = !o.own || UI.previewAs ? reactStrip(p, !!UI.previewAs) : '', cnt = !o.own && LIVE.on ? rxAppHtml(p) : '';
     var social = commonCard(p, o) + talkHtml(p, o) + (!o.own && F('interaction') ? relationPanel(p) : '');
-    var gp = C.GENDER_PREFS[p.genderPref] ? '<p class="v63-gp"><span>交流したい相手</span>' + esc(C.GENDER_PREFS[p.genderPref]) + '</p>' : '';
+    var gp = wel ? '' : igHtml(C.interactionGroups({ vc: p.vc, genderPref: p.genderPref }));   // 交流の欄を出さない人も、カードの VC と交流したい相手は同じ形で
     if (wel || rxs || cnt || social || gp || own) body += v63Head('welcome', '交流', 'welcome-edit', o) + (wel || gp ? '' : v63Empty('welcome-edit', 'DM・タメ口・マルチ・VC などを選ぶ', o)) + wel + gp + cnt + rxs + social;
     // 私の旅
     var card = cardFigure(p, o), party = '';
@@ -4099,16 +4099,21 @@
   }
   var WG_OK = svg('<path d="M5 12.5l4.2 4L19 7"/>', 2), WG_CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 1.8), WG_SHIELD = svg('<path d="M12 3.5l7 3v5.2c0 4.3-3 7.4-7 8.8-4-1.4-7-4.5-7-8.8V6.5z"/>', 1.8);
   var CARE_DEFAULT_TITLE = '苦手なこと・配慮してほしいこと';
+  var WG_AVOID = svg('<circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/>', 1.8);
+  var IG_ICON = { open: WG_OK, cond: WG_CLOCK, avoid: WG_AVOID, care: WG_SHIELD };
+  // 交流A案：4つのまとまり（本人・公開確認・相手のページで同じ。/t/ も lib/starconnect-share.mjs で同じ形）
+  function igHtml(ig) {
+    if (C.interactionIsEmpty(ig)) return '';
+    return '<div class="ig">' + ig.groups.map(function (g) {
+      return '<div class="ig-g ig-' + g.k + '"><p class="ig-h">' + IG_ICON[g.k] + '<span>' + esc(g.title) + '</span></p>' +
+        (g.chips.length ? '<ul class="ig-c">' + g.chips.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+        (g.note ? '<p class="ig-n">' + esc(g.note) + '</p>' : '') + '</div>';
+    }).join('') + (ig.pref ? '<p class="ig-pref"><span>交流したい相手</span>' + esc(ig.pref) + '</p>' : '') + (ig.extra ? '<p class="ig-x">' + esc(ig.extra) + '</p>' : '') + '</div>';
+  }
   SEC.welcome = function (p, o) {
-    // 一覧表ではなく、短い文章とタグ。未設定の項目は何も言わない
-    var sm = C.welcomeSummary(p), h = '';
-    if (p.welcomeNote) h += '<p class="wel-lead">' + esc(p.welcomeNote) + '</p>';
-    // 第12回：同じ条件はまとめる（「仲良くなってから」を項目ごとに繰り返さない）
-    var g = C.welcomeGroups(p);
-    var grp = function (cls, icon, k, items) { return items.length ? '<div class="wg ' + cls + '"><span class="wg-k">' + icon + esc(k) + '</span><div class="wg-chips">' + items.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' : ''; };
-    var gs = grp('open', WG_OK, '気軽にどうぞ', g.open) + grp('later', WG_CLOCK, '仲良くなってから', g.later);
-    if (gs || g.notes.length) h += '<div class="wgs">' + gs + (g.notes.length ? '<p class="wg-notes">' + g.notes.map(esc).join('') + '</p>' : '') + '</div>';
-    if (sm.care.length || sm.careNote) h += '<div class="wg care"><span class="wg-k">' + WG_SHIELD + esc(sm.careTitle === CARE_DEFAULT_TITLE ? '配慮してほしいこと' : sm.careTitle) + '</span>' + (sm.care.length ? '<p>' + sm.care.map(esc).join('・') + '</p>' : '') + (sm.careNote ? '<p class="faint">' + esc(sm.careNote) + '</p>' : '') + '</div>';
+    var h = igHtml(C.interactionGroups(p));
+    // カードの VC と食い違う時は、本人にだけ案内する（入力は変えない）
+    if (o.own && !UI.previewAs) { var hint = C.vcConflict(p.vc, (p.welcome || {}).vc); if (hint) h += '<p class="ig-hint">' + esc(hint) + '</p>'; }
     if (!o.own && h && (xHandle(p) || p.sample)) h += '<button class="wg-x" data-act="x-contact" data-to="' + esc(p.id) + '">' + ICHAT + '<span>X から交流する</span>' + I.chev + '</button>';
     if (o.own) {
       if (!h && o.edit && !UI.previewAs) h += '<button class="cb-empty" data-act="welcome-edit">' + I.users + 'DM・タメ口・マルチ・VC などを選ぶだけ（未設定の項目は表示しません）</button>';
@@ -4117,17 +4122,6 @@
     if (!h && !F('interaction')) return '';
     return h + (F('interaction') ? reactBar(p) : '') + (F('search') ? icebreakerHtml(p) : '');   // 第1段階のボタンは名前の下（reactStrip）
   };
-  function welcomeEditor() {
-    var m = me(), w = m.welcome || {};
-    openSheet('<form id="welForm"><h2 class="sheet-t">' + I.users + '私との付き合い方</h2><p class="faint">話しかける人の不安を減らすための表示です。いつでも変えられます。選ばない項目は「歓迎」と表示しません。</p>' +
-      C.WELCOME_KEYS.map(function (k) {
-        return '<div class="dz"><p class="mini">' + esc(C.WELCOME_DEF[k]) + '</p><div class="seg-chips">' + Object.keys(C.WELCOME_LEVELS).concat(['']).map(function (v) {
-          return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.WELCOME_LEVELS[v]) : '選ばない') + '</button>';
-        }).join('') + '</div></div>';
-      }).join('') +
-      '<label class="field"><span>ひとこと <em>' + C.WELCOME_NOTE_MAX + '字まで</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
-      '<div class="row sheet-actions"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
-  }
   function readWel(f) { var x = {}; Array.prototype.forEach.call(f.querySelectorAll('[data-wel][aria-pressed="true"]'), function (b) { x[b.getAttribute('data-wel')] = b.getAttribute('data-v'); }); return x; }
 
   // ---------- 統合マイページ（自分の分身を育てる場所） ----------
@@ -4503,7 +4497,7 @@
     } else if (st === 'welcome') {
       var w = m.welcome || {};
       h += '<h1 class="ttl">どんな関わり方が心地よいですか</h1><p class="faint">話しかける人の不安を減らすための表示です。選ばない項目は「歓迎」と表示しません。</p>' +
-        C.WELCOME_KEYS.map(function (k) { return '<div class="dz"><p class="mini">' + esc(C.WELCOME_DEF[k]) + '</p><div class="seg-chips">' + Object.keys(C.WELCOME_OPTS[k].opts).concat(['']).map(function (v) { return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.welcomeLabel(k, v)) : '選ばない') + '</button>'; }).join('') + '</div></div>'; }).join('') +
+        C.WELCOME_EDIT_KEYS.map(function (k) { return '<div class="dz"><p class="mini">' + esc(C.WELCOME_OPTS[k].label) + '</p><div class="seg-chips">' + Object.keys(C.WELCOME_OPTS[k].opts).concat(['']).map(function (v) { return '<button type="button" class="chip" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + ((w[k] || '') === v) + '">' + (v ? esc(C.welcomeLabel(k, v)) : '選ばない') + '</button>'; }).join('') + '</div></div>'; }).join('') +
         '<label class="field"><span>ひとこと <em>任意</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(m.welcomeNote || '') + '</textarea></label>' +
         '<div class="meaning small">' + '<div><span class="mi s">' + I.starF + '</span><b>あなたからのスター</b><span>「仲良くしたい」という気持ちとして相手に届きます</span></div></div>' +
         // 第35回：作品やリンクを見せたいだけの人は、交流の設定をあとにできる（未設定のまま。今日の星縁には載らない）
@@ -4909,28 +4903,64 @@
   // ---------- 私との関わり方（選ぶだけ） ----------
   var WEL_GOOD = { yes: 1, same: 1, other: 1 }, WEL_MID = { later: 1, note: 1, plan: 1, care: 1 };
   function welTone(v) { return WEL_GOOD[v] ? 'good' : WEL_MID[v] ? 'mid' : 'low'; }
+  // 交流A案：「交流を編集」。7行は閉じた状態で並び、押した行だけ開く。1回押すと選んで閉じる。変えた項目だけ保存する
+  var ICHK = svg('<path d="M5 12.5l4.2 4L19 7"/>', 2);
+  function welLegacy(w, k) { return !w[k] && ((k === 'same' && w.oshi === 'same' && !w.other) || (k === 'other' && w.oshi === 'other' && !w.same)) ? 'yes' : ''; }
   function interactionEditor() {
-    var m = me(), w = m.welcome || {}, care = m.care || [];
-    openSheet('<form id="welForm" class="wel-form"><h2 class="sheet-t">私との付き合い方</h2><p class="faint">自分が心地よい交流スタイルを選びましょう。選ばない項目は表示しません（「歓迎」とはみなしません）。いつでも変えられます。</p>' +
-      C.WELCOME_KEYS.map(function (k) {
-        var d = C.WELCOME_OPTS[k];
-        return '<div class="wf-row"><p class="wf-k">' + esc(d.label) + '</p><div class="seg-chips">' + Object.keys(d.opts).map(function (v) {
-          return '<button type="button" class="pill" data-wel="' + k + '" data-v="' + v + '" aria-pressed="' + (w[k] === v) + '">' + esc(d.opts[v]) + '</button>';
-        }).join('') + '</div></div>';
-      }).join('') +
-      '<hr class="rule"><p class="wf-k">見出し</p><div class="seg-chips">' + C.CARE_TITLES.map(function (t) { return '<button type="button" class="pill sm" data-ctitle="' + esc(t) + '" aria-pressed="' + ((m.careTitle || C.CARE_TITLES[0]) === t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
-      '<div class="seg-chips care">' + C.CARE_OPTS.map(function (c) { return '<button type="button" class="pill" data-care="' + esc(c) + '" aria-pressed="' + (care.indexOf(c) >= 0) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
-      '<label class="field"><span>その他、伝えておきたいこと <em>任意・' + C.CARE_NOTE_MAX + '字まで</em></span><textarea name="careNote" rows="2" maxlength="' + C.CARE_NOTE_MAX + '">' + esc(m.careNote || '') + '</textarea></label>' +
-      '<label class="field"><span>ひとこと <em>任意・名前の下に出ます</em></span><input name="note" maxlength="' + C.WELCOME_NOTE_MAX + '" value="' + esc(m.welcomeNote || '') + '" placeholder="例：気軽に話しかけてもらえると嬉しいです。"></label>' +
-      '<label class="field"><span>交流したい相手 <em>任意・選んだ時だけページに出ます</em></span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + ((m.genderPref || '') === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
-      '<div class="row sheet-actions sticky"><button type="button" class="btn line" data-act="close-sheet">やめる</button><button class="btn" type="submit">保存する</button></div></form>');
+    var m = me();
+    UI.welDraft = { welcome: Object.assign({}, m.welcome || {}), care: (m.care || []).slice(), careTitle: C.CARE_TITLES.indexOf(m.careTitle) >= 0 ? m.careTitle : C.CARE_TITLES[0],
+      careNote: m.careNote || '', note: m.welcomeNote || '', genderPref: m.genderPref || '' };
+    UI.welOrig = JSON.stringify(UI.welDraft); UI.welOpen = ''; UI.welMore = false; UI.welBusy = false;
+    welPaint();
   }
-  function readInteraction(f) {
-    var w = {}; C.WELCOME_KEYS.forEach(function (k) { w[k] = ''; });
-    Array.prototype.forEach.call(f.querySelectorAll('[data-wel][aria-pressed="true"]'), function (b) { w[b.getAttribute('data-wel')] = b.getAttribute('data-v'); });
-    var care = Array.prototype.map.call(f.querySelectorAll('[data-care][aria-pressed="true"]'), function (b) { return b.getAttribute('data-care'); });
-    var t = f.querySelector('[data-ctitle][aria-pressed="true"]');
-    return { welcome: w, care: care, careTitle: t ? t.getAttribute('data-ctitle') : C.CARE_TITLES[0], careNote: f.careNote.value, note: f.note.value };
+  function welSync() {
+    var f = document.getElementById('welForm'), d = UI.welDraft;
+    if (!f || !d) return;
+    ['careNote', 'note', 'careTitle', 'genderPref'].forEach(function (k) { if (f.elements[k]) d[k] = f.elements[k].value; });
+  }
+  function welPaint(focusK) {
+    var d = UI.welDraft, w = d.welcome, sc = document.querySelector('#sheet .sheet'), top = sc ? sc.scrollTop : 0;
+    var rows = C.WELCOME_EDIT_KEYS.map(function (k) {
+      var def = C.WELCOME_OPTS[k], lg = welLegacy(w, k), v = w[k] || lg, open = UI.welOpen === k;
+      return '<div class="wa-row' + (open ? ' open' : '') + '"><button type="button" class="wa-h" data-act="wel-row" data-k="' + k + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="wa-' + k + '"' : '') + '>' +
+        '<span class="wa-k">' + esc(def.label) + '</span><span class="wa-v' + (v ? '' : ' unset') + '">' + esc(v ? def.opts[v] + (lg ? '（旧設定）' : '') : '未設定') + '</span>' + I.chev + '</button>' +
+        (open ? '<div class="wa-opts" id="wa-' + k + '" role="radiogroup" aria-label="' + esc(def.label) + '">' + Object.keys(def.opts).concat(['']).map(function (o) {
+          var on = v === o;
+          return '<button type="button" class="wa-o' + (on ? ' on' : '') + '" role="radio" data-act="wel-pick" data-k="' + k + '" data-v="' + o + '" aria-checked="' + on + '">' + (on ? ICHK : '') + esc(o ? def.opts[o] : '未設定') + '</button>';
+        }).join('') + '</div>' : '') + '</div>';
+    }).join('');
+    if (w.oshi === 'care' && !w.same && !w.other) rows += '<div class="wa-row legacy"><p class="wa-h static"><span class="wa-k">推しの話（旧設定）</span><span class="wa-v">配慮希望</span></p><p class="mini">同担・他担のどちらかを選ぶと、この旧設定は表示しなくなります。</p></div>';
+    var more = UI.welMore ? '<div class="wa-more-b">' +
+      '<label class="field"><span>その他、伝えておきたいこと <em>' + C.CARE_NOTE_MAX + '字まで</em></span><textarea name="careNote" rows="3" maxlength="' + C.CARE_NOTE_MAX + '" placeholder="入力してください">' + esc(d.careNote) + '</textarea></label>' +
+      '<label class="field"><span>表示する見出し</span><select name="careTitle">' + C.CARE_TITLES.map(function (t) { return '<option' + (d.careTitle === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>交流したい相手</span><select name="genderPref"><option value="">指定しない</option>' + Object.keys(C.GENDER_PREFS).map(function (k) { return '<option value="' + k + '"' + (d.genderPref === k ? ' selected' : '') + '>' + esc(C.GENDER_PREFS[k]) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>交流についての補足 <em>' + C.WELCOME_NOTE_MAX + '字まで・交流の欄の最後に出ます</em></span><textarea name="note" rows="2" maxlength="' + C.WELCOME_NOTE_MAX + '" placeholder="例：人見知りなので、最初はゆっくりめだと安心します。">' + esc(d.note) + '</textarea></label></div>'
+      : '<input type="hidden" name="careNote" value="' + esc(d.careNote) + '"><input type="hidden" name="careTitle" value="' + esc(d.careTitle) + '"><input type="hidden" name="genderPref" value="' + esc(d.genderPref) + '"><input type="hidden" name="note" value="' + esc(d.note) + '">';
+    UI.sheet = '<form id="welForm" class="wa-form"><div class="wa-top"><h2 class="sheet-t">交流を編集</h2><button type="button" class="btn line small" data-act="close-sheet">閉じる</button></div><p class="faint">すべて任意です。</p>' +
+      '<div class="wa-list">' + rows + '</div>' +
+      '<p class="wa-sh">' + WG_SHIELD + '<span>配慮してほしいこと</span></p><div class="wa-care">' + C.CARE_OPTS.map(function (c) { var on = d.care.indexOf(c) >= 0; return '<button type="button" class="wa-o' + (on ? ' on' : '') + '" data-act="wel-care" data-v="' + esc(c) + '" aria-pressed="' + on + '">' + (on ? ICHK : '') + esc(c) + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="wa-mh" data-act="wel-more" aria-expanded="' + !!UI.welMore + '">' + svg('<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>', 1.5) + '<span>その他・表示の設定</span>' + I.chev + '</button>' + more +
+      '<div class="row sheet-actions sticky"><button type="button" class="btn line" data-act="close-sheet">キャンセル</button><button class="btn" type="submit"' + (UI.welBusy ? ' disabled' : '') + '>保存する</button></div></form>';
+    paintSheet();
+    var sc2 = document.querySelector('#sheet .sheet'); if (sc2) sc2.scrollTop = top;
+    if (focusK) { var fb = document.querySelector('#welForm [data-act="' + focusK[0] + '"][data-k="' + focusK[1] + '"]'); if (fb) fb.focus(); }
+  }
+  // 変えた項目だけ。旧設定の推し（同担・他担）は、本人が同担・他担を変えた時だけ新しい形へ移す
+  function welPayload() {
+    welSync();
+    var d = UI.welDraft, o = JSON.parse(UI.welOrig), x = {}, wd = {}, ow = o.welcome || {};
+    C.WELCOME_EDIT_KEYS.forEach(function (k) { if ((d.welcome[k] || '') !== (ow[k] || '')) wd[k] = d.welcome[k] || ''; });
+    if (('same' in wd || 'other' in wd) && (ow.oshi === 'same' || ow.oshi === 'other')) {
+      wd.oshi = '';
+      if (ow.oshi === 'same' && !('same' in wd) && !ow.same) wd.same = 'yes';
+      if (ow.oshi === 'other' && !('other' in wd) && !ow.other) wd.other = 'yes';
+    }
+    if (Object.keys(wd).length) x.welcome = wd;
+    if (JSON.stringify(d.care) !== JSON.stringify(o.care)) x.care = d.care.slice();
+    if (d.careTitle !== o.careTitle) x.careTitle = d.careTitle;
+    if (d.careNote !== o.careNote) x.careNote = d.careNote;
+    if (d.note !== o.note) x.note = d.note;
+    return { x: x, genderPref: d.genderPref !== o.genderPref ? d.genderPref : null };
   }
   function welList(p) {
     var w = p.welcome || {};
@@ -5501,6 +5531,10 @@
     }
     else if (a === 'ib-copy') { var ibx = C.icebreaker(S, S.me, el.getAttribute('data-to')); if (ibx) { track('icebreaker_copy', { source: 'profile' }); copyText(ibx.text, '例文をコピーしました。X で、自分の言葉に直して送ってください。'); } return; }
     else if (a === 'welcome-edit') { interactionEditor(); return; }
+    else if (a === 'wel-row') { if (!UI.welDraft) return; welSync(); var wk2 = el.getAttribute('data-k'); UI.welOpen = UI.welOpen === wk2 ? '' : wk2; welPaint(['wel-row', wk2]); return; }
+    else if (a === 'wel-pick') { if (!UI.welDraft) return; welSync(); var pk = el.getAttribute('data-k'); UI.welDraft.welcome[pk] = el.getAttribute('data-v'); UI.welOpen = ''; welPaint(['wel-row', pk]); return; }
+    else if (a === 'wel-care') { if (!UI.welDraft) return; welSync(); var cv = el.getAttribute('data-v'), ci = UI.welDraft.care.indexOf(cv); if (ci >= 0) UI.welDraft.care.splice(ci, 1); else UI.welDraft.care.push(cv); UI.welDraft.care = C.CARE_OPTS.filter(function (c) { return UI.welDraft.care.indexOf(c) >= 0; }); welPaint(); return; }
+    else if (a === 'wel-more') { if (!UI.welDraft) return; welSync(); UI.welMore = !UI.welMore; welPaint(); return; }
     else if (a === 'shared-edit') { UI.avaQuick = true; UI.quickDraft = null; avaSheet(); return; }   // v6.3：全体の入力フォームはやめ、名前の欄の「プロフィールを編集」へ
     else if (a === 'setup-back') { var si = C.SETUP_STEPS.indexOf(UI.setupStep); UI.setupStep = C.SETUP_STEPS[Math.max(0, si - 1)]; render(); return; }
     else if (a === 'setup-skip') { UI.skipSocial = true; UI.setupStep = 'design'; track('setup_step', { mode: 'welcome_skipped' }); render(); return; }
@@ -6060,9 +6094,17 @@
       var ru = commit(function (s) { return C.setUid(s, s.me, s.me, f.elements.uid.value, vis2, !!(f.elements.understood && f.elements.understood.checked)); });
       toast(ru.ok ? '保存しました' : errText(ru.error)); if (ru.ok) { UI.uidVis = null; closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'welForm') {
-      // v6.3：「どんなふうに仲良くなりたい」はやめた（保存済みの値は消さない）
-      var rw = commit(function (s) { var r1 = C.setInteraction(s, s.me, s.me, readInteraction(f)); return r1.ok && f.elements.genderPref ? C.setShared(r1.state, s.me, s.me, { genderPref: f.elements.genderPref.value }) : r1; });
-      toast(rw.ok ? '保存しました' : errText(rw.error)); if (rw.ok) { closeSheet(true); rerenderKeep(); }
+      // 交流A案：変えた項目だけ送る。変えていなければ通信しない。二重送信を防ぐ。失敗したら下書きを残す
+      if (UI.welBusy || !UI.welDraft) return;
+      var wpl = welPayload();
+      if (!Object.keys(wpl.x).length && wpl.genderPref === null) { UI.welDraft = null; closeSheet(true); rerenderKeep(); toast('変更はありません'); return; }
+      UI.welBusy = true;
+      var rw = commit(function (s) {
+        var r1 = Object.keys(wpl.x).length ? C.setInteraction(s, s.me, s.me, wpl.x) : { state: s, ok: true };
+        return r1.ok && wpl.genderPref !== null ? C.setShared(r1.state, s.me, s.me, { genderPref: wpl.genderPref }) : r1;
+      });
+      UI.welBusy = false;
+      if (rw.ok) { UI.welDraft = null; closeSheet(true); rerenderKeep(); toast('保存しました'); } else { welPaint(); toast(errText(rw.error)); }
     } else if (f.id === 'sharedForm') {
       var playSel = Array.prototype.map.call(f.querySelectorAll('[data-act="play-tap"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });
       var elSel = Array.prototype.map.call(f.querySelectorAll('[data-multi="elements"][aria-pressed="true"]'), function (b) { return b.getAttribute('data-v'); });

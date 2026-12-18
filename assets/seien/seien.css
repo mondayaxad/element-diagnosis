@@ -3498,3 +3498,47 @@ li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
 .favA-t { min-width: 0; }
 .favA-n { display: block; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--text); }
 .fav63 li.favA-i p { margin: 4px 0 0; padding: 0; color: var(--sub); font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 交流A案：4つのまとまり（気軽にどうぞ／条件・希望あり／控えてほしいこと／配慮してほしいこと）。色だけに頼らず、見出しとアイコンで分ける */
+.ig { --ig-open: #9DD5BF; --ig-cond: #B1C7CF; --ig-avoid: #D9B3A2; margin: 8px 0 4px; }
+.ig-g { padding: 16px 0; border-top: 1px solid var(--line); }
+.ig-g:first-child { border-top: 0; padding-top: 6px; }
+.ig-h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+.ig-h svg { width: 19px; height: 19px; flex: none; }
+.ig-open .ig-h svg { color: var(--ig-open); } .ig-cond .ig-h svg { color: var(--ig-cond); }
+.ig-avoid .ig-h svg, .ig-care .ig-h svg { color: var(--ig-avoid); }
+.ig-c { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 0 0 29px; }
+.ig-c li { font-size: 13.5px; line-height: 1.4; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line2); overflow-wrap: anywhere; }
+.ig-open .ig-c li { border-color: color-mix(in srgb, var(--ig-open) 55%, transparent); }
+.ig-cond .ig-c li { border-color: color-mix(in srgb, var(--ig-cond) 50%, transparent); }
+.ig-avoid .ig-c li, .ig-care .ig-c li { border-color: color-mix(in srgb, var(--ig-avoid) 55%, transparent); }
+.ig-n { margin: 10px 0 0; padding-left: 29px; font-size: 13.5px; line-height: 1.8; color: var(--sub); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ig-pref { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.ig-pref span { color: var(--faint); }
+.ig-x { margin: 12px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--sub); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ig-hint { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line2); font-size: 12.5px; color: var(--sub); }
+/* 交流を編集：閉じた7行のアコーディオン */
+.wa-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wa-top .sheet-t { margin: 4px 0; }
+.wa-list { margin: 8px 0 0; border-top: 1px solid var(--line); }
+.wa-row { border-bottom: 1px solid var(--line); }
+.wa-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin: 0; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wa-h.static { cursor: default; }
+.wa-k { flex: 1; font-size: 15px; }
+.wa-v { font-size: 14px; color: var(--text); text-align: right; } .wa-v.unset { color: var(--faint); }
+.wa-h svg { width: 16px; height: 16px; flex: none; transform: rotate(90deg); transition: transform .2s var(--ease); color: var(--sub); }
+.wa-row.open .wa-h svg { transform: rotate(-90deg); }
+.wa-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 14px; }
+.wa-o { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line3); background: transparent; color: var(--sub); font: inherit; font-size: 14px; cursor: pointer; }
+.wa-o svg { width: 15px; height: 15px; }
+.wa-o.on { border-color: #9DD5BF; background: color-mix(in srgb, #9DD5BF 14%, transparent); color: var(--text); font-weight: 600; }
+.wa-row.legacy .mini { margin: -6px 0 12px; }
+.wa-sh { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; font-size: 15px; font-weight: 600; }
+.wa-sh svg { width: 19px; height: 19px; color: #D9B3A2; }
+.wa-care { display: flex; flex-wrap: wrap; gap: 8px; }
+.wa-mh { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin: 18px 0 0; padding: 0 2px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.wa-mh span { flex: 1; } .wa-mh svg { width: 18px; height: 18px; color: var(--sub); }
+.wa-mh svg:last-child { width: 16px; height: 16px; transition: transform .2s var(--ease); }
+.wa-mh[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+.wa-more-b { padding: 10px 0 4px; }
+.wa-more-b .field select, .wa-more-b .field textarea { width: 100%; min-height: 48px; font-size: 16px; }
