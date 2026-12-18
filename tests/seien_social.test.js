@@ -68,7 +68,7 @@ test('SO-05 交流について：本人だけが選べる。未設定は歓迎�
   assert.equal(C.welcomeIsSet(s.people.B), false);
   let r = C.setWelcome(s, 'B', 'B', { dm: 'later', vc: 'no' }, 'ゆっくり仲良くなりたいです<script>');
   assert.equal(r.ok, true); s = r.state;
-  assert.deepEqual(s.people.B.welcome, { dm: 'later', tame: '', follow: '', multi: '', vc: 'no', oshi: '' });
+  assert.deepEqual(s.people.B.welcome, { dm: 'later', tame: '', follow: '', multi: '', vc: 'no', oshi: '', same: '', other: '' });
   assert.equal(C.publicProfile(s, 'B', 'A').welcome.dm, 'later');
   assert.equal(C.setWelcome(s, 'B', 'B', { dm: 'always' }).error, 'welcome');
   assert.equal(C.setWelcome(s, 'B', 'B', { phone: 'yes' }).error, 'welcome');

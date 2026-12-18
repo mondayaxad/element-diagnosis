@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const hub = fs.readFileSync(path.join(__dirname, '..', 'js', 'starconnect-mypage.js'), 'utf8');
 const share = fs.readFileSync(path.join(__dirname, '..', 'lib', 'starconnect-share.mjs'), 'utf8');
+const C = require('../js/seien-core.js');
 
 test('S8: 上段の証は列幅と同じ変数で決まり、固定の 124px・132px・92px を持たない', () => {
   assert.match(hub, /\.sc-ak\{--proof-size:clamp\(80px,24vw,116px\);display:grid;grid-template-columns:var\(--proof-size\) minmax\(0,1fr\)/);
@@ -26,7 +27,8 @@ test('S7: 展示中の証は記録IDで決め、上段に「展示中・最新�
   assert.match(hub, /data-sc-ak="' \+ kind \+ '"/);
   assert.match(hub, /NOTE = \{ complete: 'この証は完成しています'/);
 });
-test('S9: 「VCは仲良くなってから」を優先した一文にする', async () => {
-  assert.match(share, /VCは仲良くなってから/);
-  assert.match(share, /\['VC', vcLine\(p, w\)\]/);
+test('S9: VC はカードと交流の設定を合わせて1つだけ出す（交流A案で「VC：仲良くなってから」に置き換え）', async () => {
+  assert.match(share, /C\.interactionGroups\(/); assert.doesNotMatch(share, /vcLine/);
+  assert.deepEqual(C.vcMerged('VC 可', 'later'), ['cond', 'VC：仲良くなってから']);
+  assert.deepEqual(C.vcMerged('VC なし', 'later'), ['avoid', 'VCなし']);
 });
