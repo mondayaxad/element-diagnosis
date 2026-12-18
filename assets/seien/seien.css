@@ -3352,3 +3352,19 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .pt-res .chip-btn.on { border-color: var(--ac); color: var(--text); background: color-mix(in srgb, var(--ac) 16%, transparent); }
 .pt-g { border-bottom: 1px solid var(--line); }
 .pt-g summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; color: var(--text); }
+/* v6.2 反応の人数・名前の公開 */
+.rx-app { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 6px; }
+.rx-app li > span, .rx-open { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; font-size: 14px; color: var(--text); }
+.rx-open { width: 100%; background: transparent; font: inherit; cursor: pointer; text-align: left; }
+.rx-app b { font-size: 16px; margin-left: 4px; }
+.rx-app small { font-size: 12px; color: var(--faint); }
+.rx-names { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.rx-names a { display: flex; align-items: center; min-height: 44px; color: var(--text); }
+.rx-check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; }
+.rx-check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.rx-check span { display: grid; gap: 2px; }
+.rx-check small { color: var(--faint); font-size: 12px; }
+.rv legend { padding: 0; margin-bottom: 6px; }
+.rv { border: 0; display: block; }
+.rv-opts { display: grid; gap: 4px; }
+.rv-opts label { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }

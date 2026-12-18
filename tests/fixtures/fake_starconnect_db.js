@@ -108,6 +108,24 @@ function createFakeDb() {
       if (method === 'DELETE') { JSON.parse(opts.body).prefixes.forEach((k) => objects.delete(k)); return res(200, []); }
       return res(405, {});
     }
+    // rpc/sc_reaction_public：docs/sql/starconnect_06 の関数と同じ数え方（公開中・停止なし・未成年でない・ブロックなしの送り手だけ。名前は許可した人だけ）
+    if (/\/rest\/v1\/rpc\/sc_reaction_public$/.test(url)) {
+      const a = JSON.parse(opts.body); const tg = a.p_target;
+      if (!['heart', 'star', 'mate'].includes(a.p_kind)) return res(200, null);
+      const blocked = (id) => T.sc_blocks.some((b) => (b.by_profile === tg && b.target_profile === id) || (b.by_profile === id && b.target_profile === tg));
+      const okp = (id) => { const p = T.sc_profiles.find((x) => x.id === id); return p && p.published && id !== tg && (p.body || {}).suspended !== true && (p.body || {}).minor !== true && !blocked(id) ? p : null; };
+      const m = new Map();
+      if (a.p_kind === 'heart') T.sc_hearts.filter((h) => h.to_profile === tg).forEach((h) => m.set(h.from_profile, (m.get(h.from_profile) || false) || h.name_public === true));
+      if (a.p_kind === 'star') T.sc_stars.filter((x) => x.to_profile === tg).forEach((x) => m.set(x.from_profile, x.name_public === true));
+      if (a.p_kind === 'mate') T.sc_stars.filter((x) => x.from_profile === tg).forEach((x) => {
+        const back = T.sc_stars.find((y) => y.from_profile === x.to_profile && y.to_profile === tg); if (!back) return;
+        const o = T.sc_profiles.find((p) => p.id === x.to_profile) || {};
+        m.set(x.to_profile, x.mate_public === true && back.mate_public === true && ((o.body || {}).reactVis || {}).mate === 'public');
+      });
+      const valid = [...m].map(([id, named]) => ({ p: okp(id), named })).filter((v) => v.p);
+      const lim = Math.max(0, Math.min(a.p_names == null ? 50 : a.p_names, 200));
+      return res(200, { count: valid.length, names: valid.filter((v) => v.named).slice(0, lim).map((v) => ({ name: v.p.name || (v.p.body || {}).name || '', slug: v.p.slug })) });
+    }
     // rpc/sc_pair_settle：docs/sql/starconnect_05 の関数と同じ動き（1つのトランザクション：途中で失敗すれば何も残らない）
     if (/\/rest\/v1\/rpc\/sc_pair_settle$/.test(url)) {
       if (faults.settle > 0) { faults.settle--; return res(500, { message: 'injected' }); }

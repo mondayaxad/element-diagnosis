@@ -151,7 +151,11 @@ await shot('4-settings');
 // 相手のページ：ハート・スター
 await go('#/p/' + B.slug);
 info.pB = (await text()).slice(0, 1500);
-await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(1500);
+await page.getByText('共感', { exact: false }).first().click().catch((e) => { info.heartErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
+// v6.2：初めての共感は確認シート（名前の公開は既定で外れている）を通ってから送る
+info.heartSheet = await page.locator('#sheet [data-act="heart-go"]').count();
+info.heartNameDefault = await page.locator('#sheet #rxName').isChecked().catch(() => null);
+if (info.heartSheet) await page.locator('#sheet [data-act="heart-go"]').click(); await page.waitForTimeout(1500);
 info.heartToast = await page.locator('.toast').textContent().catch(() => '');
 await page.getByText('仲良くしたい', { exact: false }).first().click().catch((e) => { info.starErr = String(e).slice(0, 100); }); await page.waitForTimeout(800);
 await page.getByRole('button', { name: 'スターを送る' }).click().catch((e) => { info.starErr2 = String(e).slice(0, 100); }); await page.waitForTimeout(1500);

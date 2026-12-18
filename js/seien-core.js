@@ -20,7 +20,7 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // ---------- 初期状態 ----------
-  var DETAIL_KEYS = ['ptags', 'ptagsShow', 'handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti', 'play', 'elements', 'genderPref', 'jagan'];
+  var DETAIL_KEYS = ['reactVis', 'ptags', 'ptagsShow', 'handle', 'headline', 'accent', 'elementKey', 'about', 'server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'playstyle', 'lookingFor', 'firstContact', 'personality', 'values', 'diagnosis', 'oshi', 'links', 'gallery', 'works', 'blocks', 'visibility', 'design', 'custom', 'media', 'avatar', 'banner', 'welcome', 'welcomeNote', 'setupDone', 'minor', 'care', 'careNote', 'careTitle', 'battle', 'parties', 'partyMain', 'uidVis', 'ageConfirmed', 'spot', 'avatarPos', 'highlights', 'mood', 'closeness', 'closenessNote', 'together', 'joinedAt', 'cardElement', 'mbti', 'play', 'elements', 'genderPref', 'jagan'];
   var VIS_KEYS = ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday', 'diagnosis', 'links', 'gallery'];
   var VIS_LEVELS = ['public', 'linked', 'connected', 'private'];   // linked：相互ハート（相互リンク）の人まで。connected：相互スター（旅の仲間）の人まで
   // 原神向けの標準の並び：自己紹介 → 好きなもの・推し → 編成 → 戦闘スタイル → 交流について → 旅・遊び方 → 画像・活動・SNS → 診断（ETI・DTI）。
@@ -93,7 +93,7 @@
       q.welcome = cleanWelcome(q.welcome); q.welcomeNote = cleanStr(q.welcomeNote, WELCOME_NOTE_MAX);
       q.care = cleanCare(q.care); q.careNote = q.careNote || ''; q.careTitle = CARE_TITLES.indexOf(q.careTitle) >= 0 ? q.careTitle : CARE_TITLES[0];
       q.battle = (Array.isArray(q.battle) ? q.battle : []).filter(function (b) { return battleById(b); }).slice(0, BATTLE_KEEP);
-      q.ptags = cleanProfileTags(q.ptags, q.ptags); q.ptagsShow = q.ptagsShow === true;   // v6.1：プロフィールタグ（好きなものとは別の欄・初期は自分だけ）
+      q.ptags = cleanProfileTags(q.ptags, q.ptags) || []; q.reactVis = reactVisOf(q);   // v6.2：交流の表示（無い＝既存のページは非公開） q.ptagsShow = q.ptagsShow === true;   // v6.1：プロフィールタグ（好きなものとは別の欄・初期は自分だけ）
       q.likes = cleanLikes(q.likes); if (Array.isArray(q.play)) q.play = cleanPlay(q.play); else delete q.play;   // 第35回：古い名前は新しい名前に（同じ意味のものだけ）
       q.parties = (Array.isArray(q.parties) ? q.parties : []).map(cleanParty).filter(Boolean).slice(0, PARTY_MAX); q.partyMain = q.partyMain | 0;
       q.uidVis = UID_VIS[q.uidVis] ? q.uidVis : 'self'; q.ageConfirmed = q.ageConfirmed === true;
@@ -209,6 +209,7 @@
       blocks: p.blocks.filter(function (b) { return b.show; }).map(function (b) { return b.id; }),
       publicVersion: p.publicVersion, relation: rel, hidden: [],
     };
+    out.reactVis = reactVisOf(p);   // v6.2：設定そのものは公開してよい（人数と名前は別にサーバーが数える）
     ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { if (p[k] && can(k)) out[k] = p[k]; else if (p[k]) out.hidden.push(k); });
     out.links = can('links') ? clone(p.links) : [];
     out.gallery = can('gallery') ? clone(p.gallery) : [];
@@ -596,14 +597,15 @@
     if (state.people[from].minor || state.people[to].minor) return 'minor';
     return '';
   }
-  function sendHeart(state, from, to, day) {
+  // v6.2：opts.showName ＝ 第三者向けの一覧にも名前を出す（初期は出さない。反応そのものは相手に記名で届く）
+  function sendHeart(state, from, to, day, opts) {
     var g = reactGuard(state, from, to); if (g) return { state: state, ok: false, error: g };
     var d = day || today();
     // 同じ相手へは1日1回（連打しても数えない）
     if (state.hearts.some(function (h) { return h.from === from && h.to === to && h.day === d; })) return { state: state, ok: true, duplicate: true };
     if (heartsSentToday(state, from, d) >= state.heartDailyLimit) return { state: state, ok: false, error: 'limit' };
     var s = clone(state);
-    s.hearts.push({ from: from, to: to, day: d, at: (s.seq = (s.seq | 0) + 1) });
+    s.hearts.push({ from: from, to: to, day: d, at: (s.seq = (s.seq | 0) + 1), showName: !!(opts && opts.showName === true) });
     return { state: s, ok: true, left: s.heartDailyLimit - heartsSentToday(s, from, d) };
   }
   function starSent(state, from, to) { var d = dissolveAt(state, from, to); return state.starTransfers.some(function (t) { return t.from === from && t.to === to && (t.at | 0) > d; }); }   // 第36回：仲間を解除した後は、解除前のスターで再成立しない
@@ -613,7 +615,8 @@
   function starsSentToday(state, from, day) { return state.starTransfers.filter(function (t) { return t.from === from && t.day === day && t.kind === 'new'; }).length + wdCount(state, 'star', from, day, function (w) { return w.tk === 'new'; }); }
   // スターに添える理由（任意・定型文のみ。自由記述のメッセージは扱わない）
   var STAR_REASONS = { oshi: '推しが同じ', game: '一緒にゲームをしたい', taste: '趣味や価値観が似ている', profile: 'プロフィールが素敵', talk: 'もっと話してみたい' };
-  function sendStar(state, from, to, opId, day, reason) {
+  // v6.2：opts.showName ＝ 一覧に名前を出す、opts.mateName ＝ お互いにスターを送ったら仲間一覧に名前を出す（どちらも初期は出さない）
+  function sendStar(state, from, to, opId, day, reason, opts) {
     var g = reactGuard(state, from, to); if (g) return { state: state, ok: false, error: g };
     if (reason && !STAR_REASONS.hasOwnProperty(reason)) return { state: state, ok: false, error: 'reason' };
     if (starSent(state, from, to)) return { state: state, ok: true, duplicate: true, mutual: isMutual(state, from, to) };
@@ -628,6 +631,7 @@
     }
     var tr = { id: nextId(s, 'star_'), from: from, to: to, kind: reply ? 'reply' : 'new', day: d, at: s.seq };
     if (reason) tr.reason = reason;
+    tr.showName = !!(opts && opts.showName === true); tr.mateName = !!(opts && opts.mateName === true);
     s.starTransfers.push(tr);
     return { state: s, ok: true, reply: reply, mutual: isMutual(s, from, to), balance: s.stars[from], left: paid ? null : (s.starDailyLimit || 3) - starsSentToday(s, from, d) };
   }
@@ -2160,17 +2164,41 @@
     return hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (h) { return h[2]; });
   }
   function ptagResolve(v) { var t = cleanStr(v, 20); return PTAG_LEGACY_ALIAS[t] || t; }
-  // 保存：辞書の候補だけ（旧ラベルは同じ意味の新しい名前に）。すでに保存済みの候補外の値（旧「手芸」など）は消さない。新しく足せるのは6件まで
+  // 保存：辞書の候補だけ（旧ラベルは同じ意味の新しい名前に）。すでに保存済みの候補外の値（旧「手芸」など）は消さない。
+  //   v6.2：合計は6件まで。以前から7件以上ある人は、新しく足さない限りそのまま残せる（並べ替え・外すのは可）。
+  //   新しく足して6件を超える時は切り捨てず null を返し、呼び出し側は元の値を保つ
   function cleanProfileTags(arr, prev) {
-    var before = Array.isArray(prev) ? prev : [], out = [];
+    var before = Array.isArray(prev) ? prev : [], out = [], added = 0;
     (Array.isArray(arr) ? arr : []).forEach(function (v) {
       var t = ptagResolve(v); if (!t || out.indexOf(t) >= 0) return;
       var known = PTAG_LABELS.indexOf(t) >= 0, kept = before.indexOf(t) >= 0 || before.indexOf(cleanStr(v, 20)) >= 0;
       if (!known && !kept) return;
-      if (!kept && out.length >= PTAG_MAX) return;
+      if (!kept) added++;
       out.push(t);
     });
+    if (out.length > PTAG_MAX && added > 0) return null;
     return out;
+  }
+  // v6.2 §1.1：交流の表示（共感・仲良くしたい・旅の仲間）。公開（人数と許可した人）／件数のみ／非公開。
+  //   値が無い・不正な時は「非公開」（公開範囲が不明なら閉じる）。新しいページは作る時にサーバーが「公開」を入れる
+  var REACT_KINDS = ['heart', 'star', 'mate'], REACT_VIS = ['public', 'count', 'private'];
+  var REACT_VIS_JA = { public: '公開（人数と許可した人）', count: '件数のみ', private: '非公開' };
+  function reactVisOf(p) {
+    var v = (p && p.reactVis) || {}, out = {};
+    REACT_KINDS.forEach(function (k) { out[k] = REACT_VIS.indexOf(v[k]) >= 0 ? v[k] : 'private'; });
+    return out;
+  }
+  function setReactVis(state, actor, id, x) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    var cur = reactVisOf(p), v = x || {};
+    for (var i = 0; i < REACT_KINDS.length; i++) {
+      var k = REACT_KINDS[i];
+      if (k in v) { if (REACT_VIS.indexOf(v[k]) < 0) return { state: state, ok: false, error: 'invalid' }; cur[k] = v[k]; }
+    }
+    p.reactVis = cur;
+    return { state: s, ok: true };
   }
   function setProfileTags(state, actor, id, x) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
@@ -2179,7 +2207,9 @@
     var v = x || {};
     if ('tags' in v) {
       if (!Array.isArray(v.tags)) return { state: state, ok: false, error: 'tags' };
-      p.ptags = cleanProfileTags(v.tags, p.ptags || []);
+      var nt = cleanProfileTags(v.tags, p.ptags || []);
+      if (!nt) return { state: state, ok: false, error: 'too_many' };
+      p.ptags = nt;
     }
     if ('show' in v) p.ptagsShow = v.show === true;   // 初期は自分だけ。本人が「ページに表示」を選んだ時だけ公開
     return { state: s, ok: true };
@@ -3414,7 +3444,7 @@
     CARD_THEME_KEYS: CARD_THEME_KEYS, CARD_THEME_JA: CARD_THEME_JA, CARD_THEME_EL_JA: CARD_THEME_EL_JA, cardThemeProductId: cardThemeProductId, cardThemeOwned: cardThemeOwned, cardThemesOf: cardThemesOf, cardThemeQuote: cardThemeQuote, cardThemeStart: cardThemeStart, cardThemeConfirm: cardThemeConfirm, cardThemeCancel: cardThemeCancel, cardThemeRefund: cardThemeRefund, cardThemeFor: cardThemeFor,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,
     SHARE_TERMS_VERSION: SHARE_TERMS_VERSION, SHARED_PRODUCTS: SHARED_PRODUCTS, FLAG_KEYS: FLAG_KEYS, FLAG_DEFAULTS: FLAG_DEFAULTS, ensureCommerce: ensureCommerce, flagOn: flagOn, setFlag: setFlag, diagElementOf: diagElementOf, editionOf: editionOf, shareConsentOf: shareConsentOf, setShareConsent: setShareConsent, shareNeedsReview: shareNeedsReview, isAdultVerified: isAdultVerified, demoVerifyAge: demoVerifyAge, ownedShared: ownedShared, offerQuote: offerQuote, createOrder: createOrder, paymentEvent: paymentEvent, fulfillOrder: fulfillOrder, adminRefund: adminRefund, reconcile: reconcile, readShared: readShared, sharedSample: sharedSample, ownStage: ownStage, ownElement: ownElement, bgCaps: bgCaps, cardUnlock: cardUnlock, setBgChoice: setBgChoice, sharedLibrary: sharedLibrary, unusedBenefit: unusedBenefit, markBenefitSeen: markBenefitSeen, setPurchaseFeedback: setPurchaseFeedback, setEmergencyStop: setEmergencyStop, markRowsSeen: markRowsSeen, rowSeen: rowSeen, connCounts: connCounts, dissolveCompanion: dissolveCompanion, dissolveAt: dissolveAt, talkPlan: talkPlan, TALK_LINES: TALK_LINES, WEEKLY_DAYS: WEEKLY_DAYS, moodActive: moodActive, R36_EVENTS: R36_EVENTS, SERVER_ONLY_EVENTS: SERVER_ONLY_EVENTS, logMetric: logMetric, aggregateDaily: aggregateDaily, aggregateCsv: aggregateCsv,
-    PTAG_GROUPS: PTAG_GROUPS, PTAG_TIME: PTAG_TIME, PTAG_MAX: PTAG_MAX, PTAG_COLLAPSED: PTAG_COLLAPSED, PTAG_LEGACY_ALIAS: PTAG_LEGACY_ALIAS, searchProfileTags: searchProfileTags, cleanProfileTags: cleanProfileTags, setProfileTags: setProfileTags, ptagNorm: ptagNorm,
+    PTAG_GROUPS: PTAG_GROUPS, PTAG_TIME: PTAG_TIME, PTAG_MAX: PTAG_MAX, PTAG_COLLAPSED: PTAG_COLLAPSED, PTAG_LEGACY_ALIAS: PTAG_LEGACY_ALIAS, searchProfileTags: searchProfileTags, cleanProfileTags: cleanProfileTags, setProfileTags: setProfileTags, ptagNorm: ptagNorm, setReactVis: setReactVis, reactVisOf: reactVisOf, REACT_VIS_JA: REACT_VIS_JA, REACT_KINDS: REACT_KINDS,
     reactionSummary: reactionSummary, withdrawReaction: withdrawReaction, reactionLog: reactionLog, companionsOf: companionsOf, dailyPick: dailyPick, pickEligible: pickEligible, pickScore: pickScore, PICK_WEIGHTS: PICK_WEIGHTS, setRecommend: setRecommend, markReactionsSeen: markReactionsSeen, starsSentToday: starsSentToday, WELCOME_KEYS: WELCOME_KEYS, WELCOME_DEF: WELCOME_DEF, WELCOME_LEVELS: WELCOME_LEVELS, WELCOME_NOTE_MAX: WELCOME_NOTE_MAX, setWelcome: setWelcome, welcomeIsSet: welcomeIsSet, xHandleOf: xHandleOf, icebreaker: icebreaker, LIKES_MAX: LIKES_MAX, CARD_TAG_ALIAS: CARD_TAG_ALIAS, LIKE_CATALOG: LIKE_CATALOG, likeIcon: likeIcon, WELCOME_OPTS: WELCOME_OPTS, welcomeLabel: welcomeLabel, CARE_OPTS: CARE_OPTS, CARE_TITLES: CARE_TITLES, CARE_NOTE_MAX: CARE_NOTE_MAX, setInteraction: setInteraction, UID_VIS: UID_VIS, uidPublicAllowed: uidPublicAllowed, uidChoices: uidChoices, setUid: setUid, uidFor: uidFor, uidPreview: uidPreview, welcomeSummary: welcomeSummary, welcomeGroups: welcomeGroups, recordView: recordView, pageStats: pageStats, EARLY_UNTIL: EARLY_UNTIL, LAUNCH_DATE: LAUNCH_DATE, MEMORIAL_DAYS: MEMORIAL_DAYS, MEMORIAL_NAME: MEMORIAL_NAME, memorialFor: memorialFor, SPOT_QUOTE_MAX: SPOT_QUOTE_MAX, spotChoices: spotChoices, setSpot: setSpot, setAvatar: setAvatar, AGE_BANDS: AGE_BANDS, GENDERS: GENDERS, setAgeGender: setAgeGender, GENDER_PREFS: GENDER_PREFS, HEADLINE_MAX: HEADLINE_MAX, HEADLINE_LINES: HEADLINE_LINES, cleanHeadline: cleanHeadline, HL_ICONS: HL_ICONS, HL_MAX: HL_MAX, HL_TEXT_MAX: HL_TEXT_MAX, highlightSuggestions: highlightSuggestions, setHighlights: setHighlights, MOODS: MOODS, MOOD_NOTE_MAX: MOOD_NOTE_MAX, setMood: setMood, setProofMain: setProofMain, splitProofs: splitProofs, commonFor: commonFor, CLOSENESS: CLOSENESS, CLOSE_MAX: CLOSE_MAX, CLOSE_NOTE_MAX: CLOSE_NOTE_MAX, setCloseness: setCloseness, TOGETHER_MAX: TOGETHER_MAX, composeTogether: composeTogether, setTogether: setTogether, RV_QUESTIONS: RV_QUESTIONS, VALUES_SHOW_MAX: VALUES_SHOW_MAX, talkTopics: talkTopics, AREAS: AREAS, AREA_ORDER: AREA_ORDER, areaOf: areaOf, groupByArea: groupByArea, INTRO_QUESTIONS: INTRO_QUESTIONS, INTRO_ANSWER_MAX: INTRO_ANSWER_MAX, composeIntro: composeIntro, BATTLE_STYLES: BATTLE_STYLES, BATTLE_MAX: BATTLE_MAX, BATTLE_KEEP: BATTLE_KEEP, PLAY_MAX: PLAY_MAX, GAME_LIKES: GAME_LIKES, cleanPlay: cleanPlay, playOf: playOf, likeName: likeName, LIKE_ALIAS: LIKE_ALIAS, battleById: battleById, setBattle: setBattle, CHARACTERS: CHARACTERS, WEAPONS: WEAPONS, charOf: charOf, PARTY_MAX: PARTY_MAX, setParties: setParties, STAR_REASONS: STAR_REASONS, firstTopics: firstTopics, resonanceHeadline: resonanceHeadline, SHARED_FIELDS: SHARED_FIELDS, ILLUST_MAX: ILLUST_MAX, illustrations: illustrations, cardToProfile: cardToProfile, profileToCard: profileToCard, setShared: setShared, SETUP_STEPS: SETUP_STEPS, completeSetup: completeSetup,
     PHASE1: PHASE1, PHASE2: PHASE2, featureOn: featureOn, setPhase2Preview: setPhase2Preview,
     PROOF_TIERS: PROOF_TIERS, PROOF_TIER_JA: PROOF_TIER_JA, proofTier: proofTier, EMBLEM_STAGE: EMBLEM_STAGE, emblemPath: emblemPath, setProofPublic: setProofPublic, isProofPublic: isProofPublic, proofsFor: proofsFor, proofNextStep: proofNextStep,

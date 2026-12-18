@@ -8,10 +8,10 @@ const C = require('../js/seien-core.js');
 
 const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
 
-test('公開ページ（v6.1 §3.1）：名前 → ひとこと → 私について → 交流（この人と交流する）→ 私の旅（好きなキャラ・活動時間・遊び方）→ 私らしさ → 自分も作る。noindex', () => {
+test('公開ページ（v6.1 §3.1）：名前 → ひとこと → 私について → 交流（v6.2 D：共感する・仲良くしたいを分けたボタン）→ 私の旅（好きなキャラ・活動時間・遊び方）→ 私らしさ → 自分も作る。noindex', () => {
   const h = renderPublicProfile(P, 'https://example.test').split('<main>')[1];
   const at = (s) => { const i = h.indexOf(s); assert.ok(i >= 0, s); return i; };
-  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', 'この人と交流する', '<h2>私の旅</h2>', '<dt>好きなキャラ</dt>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
+  const order = ['<h1>あかり</h1>', '週末に一緒に探索したい', '<h2>私について</h2>', '雷が好き', '<h2>交流</h2>', '>共感する</a>', '>仲良くしたい</a>', '<h2>私の旅</h2>', '<dt>好きなキャラ</dt>', '<dt>活動時間</dt>', '<dt>遊び方</dt>', '<h2>私らしさ</h2>', '自分も無料でカードを作る'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(renderPublicProfile(P, 'https://example.test'), /<meta name="robots" content="noindex, nofollow">/);
 });
@@ -70,4 +70,20 @@ test('X のプレビュー：保存したプロフィールカードを og:image
   const n = renderPublicProfile(P, 'https://example.test');
   assert.match(n, /og:image" content="https:\/\/example\.test\/assets\/ogp\//);
   assert.doesNotMatch(n, /og:image:width/);
+});
+
+test('v6.2：交流の人数（公開・件数のみ・非公開・取得失敗）・お休み中は送るボタンなし・空の「私の旅」は出さない', () => {
+  const R = { heart: { vis: 'public', count: 3 }, star: { vis: 'count', count: 2 }, mate: { vis: 'private' } };
+  let h = renderPublicProfile({ ...P, reactions: R }, 'https://example.test');
+  assert.match(h, /data-k="heart"[^>]*>[\s\S]*?3/, '公開は人数を押して一覧');
+  assert.match(h, /件数のみ/);
+  assert.doesNotMatch(h, /data-k="star"/, '件数のみは一覧を開かない');
+  assert.equal((h.split('<ul class="rx">')[1].split('</ul>')[0].match(/<li>/g) || []).length, 2, '非公開（仲間）は人数も出さない');
+  h = renderPublicProfile({ ...P, reactions: { heart: { vis: 'public', count: null } } }, 'https://example.test');
+  assert.match(h, /人数を読み込めませんでした/, '失敗を 0 と表示しない');
+  h = renderPublicProfile({ ...P, resting: true }, 'https://example.test');
+  assert.match(h, /現在は交流をお休みしています/);
+  assert.doesNotMatch(h, />共感する<\/a>/);
+  h = renderPublicProfile({ slug: 'sc-abc123', name: 'ゆき', publicVersion: 1, hasCard: false }, 'https://example.test');
+  assert.doesNotMatch(h, /<h2>私の旅<\/h2>/, '名前だけなら私の旅は出さない');
 });
