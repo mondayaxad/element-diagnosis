@@ -3483,3 +3483,18 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .x-ed .chk { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; }
 .x-ed .chk input { width: 22px; height: 22px; margin: 0; }
 .x-ed .btn[type="submit"] { min-height: 52px; font-size: 16px; margin-top: 6px; }
+
+/* v6.5 好きなキャラ（A案）：丸の中に元素の紋、右に名前と理由、行の間に細い線 */
+.fav63.favA { gap: 0; }
+.fav63 li.favA-i { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 2px; border-bottom: 1px solid var(--line); }
+.fav63 li.favA-i:last-child { border-bottom: 0; }
+.favA-ic { position: relative; width: 52px; height: 52px; margin: 3px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--c, #b8bfd0) 55%, transparent);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c, #b8bfd0) 16%, transparent), transparent 70%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c, #b8bfd0) 22%, transparent); }
+.favA-ic::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px dotted color-mix(in srgb, var(--c, #b8bfd0) 45%, transparent); }
+.favA-ic img { width: 30px; height: 30px; object-fit: contain; }
+li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
+.favA-t { min-width: 0; }
+.favA-n { display: block; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--text); }
+.fav63 li.favA-i p { margin: 4px 0 0; padding: 0; color: var(--sub); font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
