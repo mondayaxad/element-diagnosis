@@ -1816,7 +1816,9 @@
     // v2：キャラクタープロフィール風の文字組み（小さな欧文ラベル＋読みやすい値。セルの間に極細の縦線、行の間に極細の横線）
     if (v2) {
       var cells = [];
-      if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・' });
+      // 追補v2 §6：推しの名前の前（ラベルの横）にキャラごとのモチーフ。読み込めない・登録にない名前は枠だけ空けて名前の順と合わせる
+      var MO = assets && assets.motifs;
+      if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・', mo: MO ? state.oshi.map(function (n) { return imgReady(MO[n]) ? MO[n] : null; }) : null });
       if (ageText(state)) cells.push({ label: 'AGE', value: ageText(state) });
       if (state.gender !== 'hidden') cells.push({ label: 'GENDER', value: GENDER_LABEL[state.gender] });
       if (state.mbti) cells.push({ label: 'MBTI', value: state.mbti });
@@ -1828,6 +1830,8 @@
         var lf = { style: 'normal', weight: '600', family: SANS, size: S(14), track: 0.24 };
         var vf0 = { style: 'normal', weight: '500', family: SANS, size: S(28), track: 0.04 };
         var pad = S(26), maxPer = 4;
+        var MO_SZ = S(30), MO_STEP = S(36);
+        var labelNeed = function (c) { var w = measure(ctx, c.label, lf); return c.mo && c.mo.some(Boolean) ? w + S(12) + c.mo.length * MO_STEP : w; };
         var rowsG = [], cur = [], curW = 0;
         // 行ごとの使える幅（紋章・称号の横の行は名前と同じ右端まで、その下は右端まで）。行の高さは目安 76px
         var availAt = function (ri) { var ty = y + ri * S(76); return rightAt(ty) - X(ty + S(60)); };
@@ -1836,17 +1840,22 @@
           availG = availAt(rowsG.length);
           // 長い推し・プラットフォームは幅を半分弱までにして二行で折り返す（他の項目と同じ行に並べる）
           var longest = c.parts ? Math.max.apply(null, c.parts.map(function (t) { return measure(ctx, t, vf0); })) : 0;
-          c.need = Math.max(measure(ctx, c.label, lf), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
+          c.need = Math.max(labelNeed(c), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
           var w = c.need + (cur.length ? pad * 2 : 0);
           if (cur.length && (cur.length >= maxPer || curW + w > availG)) {
             rowsG.push(cur); cur = []; curW = 0;
             availG = availAt(rowsG.length);
-            c.need = Math.max(measure(ctx, c.label, lf), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
+            c.need = Math.max(labelNeed(c), Math.min(measure(ctx, c.value, vf0), c.wide ? Math.min(availG * 0.6, Math.max(availG * 0.44, longest)) : availG - S(10)), S(54));
             w = c.need;
           }
           cur.push(c); curW += w;
         });
         if (cur.length) rowsG.push(cur);
+        var drawMotifs = function (it, lyy) {
+          if (!it.c.mo || !it.c.mo.some(Boolean)) return;
+          var mx = it.x + measure(ctx, it.c.label, lf) + S(12);
+          it.c.mo.forEach(function (im, k) { if (im) ctx.drawImage(im, Math.round(mx + k * MO_STEP), Math.round(lyy - MO_SZ * 0.78), MO_SZ, MO_SZ); });
+        };
         rowsG.forEach(function (row, ri) {
           var top = y, RR = rightAt(top - S(14)), rx0 = X(top + S(40)), avail = RR - rx0;
           var sum = row.reduce(function (a, c) { return a + c.need; }, 0) + pad * 2 * (row.length - 1);
@@ -1891,10 +1900,12 @@
                 if (P) {
                   ctx.save(); 
                   REC_ROLE = 'label'; drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, P.label);
+                  drawMotifs(it, lyy);
                   REC_ROLE = 'value'; drawLines(ctx, it.vf, it.x, vyy, vlh, P.body);
                   ctx.restore();
                 } else {
                 drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, pal.light ? v2Silver(pal, 0.9) : silverOf(pal.base, 0.58));
+                drawMotifs(it, lyy);
                 drawLines(ctx, it.vf, it.x, vyy, vlh, pal.light ? '#27323a' : '#e4eaee');
                 }
                 if (it.div) { ctx.fillStyle = v2Bright(pal, pal.light ? 0.32 : 0.24); ctx.fillRect(Math.round(it.div), t - S(2), 1, b - t + S(2)); }
