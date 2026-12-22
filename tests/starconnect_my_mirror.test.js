@@ -77,7 +77,7 @@ test('MM-03 カード（12/22 最終指示）：MY MIRROR・紋章・名前・�
   // CSS：紋章は切らない・枠を重ねない・数値は等幅・スマートフォンは 100px 前後
   const css = read('assets/seien/mirror.css');
   assert.match(css, /object-fit: contain/); assert.match(css, /tabular-nums/); assert.doesNotMatch(css, /\.mm-em[^{]*\{[^}]*border/);
-  assert.match(css, /@media \(max-width: 430px\) \{[^}]*\}\s*\.mm-em \{ width: 104px; height: 104px; \}/);
+  assert.match(css, /@media \(max-width: 430px\) \{[^}]*\}\s*\.mm-em \{ width: 100px; height: 100px; \}/);
 });
 
 test('MM-03b MIRROR AWAKENING（12/22）：中央に見出し・覚醒の軌跡・名前。3段階を横並び（枠なし）・現在地とロック・3分割の進み具合と n/3。商品は渡した時だけ（本人）', () => {
