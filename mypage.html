@@ -31,6 +31,7 @@
 <script src="js/eti_v2_save.js"></script>
 <script src="js/auth-providers.js"></script>
 <script src="js/jagan-mypage.js"></script>
+<script src="js/sc-product-covers.js"></script>
 <script src="js/starconnect-mypage.js"></script>
 <!-- Xシェア（/api/share）のキャラクター番号を正本の並び順から取得するため読み込む（計算には使用しない） -->
 <script src="js/characters118_v2.js"></script>
@@ -2953,7 +2954,7 @@ function mpJaganSheetHtml(r) {
   const via = 'mypage_sheet';
   const ownsA = r.purchased === true, ownsB = r.completeOwned === true;
   const known = r.entKnown && !!r.code;
-  const aCard = `<section class="ca-card ca-card--primary" aria-label="邪眼解析レポート">
+  const aCard = `<section class="ca-card ca-card--primary" aria-label="邪眼解析レポート" data-product-key="jagan_insight">${caCoverHtml('jagan_insight')}
         <div class="ca-eyebrow">DELUSION REPORT</div>
         <h3 class="ca-title">邪眼解析レポート</h3>
         <p class="ca-body">12特性のスコアと読み解き、三つの土台、邪眼元素と異相の判定根拠、近しいファトゥス3名を解き明かします。</p>
@@ -2967,7 +2968,7 @@ function mpJaganSheetHtml(r) {
     ? `<button type="button" class="mp-reveal-toggle" aria-expanded="false" aria-controls="jg-sheet-reveal" data-mp-reveal>その先を見る<span class="mp-reveal-chev" aria-hidden="true">⌄</span></button>
         <div class="mp-reveal-body" id="jg-sheet-reveal" hidden>${bInner}</div>`
     : ownsB ? `<div class="mp-rec-row" data-rec-product="complete">${mpJaganRowB(r, 'mp-btn', via)}</div>` : bInner;
-  const bCard = `<section class="ca-card ca-card--secondary" aria-label="完全解析「DIPPER」">
+  const bCard = `<section class="ca-card ca-card--secondary" aria-label="完全解析「DIPPER」" data-product-key="jagan_complete">${caCoverHtml('jagan_complete')}
         <div class="ca-card-head"><span class="ca-eyebrow">COMPLETE ANALYSIS</span><span class="ca-pages"><span class="ca-pages-ja">全23ページ</span><span class="ca-pages-en">DIPPER</span></span></div>
         <h3 class="ca-title">完全解析「DIPPER」</h3>
         <p class="ca-body">邪眼×異相の重なり・ファトゥスとの交わり・四つの反応領域と次の一手を、三つの視点からひとつの記録へ結びます。</p>
@@ -3321,8 +3322,13 @@ function caLensBlockHtml() {
     <p class="ca-body ca-integration">${CompleteAnalysis.INTEGRATION_TEXT}</p>`;
 }
 
+// 追補v2 §1：購入確認の各商品に、商品ID（product key）で同じ表紙を添える（js/sc-product-covers.js）。読めなければ何も出さない
+function caCoverHtml(key) {
+  const CV = window.SC_COVERS && window.SC_COVERS.coverOf(key);
+  return CV ? `<img class="ca-pcover" src="${CV.src}" alt="${caEsc(CV.alt)}" width="640" height="960" loading="lazy">` : '';
+}
 function caAnalysisCardHtml(r) {
-  return `<section class="ca-card ca-card--primary" aria-label="解析レポート">
+  return `<section class="ca-card ca-card--primary" aria-label="解析レポート" data-product-key="self_insight">${caCoverHtml('self_insight')}
         <div class="ca-eyebrow">STRUCTURE / INTERPRETATION</div>
         <h3 class="ca-title">解析レポート</h3>
         <p class="ca-body">この結果の内側にある、考え方・動き方・選び方を観測します。</p>
@@ -3356,7 +3362,7 @@ function caSheetBodyHtml(r) {
   const rowA = mpAnalysisRowHtml(r, 'ca-btn ca-primary-action', 'mypage_header');
   // 解析レポートを購入済み：完全解析が主役（少しリッチなボタン）。未購入：完全解析は「その先を見る」の中
   const rowB = mpCompleteRowHtml(r, ownsA ? `ca-btn ca-primary-action${offers(mpCompleteRowHtml(r, 'ca-btn', 'mypage_header')) ? ' ca-cta-rich' : ''}` : 'ca-btn ca-secondary-action', 'mypage_header');
-  const analysisCard = `<section class="ca-card ca-card--primary" aria-label="解析レポート">
+  const analysisCard = `<section class="ca-card ca-card--primary" aria-label="解析レポート" data-product-key="self_insight">${caCoverHtml('self_insight')}
         <div class="ca-eyebrow">STRUCTURE / INTERPRETATION</div>
         <h3 class="ca-title">解析レポート</h3>
         <p class="ca-body">この結果の内側にある、考え方・動き方・選び方を観測します。</p>
@@ -3382,7 +3388,7 @@ function caSheetBodyHtml(r) {
     ? `<button type="button" class="mp-reveal-toggle" aria-expanded="false" aria-controls="ca-sheet-reveal" data-mp-reveal>その先を見る<span class="mp-reveal-chev" aria-hidden="true">⌄</span></button>
         <div class="mp-reveal-body" id="ca-sheet-reveal" hidden>${completeInner}</div>`
     : completeInner;
-  const completeCard = `<section class="ca-card ca-card--secondary" aria-label="完全解析">
+  const completeCard = `<section class="ca-card ca-card--secondary" aria-label="完全解析" data-product-key="self_complete">${caCoverHtml('self_complete')}
         <div class="ca-card-head"><span class="ca-eyebrow">COMPLETE ANALYSIS</span><span class="ca-pages"><span class="ca-pages-ja">全46ページ</span><span class="ca-pages-en">COMPLETE RECORD</span></span></div>
         <h3 class="ca-title">完全解析</h3>
         <p class="ca-body">三つの人物像から、この結果の全体を統合します。</p>
@@ -3817,7 +3823,7 @@ function caMentorOverviewHtml(r) {
   }
   const up = o.offer === CompleteAnalysis.OFFERS.upgrade;
   return `${target}${head}
-    <section class="ca-card ca-card--secondary${up ? ' is-sole' : ''}" aria-label="完全解析">
+    <section class="ca-card ca-card--secondary${up ? ' is-sole' : ''}" aria-label="完全解析" data-product-key="self_complete">${caCoverHtml('self_complete')}
       <div class="ca-card-head"><span class="ca-eyebrow">COMPLETE ANALYSIS</span><span class="ca-pages"><span class="ca-pages-ja">全46ページ</span><span class="ca-pages-en">COMPLETE RECORD</span></span></div>
       <h3 class="ca-title">完全解析</h3>
       ${caLensBlockHtml()}

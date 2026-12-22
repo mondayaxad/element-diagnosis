@@ -53,11 +53,15 @@ test('D：旅の仲間の後は共通点1つと許可された連絡手段だけ
   assert.doesNotMatch(mn, /buy|offerOf|税込|pair_report/);
 });
 
-test('D：初めての共感は確認シート。名前の公開は既定で外れていて、相手が公開設定の時だけ選べる', () => {
+// 追補v2 §2 で仕様が変わった（旧：名前の公開は送る人が選ぶ・既定で外す）。新：反応した人の表示名は誰でも見られる。送る前に必ずその案内を出す
+test('D（追補v2 §2）：初めての共感は確認シート。表示名が公開一覧に出ることを送る前に伝え、名前を出すかの選択肢は置かない', () => {
   const hs = slice('function heartSheet(', 'function starSheet(');
   assert.match(hs, /相手にはあなたの名前が届きます。/);
-  assert.match(hs, /pub === 'public' \? rxCheck\('rxName'/);
-  assert.match(app, /function rxCheck\(id, label, note\) \{ return '<label class="rx-check"><input type="checkbox" id="' \+ id \+ '">/);
+  assert.match(hs, /RX_PUBLIC_NOTE/);
+  assert.match(app, /var RX_PUBLIC_NOTE = '送ると、相手の公開ページの一覧にあなたの表示名が出ます（誰でも見られます）。';/);
+  assert.doesNotMatch(app, /function rxCheck\(|id="rxName"|rxCheck\('rxMate'/);
+  // 旧版の「確認済み」の印では案内を省略しない
+  assert.match(app, /localStorage\.getItem\('sc_heart_ok_v2'\) === '1'/);
   // 人数は render のたびに手元の結果で埋め、相手ごとに1回だけ取りにいく
   assert.match(app, /paintSheet\(\);\n    syncFab\(\); fillRx\(\);\n  \}/);
 });

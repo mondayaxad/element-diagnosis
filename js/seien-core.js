@@ -233,6 +233,7 @@
     out.care = (p.care || []).slice(); out.careNote = p.careNote || ''; out.careTitle = p.careTitle || CARE_TITLES[0];
     out.battle = (p.battle || []).slice();
     out.oshiNotes = cleanOshiNotes(p.oshiNotes, p.oshi);
+    out.games = cleanGames(p.games);   // 追補v2 §5：登録したゲームは公開（無ければ項目ごと出さない）
     out.ptags = self || p.ptagsShow ? (p.ptags || []).slice() : [];   // 非公開の時は外へ渡さない（見出しも出さない）
     if (self) out.ptagsShow = !!p.ptagsShow;
     else if (out.ptags.length) out.ptagsShow = true;   // v6.2 S6：公開済みのタグは、もう一度 publicProfile を通しても（サーバー→アプリ）消えない
@@ -1802,6 +1803,15 @@
     E: { name: '社交性', left: '少人数', right: '幅広く交流' }, O: { name: '好奇心', left: '馴染みを好む', right: '新しいものを好む' },
     C: { name: '計画性', left: '柔軟', right: '計画的' }, A: { name: '協調性', left: '自分の考え', right: '周囲との調和' }, THINK: { name: '思考スタイル', left: '直感的', right: '熟考型' },
   };
+  // 追補v2 §3：「私らしさ」は証とパラメータを1枚で出す。同じ診断記録の5項目（1〜5）がそろっている時だけ表示し、
+  //   証（タイプ）だけ・パラメータだけの表示はしない。邪眼は公開用パラメータが未定義のため、一体カードを作らない（全体を出さない）
+  function selfCardOf(d) {
+    if (!d || !d.label || !d.element || !d.params) return null;
+    var ok = PARAM_FIVE.every(function (k) { var v = d.params[k]; return typeof v === 'number' && v >= 1 && v <= 5 && Math.round(v) === v; });
+    if (!ok) return null;
+    return { label: d.label, element: d.element, weapon: d.weapon || '', nation: d.nation || '', params: PARAM_FIVE.map(function (k) { return { key: k, level: d.params[k] }; }) };
+  }
+  function jaganCardOf() { return null; }
   function setParamPublic(state, actor, id, key, on) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     if (PARAM_FIVE.indexOf(key) < 0) return { state: state, ok: false, error: 'kind' };
@@ -2176,8 +2186,9 @@
   }
   // v6.1：マイページのプロフィールタグ（docs/starconnect/v6.1/StarConnect_Tags_v6.1_FINAL.json と同じ。tests/starconnect_v61_tags.test.js が一致を確かめる）
   //   カードの遊び方・戦闘スタイルとは別。keywords は検索専用。legacyAliases は旧ラベルの解決専用
-  var PTAG_GROUPS = [{"k":"game","t":"旅の楽しみ方","i":[["game_01","世界探索",["たんさく","マップ","探索好き","探索派"]],["game_02","ゲーム内撮影",["写真","スクショ","SS","撮影会","景色を撮る"]],["game_03","ストーリー鑑賞",["ストーリー重視"]],["game_04","世界観考察",[]],["game_05","キャラ育成・厳選",["育成派"]],["game_06","高難度攻略",["ボス戦・腕試し","螺旋挑戦","高難度挑戦"]],["game_07","のんびりマルチ",["まったり協力"]],["game_08","塵歌壺づくり",["壺","ハウジング","壺作り","じんかつぼ"]],["game_09","推し活",[]]]},{"k":"explore","t":"探索・寄り道","i":[["explore_01","宝箱探し",[]],["explore_02","瞳集め",[]],["explore_03","ギミック好き",[]],["explore_04","探索度100％",[]],["explore_05","素材集め",[]],["explore_06","絶景探し",[]],["explore_07","水中探索",[]],["explore_08","目的地は未定",[]]]},{"k":"photo","t":"撮影・推し","i":[["photo_01","推しと撮影",["写真","スクショ"]],["photo_02","合わせ撮影",["写真","ペア撮影","併せ","併せ撮影"]],["photo_03","風景写真",["撮影","絶景"]],["photo_04","ポーズ研究",[]],["photo_05","推し語り",["推し活"]],["photo_06","ボイス好き",[]],["photo_07","衣装好き",[]],["photo_08","モーション好き",[]]]},{"k":"story","t":"物語・世界","i":[["story_01","魔神任務",[]],["story_02","伝説任務",[]],["story_03","世界任務",[]],["story_04","デートイベント",[]],["story_05","任務の感想会",[]],["story_06","伏線探し",[]],["story_07","作中の本巡り",[]],["story_08","劇伴好き",["BGM","音楽","サントラ"]]]},{"k":"coop","t":"一緒に遊ぶ","i":[["coop_01","秘境周回",["樹脂","マルチ"]],["coop_02","週ボス巡り",["週ボス","マルチ"]],["coop_03","お手伝い歓迎",[]],["coop_04","手伝うのが好き",[]],["coop_05","壺訪問",[]],["coop_06","七聖召喚",["カードゲーム"]],["coop_07","アチーブ集め",["実績"]],["coop_08","イベント巡り",[]]]},{"k":"build","t":"編成・育成","i":[["build_01","編成研究",[]],["build_02","ビルド相談",[]],["build_03","聖遺物鑑賞",["せいいぶつ"]],["build_04","推しを育成",[]],["build_05","螺旋攻略",["深境螺旋"]],["build_06","幻想シアター",["シアター"]],["build_07","少人数縛り",[]],["build_08","ダメチャレ",[]]]},{"k":"invite","t":"誘い方・ペース","i":[["invite_01","初マルチ歓迎",["初心者"]],["invite_02","まずはリプから",["返信","リプライ"]],["invite_03","チャット中心",["テキスト"]],["invite_04","短時間でも歓迎",["短時間マルチ"]],["invite_05","週末中心",[]],["invite_06","飛び入り歓迎",[]],["invite_07","事前に相談",[]],["invite_08","ネタバレ配慮",[]],["invite_09","途中抜けOK",[]]]},{"k":"hobby","t":"ゲーム以外の趣味","i":[["hobby_01","読書",[]],["hobby_02","映画・アニメ",["映画"]],["hobby_03","音楽",[]],["hobby_04","写真",[]],["hobby_05","カフェ巡り",[]],["hobby_06","料理",["料理好き"]],["hobby_07","旅行",[]],["hobby_08","散歩",[]]]},{"k":"create","t":"創作・活動","i":[["create_01","イラスト",[]],["create_02","文章",[]],["create_03","動画編集",[]],["create_04","配信",[]],["create_05","音楽制作",[]]]},{"k":"relate","t":"人との距離感","i":[["relate_01","少人数だと話しやすい",[]],["relate_02","まずは聞き役",[]],["relate_03","自分のペースで仲良くなりたい",[]],["relate_04","一緒に達成したい",[]]]},{"k":"mind","t":"性格","i":[["mind_01","聞き上手",[]],["mind_02","人見知り",[]],["mind_03","マイペース",[]],["mind_04","好奇心旺盛",[]],["mind_05","慎重派",[]],["mind_06","直感派",[]],["mind_07","凝り性",[]]]},{"k":"values","t":"価値観","i":[["values_01","推しを極める",[]],["values_02","誠実第一",[]],["values_03","自由が好き",[]],["values_04","仲間思い",[]],["values_05","コツコツ型",[]],["values_06","挑戦したい",[]]]},{"k":"gourmet","t":"グルメ","i":[["gourmet_01","甘いもの好き",[]],["gourmet_02","辛党",[]],["gourmet_03","ラーメン好き",[]],["gourmet_04","パン好き",[]]]},{"k":"life","t":"生活","i":[["life_01","猫好き",[]],["life_02","犬好き",[]],["life_03","インドア派",[]],["life_04","アウトドア派",[]]]}];
-  var PTAG_TIME = [["time_01","朝型",[]],["time_02","夜型",[]]];
+  // 追補v2 §4：15分類・171件の候補辞書（docs の監査辞書 01_profile_tags.csv と同じ並び）。自由タグは作れない。時間帯は PTAG_TIME
+  var PTAG_GROUPS = [{"k":"game","t":"旅の楽しみ方","i":[["game_01","世界探索",["たんさく","マップ","探索好き","探索派"]],["game_02","ゲーム内撮影",["写真","スクショ","SS","撮影会","景色を撮る"]],["game_03","ストーリー鑑賞",["ストーリー重視"]],["game_04","世界観考察",[]],["game_05","キャラ育成・厳選",["育成派"]],["game_06","高難度攻略",["ボス戦・腕試し","螺旋挑戦","高難度挑戦"]],["game_07","のんびりマルチ",["まったり協力"]],["game_08","塵歌壺づくり",["壺","ハウジング","壺作り","じんかつぼ"]],["game_09","推し活",[]],["proposal_game_1","任務のお手伝い",[]],["proposal_game_2","七聖召喚好き",[]],["proposal_game_3","音楽鑑賞",[]],["proposal_game_4","素材周回",[]]]},{"k":"explore","t":"探索・寄り道","i":[["explore_01","宝箱探し",[]],["explore_02","瞳集め",[]],["explore_03","ギミック好き",[]],["explore_04","探索度100％",[]],["explore_05","素材集め",[]],["explore_06","絶景探し",[]],["explore_07","水中探索",[]],["explore_08","目的地は未定",[]],["proposal_explore_1","隠し任務探し",[]],["proposal_explore_2","地形観察",[]],["proposal_explore_3","ルート開拓",[]],["proposal_explore_4","図鑑集め",[]]]},{"k":"photo","t":"撮影・推し","i":[["photo_01","推しと撮影",["写真","スクショ"]],["photo_02","合わせ撮影",["写真","ペア撮影","併せ","併せ撮影"]],["photo_03","風景写真",["撮影","絶景"]],["photo_04","ポーズ研究",[]],["photo_05","推し語り",["推し活"]],["photo_06","ボイス好き",[]],["photo_07","衣装好き",[]],["photo_08","モーション好き",[]],["proposal_photo_1","推しの誕生日を祝う",[]],["proposal_photo_2","グッズ集め",[]],["proposal_photo_3","色合わせ",[]],["proposal_photo_4","スクショ加工",[]]]},{"k":"story","t":"物語・世界","i":[["story_01","魔神任務",[]],["story_02","伝説任務",[]],["story_03","世界任務",[]],["story_04","デートイベント",[]],["story_05","任務の感想会",[]],["story_06","伏線探し",[]],["story_07","作中の本巡り",[]],["story_08","劇伴好き",["BGM","音楽","サントラ"]],["proposal_story_1","キャラ同士の関係考察",[]],["proposal_story_2","テキスト精読",[]],["proposal_story_3","時系列考察",[]],["proposal_story_4","地名の由来探し",[]]]},{"k":"coop","t":"一緒に遊ぶ","i":[["coop_01","秘境周回",["樹脂","マルチ"]],["coop_02","週ボス巡り",["週ボス","マルチ"]],["coop_03","お手伝い歓迎",[]],["coop_04","手伝うのが好き",[]],["coop_05","壺訪問",[]],["coop_06","七聖召喚",["カードゲーム"]],["coop_07","アチーブ集め",["実績"]],["coop_08","イベント巡り",[]],["proposal_coop_1","撮影散歩",[]],["proposal_coop_2","週課を一緒に",[]],["proposal_coop_3","特産品交換",[]],["proposal_coop_4","気ままに寄り道",[]]]},{"k":"build","t":"編成・育成","i":[["build_01","編成研究",[]],["build_02","ビルド相談",[]],["build_03","聖遺物鑑賞",["せいいぶつ"]],["build_04","推しを育成",[]],["build_05","螺旋攻略",["深境螺旋"]],["build_06","幻想シアター",["シアター"]],["build_07","少人数縛り",[]],["build_08","ダメチャレ",[]],["proposal_build_1","低レア編成",[]],["proposal_build_2","元素反応研究",[]],["proposal_build_3","育成計画",[]],["proposal_build_4","初心者サポート",[]]]},{"k":"invite","t":"誘い方・ペース","i":[["invite_01","初マルチ歓迎",["初心者"]],["invite_02","まずはリプから",["返信","リプライ"]],["invite_03","チャット中心",["テキスト"]],["invite_04","短時間でも歓迎",["短時間マルチ"]],["invite_05","週末中心",[]],["invite_06","飛び入り歓迎",[]],["invite_07","事前に相談",[]],["invite_08","ネタバレ配慮",[]],["invite_09","途中抜けOK",[]],["proposal_invite_1","前日相談が安心",[]],["proposal_invite_2","当日のお誘い歓迎",[]],["proposal_invite_3","見学から希望",[]],["proposal_invite_4","休憩多め",[]]]},{"k":"hobby","t":"ゲーム以外の趣味","i":[["hobby_01","読書",[]],["hobby_02","映画・アニメ",["映画"]],["hobby_03","音楽",[]],["hobby_04","写真",[]],["hobby_05","カフェ巡り",[]],["hobby_06","料理",["料理好き"]],["hobby_07","旅行",[]],["hobby_08","散歩",[]],["proposal_hobby_1","漫画",[]],["proposal_hobby_2","他のゲーム",[]],["proposal_hobby_3","配信を見る",[]],["proposal_hobby_4","ライブ・フェス",[]],["proposal_hobby_5","ボードゲーム",[]],["proposal_hobby_6","手芸",[]]]},{"k":"create","t":"創作・活動","i":[["create_01","イラスト",[]],["create_02","文章",[]],["create_03","動画編集",[]],["create_04","配信",[]],["create_05","音楽制作",[]],["proposal_create_1","攻略をまとめる",[]],["proposal_create_2","コスプレ",[]],["proposal_create_3","作曲",[]],["proposal_create_4","映像撮影",[]],["proposal_create_5","デザイン",[]],["proposal_create_6","翻訳",[]]]},{"k":"relate","t":"人との距離感","i":[["relate_01","少人数だと話しやすい",[]],["relate_02","まずは聞き役",[]],["relate_03","自分のペースで仲良くなりたい",[]],["relate_04","一緒に達成したい",[]],["proposal_relate_1","ほどよい距離感",[]],["proposal_relate_2","少人数が好き",[]],["proposal_relate_3","にぎやかなのが好き",[]],["proposal_relate_4","慣れるとよく話す",[]],["proposal_relate_5","返信はゆっくり",[]]]},{"k":"mind","t":"性格","i":[["mind_01","聞き上手",[]],["mind_02","人見知り",[]],["mind_03","マイペース",[]],["mind_04","好奇心旺盛",[]],["mind_05","慎重派",[]],["mind_06","直感派",[]],["mind_07","凝り性",[]],["proposal_mind_1","話し好き",[]],["proposal_mind_2","褒め上手",[]],["proposal_mind_3","計画派",[]],["proposal_mind_4","負けず嫌い",[]],["proposal_mind_5","ゆるめ",[]],["proposal_mind_6","楽観派",[]]]},{"k":"values","t":"価値観","i":[["values_01","推しを極める",[]],["values_02","誠実第一",[]],["values_03","自由が好き",[]],["values_04","仲間思い",[]],["values_05","コツコツ型",[]],["values_06","挑戦したい",[]],["proposal_values_1","過程を楽しむ",[]],["proposal_values_2","多様性を尊重",[]],["proposal_values_3","小さな達成を喜ぶ",[]],["proposal_values_4","お互いに助け合う",[]]]},{"k":"gourmet","t":"グルメ","i":[["gourmet_01","甘いもの好き",[]],["gourmet_02","辛党",[]],["gourmet_03","ラーメン好き",[]],["gourmet_04","パン好き",[]],["proposal_gourmet_1","コーヒー好き",[]],["proposal_gourmet_2","お茶好き",[]],["proposal_gourmet_3","町中華巡り",[]],["proposal_gourmet_4","お菓子作り",[]],["proposal_gourmet_5","ご当地グルメ",[]],["proposal_gourmet_6","朝ごはん派",[]]]},{"k":"life","t":"生活","i":[["life_01","猫好き",[]],["life_02","犬好き",[]],["life_03","インドア派",[]],["life_04","アウトドア派",[]],["proposal_life_1","スキマ時間に遊ぶ",[]],["proposal_life_2","長時間まったり",[]],["proposal_life_3","休日は寝たい",[]],["proposal_life_4","朝活好き",[]],["proposal_life_5","植物を育てる",[]],["proposal_life_6","週末にゆっくり",[]]]}];
+  var PTAG_TIME = [["time_01","朝型",[]],["time_02","夜型",[]],["proposal_time_1","昼型",[]],["proposal_time_2","夕方中心",[]],["proposal_time_3","深夜中心",[]],["proposal_time_4","平日の夜に遊ぶ",[]],["proposal_time_5","休日昼",[]],["proposal_time_6","不定期",[]]];
   var PTAG_LEGACY_ALIAS = {"ボス戦・腕試し":"高難度攻略","探索好き":"世界探索","探索派":"世界探索","育成派":"キャラ育成・厳選","螺旋挑戦":"高難度攻略","高難度挑戦":"高難度攻略","景色を撮る":"ゲーム内撮影","ストーリー重視":"ストーリー鑑賞","まったり協力":"のんびりマルチ","料理好き":"料理","映画":"映画・アニメ"};
   var PTAG_LEGACY_READONLY = ["手芸"];
   var PTAG_MAX = 12, PTAG_COLLAPSED = 6;   // v6.3：12件まで（運営者の指示 12/18）
@@ -2234,6 +2245,34 @@
       if (k in v) { if (REACT_VIS.indexOf(v[k]) < 0) return { state: state, ok: false, error: 'invalid' }; cur[k] = v[k]; }
     }
     p.reactVis = cur;
+    return { state: s, ok: true };
+  }
+  // 追補v2 §5：ほかに好きなゲーム（自由文字列・タグとは別の項目）。5件まで・1件30字。前後の空白を除き、改行は空白に、
+  //   同じ表記（全半角・大小を揃えて同じ）は1件に。URL のような値は入れない。表示は必ずエスケープ（HTML として扱わない）
+  var GAMES_MAX = 5, GAME_LEN = 30;
+  function cleanGameName(v) {
+    var t = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028\u2029\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > GAME_LEN) return '';
+    if (/(https?:|www\.|:\/\/)/i.test(t)) return '';
+    return t;
+  }
+  function cleanGames(arr) {
+    var out = [], seen = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (v) {
+      var t = cleanGameName(v); if (!t) return;
+      var k = ptagNorm(t); if (seen[k]) return; seen[k] = 1; out.push(t);
+    });
+    return out.slice(0, GAMES_MAX);
+  }
+  function setGames(state, actor, id, list) {
+    if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
+    var s = clone(state), p = s.people[id];
+    if (!p) return { state: state, ok: false, error: 'not_found' };
+    if (!Array.isArray(list)) return { state: state, ok: false, error: 'games' };
+    var raw = list.filter(function (v) { return String(v == null ? '' : v).trim(); });
+    if (raw.length > GAMES_MAX) return { state: state, ok: false, error: 'too_many' };
+    if (raw.some(function (v) { return !cleanGameName(v); })) return { state: state, ok: false, error: 'game_name' };
+    p.games = cleanGames(raw);
     return { state: s, ok: true };
   }
   function setProfileTags(state, actor, id, x) {
@@ -2660,6 +2699,11 @@
     if (!p) return { state: state, ok: false, error: 'not_found' };
     if (!p.name) return { state: state, ok: false, error: 'name' };
     if (opts && opts.skipSocial === true && !p.setupDone) p.recommend = false;
+    // 追補v2 §2：はじめて公開する新しいページは「紹介・おすすめへの掲載」を既定で ON（あとで設定から変えられる）。
+    //   一度でも公開したことがあるページ（joinedAt あり）は、本人が選んだ掲載の設定を変えない
+    var fresh = !p.published && !p.joinedAt;
+    if (fresh && !(opts && opts.skipSocial === true)) { p.listed = true; p.recommend = true; }
+    if (fresh && p.ptagsShow === undefined) p.ptagsShow = true;   // 登録したタグも既定で公開（本人が一度でも選んだ表示は変えない）
     p.setupDone = true; var first = !p.published; p.published = true; p.publicVersion += 1;
     if (first && !p.joinedAt) p.joinedAt = tokyoDay();
     return { state: s, ok: true, first: first };
@@ -3546,7 +3590,8 @@
     DESIGN_OPTIONS: DESIGN_OPTIONS, LEGACY_THEME: LEGACY_THEME, DESIGN_EDIT_KEYS: DESIGN_EDIT_KEYS, ELEMENT_THEME: ELEMENT_THEME, PALETTES: PALETTES, pageTheme: pageTheme, cardElementOf: cardElementOf, accentFor: accentFor, contrast: contrast, mixHex: mixHex, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
-    PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
+    GAMES_MAX: GAMES_MAX, GAME_LEN: GAME_LEN, cleanGames: cleanGames, cleanGameName: cleanGameName, setGames: setGames,
+    PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, selfCardOf: selfCardOf, jaganCardOf: jaganCardOf, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, setPairOptOut: setPairOptOut, pairOptedOut: pairOptedOut, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     CARD_THEME_KEYS: CARD_THEME_KEYS, CARD_THEME_JA: CARD_THEME_JA, CARD_THEME_EL_JA: CARD_THEME_EL_JA, cardThemeProductId: cardThemeProductId, cardThemeOwned: cardThemeOwned, cardThemesOf: cardThemesOf, cardThemeQuote: cardThemeQuote, cardThemeStart: cardThemeStart, cardThemeConfirm: cardThemeConfirm, cardThemeCancel: cardThemeCancel, cardThemeRefund: cardThemeRefund, cardThemeFor: cardThemeFor,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,

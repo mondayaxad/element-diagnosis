@@ -23,7 +23,8 @@ test('S7: 展示中の証は記録IDで決め、上段に「展示中・最新�
   assert.match(f, /x\.kind === kind && x\.id === id/);
   assert.match(f, /展示中・最新の結果と連動/);
   assert.match(f, /H\.top0\[kind\]/, '展示オフでは元の代表の証に戻す');
-  assert.match(f, /sw\.hidden = !PUB\.p \|\| !k\[1\] \|\| \(!!id && j == null\)/, '確認できない時はスイッチを出さない');
+  // 追補v2 §3：私の記録に「ページに飾る」を独立させない（旧：確認できない時だけ隠す → 新：常に隠し、ON/OFF は設定に集約）
+  assert.match(f, /sw\.hidden = true;/, '私の記録に飾る切り替えを出さない');
   assert.match(hub, /data-sc-ak="' \+ kind \+ '"/);
   assert.match(hub, /NOTE = \{ complete: 'この証は完成しています'/);
 });

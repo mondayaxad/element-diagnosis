@@ -116,7 +116,10 @@ const go = async (h, wait = 2000) => { await page.goto(base + '/seien.html' + h,
 await go('#/me');
 info.meFirst = (await text()).slice(0, 160);
 await shot('1-me-first');
-await page.getByText('確認して公開する').first().click(); await page.waitForTimeout(1500);
+await page.getByText('確認して公開する').first().click(); await page.waitForTimeout(600);
+// 追補v2 §2：公開確認（実際のプレビュー・既定の説明・公開／今は公開しない）を経て公開する
+info.publishConfirm = (await page.locator('#sheet').innerText().catch(() => '')).slice(0, 800);
+await page.getByText('この内容で公開する').first().click(); await page.waitForTimeout(1500);
 info.afterPublishClick = (await text()).slice(0, 1500);
 await shot('2-publish');
 for (const h of ['#/connect', '#/shop', '#/settings']) { await go(h); info['v' + h.replace(/[#\/]+/g, '_')] = (await text()).slice(0, 1500); await shot('3' + h.replace(/[#\/]+/g, '_')); }

@@ -57,9 +57,11 @@ test('好きなキャラ（v6.5 A案）：丸の中に元素の紋、右に名�
   assert.match(css, /\.fav63 li\.favA-i \{[^}]*border-bottom: 1px solid/);
 });
 
-test('診断タイプの表示：設定の切り替えは無い（診断していれば初期値で出る。隠すのは私の記録の「ページに飾る」）', () => {
+// 追補v2 §3 で変更：私らしさの ON/OFF は設定に集約（旧 v6.5：設定に切り替えを置かず、私の記録の「ページに飾る」で隠す）
+test('私らしさの表示：設定に ON/OFF が1つだけ（診断していれば初期値で出る。私の記録には切り替えを置かない）', () => {
   const st = slice('// LIVE：設定（', 'function liveSave(');
-  assert.doesNotMatch(st, /data-live-diag/); assert.doesNotMatch(st, /<h2 class="sec-title">診断タイプの表示<\/h2>/);
+  assert.equal((st.match(/data-live-diag/g) || []).length, 1); assert.match(st, /<h2 class="sec-title">私らしさ<\/h2>/);
+  assert.doesNotMatch(st, /<h2 class="sec-title">診断タイプの表示<\/h2>/);
   assert.doesNotMatch(app, /\['診断タイプを表示する'/);
   const srv = fs.readFileSync(path.join(__dirname, '..', 'lib', 'starconnect.mjs'), 'utf8');
   assert.match(srv, /const autoShow = !decided \? await latestRecord/);   // まだ選んでいない人は最新の記録を出す（前に隠した人の選択は残す）

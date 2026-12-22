@@ -77,6 +77,7 @@ const PUBLIC_FILES = [
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-pair.js',                                         // 同・二人の相性解析の計算（第15回）
   'js/seien-pair-report.js',                                  // 同・相性解析レポート通常版（14章・第39回）
+  'js/sc-product-covers.js', 'assets/seien/covers/self-insight.webp', 'assets/seien/covers/self-complete.webp', 'assets/seien/covers/jagan-insight.webp', 'assets/seien/covers/jagan-complete.webp', // 追補v2：商品購入用の表紙（商品IDで引く）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-char-traits.js',                                 // 同・相性解析の「似ているキャラ」の説明（キャラの傾向値。正本からの生成物）
   'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', 'assets/seien/battle/burst.png', 'assets/seien/battle/combo.png', 'assets/seien/battle/reaction.png', 'assets/seien/battle/balance.png', 'assets/seien/battle/support.png', 'assets/seien/battle/oshi.png', 'assets/seien/battle/skill.png', 'assets/seien/battle/abyss.png', 'assets/seien/battle/roman.png', 'assets/seien/battle/steady.png', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
