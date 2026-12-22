@@ -31,6 +31,15 @@ test('反応：相手ごとに1枚・件数は反応の数・ブロックした�
   if (r.list[0]) { const x = JSON.parse(JSON.stringify(s)); x.blocks.push({ by: s.me, target: r.list[0].id }); assert.ok(!C.reactionCards(x, s.me, 'in', 'all').list.some((c) => c.id === r.list[0].id)); }
 });
 
+test('原神で好きなこと：編集画面で選んだものが、ほかの会員に見え、共通点にも使われる。空にした人は出ない・非公開の人は渡さない', () => {
+  const s = world(), me = s.me, id = Object.keys(s.people).find((k) => C.pickEligible(s, me, k));
+  s.people[me].play = ['塵歌壺づくり']; s.people[id].play = ['塵歌壺づくり'];
+  assert.deepEqual(C.publicProfile(s, id, me).play, ['塵歌壺づくり']); assert.deepEqual(C.publicProfile(s, id, null).play, ['塵歌壺づくり']);
+  assert.ok(C.introMatch(s, me, id).reasons.includes('塵歌壺づくり'));
+  s.people[id].play = []; assert.deepEqual(C.playOf(C.publicProfile(s, id, me)), []);
+  s.people[id].published = false; assert.equal(C.publicProfile(s, id, me), null);
+});
+
 let built = null;
 const run = (part) => { if (!built) { execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' }); built = {}; ['a', 'b', 'c'].forEach((p) => { built[p] = new Promise((res, rej) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, PART: p }, timeout: 170000, maxBuffer: 1e7 }, (e, out) => (e && !out ? rej(e) : res(JSON.parse(out.trim().split('\n').pop()))))); }); } return built[part]; };
 

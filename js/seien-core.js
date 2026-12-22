@@ -212,6 +212,8 @@
     };
     out.reactVis = reactVisOf(p);   // v6.2：設定そのものは公開してよい（人数と名前は別にサーバーが数える）
     ['server', 'ar', 'worldLevel', 'since', 'weekday', 'holiday'].forEach(function (k) { if (p[k] && can(k)) out[k] = p[k]; else if (p[k]) out.hidden.push(k); });
+    // 原神で好きなこと：編集画面で選んだもの（運営者の承認 12/23）。選んでいない人は従来どおり likes から出す（playOf）
+    if (Array.isArray(p.play)) out.play = cleanPlay(p.play);
     out.links = can('links') ? clone(p.links) : [];
     out.gallery = can('gallery') ? clone(p.gallery) : [];
     out.works = (can('works') ? p.works || [] : []).map(function (w) { var r = clone(w); delete r.media; var img = mediaSrc(p, w.media); if (img) r.img = img; return r; });
