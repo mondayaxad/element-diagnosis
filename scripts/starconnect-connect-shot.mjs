@@ -51,7 +51,7 @@ await member('t', '白川', { headline: '夜に探索しています', oshi: ['�
 await member('rin', '凛', { headline: '静かな景色を探して旅しています', oshi: ['放浪者'], likes: ['世界探索'], hours: NIGHT, platform: 'PC' }, { x: 'demo_rin', vis: 'members', element: '氷', weapon: '弓', k: 5 });
 await member('haru', '長い名前の旅人さんその一二三四五六七八九十', { headline: 'ひとことも少し長めに書いています。探索と写真が好きで、週末の夜によくいます。', likes: ['世界探索'] }, { x: 'demo_long_handle', vis: 'companions', k: 8 });
 await member('plain', 'みお', {}, { rec: false, vis: null });
-await member('s1', '水瀬', { headline: 'のんびり写真を撮っています', likes: ['ゲーム内撮影'] }, { x: 'demo_minase', vis: 'members', element: '水', weapon: '法器', k: 3, listed: false });
+await member('s1', '水瀬', { headline: 'のんびり写真を撮っています', play: ['ゲーム内撮影'] }, { x: 'demo_minase', vis: 'members', element: '水', weapon: '法器', k: 3, listed: false });
 await member('h1', '紫苑', { headline: '夜の探索に行きましょう' }, { rec: false, listed: false });
 await member('m1', '伊織', { headline: '週末に遊んでいます', oshi: ['鍾離'], likes: ['世界探索'] }, { x: 'demo_iori', vis: 'members', element: '岩', weapon: '片手剣', k: 2, listed: false });
 await member('m2', 'そら', { headline: '景色のよい場所が好きです' }, { vis: 'members', k: 7, listed: false });
