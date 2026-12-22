@@ -916,7 +916,8 @@
       (games.length || own ? '<div class="games-s">' + v63Head('intro', 'ほかに好きなゲーム', 'games-edit', o, true) + (games.length ? '<ul class="chips games-l">' + games.map(function (g) { return '<li class="chip game-chip">' + esc(g) + '</li>'; }).join('') + '</ul>' : v63Empty('games-edit', 'ほかに好きなゲームを追加', o)) + '</div>' : '') +
       '</section>';
   }
-  function favIconSrc(name) { var ch = C.charOf(name); return ch && EL_BY[ch.el] ? '/assets/traveler/icons/' + ch.el + '.webp' : '/assets/traveler/marks/plain.webp'; }
+  // 追補v2 §6：好きなキャラはキャラごとのモチーフ（js/sc-motifs.js）。登録にない名前は無地の星印（色だけで同元素を区別させない）
+  function favIconSrc(name) { var M = typeof window !== 'undefined' && window.SC_MOTIFS, m = M && M.srcOf(name); if (m) return m; var ch = C.charOf(name); return ch && EL_BY[ch.el] ? '/assets/traveler/icons/' + ch.el + '.webp' : '/assets/traveler/marks/plain.webp'; }
   function favV63(p, o) {
     var list = (p.oshi || []).slice(0, FAV_CHAR_MAX), notes = p.oshiNotes || {};
     if (!list.length) return v63Own(o) ? v63Head('', '好きなキャラ', 'fav-edit', o, true) + v63Empty('fav-edit', '好きなキャラと理由を書く', o) : '';
@@ -1014,10 +1015,10 @@
     var m = me(), list = (m.oshi || []).slice(0, FAV_CHAR_MAX), notes = m.oshiNotes || {}, rows = '';
     for (var i = 0; i < FAV_CHAR_MAX; i++) {
       var n = list[i] || '';
-      rows += '<div class="fav63-f"><label class="field"><span>' + (i + 1) + '人目</span><input name="fav' + i + '" list="fcChars" maxlength="20" autocomplete="off" value="' + esc(n) + '" placeholder="キャラの名前（例：タルタリヤ）"></label>' +
+      rows += '<div class="fav63-f"><span class="fav63-mi" aria-hidden="true"><img data-fav-mi="' + i + '" src="' + favIconSrc(n) + '" alt="" width="36" height="36"></span><label class="field"><span>' + (i + 1) + '人目</span><input name="fav' + i + '" list="fcChars" maxlength="20" autocomplete="off" value="' + esc(n) + '" placeholder="キャラの名前（例：タルタリヤ）"></label>' +
         '<label class="field"><span>好きな理由 <em>任意・' + C.OSHI_NOTE_LINES + '行まで</em></span><textarea name="why' + i + '" rows="3" maxlength="' + C.OSHI_NOTE_MAX + '" placeholder="例：不器用でも信念を貫くところ">' + esc(notes[n] || '') + '</textarea></label></div>';
     }
-    openSheet('<form id="favForm"><h2 class="sheet-t">好きなキャラ</h2><p class="faint">' + FAV_CHAR_MAX + '人まで。選んだキャラの元素の色で表示します。</p>' + rows +
+    openSheet('<form id="favForm"><h2 class="sheet-t">好きなキャラ</h2><p class="faint">' + FAV_CHAR_MAX + '人まで。選んだキャラのモチーフと元素の色で表示します。</p>' + rows +
       '<datalist id="fcChars">' + C.CHARACTERS.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>' + v63Actions() + '</form>');
   }
   function elbSheet() {
@@ -5167,6 +5168,8 @@
     var none = document.querySelector('.cp-none'); if (none) none.hidden = n > 0;
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cpQ') cpFilter(); });
+  // 好きなキャラの入力中に、モチーフを差し替える（登録にない名前は無地の星印）
+  document.addEventListener('input', function (e) { var t = e.target, m = t && t.form && t.form.id === 'favForm' && /^fav(\d)$/.exec(t.name || ''); if (!m) return; var im = t.form.querySelector('[data-fav-mi="' + m[1] + '"]'); if (im) im.src = favIconSrc(t.value.trim()); });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'ptQ' && UI.ptDraft) { UI.ptDraft.q = e.target.value; ptagRepaint(true); } });
   document.addEventListener('change', function (e) { if (e.target && e.target.id === 'ptShow' && UI.ptDraft) UI.ptDraft.show = !!e.target.checked; });
   document.addEventListener('input', function (e) { if (e.target && e.target.form && e.target.form.id === 'hlForm') hlPreview(); });

@@ -77,7 +77,7 @@ const PUBLIC_FILES = [
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-pair.js',                                         // 同・二人の相性解析の計算（第15回）
   'js/seien-pair-report.js',                                  // 同・相性解析レポート通常版（14章・第39回）
-  'js/sc-product-covers.js', 'assets/seien/covers/self-insight.webp', 'assets/seien/covers/self-complete.webp', 'assets/seien/covers/jagan-insight.webp', 'assets/seien/covers/jagan-complete.webp', // 追補v2：商品購入用の表紙（商品IDで引く）
+  'js/sc-product-covers.js', 'js/sc-motifs.js', 'assets/seien/covers/self-insight.webp', 'assets/seien/covers/self-complete.webp', 'assets/seien/covers/jagan-insight.webp', 'assets/seien/covers/jagan-complete.webp', // 追補v2：商品購入用の表紙（商品IDで引く）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-char-traits.js',                                 // 同・相性解析の「似ているキャラ」の説明（キャラの傾向値。正本からの生成物）
   'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', 'assets/seien/battle/burst.png', 'assets/seien/battle/combo.png', 'assets/seien/battle/reaction.png', 'assets/seien/battle/balance.png', 'assets/seien/battle/support.png', 'assets/seien/battle/oshi.png', 'assets/seien/battle/skill.png', 'assets/seien/battle/abyss.png', 'assets/seien/battle/roman.png', 'assets/seien/battle/steady.png', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
@@ -117,6 +117,7 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/night/dendro', ext: '.webp' },       // 同・草（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/geo', ext: '.webp' },          // 同・岩（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/hydro', ext: '.webp' },        // 同・水（2026-12-10 依頼者提供）
+  { dir: 'assets/seien/motifs', ext: '.webp' },             // 好きなキャラのモチーフ 131 点（キャラごとの独自図案。2026-12-19 運営者提供）
   { dir: 'assets/traveler/marks', ext: '.webp' },            // 旅人の記録の紋章：診断元素の形×カード元素の色 49 種＋未診断の「未明の星」（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/pyro', ext: '.webp' },       // 旅人の記録・白銀 v2 の炎（段階ごとの背景 s1〜s4。2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/hydro', ext: '.webp' },      // 同・水（2026-12-11 依頼者提供）
@@ -322,7 +323,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/sc-motifs\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));
