@@ -119,6 +119,7 @@ await shot('1-me-first');
 await page.getByText('確認して公開する').first().click(); await page.waitForTimeout(600);
 // 追補v2 §2：公開確認（実際のプレビュー・既定の説明・公開／今は公開しない）を経て公開する
 info.publishConfirm = (await page.locator('#sheet').innerText().catch(() => '')).slice(0, 800);
+await shot('1b-publish-confirm');
 await page.getByText('この内容で公開する').first().click(); await page.waitForTimeout(1500);
 info.afterPublishClick = (await text()).slice(0, 1500);
 await shot('2-publish');
