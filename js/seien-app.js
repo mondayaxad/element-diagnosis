@@ -1473,8 +1473,7 @@
   }
   var SHOP_NAME = { self_complete: 'ETI完全解析', self_insight: 'ETI解析', pair_report: '二人の相性解析', type_report: 'タイプ解説' };
   function buyArt(o) {
-    if (o.key === 'self_complete') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.complete.cover) + '" alt="">';
-    if (o.key === 'self_insight') return '<img class="sh-thumb" src="' + asset(SHOP_PROD.insight.cover) + '" alt="">';
+    if (o.key === 'self_complete' || o.key === 'self_insight') return coverImg(o.key, 'sh-thumb', '');
     if (o.group === 'theme' && o.target && o.target.code) return '<img class="sh-thumb wide" src="' + themeImg(o.target.code) + '" alt="">';
     if (o.target && o.target.subject) { var p = person(o.target.subject); if (p) return o.group === 'pair' ? '<span class="sh-thumb av2">' + av(me(), 'sm') + av(p, 'sm') + '</span>' : '<span class="sh-thumb av2">' + av(p, 'md') + '</span>'; }
     return '<span class="sh-thumb ic">' + I.book + '</span>';
@@ -1642,7 +1641,7 @@
       '<section class="sh-hero"><a class="sh-hero-art" href="#/shop/complete" aria-label="' + P1.name + 'の詳細"><img class="b" src="' + asset('/assets/seien/shop/complete-portrait.webp') + '" alt=""><img class="f" src="' + asset(P1.cover) + '" alt="' + P1.name + 'の表紙（見本）"></a>' +
       '<div class="sh-hero-t"><span class="sh-badge">看板の解析</span><h2>' + P1.name + '</h2><p>' + P1.copy + '</p>' + shopPriceTag(oc, C.PRODUCTS.self_complete.priceJPY) + (oc.upgrade && oc.record ? '<span class="sh-note">' + recLine(oc.record) + 'の解析は購入済み</span>' : '') + '</div>' +
       heroBtn + '<button class="sh-sub" data-act="sh-zoom" data-set="complete" data-i="0">見本を読む</button></section>' +
-      '<a class="sh-row sh-insight" href="' + rowGo[1] + '"><img src="' + asset(P2.cover) + '" alt="' + P2.name + 'の表紙（見本）"><span class="t"><b>' + P2.name + '</b><span>' + P2.copy + '</span>' + shopPriceTag(oi, C.PRODUCTS.self_insight.priceJPY) + '</span><span class="sh-rowgo">' + rowGo[0] + I.chev + '</span></a>' +
+      '<a class="sh-row sh-insight" href="' + rowGo[1] + '">' + coverImg(P2.key, 'sh-cv') + '<span class="t"><b>' + P2.name + '</b><span>' + P2.copy + '</span>' + shopPriceTag(oi, C.PRODUCTS.self_insight.priceJPY) + '</span><span class="sh-rowgo">' + rowGo[0] + I.chev + '</span></a>' +
       shopThemeRow() +
       '<div class="sh-list">' +
       '<a class="sh-ent" href="#/shop/pair"><span class="ic">' + I.users + '</span><span class="t"><b>二人の相性解析</b><span>旅の仲間と、響き合うところと違うところ</span></span>' + I.chev + '</a>' +
@@ -1656,7 +1655,7 @@
     var P = SHOP_PROD[which], key = P.key, t = recId ? { record: recId } : {}, o = offerOf(key, t), other = which === 'complete' ? 'insight' : 'complete';
     var recs = guest() ? [] : recordsOf(S.me).filter(function (r) { return !r.noText && r.kind !== 'jagan'; });
     var tg = o.record ? recLine(o.record) : guest() ? 'ログインすると、あなたの最新の元素診断が対象になります' : '元素診断の結果がまだありません';
-    var h = '<div class="page shop2 sh-detail"><div class="sh-dhead"><img src="' + asset(P.cover) + '" alt="' + P.name + 'の表紙（見本）"><div><p class="kicker">' + (which === 'complete' ? 'COMPLETE ANALYSIS' : 'ANALYSIS') + '</p><h1 class="ttl sh-ttl">' + P.name + '</h1><p class="muted">' + P.copy + '</p>' + shopPriceTag(o, C.PRODUCTS[key].priceJPY) + '</div></div>' +
+    var h = '<div class="page shop2 sh-detail"><div class="sh-dhead">' + coverImg(P.key, 'sh-cv') + '<div><p class="kicker">' + (which === 'complete' ? 'COMPLETE ANALYSIS' : 'ANALYSIS') + '</p><h1 class="ttl sh-ttl">' + P.name + '</h1><p class="muted">' + P.copy + '</p>' + shopPriceTag(o, C.PRODUCTS[key].priceJPY) + '</div></div>' +
       '<div class="sh-target"><span class="lbl">対象</span><span class="v">' + tg + '</span>' + (recs.length > 1 ? '<button class="btn quiet small" data-act="sh-recs" data-w="' + which + '">別の記録</button>' : '') + '</div>' +
       '<h2 class="sec-title">読むとわかること</h2><ul class="checks sh-know">' + P.know.map(function (k) { return '<li>' + I.check + esc(k) + '</li>'; }).join('') + '</ul>' +
       '<h2 class="sec-title">最初から読める中面<small>見本</small></h2><div class="sh-shots">' + SHOP_IMG[which].map(function (g, i) { return '<figure>' + zoomBtn(which, i) + '<figcaption>' + esc(g.cap) + '</figcaption></figure>'; }).join('') + '</div>' +
@@ -1806,6 +1805,12 @@
   //   要約が無い・別の本人の物の時は「確認中」で私の記録へ一度寄って戻る。購入状態を確かめられない回は「確認できません」
   // =====================================================================
   var SNAP_KEY = 'sc_records_v1', SNAP_MAX_AGE = 30 * 60 * 1000;
+  // 追補v2 §1：商品の表紙は商品ID（key）から引く（js/sc-product-covers.js）。縦横比を保ち、上に何も重ねない
+  function coverImg(key, cls, alt) {
+    var CV = typeof window !== 'undefined' && window.SC_COVERS ? window.SC_COVERS.coverOf(key) : null;
+    if (!CV) return '';
+    return '<img class="sc-pcover' + (cls ? ' ' + cls : '') + '" src="' + asset(CV.src) + '" alt="' + esc(alt === undefined ? CV.alt : alt) + '" loading="lazy" width="640" height="960">';
+  }
   var LSHOP = {
     insight: { kind: 'element', p: 'a', key: 'self_insight', name: '元素診断｜解析レポート', short: '解析レポート', price: 1000, cover: '/assets/seien/shop/insight-cover.webp',
       copy: 'あなたの元素・武器・国家が表す気質、行動スタイル、価値観を、回答に基づくスコアとともに読み解きます。自分の強みと弱み、その判定の根拠を知りたい人へ。',
@@ -1883,7 +1888,7 @@
     return '<a class="' + c + ' buy-cta" href="' + esc(liveRecHref(o)) + '">税込 ' + yenT(o.P.price) + 'で購入へ</a>';
   }
   function liveProdCard(pk) {
-    var o = liveOffer(pk), P = o.P, art = P.cover ? '<img src="' + asset(P.cover) + '" alt="" loading="lazy">' : '<img class="sh-jem" src="' + esc(o.record && o.record.emblem ? asset(o.record.emblem) : emblemSrc('jagan', '水', 'diagnosed')) + '" alt="" loading="lazy">';
+    var o = liveOffer(pk), P = o.P, art = coverImg(P.key, 'sh-cv', '');
     return '<a class="sh-row sh-lp" href="#/shop/' + pk + '">' + art + '<span class="t"><b>' + esc(P.short) + '</b><span>' + esc(o.record ? liveRecLine(o.record) : liveStatusText(o)) + '</span>' + livePriceTag(o) + '</span><span class="sh-rowgo">' + (o.status === 'owned' ? '読む' : '詳しく見る') + I.chev + '</span></a>';
   }
   function liveShopTop() {
@@ -1905,7 +1910,7 @@
   }
   function liveShopSelf(pk, recId) {
     var o = liveOffer(pk, recId), P = o.P, K = LSHOP_KIND[P.kind], pair = K.pair, other = pair[0] === pk ? pair[1] : pair[0], OP = LSHOP[other];
-    var art = P.cover ? '<img src="' + asset(P.cover) + '" alt="' + esc(P.name) + 'の表紙（見本）">' : '<img class="sh-jem" src="' + esc(o.record && o.record.emblem ? asset(o.record.emblem) : emblemSrc('jagan', '水', 'diagnosed')) + '" alt="">';
+    var art = coverImg(P.key, 'sh-cv');
     var tg = o.record ? liveRecLine(o.record) + '<small>' + esc(liveStatusText(o)) + '</small>' : esc(liveStatusText(o));
     var h = '<div class="page shop2 sh-detail"><div class="sh-dhead">' + art + '<div><p class="kicker">' + (P.kind === 'jagan' ? 'DELUSION DIAGNOSIS' : 'ELEMENT DIAGNOSIS') + '</p><h1 class="ttl sh-ttl">' + esc(P.name) + '</h1>' + livePriceTag(o) + '</div></div>' +
       '<p class="sh-copy">' + esc(P.copy) + '</p>' +

@@ -3546,3 +3546,8 @@ li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
 .wa-form .sheet-actions { flex-wrap: wrap; }
 .wa-form .sheet-actions .btn { flex: 1 1 120px; min-width: 0; }
 .chip.tg63 { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* 追補v2 §1：商品購入用の表紙（商品IDで同じ画像）。縦横比を保ち、切り抜き・上書きをしない */
+.sc-pcover { object-fit: contain !important; object-position: center !important; background: #0b1117; }
+.sh-row img.sc-pcover, .sh-dhead img.sc-pcover { border: 0; }
+img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }

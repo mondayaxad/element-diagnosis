@@ -171,8 +171,10 @@
     '.sc-srec{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.sc-srec .m{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--sub)}.sc-srec .m b{color:var(--text);font-weight:500;font-size:14px}' +
     '.sc-srec.sc-hl{box-shadow:inset 3px 0 0 var(--gold,#c9a96e);padding-left:12px;background:rgba(201,169,110,.06)}.sc-srec .reads{display:grid;gap:6px}.sc-srec .reads .mp-btn{width:100%}.sc-srec details.mp-rec{margin:4px 0 0}' +
     // 購入済みレポートの本棚（スマホ1列・PC 2列）
+    '.sc-covers{display:flex;gap:4px;flex:none}.sc-covers .sc-pcover{display:block;width:68px;height:102px;object-fit:contain;border-radius:4px;background:#0b1117}.sc-covers.two .sc-pcover{width:52px;height:78px}' +
+    '.ca-pcover{float:right;width:64px;height:96px;object-fit:contain;margin:0 0 8px 12px;border-radius:4px;background:#0b1117}' +
     '.sc-shelf{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:720px){.sc-shelf{grid-template-columns:1fr 1fr}html.sc-theme .wrap{max-width:760px}}' +
-    '.sc-book{display:grid;grid-template-columns:76px 1fr;gap:10px 14px;align-items:center;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}' +
+    '.sc-book{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}' +
     '.sc-book.is-full{border-color:rgba(201,169,110,.42);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 9%,var(--surface)),var(--surface) 70%)}' +
     // 表紙：解析＝銀の細い縁と INSIGHT。完全解析＝金の二重の縁・枠つきの証・COMPLETE と頁数（ひと目で格上と分かる）
     '.sc-book .cover,.sc-up .cover{position:relative;width:76px;height:100px;border-radius:6px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;padding:7px 4px 6px;box-sizing:border-box;background:#0b1117;border:1px solid var(--line2)}' +
@@ -183,7 +185,7 @@
     '.sc-book .t{min-width:0;display:grid;gap:4px}.sc-book .t b{font-size:15.5px;font-weight:600;color:var(--text)}.sc-book .t span{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}' +
     '.sc-book .acts{grid-column:1/-1;display:grid;gap:6px}.sc-book .acts .mp-btn{width:100%}.sc-empty-note{font-size:13px;color:var(--sub);margin:4px 0 0}' +
     // 未購入の案内：完全解析は金の縁で強く、解析レポートは控えめに。ボタンは白銀の塗り（邪眼の赤の塗りも揃える）
-    '.sc-up{grid-column:1/-1;display:grid;grid-template-columns:76px 1fr;gap:10px 14px;align-items:center;padding:12px;border:1px solid rgba(201,169,110,.55);border-radius:12px;background:linear-gradient(150deg,rgba(201,169,110,.10),transparent 70%)}' +
+    '.sc-up{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:12px;border:1px solid rgba(201,169,110,.55);border-radius:12px;background:linear-gradient(150deg,rgba(201,169,110,.10),transparent 70%)}' +
     '.sc-up .t{min-width:0;display:grid;gap:3px}.sc-up .t b{font-size:14.5px;font-weight:600;color:var(--text)}.sc-up .t span{font-size:12px;color:var(--sub)}.sc-up .acts{grid-column:1/-1;display:grid;gap:6px}' +
     '.sc-up .acts .mp-btn,.sc-up .acts a.mp-btn{width:100%;background:var(--silver)!important;border-color:var(--silver)!important;color:#0c141b!important;box-shadow:none!important;text-shadow:none!important;font-weight:700}' +
     '.sc-up.sc-up-s{grid-template-columns:1fr;border-color:var(--line2);background:transparent}.sc-up.sc-up-s .acts .mp-btn{background:transparent!important;border-color:rgba(214,224,232,.38)!important;color:var(--text)!important}' +
@@ -296,15 +298,22 @@
   //   完全解析がまだの記録は、その下に完全解析の購入を強く出す（解析レポートが無い時は控えめに併記）
   var PAGES = { element: '全46ページ', jagan: '全23ページ' };
   var B_NAME = { element: '完全解析', jagan: '完全解析「DIPPER」' };
+  // 追補v2 §1：本棚の表紙は、購入済みの商品ごとに商品ID（product key）で引く（ショップ・購入確認と同じ画像）。画像の上に文字や装飾を重ねない
+  function pcover(key, cls) {
+    var CV = window.SC_COVERS && window.SC_COVERS.coverOf(key);
+    return CV ? '<img class="sc-pcover' + (cls ? ' ' + cls : '') + '" src="' + CV.src + '" alt="' + esc(CV.alt) + '" width="640" height="960" loading="lazy">' : '';
+  }
   function coverHtml(x) {
-    var full = x.hasB;
-    return '<span class="cover ' + (full ? 'cv-full' : 'cv-ins') + '" aria-hidden="true"><span class="cv-en">' + (full ? 'COMPLETE' : 'INSIGHT') + '</span>' +
-      proofHtml(x, 'sm') + '<span class="cv-pg">' + (full ? PAGES[x.kind] : KIND[x.kind].ja) + '</span></span>';
+    var K = window.SC_COVERS, keys = [];
+    if (!K) return '';
+    if (x.hasB) keys.push(K.keyOf(x.kind, 'b'));
+    if (x.hasA || !x.hasB) keys.push(K.keyOf(x.kind, 'a'));
+    return '<span class="sc-covers' + (keys.length > 1 ? ' two' : '') + '">' + keys.map(function (k) { return pcover(k); }).join('') + '</span>';
   }
   function upsellHtml(x) {
-    var h = '';
-    if (x.buyB) h += '<div class="sc-up" style="--c:' + esc(x.color) + '"><span class="cover cv-full cv-lock" aria-hidden="true"><span class="cv-en">COMPLETE</span>' + LOCK + '<span class="cv-pg">' + PAGES[x.kind] + '</span></span>' +
-      '<div class="t"><b>' + B_NAME[x.kind] + 'で、この記録を最後まで</b><span>' + PAGES[x.kind] + '・この記録の診断結果から作ります</span></div><div class="acts">' + x.buyB + '</div></div>';
+    var h = '', K = window.SC_COVERS;
+    if (x.buyB) h += '<div class="sc-up" style="--c:' + esc(x.color) + '">' + (K ? '<span class="sc-covers">' + pcover(K.keyOf(x.kind, 'b')) + '</span>' : '') +
+      '<div class="t"><b>' + B_NAME[x.kind] + '（未購入）</b><span>' + PAGES[x.kind] + '・この診断回の結果から作ります</span></div><div class="acts">' + x.buyB + '</div></div>';
     if (x.buyA) h += '<div class="sc-up sc-up-s"><span class="t"><b>' + (x.kind === 'jagan' ? '邪眼解析レポート' : '解析レポート') + 'はまだです</b></span><div class="acts">' + x.buyA + '</div></div>';
     return h;
   }
