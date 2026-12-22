@@ -2058,7 +2058,11 @@
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
       '<p class="faint">「ログインしている会員」「旅の仲間だけ」を選ぶと、購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めます。</p>' +
       '<button class="btn line block" type="submit">保存する</button></form>';
-    // v6.5（運営者の指示 12/18）：「診断タイプの表示」の切り替えは設定から外す。診断していれば初期値で出る（隠す・飾るは私の記録の「ページに飾る」）
+    // 追補v2 §3：私らしさ（証と5つの傾向の一体カード）の ON/OFF は設定に集約する（既定 ON・私の記録に独立した切り替えは置かない）。
+    //   v6.5（12/18）の「私の記録で飾る」より追補v2を優先。表示するのは最新の元素診断の記録。邪眼は公開用の傾向が決まるまで出さない
+    var dgOn = !!(m.diagnosis && m.diagnosis.consented && m.diagnosis.label);
+    h += '<h2 class="sec-title">私らしさ</h2><div class="panel"><div class="setting"><span class="t"><b>私らしさを表示する</b><span>元素の証と、同じ診断の5つの傾向を1枚で表示します。' + (A.hasDiagnosis ? '' : '診断すると表示できます。') + '</span></span>' +
+      toggle('liveDiag', dgOn, ' data-live-diag="1"' + (A.hasDiagnosis ? '' : ' disabled')) + '</div><p class="faint">邪眼診断は、公開用の傾向の準備が整うまでページに表示しません。診断の回答・本人だけの数値・購入したレポートの本文は公開しません。</p></div>';
     var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
     h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
     return { title: '設定', back: '#/me', body: h + '</div>' };
@@ -3098,7 +3102,28 @@
     }).join('') + (edit ? '<button class="pr-add" data-act="proof-edit" aria-label="公開する証を選ぶ">' + (list.length ? I.edit + '<span>飾る証</span>' : I.plus + '<span>証を飾る</span>') + '</button>' : '') + '</div>';
   }
   // 第11回：「元素診断で見る私」。今回紹介する証一つ → 診断名／タイプ名 → 一文 → 傾向（3本まで）→ 詳細 → ほかの証
+  // 追補v2 §3（LIVE）：「私らしさ」＝正式な元素の証と、同じ記録の5つの傾向を1枚のカードで。そろわない時は証だけ・傾向だけを出さない。
+  //   邪眼は公開用パラメータが未定義のため出さない。表示の ON/OFF は設定に集約（ここに個別の切り替えは置かない）
+  function liveSelfCard(p, o) {
+    var own = !!o.own && !UI.previewAs, card = C.selfCardOf(p.diagnosis), A = LIVE.account || {};
+    if (card) {
+      var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p) +
+        '<div class="prm5">' + card.params.map(function (x) { return paramRow5({ key: x.key, level: x.level, public: true }); }).join('') + '</div>' +
+        '<p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p></div>';
+      h += reportLine(p, o, true);
+      if (!o.own) h += visitorDiagCta(p);
+      return h + (o.own ? '' : sharedOfferBlock(p));
+    }
+    if (own) {
+      if (A.hasDiagnosis && p.diagnosis && p.diagnosis.consented === false) return '<div class="self-empty"><p class="faint">私らしさは表示していません。</p><a class="btn line small" href="#/settings">設定で表示する</a></div>';
+      return '<div class="self-empty"><p class="faint">診断すると、正式な証と5つの傾向がここに1枚で並びます。</p><div class="self-cta"><a class="btn small" href="/">無料で元素診断する</a><a class="btn line small" href="/jagan/">無料で邪眼診断する</a></div></div>';
+    }
+    var none = '<p class="faint">' + esc(p.name) + 'さんの診断結果は、まだ公開されていません。</p>';
+    if (o.own) return none;   // 本人の「見え方を確認」：公開ページ（/t/）と同じ文
+    return none + visitorDiagCta(p) + sharedOfferBlock(p);
+  }
   function etiOnePlace(p, o) {
+    if (LIVE.on) return liveSelfCard(p, o);
     var own = !!o.own, edit = own && o.edit && !UI.previewAs;
     var list = C.proofsFor(S, own ? p.id : viewerId(), p.id, recordsOf(p.id)).filter(function (x) { return !own || x.public; });
     var sp = C.splitProofs(S, p.id, list), m = sp.main;
@@ -3126,7 +3151,7 @@
     // 第12回：傾向は5項目を既定で表示（本人が隠した項目は出さない）。菱形の色は診断の元素の色
     var dEl = (m && m.kind === 'element' && m.element) || (p.diagnosis && p.diagnosis.element) || '';
     if (prm.length) h += '<div class="prm5"' + (dEl ? ' style="--el:' + elColor(dEl) + '"' : '') + '>' + prm.map(paramRow5).join('') + '</div><p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p>';
-    if (edit) h += '<div class="eti1-tools"><button class="btn line small" data-act="proof-edit">' + I.edit + '紹介する証</button><button class="btn line small" data-act="param-edit">' + I.edit + '表示する傾向</button></div>';
+    if (edit) h += '<div class="eti1-tools"><button class="btn line small" data-act="proof-edit">' + I.edit + '紹介する証</button></div>';
     h += tb;
     if (!own) h += visitorDiagCta(p);
     if (sp.others.length) h += '<details class="self-more eti1-others"><summary>ほかの証を見る（' + sp.others.length + '）</summary><div class="self-proofs">' + sp.others.map(function (pf) {
@@ -4837,7 +4862,7 @@
         '<div class="t"><span class="en">' + en + '</span><b>' + K.diag + '</b><span class="type">' + esc(pf.label) + '</span><span class="st">' + TIER_STATUS[pf.tier] + '</span><span class="nx">' + TIER_NEXT[pf.tier] + '</span></div>' +
         '<div class="ak-acts">' + (pf.tier !== 'diagnosed' ? '<button class="more" data-act="rec-report" data-kind="' + kind + '">レポートを読む' + I.chev + '</button>' : '') +
         (next.step === 'analyze' || next.step === 'complete' ? '<a class="btn small buy-cta" data-buy="' + (next.step === 'analyze' ? 'self_insight' : 'self_complete') + '" data-from="archive" href="' + esc(buyHash(next.step === 'analyze' ? 'self_insight' : 'self_complete', { record: pf.record }, 'archive')) + '">' + (next.step === 'analyze' ? '証を覚醒させる' : '証を完成させる') + '（税込' + yen(offerOf(next.step === 'analyze' ? 'self_insight' : 'self_complete', { record: pf.record }).priceJPY) + '）</a>' : '') +
-        '<button class="pub-tg" data-act="proof-pub" data-rec="' + esc(pf.record) + '" aria-pressed="' + !!pf.public + '"><i></i>ページに飾る</button></div></div>';
+        (LIVE.on ? '' : '<button class="pub-tg" data-act="proof-pub" data-rec="' + esc(pf.record) + '" aria-pressed="' + !!pf.public + '"><i></i>ページに飾る</button>') + '</div></div>';   // 追補v2 §3：LIVE では私の記録に飾る切り替えを置かない（設定に集約）
     });
     var mem = C.memorialFor(S, m.id, m.id);
     h += '<div class="sec-label"><span class="en">COLLECTION</span><span class="ja">証のコレクション ' + (list.length + (mem ? 1 : 0)) + '</span></div><div class="pcoll">' + list.map(function (pf) {

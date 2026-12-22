@@ -1802,6 +1802,15 @@
     E: { name: '社交性', left: '少人数', right: '幅広く交流' }, O: { name: '好奇心', left: '馴染みを好む', right: '新しいものを好む' },
     C: { name: '計画性', left: '柔軟', right: '計画的' }, A: { name: '協調性', left: '自分の考え', right: '周囲との調和' }, THINK: { name: '思考スタイル', left: '直感的', right: '熟考型' },
   };
+  // 追補v2 §3：「私らしさ」は証とパラメータを1枚で出す。同じ診断記録の5項目（1〜5）がそろっている時だけ表示し、
+  //   証（タイプ）だけ・パラメータだけの表示はしない。邪眼は公開用パラメータが未定義のため、一体カードを作らない（全体を出さない）
+  function selfCardOf(d) {
+    if (!d || !d.label || !d.element || !d.params) return null;
+    var ok = PARAM_FIVE.every(function (k) { var v = d.params[k]; return typeof v === 'number' && v >= 1 && v <= 5 && Math.round(v) === v; });
+    if (!ok) return null;
+    return { label: d.label, element: d.element, weapon: d.weapon || '', nation: d.nation || '', params: PARAM_FIVE.map(function (k) { return { key: k, level: d.params[k] }; }) };
+  }
+  function jaganCardOf() { return null; }
   function setParamPublic(state, actor, id, key, on) {
     if (actor !== id) return { state: state, ok: false, error: 'forbidden' };
     if (PARAM_FIVE.indexOf(key) < 0) return { state: state, ok: false, error: 'kind' };
@@ -3550,7 +3559,7 @@
     DESIGN_OPTIONS: DESIGN_OPTIONS, LEGACY_THEME: LEGACY_THEME, DESIGN_EDIT_KEYS: DESIGN_EDIT_KEYS, ELEMENT_THEME: ELEMENT_THEME, PALETTES: PALETTES, pageTheme: pageTheme, cardElementOf: cardElementOf, accentFor: accentFor, contrast: contrast, mixHex: mixHex, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
-    PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
+    PARAM_KEYS: PARAM_KEYS, PARAM_DEF: PARAM_DEF, PARAM_FIVE: PARAM_FIVE, PARAM_SHOW: PARAM_SHOW, selfCardOf: selfCardOf, jaganCardOf: jaganCardOf, NATION_CODE: NATION_CODE, NATION_MEANING: NATION_MEANING, fullTypeCode: fullTypeCode, setParamPublic: setParamPublic, paramsFor: paramsFor, paramCompare: paramCompare,
     PAIR_PRICE_JPY: PAIR_PRICE_JPY, PAIR_CHAPTERS: PAIR_CHAPTERS, pairAllowed: pairAllowed, setPairAllow: setPairAllow, pairEligible: pairEligible, setPairOptOut: setPairOptOut, pairOptedOut: pairOptedOut, pairPaid: pairPaid, pairQuote: pairQuote, pairStart: pairStart, pairConfirm: pairConfirm, pairCancel: pairCancel, pairRead: pairRead, pairSetShare: pairSetShare, pairReportsOf: pairReportsOf, PAIR_INVITE_DAYS: PAIR_INVITE_DAYS, createPairInvite: createPairInvite, pairInviteStatus: pairInviteStatus,
     CARD_THEME_KEYS: CARD_THEME_KEYS, CARD_THEME_JA: CARD_THEME_JA, CARD_THEME_EL_JA: CARD_THEME_EL_JA, cardThemeProductId: cardThemeProductId, cardThemeOwned: cardThemeOwned, cardThemesOf: cardThemesOf, cardThemeQuote: cardThemeQuote, cardThemeStart: cardThemeStart, cardThemeConfirm: cardThemeConfirm, cardThemeCancel: cardThemeCancel, cardThemeRefund: cardThemeRefund, cardThemeFor: cardThemeFor,
     PREMIUM_THEMES: PREMIUM_THEMES, themeOwned: themeOwned, themeStart: themeStart, themeConfirm: themeConfirm,

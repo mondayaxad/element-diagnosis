@@ -3565,3 +3565,9 @@ img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }
 .pub-confirm .pc-private{font-size:13px;color:var(--muted,#9aa);margin:10px 0}
 .pub-confirm .pc-set{display:block;margin:8px 0 14px;font-size:14px}
 .rx-pubnote{font-size:13px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);margin:10px 0}
+
+/* 追補v2 §3：私らしさの一体カード（証＋同じ記録の5つの傾向） */
+.self-card{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;padding:14px;margin:6px 0 10px}
+.self-card .eti1-main{margin-bottom:10px}
+.self-empty{border:1px dashed var(--line,rgba(255,255,255,.18));border-radius:12px;padding:14px}
+.self-empty .self-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

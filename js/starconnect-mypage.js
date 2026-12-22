@@ -487,7 +487,8 @@
       if (j != null) { var m = root.querySelector('#mp-rec-' + j + ' > summary .sc-rmeta'); if (m) m.insertAdjacentHTML('beforeend', ' ' + SHOWN_BADGE); }
       var sw = root.querySelector('[data-sc-pubsw="' + kind + '"]');
       if (!sw) return;
-      sw.hidden = !PUB.p || !k[1] || (!!id && j == null);
+      // 追補v2 §3：私の記録は本人専用の履歴。公開プロフィールに飾る切り替えを独立させない（私らしさの ON/OFF は設定に集約）
+      sw.hidden = true;
       var inp = sw.querySelector('input'); if (inp) inp.checked = !!id;
     });
   }
