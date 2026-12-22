@@ -324,12 +324,14 @@
     pyro: { night: '#ffa27a', silver: '#b8441c' }, hydro: { night: '#6cd2ff', silver: '#1a64b8' }, anemo: { night: '#74e2d0', silver: '#0f7d70' },
     electro: { night: '#caa2f2', silver: '#7339b0' }, dendro: { night: '#92dc7e', silver: '#347f25' }, cryo: { night: '#aee8f6', silver: '#2f7fa0' }, geo: { night: '#f3c766', silver: '#9a6a0c' }
   };
+  // 登録にない名前（7元素に当てはまらない推し）は、どの元素とも重ならない淡い薔薇色（星縁の差し色）。白・本文の色にはしない
+  var OSHI_OTHER = { night: '#f0b4c9', silver: '#9c4467' };
   // 推しの行：名前ごとに元素の色で描く（区切りの「・」と登録にない名前は本文の色。折り返し・省略があっても元の順に色を当てる）
   function drawOshiLines(ctx, fitted, x, y, lh, c, base, mode) {
     var OE = c.oe || {}, value = c.value, gv = graphemes(value), colorAt = [], pi = 0, pos = 0;
     c.parts.forEach(function (pt, k) {
-      var n = graphemes(pt).length, e = OE[pt] && ELEMENT_TEXT[OE[pt]];
-      for (var i = 0; i < n; i++) colorAt.push(e ? e[mode] : base);
+      var n = graphemes(pt).length, e = (OE[pt] && ELEMENT_TEXT[OE[pt]]) || OSHI_OTHER;
+      for (var i = 0; i < n; i++) colorAt.push(e[mode]);
       if (k < c.parts.length - 1) graphemes(c.sep).forEach(function () { colorAt.push(base); });
     });
     var f = fitted.font, sp = (f.track || 0) * f.size;
