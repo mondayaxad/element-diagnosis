@@ -2,7 +2,7 @@
    段階：.mm-s1 元素診断済（低彩度）／.mm-s2 解析済（base→mid）／.mm-s3 完全解析済（base→mid→highlight・専用の枠と静かな光彩）。
    紋章の素材は黒紺の背景込み（透過ではない）。カードの背景を素材の背景（#02091A）より明るくして lighten で重ね、矩形を目立たせない */
 .mm { position: relative; margin: 10px 0 12px; padding: 18px 18px 16px; border-radius: 16px; background: #0f151d;
-  border: 1px solid rgba(214, 224, 232, .16); color: #e6edf3; overflow: hidden; isolation: isolate; font-variant-numeric: tabular-nums; }
+  border: 1px solid rgba(214, 224, 232, .16); color: #e6edf3; overflow: hidden; isolation: isolate; font-variant-numeric: tabular-nums; container-type: inline-size; }
 .mm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .mm-k { font-size: 12px; letter-spacing: .24em; color: #93a1b0; }
 .mm-st { font-size: 13px; color: #c3ccd6; white-space: nowrap; }
@@ -38,9 +38,8 @@
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mh) 70%, #fff), transparent); }
 .mm-s3 .mm-score strong { background: linear-gradient(180deg, #f6f9fc 10%, var(--mm) 70%, var(--mh)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* スマートフォン：名前が1行に入りやすいよう、紋章・数値を一回り小さく（長い名前は折り返す） */
-@media (max-width: 460px) {
-  .mm { padding: 16px 14px 14px; }
+/* カードの幅で切り替える（スマートフォン・PC の狭い列）：名前が1行に入りやすいよう、紋章・数値を一回り小さく（長い名前は折り返す） */
+@container (max-width: 430px) {
   .mm-main { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px; margin: 12px 0 14px; }
   .mm-em { width: 76px; height: 76px; }
   .mm-name b { font-size: 20px; }
@@ -49,9 +48,10 @@
   .mm-rl { gap: 8px; }
   .mm-rl span { font-size: 12px; }
 }
-@media (max-width: 340px) {
+@container (max-width: 300px) {
   .mm-main { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .mm-em { width: 64px; height: 64px; }
   .mm-name b { font-size: 18px; }
   .mm-score strong { font-size: 30px; }
 }
+@media (max-width: 460px) { .mm { padding: 16px 14px 14px; } }
