@@ -63,7 +63,7 @@ test('D（追補v2 §2）：初めての共感は確認シート。表示名が�
   // 旧版の「確認済み」の印では案内を省略しない
   assert.match(app, /localStorage\.getItem\('sc_heart_ok_v2'\) === '1'/);
   // 人数は render のたびに手元の結果で埋め、相手ごとに1回だけ取りにいく
-  assert.match(app, /paintSheet\(\);\n    syncFab\(\); fillRx\(\);\n  \}/);
+  assert.match(app, /paintSheet\(\);\n    syncFab\(\); fillRx\(\); cxAfter\(kept\);\n  \}/);
 });
 
 test('v6.2 D: 交流の表示の保存（setReactVis）は LIVE でサーバーへ送る（クライアントの LIVE_FNS とサーバーの SELF_FNS の両方にある）', () => {

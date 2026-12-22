@@ -93,12 +93,16 @@ test('R32-07 ブロックした相手は交流の記録に出さない', () => {
   assert.equal(C.reactionLog(x, 'B', 'heart', 'in').some((r) => r.id === any.id), false);
 });
 
-test('R32-08 画面：今日の星縁→件数→旅の仲間→交流の記録の順。説明は情報アイコンから。点数は出さない', () => {
+// つながり v2（2026-12-23 の指示書）：1画面に並べる旧構成をやめ、今日の紹介／届いた反応／旅の仲間の3つに分けた
+test('R32-08 画面：つながりは3つのタブ。説明は情報アイコンから。一覧に購入ボタン・点数は出さない', () => {
   const app = read('js/seien-app.js');
-  const f = app.slice(app.indexOf('function connectPhase1()'), app.indexOf('function todayKey()'));
+  const f = app.slice(app.indexOf('つながり v2（2026-12-23）'), app.indexOf('function todayKey()'));
   const i = (k) => f.indexOf(k);
-  assert.ok(i('todayPickHtml()') > 0 && i('todayPickHtml()') < i('conn-counts') && i('conn-counts') < i('conn-companions') && i('conn-companions') < i('conn-log'));
-  assert.ok(f.includes('data-act="conn-info"')); assert.ok(!f.includes('meaningBox() + \'<div') || f.indexOf('meaningBox()') < i('todayPickHtml()'));
-  assert.ok(!/score/.test(app.slice(app.indexOf('function todayPickHtml'), app.indexOf('function connectPhase1()'))));
+  assert.ok(i("tab('intro', '今日の紹介')") > 0 && i("tab('intro'") < i("tab('react'") && i("tab('react'") < i("tab('mates'"));
+  assert.ok(f.includes('data-act="conn-info"'));
+  const page = f.slice(i('function connectPhase1()')); assert.ok(page.indexOf('meaningBox()') < page.indexOf('conn2'), '説明は一覧に置かない（未ログインの案内だけ）');
+  const row = f.slice(i('function pairRow(id)'), i('function pairPeek(id)'));
+  assert.ok(row.includes('相性を確かめる') && !/購入/.test(row));
+  assert.ok(!/\.score/.test(f)); assert.ok(!app.includes('conn-companions'));
   assert.ok(app.includes("'recommend', '今日の星縁で紹介される'"));
 });
