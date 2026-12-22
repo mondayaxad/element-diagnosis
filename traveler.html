@@ -206,9 +206,12 @@
   .upg-price span { font-size: 16px; }
   .upg .btn + .btn, .upg-panel .btn { margin-top: 8px; }
   .later { margin-top: 20px; }
-  .later .label.sm { margin-top: 12px; font-size: 13px; }
   .cta-diag { margin-top: 24px; padding: 18px; border-radius: var(--r-m); border: 1px solid var(--line); background: rgba(12,23,32,.6); font-size: 14px; color: var(--muted); }
+  .cta-diag[hidden] { display: none; }
+  .cta-diag-h { display: block; color: var(--text, #eef3f6); font-size: 15px; }
+  .cta-diag-l { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.8; }
   .cta-diag .btn { margin-top: 12px; }
+  @media (max-width: 480px) { .cta-diag .btn { width: 100%; } }
   footer.foot { display: flex; justify-content: center; gap: 8px; padding: 24px 16px 48px; font-size: 13px; }
   footer.foot a { color: var(--faint); display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; }
 
@@ -547,7 +550,7 @@
           <div class="chips" id="etiWp"></div>
           <div class="type-out" id="typeOut" hidden></div>
           <label class="switch" style="margin-top:10px"><input type="checkbox" id="etiKw" checked> タイプの特徴（短文）も表示する</label>
-          <small class="note">ここでの選択は「自己選択」としてカードに明記されます。診断済みの結果との連携は今後の対応です。</small>
+          <small class="note">ここでの選択は「自己選択」としてカードに明記されます。</small>
         </div>
       </div>
       </div>
@@ -594,23 +597,17 @@
           </div>
         </div>
       </div>
-      <!-- 第11回：あとから編集・更新のお知らせ（任意。登録とは別に数える） -->
+      <!-- 第11回：あとから編集（メール・LINE の受け取りの欄は 12/22 に廃止） -->
       <div class="later" id="laterBox">
         <div class="label">保存して、あとから編集</div>
         <p class="upg-note">入力はこの端末に保存されています。あとでこの画面を開くと、続きから直せます。</p>
-        <div class="label sm">更新のお知らせ<span class="opt">任意</span></div>
-        <p class="upg-note">カードの新しいデザインや、星縁の公開をお知らせするためだけに使います。</p>
-        <div class="chips seg" id="notifyVia" role="radiogroup" aria-label="お知らせの受け取り方">
-          <button type="button" role="radio" data-via="mail" aria-checked="false">メール</button>
-          <button type="button" role="radio" data-via="line" aria-checked="false">公式LINE</button>
-          <button type="button" role="radio" data-via="none" aria-checked="false">受け取らない</button>
-        </div>
-        <p class="upg-note" id="notifyNote" hidden></p>
       </div>
       <p class="privacy"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><span id="saveNote">保存した画像はこの端末に残ります。サーバーには何も送信されません。</span></p>
-      <div class="cta-diag" id="ctaDiag">
-        自分のタイプを確かめたい方は、元素診断（100問・無料）へ。診断の結果をカードへ連携する機能は今後の対応です。
-        <br><a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>元素診断を受ける</a>
+      <!-- 12/22：新しく作る時は出さない。作ったカードを編集する時だけ（js/traveler-studio.js） -->
+      <div class="cta-diag" id="ctaDiag" hidden>
+        <b class="cta-diag-h">元素診断で、カードが次の段階へ</b>
+        <ul class="cta-diag-l"><li>カードが次の段階（2/4）に進む</li><li>あなたのETIの称号がつく</li><li>キャラクターエンブレムが目覚める</li></ul>
+        <a class="btn ghost" href="/" id="diagLink"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg>無料で元素診断を受ける（100問）</a>
       </div>
       <div class="btns" style="margin-top:16px"><button type="button" class="btn ghost" id="resetAll"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>入力をすべて消す</button></div>
     </div>

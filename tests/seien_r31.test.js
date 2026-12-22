@@ -36,7 +36,7 @@ test('R31-03 並び：名前の欄（旅人のプロフィール）→ 旅人の
   assert.deepEqual(C.AREA_ORDER, ['journey', 'welcome', 'self', 'about', 'world']);
   const app = read('js/seien-app.js');
   // v6.3（12/18 運営者の指示）：「私の旅」はカード → 好きなキャラ → 好きな元素・戦い方 → プレイ情報 → UID → 編成 → 好きなこと・旅の楽しみ方（旧：journeyHead の一枠）
-  assert.match(app, /v63Head\('journey', '私の旅', '', o\) \+ \(card \? '<div class="pf-record" id="pf-record">' \+ card/);
+  assert.match(app, /v63Head\('journey', '私の旅', 'card-edit', o\) \+ \(card \? '<div class="pf-record" id="pf-record">' \+ card/);
   assert.match(app, /var jr = favV63\(p, o\) \+ elbV63\(p, o\) \+ basicV63\(p, o\) \+ \(uid \? '<div class="v63-uid">' \+ uid \+ '<\/div>' : ''\) \+ party \+ playV63\(p, o\);/);
   // 空なら出さない（本人には入れる入口だけ）
   assert.match(app, /if \(!rows\) return v63Own\(o\) \?/);
@@ -54,7 +54,7 @@ test('R31-04 表紙の画像がない間は、カードの背景（デザイン�
 
 test('R31-05 育てる案内は本人だけ。カードの画像は本人が選んだ時だけ、押した瞬間に渡し、星縁が受け取ったら消す', () => {
   const app = read('js/seien-app.js');
-  assert.match(app, /else if \(owner && P1 && o\.home\) h \+= growGuide\(m\);/);
+  assert.match(app, /else if \(!LIVE\.on && owner && P1 && o\.home\) h \+= growGuide\(m\);/, '12/22：実データの画面では出さない');
   assert.match(app, /localStorage\.removeItem\(KEY\)/);
   assert.match(app, /me\(\)\.avatar\) return;/);   // 設定済みのアイコンは変えない
   const st = read('js/traveler-studio.js');

@@ -693,15 +693,14 @@ test('D：私のページに出している記録の印（展示中）は本人�
   assert.equal(pub.statusCode, 200);
   assert.ok(!JSON.stringify(pub.body).includes(rid), '公開ページに記録 ID を出さない');
   assert.ok(!JSON.stringify((await e.call('state', {}, 'tb')).body).includes(rid));
-  // 公開をやめると印も消え、ほかの保存をしても勝手には戻らない（本人の選択を守る）
-  assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
-  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, null);
-  assert.equal((await e.call('save', { profile: { hitokoto: 'またね' } }, 'ta')).statusCode, 200);
-  assert.equal((await e.call('me', {}, 'ta')).body.shownRecordId, null);
-  assert.ok(!(await e.call('me', {}, 'ta')).body.profile.profile.diagnosis || !(await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.label);
+  // 12/22（運営者の決定）：ETI は隠せない。隠す操作は断り、表示も印もそのまま（旧：公開をやめると印も消える）
+  const off = await e.call('save', { showDiagnosis: false }, 'ta');
+  assert.equal(off.statusCode, 400); assert.equal(off.body.error, 'diagnosis_always_shown');
+  const after = (await e.call('me', {}, 'ta')).body;
+  assert.equal(after.shownRecordId, rid); assert.ok(after.profile.profile.diagnosis.label);
 });
 
-test('記録は原則公開：選ぶ前は、開くたびに最新の元素診断（タイプ・元素・武器・国・5段階）にそろう。本人が非表示を選んだら戻さない', async () => {
+test('ETI はいつも表示：開くたびに最新の元素診断（タイプ・元素・武器・国・5段階）にそろう。以前に非表示を選んだページも、開いた時に表示へ戻る', async () => {
   const e = setup();
   await member(e, 'ta', 'あかり', S1);
   const uid = e.db.T.sc_profiles[0].owner_user_id;
@@ -723,15 +722,16 @@ test('記録は原則公開：選ぶ前は、開くたびに最新の元素診�
   const m25 = (await e.call('me', {}, 'ta')).body;
   assert.equal(m25.profile.profile.diagnosis.element, '水', '選んだ後の再診断も最新へ');
   assert.equal(m25.shownRecordId, m25.diagnosisPreview.recordId);
-  // 非表示を選ぶと、再診断しても戻さない
-  assert.equal((await e.call('save', { showDiagnosis: false }, 'ta')).statusCode, 200);
-  e.db.addRecord(uid, S1, { completed_at: new Date(Date.now() + 5000).toISOString() });
+  // 以前の版で非表示にしたページ：開いた時に最新の記録を表示する。保存された公開範囲（自分だけ）も使わない
+  const row = e.db.T.sc_profiles[0];
+  row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false }; row.body.diagnosisDecided = true; delete row.body.diagnosisRecordId;
+  row.body.visibility = Object.assign({}, row.body.visibility, { diagnosis: 'private' });
   const m3 = (await e.call('me', {}, 'ta')).body;
-  assert.ok(!m3.profile.profile.diagnosis || !m3.profile.profile.diagnosis.label);
-  assert.equal(m3.shownRecordId, null);
+  assert.ok(m3.profile.profile.diagnosis.label); assert.equal(m3.shownRecordId, m3.diagnosisPreview.recordId);
+  assert.ok((await e.call('person', { slug }, 'tb')).body.person.diagnosis.label, '他の会員にも出る');
 });
 
-test('以前の形（タイプ名だけ）で表示中のページは、開いた時に元素・武器・国・5段階を足す。非表示のページは変えない', async () => {
+test('以前の形（タイプ名だけ）で表示中のページは、開いた時に元素・武器・国・5段階を足す。以前に非表示のページも表示へ戻す', async () => {
   const e = setup();
   await member(e, 'ta', 'あかり', S1);
   const row = e.db.T.sc_profiles[0];
@@ -748,7 +748,46 @@ test('以前の形（タイプ名だけ）で表示中のページは、開い�
   assert.equal(Object.keys((await e.call('me', {}, 'ta')).body.profile.profile.diagnosis.params).length, 5);
   row.body.diagnosis = { typeCode: '', label: '', summary: '', consented: false };
   const m = (await e.call('me', {}, 'ta')).body;
-  assert.ok(!m.profile.profile.diagnosis || !m.profile.profile.diagnosis.label);
+  assert.ok(m.profile.profile.diagnosis && m.profile.profile.diagnosis.label, '12/22：ETI は隠せない');
+});
+
+test('段階は持っている商品で決まる：今の購入（登録したレポート）も数え、片方だけは 2/3、両方で 3/3。返金・取消・別の記録は数えない。持っている商品は本人にだけ渡す', async () => {
+  const e = setup();
+  await member(e, 'ta', 'あかり', S1, { code: 'AAAA' });
+  await member(e, 'tb', 'ぼたん', S2);
+  const T = e.db.T, uid = T.sc_profiles[0].owner_user_id, slug = T.sc_profiles[0].slug, rid = T.diagnosis_sessions[0].id;
+  const id = () => globalThis.crypto.randomUUID();
+  const buy = (product, sid, o = {}) => {
+    const d = { id: id(), order_id: id(), diagnosis_session_id: sid, product, report_id: product === 'complete' ? id() : null, status: 'active' };
+    T.report_deliveries.push(d); T.complete_orders.push({ id: d.order_id, user_id: null, status: 'paid' });
+    if (d.report_id) T.complete_reports.push({ id: d.report_id, user_id: null, status: 'ready' });
+    if (o.reg !== false) T.account_report_registrations.push({ user_id: uid, delivery_id: d.id });
+    return { d, order: T.complete_orders.at(-1), report: T.complete_reports.at(-1) };
+  };
+  const look = async () => { const st = (await e.call('state', {}, 'ta')).body, p = st.people.find((x) => x.id === st.me); return [p.diagnosis.tier, st.account.owned]; };
+  assert.deepEqual(await look(), ['diagnosed', { a: false, b: false }]);
+  buy('complete', rid, { reg: false });
+  assert.deepEqual(await look(), ['diagnosed', { a: false, b: false }], '登録していないレポートは数えない');
+  const c = buy('complete', rid);
+  assert.deepEqual(await look(), ['analyzed', { a: false, b: true }], '完全解析だけは 2/3');
+  const a = buy('analysis', rid);
+  assert.deepEqual(await look(), ['complete', { a: true, b: true }], '両方で 3/3');
+  a.order.status = 'refunded';
+  assert.deepEqual(await look(), ['analyzed', { a: false, b: true }], '返金は数えない');
+  c.report.status = 'revoked';
+  assert.deepEqual(await look(), ['diagnosed', { a: false, b: false }]);
+  // ログイン前（ゲスト）の同じ診断結果で買って登録した分は、同じ結果の本人の記録に付く。違う結果の分は付かない
+  const g = (code) => { const s = id(); T.diagnosis_sessions.push({ id: s, user_id: null, diagnosis_version: 'ETI-2.0' }); T.diagnosis_answers.push({ session_id: s, encoded_answers: code }); return s; };
+  buy('analysis', g('BBBB'));
+  assert.deepEqual(await look(), ['diagnosed', { a: false, b: false }]);
+  buy('analysis', g('AAAA'));
+  assert.deepEqual(await look(), ['analyzed', { a: true, b: false }], '解析レポートだけも 2/3');
+  // 一時的に確かめられない時は、段階を下げない。商品は「不明」
+  const keep = T.report_deliveries; delete T.report_deliveries;
+  assert.deepEqual(await look(), ['analyzed', null]);
+  T.report_deliveries = keep;
+  // 他の会員・公開側には、段階だけ。どの商品を持っているかは渡さない
+  assert.ok(!/"owned"/.test(JSON.stringify((await e.call('person', { slug }, 'tb')).body)));
 });
 
 test('邪眼診断は任意：初期値は出さない。「ページに飾る」で名前・元素・異相だけ出す（コード・購入段階・記録 ID は公開側に出さない）。再診断で最新へ・外すと戻さない', async () => {

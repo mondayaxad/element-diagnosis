@@ -33,3 +33,10 @@ test('S9: VC はカードと交流の設定を合わせて1つだけ出す（交
   assert.deepEqual(C.vcMerged('VC 可', 'later'), ['cond', 'VC：仲良くなってから']);
   assert.deepEqual(C.vcMerged('VC なし', 'later'), ['avoid', 'VCなし']);
 });
+
+test('ちらつき（12/22）：me が届くまで別の証を仮に出さず枠で待つ。前の答えは新しい診断が無い時だけ使い、遅れて届いても入れ替えない', () => {
+  const prep = hub.slice(hub.indexOf('function prepareTop('), hub.indexOf('function rememberTop('));
+  assert.match(prep, /m && m\.n === n && typeof m\.s === 'string'/); assert.match(prep, /if \(id === null\) \{ CTX\.pend\[kind\] = true; return; \}/);
+  assert.match(hub, /if \(!PUB\.ready\) return;/); assert.match(hub, /setTimeout\(settleTop, TOP_WAIT\)/);
+  assert.match(hub, /CTX\.topFixed && want !== H\.top\[kind\]/);
+});

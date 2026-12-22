@@ -57,14 +57,21 @@ test('好きなキャラ（v6.5 A案）：丸の中に元素の紋、右に名�
   assert.match(css, /\.fav63 li\.favA-i \{[^}]*border-bottom: 1px solid/);
 });
 
-// 追補v2 §3 で変更：私らしさの ON/OFF は設定に集約（旧 v6.5：設定に切り替えを置かず、私の記録の「ページに飾る」で隠す）
-test('私らしさの表示：設定に ON/OFF が1つだけ（診断していれば初期値で出る。私の記録には切り替えを置かない）', () => {
+// 12/22（運営者の決定）で変更：ETI は隠せない（旧 追補v2 §3：設定に ON/OFF が1つ）
+test('私らしさの表示：ON/OFF をどこにも置かない。サーバーも隠す操作を断る', () => {
   const st = slice('// LIVE：設定（', 'function liveSave(');
-  assert.equal((st.match(/data-live-diag/g) || []).length, 1); assert.match(st, /<h2 class="sec-title">私らしさ<\/h2>/);
-  assert.doesNotMatch(st, /<h2 class="sec-title">診断タイプの表示<\/h2>/);
-  assert.doesNotMatch(app, /\['診断タイプを表示する'/);
+  assert.doesNotMatch(app, /data-live-diag|私らしさを表示する|私らしさは表示していません|診断タイプを表示する/); assert.doesNotMatch(st, /<h2 class="sec-title">私らしさ<\/h2>/);
+  assert.match(app, /if \(LIVE\.on && !self\) self = bl\(\{ id: 'eti', idx: 0 \}\);/);
   const srv = fs.readFileSync(path.join(__dirname, '..', 'lib', 'starconnect.mjs'), 'utf8');
-  assert.match(srv, /const autoShow = !decided \? await latestRecord/);   // まだ選んでいない人は最新の記録を出す（前に隠した人の選択は残す）
-  const mp = fs.readFileSync(path.join(__dirname, '..', 'js', 'starconnect-mypage.js'), 'utf8');
-  assert.match(mp, /showDiagnosis: true/); assert.match(mp, /showDiagnosis: false|showDiagnosis: on/);
+  assert.match(srv, /if \(b\.showDiagnosis === false\) return \{ status: 400, body: \{ error: 'diagnosis_always_shown' \} \};/);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'js', 'starconnect-mypage.js'), 'utf8'), /showDiagnosis: false/);
+});
+
+test('カード作成画面：元素診断の案内は編集の時だけ（新しく作る時・診断済みは出さない）。私の旅の見出しの右から直接編集', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'traveler.html'), 'utf8'), js = fs.readFileSync(path.join(__dirname, '..', 'js', 'traveler-studio.js'), 'utf8');
+  assert.match(html, /id="ctaDiag" hidden>/);
+  for (const t of ['次の段階', 'ETIの称号', 'キャラクターエンブレム']) assert.ok(html.slice(html.indexOf('id="ctaDiag"')).includes(t), t);
+  assert.doesNotMatch(html, /今後の対応です/);
+  assert.match(js, /q\.get\('dg'\) !== '1' && \(q\.get\('edit'\) === '1' \|\| made\)/);
+  assert.match(app, /v63Head\('journey', '私の旅', 'card-edit', o\)/); assert.match(app, /if \(a === 'card-edit'\)/);
 });

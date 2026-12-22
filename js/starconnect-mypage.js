@@ -255,15 +255,18 @@
     if (!x) return '<div class="sc-ak locked"><span class="sc-ak-emb"><img class="sc-lockimg" src="' + HUB_LOCK[kind] + '" alt="未解放の' + K.ja + 'の証"></span>' +
       '<div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b><span class="dt">未診断・診断すると証が届きます</span></div>' +
       '<div class="sc-ak-acts"><a class="mp-btn sc-btn-s" href="' + K.start + '">' + K.ja + 'を受ける（無料）</a></div></div>';
+    // 出す記録がまだ決まっていない時（私のページの確認中）は、別の証を仮に出さず枠だけにする（風→氷のように入れ替わらない）
+    if (CTX.pend && CTX.pend[kind]) return '<div class="sc-ak sc-ak-wait" data-sc-ak="' + kind + '" aria-busy="true"><span class="sc-ak-emb"></span><div class="t"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b><span class="st" role="status">証を確認しています…</span></div></div>';
     // 片方だけ持っている時だけ「証を完成させる」。押すと、今と同じ購入のボタン（隠して置く）をそのまま押す
     //   販売前（準備中）・押せないボタンの時は、今のボタンをそのまま出す
     var part = x.known && x.hasA !== x.hasB, real = part ? (x.hasB ? x.buyA : x.buyB) : '';
     var fin = !real ? '' : /disabled|準備中/.test(real) ? '<span class="sc-ak-buy">' + real + '</span>' :
       '<template class="sc-real">' + real + '</template><button type="button" class="mp-btn sc-finish" data-sc-finish>証を完成させる（' + (x.hasB ? '1,000' : '3,000') + '円）</button>';
-    var st = x.known ? TIER[x.tier] + (x.tier === 'diagnosed' ? '' : '解放済み') : '診断済み';
+    var onlyB = x.known && x.hasB && !x.hasA;   // 完全解析だけ：段階は 2/3（両方で 3/3）
+    var st = x.known ? TIER[onlyB ? 'complete' : x.tier] + (x.tier === 'diagnosed' ? '' : '解放済み') : '診断済み';
     return '<div class="sc-ak t-' + x.tier + '" data-sc-ak="' + kind + '" style="--c:' + esc(x.color) + '"><button type="button" class="sc-ak-emb" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く">' + proofHtml(x, 'lg', rev[x.i]) + '</button>' +
       '<button type="button" class="t" data-sc-group="' + esc(x.group) + '" aria-label="' + K.ja + 'の証の詳細を開く"><span class="en">' + K.en + '</span><b class="dg">' + K.ja + '</b>' + nameHtml(x) +
-      '<span class="st">' + st + '</span><span class="nt">' + (x.known ? NOTE[x.tier] : '') + '</span></button>' +
+      '<span class="st">' + st + '</span><span class="nt">' + (x.known ? (onlyB ? '解析レポートで、証が完成します' : NOTE[x.tier]) : '') + '</span></button>' +
       (!x.known ? '<div class="sc-ak-acts">' + unknownHtml() + '</div>' :
         '<div class="sc-ak-acts">' + (x.main ? '<span class="sc-ak-read">' + x.main + '</span>' : '') + fin + SW(kind) +
         (!x.main && x.buy ? '<div class="sc-ak-buy">' + x.buy + '</div>' : '') + '</div>') + '</div>';
@@ -364,10 +367,11 @@
   var STEP = { element: ['元素診断', '解析レポート', '完全解析'], jagan: ['邪眼診断', '邪眼解析レポート', '完全解析「DIPPER」'] };
   function ladderHtml(x) {
     var at = x.known ? ['diagnosed', 'analyzed', 'complete'].indexOf(x.tier) : 0;
+    var sp = STEP[x.kind]; if (x.known && x.hasB && !x.hasA) sp = [sp[0], sp[2], sp[1]];   // 完全解析だけ：2段目が完全解析、残りが解析レポート
     return '<ol class="sc-ladder" style="--c:' + esc(x.color) + '" aria-label="証の段階（今は' + TIER[x.known ? x.tier : 'diagnosed'] + '）">' + ['diagnosed', 'analyzed', 'complete'].map(function (t, k) {
       var on = k <= at;
       return '<li class="' + (on ? 'on' : 'off') + (k === at ? ' now' : '') + '"><span class="dot">' + (on ? '<img src="' + esc(x.emblem) + '" alt="">' : LOCK) + '</span><b>' + TIER[t] + '</b>' +
-        (on ? '' : '<em>未解放</em>') + '<span class="pr">' + STEP[x.kind][k] + '</span></li>';
+        (on ? '' : '<em>未解放</em>') + '<span class="pr">' + sp[k] + '</span></li>';
     }).join('') + '</ol><p class="sc-ladder-n">' + (x.known ? TIER[x.tier] + 'の段階。段階は購入済みのレポートから自動で決まります。' : '購入状況を確認できないため、診断済みとして表示しています。') + '</p>';
   }
   function closeGroup() {
@@ -393,6 +397,7 @@
     var P = parts || {};
     var H = P.hub || { recs: [], groups: [], top: { element: null, jagan: null }, shelf: [], count: 0, latest: '', unknown: false };
     CTX.H = H;
+    prepareTop(H);
     SHEET.open = false; SHEET.moved = [];
     document.documentElement.style.overflow = '';
     var rev = revealSet(H);
@@ -452,6 +457,36 @@
     sec.insertAdjacentHTML('beforeend', '<button type="button" class="mp-btn full sc-more">残り' + (recs.length - SHOW) + '件を見る</button>');
   }
 
+  // 上段に出す記録：私のページに出している記録（サーバーの me）で決まる。me が届く前に代表の証を仮に出すと、届いた時に別の元素へ入れ替わる。
+  //   前に見た時の答え（この端末に記録 ID だけ）があり、その後に新しい診断が無ければ、最初からそれを出す。無ければ枠だけ出して待つ
+  var TOP_KEY = 'sc_top_rec_v1', TOP_WAIT = 6000;
+  function newestId(H, kind) { var b = null; H.recs.forEach(function (x) { if (x.kind === kind && x.id && (!b || x.t > b.t)) b = x; }); return b ? b.id : ''; }
+  function indexOfRec(H, kind, id) { var j = null; if (id) H.recs.forEach(function (x) { if (x.kind === kind && x.id === id) j = x.i; }); return j; }
+  function prepareTop(H) {
+    H.top0 = { element: H.top.element, jagan: H.top.jagan }; CTX.pend = {};
+    if (!enabled()) return;
+    var mem = {}; try { mem = JSON.parse(localStorage.getItem(TOP_KEY) || '{}') || {}; } catch (e) { mem = {}; }
+    ['element', 'jagan'].forEach(function (kind) {
+      if (H.top[kind] == null) return;
+      var id = null, n = newestId(H, kind), m = mem[kind];
+      if (PUB.ready) id = kind === 'jagan' ? PUB.jagan.shown || '' : PUB.shown || '';
+      else if (m && m.n === n && typeof m.s === 'string') id = m.s;
+      if (id === null) { CTX.pend[kind] = true; return; }
+      var j = indexOfRec(H, kind, id); if (j != null) H.top[kind] = j;
+    });
+  }
+  function rememberTop(H) {
+    try { localStorage.setItem(TOP_KEY, JSON.stringify({ element: { n: newestId(H, 'element'), s: PUB.shown || '' }, jagan: { n: newestId(H, 'jagan'), s: PUB.jagan.shown || '' } })); } catch (e) { /* 次も枠から出すだけ */ }
+  }
+  // 確認できない・遅い時は代表の証を出して待つのをやめる。その後に答えが届いても、この表示の間は入れ替えない
+  function settleTop() {
+    var root = CTX.root, H = CTX.H; if (!root || !H || !CTX.pend) return;
+    ['element', 'jagan'].forEach(function (kind) {
+      if (!CTX.pend[kind]) return;
+      CTX.pend[kind] = false; CTX.topFixed = true;
+      var box = root.querySelector('[data-sc-ak="' + kind + '"]'); if (box) box.outerHTML = akHtml(kind, H, {});
+    });
+  }
   // 「公開する診断を確認」：私のページがある人だけ。保存の前に、公開される記録（日付・タイプ）と実際に出る文を見せる。
   //   公開するのはタイプ名だけ（同意の範囲）。サーバーは確かめた記録と違えば保存しない（save の diagnosisRecordId）
   //   邪眼診断も任意で飾れる（初期値は出さない。出すのは名前・元素・異相の名前だけ）
@@ -461,21 +496,23 @@
     if (jv !== undefined) PUB.jagan = { pv: jv || null, shown: jshown || null };
     markShown();
   }
-  function setPubMe(j) { setPub(j.profile || null, j.diagnosisPreview, j.shownRecordId, j.jaganPreview, j.shownJaganId); }
+  function setPubMe(j) { PUB.ready = true; setPub(j.profile || null, j.diagnosisPreview, j.shownRecordId, j.jaganPreview, j.shownJaganId); }
   // 私のページに出している記録（本人にだけ「展示中」と出す）
   var SHOWN_BADGE = '<b class="sc-badge sc-shown">私のページに展示中</b>';
   // v6.1 S7：展示中の証は記録IDで一つに決める。展示がオンなら上段にその記録を出し「展示中・最新の結果と連動」と書く。
   //   オフなら元の代表の証に戻す。展示中の記録をこの画面で確認できない時は、スイッチを確定表示しない
   function markShown() {
     var root = CTX.root, H = CTX.H; if (!root || !H) return;
-    if (!H.top0) H.top0 = { element: H.top.element, jagan: H.top.jagan };
+    if (!PUB.ready) return;   // me が届くまでは触らない（代表の証へ戻して入れ替わるのを防ぐ）
+    rememberTop(H);
     var old = root.querySelectorAll('.sc-shown'); for (var k = 0; k < old.length; k++) old[k].remove();
     [['element', PUB.pv, PUB.shown], ['jagan', PUB.jagan.pv, PUB.jagan.shown]].forEach(function (k) {
       var kind = k[0], id = k[2], j = null;
       if (id) H.recs.forEach(function (x) { if (x.kind === kind && x.id === id) j = x.i; });
-      var want = j != null ? j : H.top0[kind];
-      if (want !== H.top[kind]) {
-        H.top[kind] = want;
+      var want = j != null ? j : H.top0[kind], wait = !!(CTX.pend && CTX.pend[kind]);
+      if (!wait && CTX.topFixed && want !== H.top[kind]) { want = H.top[kind]; if (j !== want) j = null; }
+      if (want !== H.top[kind] || wait) {
+        H.top[kind] = want; if (wait) CTX.pend[kind] = false;
         var box = root.querySelector('[data-sc-ak="' + kind + '"]');
         if (box) box.outerHTML = akHtml(kind, H, {});
       }
@@ -494,9 +531,11 @@
   }
   // 「ページに飾る」：オンで最新の元素診断を私のページに出す（出すのはタイプ名・元素・武器・国と5つの傾向だけ）。オフで出さない
   async function savePubSwitch(inp) {
+    // 元素診断（ETI）はいつも出す（12/22）。外せるのは任意の邪眼だけ
+    if (!inp.checked && inp.getAttribute('data-sc-pubsw-in') !== 'jagan') { inp.checked = true; return; }
     var on = !!inp.checked, sw = inp.closest('[data-sc-pubsw]'), jg = inp.getAttribute('data-sc-pubsw-in') === 'jagan';
     var cur = function () { return jg ? PUB.jagan.pv : PUB.pv; };
-    var body = function () { return jg ? (on ? { showJagan: true, jaganRecordId: cur() && cur().recordId } : { showJagan: false }) : (on ? { showDiagnosis: true, diagnosisRecordId: cur() && cur().recordId } : { showDiagnosis: false }); };
+    var body = function () { return jg ? (on ? { showJagan: true, jaganRecordId: cur() && cur().recordId } : { showJagan: false }) : { showDiagnosis: true, diagnosisRecordId: cur() && cur().recordId }; };
     inp.disabled = true;
     var r = await api('save', body());
     if (r.status !== 200 && r.j && r.j.error === 'record_changed' && on) {
@@ -523,9 +562,9 @@
     m.textContent = text;
   }
   async function loadCard() {
-    var r = await api('me');
-    var p = r.status === 200 && r.j && r.j.profile;
-    if (r.status === 200 && r.j) setPubMe(r.j); else setPub(p || null, null, null, null, null);
+    var timer = setTimeout(settleTop, TOP_WAIT), r = await api('me');
+    clearTimeout(timer);
+    if (r.status === 200 && r.j) setPubMe(r.j); else settleTop();   // 読めない時は、今の表示のまま（前の答え・代表の証）
     // カードの欄は私の記録から外した（私のページで作る）。ここでは「ページに飾る」の状態だけ読む
   }
 
@@ -665,6 +704,7 @@
   function start(root, ctx) {
     CTX.root = root; CTX.token = ctx && ctx.token;
     if (ctx && ctx.empty) CTX.H = { recs: [], groups: [], top: { element: null, jagan: null }, shelf: [], count: 0, latest: '', unknown: false };
+    if (CTX.H && !CTX.H.top0) prepareTop(CTX.H);
     if (returnToSeien()) return;
     var snapP = writeSnap(ctx);
     if ((function () { try { return !!sessionStorage.getItem('sc_snap_back'); } catch (e) { return false; } })()) { snapP.then(function () { snapBack(); }); return; }

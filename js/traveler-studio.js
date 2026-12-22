@@ -1040,23 +1040,13 @@
   });
   syncUpgrade();
 
-  // あとから編集・更新のお知らせ（任意。選んだことだけを端末に記録。送信はしない）
-  var NOTIFY_KEY = 'ed_traveler_notify_v1';
-  function syncNotify() {
-    var cur = ''; try { cur = (JSON.parse(localStorage.getItem(NOTIFY_KEY) || 'null') || {}).via || ''; } catch (e) { cur = ''; }
-    document.querySelectorAll('#notifyVia [data-via]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.via === cur)); });
-    var n = $('notifyNote');
-    n.hidden = !cur || cur === 'none';
-    n.textContent = cur === 'mail' ? 'メールでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（アドレスの入力・送信はありません）。' : cur === 'line' ? '公式LINEでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（友だち追加・送信はありません）。' : '';
-  }
-  $('notifyVia').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-via]'); if (!b) return;
-    try { localStorage.setItem(NOTIFY_KEY, JSON.stringify({ via: b.dataset.via, at: new Date().toISOString().slice(0, 10) })); } catch (er) { /* 記録できなくても続ける */ }
-    track('traveler_notify_optin', { via: b.dataset.via });
-    syncNotify();
-  });
-  syncNotify();
-
+  // 元素診断の案内：作ったカードを編集する時（星縁の「編集」から edit=1、またはこの端末に作ったカードがある時）だけ。
+  //   新しく作る時・診断済み（dg=1）の時は出さない
+  (function () {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var made = false; try { made = !state.sample && !!localStorage.getItem(PREVIEW_KEY); } catch (e) { made = false; }
+    $('ctaDiag').hidden = !(q.get('dg') !== '1' && (q.get('edit') === '1' || made));
+  })();
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
 
   // ---------- 開始 ----------

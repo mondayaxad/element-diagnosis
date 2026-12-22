@@ -118,10 +118,9 @@ test('R11-09 カード完成：X で共有が主ボタン。解析版の試着�
   assert.match(js, /\$\('upgTest'\)\.hidden = location\.hostname === PRODUCTION_HOST;/);
   assert.match(js, /if \(location\.hostname === PRODUCTION_HOST\) return;\n    owned = owned \? 0 : 5;/);
   assert.match(js, /https:\/\/x\.com\/intent\/post\?text=/);
-  // お知らせの希望は選んだことだけを端末に記録（アドレスの入力欄はない）
+  // 12/22（運営者の指示）：メール・LINE の受け取りの欄は置かない（旧：希望だけを端末に記録）
   assert.doesNotMatch(html, /type="email"/);
-  assert.match(html, /data-via="mail"/);
-  assert.match(html, /data-via="line"/);
+  assert.doesNotMatch(html, /data-via=|公式LINE|更新のお知らせ/); assert.doesNotMatch(js, /notifyVia|traveler_notify_optin/);
 });
 
 test('R11-10 計測：訪問からカード作成・紹介する証のイベントを受け付ける', () => {
