@@ -192,7 +192,7 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night', silver = theme === 'silver';
-    return { motifs: motifImgs, paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
+    return { motifs: motifImgs, oshiEl: oshiElOf, paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
   }
   var lastReport = null;
   function render() {
@@ -558,6 +558,8 @@
     $('oshiCount').textContent = state.oshi.length + '/' + L.oshi;
     $('addOshi').disabled = state.oshi.length >= L.oshi || !state.oshi.length;
   }
+  // 推しの元素（登録名だけ。モチーフの対応表の元素を使う）。文字色に使う
+  function oshiElOf(name) { var M = window.SC_MOTIFS, k = M && name ? M.keyOf(name) : null; return k ? k.split('-')[0] : ''; }
   function oshiMotifSrc(name) { var M = window.SC_MOTIFS, s = M && name ? M.srcOf(name) : null; return s || '/assets/traveler/marks/plain.webp'; }
   // カードに描くモチーフ（読み込めたものだけ描く。読めなくても名前はそのまま）
   function needMotif(name) { if (!name || motifImgs.hasOwnProperty(name)) return; var s = oshiMotifSrc(name); motifImgs[name] = null; loadImage(s, function (im) { motifImgs[name] = im; }); }
