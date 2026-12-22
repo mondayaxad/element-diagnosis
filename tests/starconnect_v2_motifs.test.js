@@ -42,9 +42,20 @@ test('MT-03 カード作成：推しの入力にモチーフ（追加した欄�
   const html = fs.readFileSync(path.join(root, 'traveler.html'), 'utf8');
   assert.ok(html.includes('<script src="/js/sc-motifs.js"></script>'));
   assert.equal((st.match(/mim\.src = oshiMotifSrc\(v\)/g) || []).length, 2, '最初の欄・追加した欄の両方');
-  assert.match(st, /return \{ motifs: motifImgs, paid: paidImgs/);
+  assert.match(st, /return \{ motifs: motifImgs, oshiEl: oshiElOf, paid: paidImgs/);
   assert.match(st, /\(state\.oshi \|\| \[\]\)\.forEach\(needMotif\)/);
-  assert.match(card, /mo: MO \? state\.oshi\.map\(function \(n\) \{ return imgReady\(MO\[n\]\) \? MO\[n\] : null; \}\) : null/);
+  assert.match(card, /mo: MO \? state\.oshi\.map\(function \(n\) \{ return imgReady\(MO\[n\]\) \? MO\[n\] : null; \}\) : null, oe:/);
   assert.equal((card.match(/drawMotifs\(it, lyy\);/g) || []).length, 2, '有償テーマと通常の両方');
   for (const src of [st, card]) assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|\/api\//);
+});
+
+test('MT-04 カード：推しの名前は元素の文字色（夜は明るめ・白銀は濃いめ）、名前はカードの元素のグラデーション。有償テーマは変えない', () => {
+  const card = fs.readFileSync(path.join(root, 'js', 'traveler-card.js'), 'utf8');
+  const T = card.match(/var ELEMENT_TEXT = \{([\s\S]*?)\n  \};/)[1];
+  for (const e of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.match(T, new RegExp(e + ": \\{ night: '#[0-9a-f]{6}', silver: '#[0-9a-f]{6}' \\}"));
+  assert.match(card, /if \(it\.c\.label === 'OSHI' && OE\) drawOshiLines\(/);
+  assert.match(card, /REC_ROLE = 'value'; drawLines\(ctx, it\.vf, it\.x, vyy, vlh, P\.body\);/, '有償テーマの本文色はそのまま');
+  assert.match(card, /pal = Object\.assign\(\{\}, pal, \{ elKey: el\.key \}\);/);
+  assert.match(card, /gv\.addColorStop\(1, ek \? ek\.night :/);
+  assert.match(card, /gv\.addColorStop\(1, ek \? ek\.silver :/);
 });

@@ -319,6 +319,32 @@
     }
     return { lines: lines, font: ff, truncated: truncated };
   }
+  // 推しの名前の文字色（元素ごと）。夜は明るめ、白銀は濃いめにして本文と同じ読みやすさを保つ
+  var ELEMENT_TEXT = {
+    pyro: { night: '#ffa27a', silver: '#b8441c' }, hydro: { night: '#6cd2ff', silver: '#1a64b8' }, anemo: { night: '#74e2d0', silver: '#0f7d70' },
+    electro: { night: '#caa2f2', silver: '#7339b0' }, dendro: { night: '#92dc7e', silver: '#347f25' }, cryo: { night: '#aee8f6', silver: '#2f7fa0' }, geo: { night: '#f3c766', silver: '#9a6a0c' }
+  };
+  // 推しの行：名前ごとに元素の色で描く（区切りの「・」と登録にない名前は本文の色。折り返し・省略があっても元の順に色を当てる）
+  function drawOshiLines(ctx, fitted, x, y, lh, c, base, mode) {
+    var OE = c.oe || {}, value = c.value, gv = graphemes(value), colorAt = [], pi = 0, pos = 0;
+    c.parts.forEach(function (pt, k) {
+      var n = graphemes(pt).length, e = OE[pt] && ELEMENT_TEXT[OE[pt]];
+      for (var i = 0; i < n; i++) colorAt.push(e ? e[mode] : base);
+      if (k < c.parts.length - 1) graphemes(c.sep).forEach(function () { colorAt.push(base); });
+    });
+    var f = fitted.font, sp = (f.track || 0) * f.size;
+    setFont(ctx, f); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    for (var k = 0; k < fitted.lines.length; k++) {
+      var g = graphemes(fitted.lines[k]), xx = x, yy = y + k * lh;
+      for (var j = 0; j < g.length; j++) {
+        // 行は元の文字列を順に分けたもの（行の切れ目の「・」や空白は落ちていることがある。少し先まで探して合わせる）
+        if (gv[pos] !== g[j]) { for (var q = pos + 1; q < Math.min(gv.length, pos + 4); q++) if (gv[q] === g[j]) { pos = q; break; } }
+        ctx.fillStyle = gv[pos] === g[j] ? (colorAt[pos] || base) : base;
+        if (gv[pos] === g[j]) pos++;
+        ctx.fillText(g[j], xx, yy); xx += ctx.measureText(g[j]).width + sp;
+      }
+    }
+  }
   function drawLines(ctx, fitted, x, y, lh, color, align) {
     setFont(ctx, fitted.font);
     ctx.fillStyle = color;
@@ -1396,6 +1422,7 @@
     var nv2 = paid ? !paidLeft : freeV2(state.theme, el.key), sv2 = paid ? paidLeft : silverV2(state.theme, el.key);
     var v2 = nv2 || sv2;
     var pal = paid ? palette('night', NIGHT_FREE_V2[paid].tone) : palette(state.theme, nv2 ? NIGHT_FREE_V2[el.key].tone : sv2 ? SILVER_FREE_V2[el.key].tone : el.color);
+    pal = Object.assign({}, pal, { elKey: el.key });   // 名前のグラデーション・推しの文字色に使う（カードで選んだ元素）
     if (sv2 && !paid) pal.light = true;
     if (paid) pal.pt = Object.assign({ key: paid }, PAID_TEXT[paid]);   // 第53回：文字の役割別の色（有償だけ。通常版の色には波及させない）
     var lay = layoutFor(paid ? (paidLeft ? 'silver' : 'night') : state.theme, v2);
@@ -1776,13 +1803,14 @@
         if (v2) {
           // v2：白銀が主体の控えめな濃淡（上は白に近い銀、下はわずかに青みの銀。元素色はごく淡く）
           var gv = ctx.createLinearGradient(0, top, 0, bot);
+          // 運営者指示（2026-12-22）：名前はカードで選んだ元素のグラデーション（読みやすさを保つため、上は白／墨に近く、下へ元素色）
+          var ek = pal.elKey && ELEMENT_TEXT[pal.elKey];
           if (pal.light) {
-            // 白銀：墨に近い銀灰から、下へわずかに元素色を含む深い灰へ（光らせない）
-            gv.addColorStop(0, '#2a3339'); gv.addColorStop(0.55, '#3b464e'); gv.addColorStop(1, mix(pal.base, '#46525a', 0.8));
+            gv.addColorStop(0, '#26303a'); gv.addColorStop(0.42, ek ? mix(ek.silver, '#26303a', 0.55) : '#3b464e'); gv.addColorStop(1, ek ? ek.silver : mix(pal.base, '#46525a', 0.8));
           } else {
-            gv.addColorStop(0, '#f6f8f9');
-            gv.addColorStop(0.55, '#dde4e9');
-            gv.addColorStop(1, mix(pal.base, '#b9c6cf', 0.86));
+            gv.addColorStop(0, '#f8fafb');
+            gv.addColorStop(0.45, ek ? mix(ek.night, '#ffffff', 0.55) : '#dde4e9');
+            gv.addColorStop(1, ek ? ek.night : mix(pal.base, '#b9c6cf', 0.86));
           }
           ctx.save();
           if (P) { REC_ROLE = 'name'; drawLines(ctx, f, xx - (latin ? 6 : 0), yy, nlh, P.name); ctx.restore(); return; }   // 有償：name 色 100％
@@ -1817,8 +1845,8 @@
     if (v2) {
       var cells = [];
       // 追補v2 §6：推しの名前の前（ラベルの横）にキャラごとのモチーフ。読み込めない・登録にない名前は枠だけ空けて名前の順と合わせる
-      var MO = assets && assets.motifs;
-      if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・', mo: MO ? state.oshi.map(function (n) { return imgReady(MO[n]) ? MO[n] : null; }) : null });
+      var MO = assets && assets.motifs, OE = assets && assets.oshiEl;
+      if (state.oshi.length) cells.push({ label: 'OSHI', value: state.oshi.join('・'), wide: true, parts: state.oshi, sep: '・', mo: MO ? state.oshi.map(function (n) { return imgReady(MO[n]) ? MO[n] : null; }) : null, oe: OE ? state.oshi.reduce(function (o, n) { var e = OE(n); if (e) o[n] = e; return o; }, {}) : null });
       if (ageText(state)) cells.push({ label: 'AGE', value: ageText(state) });
       if (state.gender !== 'hidden') cells.push({ label: 'GENDER', value: GENDER_LABEL[state.gender] });
       if (state.mbti) cells.push({ label: 'MBTI', value: state.mbti });
@@ -1906,7 +1934,8 @@
                 } else {
                 drawLines(ctx, { lines: [it.c.label], font: lf }, it.x, lyy, 0, pal.light ? v2Silver(pal, 0.9) : silverOf(pal.base, 0.58));
                 drawMotifs(it, lyy);
-                drawLines(ctx, it.vf, it.x, vyy, vlh, pal.light ? '#27323a' : '#e4eaee');
+                if (it.c.label === 'OSHI' && OE) drawOshiLines(ctx, it.vf, it.x, vyy, vlh, it.c, pal.light ? '#27323a' : '#e4eaee', pal.light ? 'silver' : 'night');
+                else drawLines(ctx, it.vf, it.x, vyy, vlh, pal.light ? '#27323a' : '#e4eaee');
                 }
                 if (it.div) { ctx.fillStyle = v2Bright(pal, pal.light ? 0.32 : 0.24); ctx.fillRect(Math.round(it.div), t - S(2), 1, b - t + S(2)); }
               });
