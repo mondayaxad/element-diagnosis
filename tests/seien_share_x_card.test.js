@@ -17,7 +17,7 @@ test('私のページ：未保存のカードは media-put（card）で先に保
   const f = app.slice(app.indexOf('function shareToX('), app.indexOf('function takeShareRequest('));
   assert.match(f, /window\.open\('about:blank', '_blank'\)/);
   assert.ok(f.indexOf("window.open('about:blank'") < f.indexOf("liveApi('media-put'"));
-  assert.match(f, /kind: 'card', data: pv\.src/);
+  assert.match(f, /cardBody\(pv\)/); assert.match(app, /var b = \{ kind: 'card', data: pv\.src \}/);
   assert.match(app, /function shareUrlX\(p\) \{ return publicUrl\(p\) \+ \(STANDALONE \? '' : '\?v=' \+/);
 });
 test('カード作成画面：「私のページの URL で X に共有」は写真なしのカードを端末に置いて私のページの共有へ（この画面は通信しない）', () => {
@@ -30,4 +30,18 @@ test('カード作成画面：「私のページの URL で X に共有」は写
   assert.match(studio, /var SHARE_X_KEY = 'ed_traveler_share_x_v1'/);
   assert.match(html, /id="xSharePage"/);
   assert.match(app, /render\(\); takeShareRequest\(\);/);
+});
+
+test('カードとページの元素：カードを保存する時に元素も送る。段階が上がった時も差し替えを案内する。段階は本人の診断から渡す', () => {
+  assert.equal((app.match(/liveApi\('media-put', cardBody\(pv\)\)/g) || []).length, 3, 'カードの保存は3か所とも元素つき');
+  assert.match(app, /if \(pv && cardSig\(pv\) !== up\)/); assert.match(studio, /st: unlock && unlock\.code \?/);
+  assert.match(app, /if \(LIVE\.on\) \{ try \{ liveUnlock\(\); \}/, '見本の記録で段階を上書きしない');
+  const run = new Function('JSON', 'C', app.slice(app.indexOf('function cardElOf('), app.indexOf('function cardBody(')) + '; return cardElOf;')(JSON, require('../js/seien-core.js'));
+  const el = (c) => run({ sig: JSON.stringify(c) });
+  assert.equal(el({ accent: 'electro', favorites: ['anemo'] }), 'electro'); assert.equal(el({ accent: 'auto', favorites: ['geo'] }), 'geo');
+  assert.equal(el({ accent: 'auto', favorites: [] }), 'anemo'); assert.equal(run({ sig: 'x' }), '');
+});
+test('カード作成画面：ログイン中は「ページを作る」ではなくマイページへ（鍵の名前だけを見て、中身は読まない）', () => {
+  assert.match(studio, /'マイページへ移動する'/); assert.match(studio, /setAttribute\('href', '\/seien#\/me'\)/);
+  assert.match(studio, /-auth-token\$\/\.test\(localStorage\.key\(i\)/); assert.doesNotMatch(studio, /getItem\([^)]*auth-token/);
 });

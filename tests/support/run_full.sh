@@ -52,7 +52,7 @@ check() { # <name> <tap file>
 }
 export COMPLETE_DB_BACKEND="$PWD/tests/pg/backend.js"
 echo "== 1/3 全試験（npm test の対象）・DB は実PG17（Preview 相当・Stripe Test）"
-PGT_HOST=$E2E_PG_HOST PQ="$PQ" PGT_TEMPLATE=$TMPL node --test --test-reporter=tap tests/*.test.js > "$OUT/1-all.tap" || true
+PGT_HOST=$E2E_PG_HOST PQ="$PQ" PGT_TEMPLATE=$TMPL node --test --test-reporter=tap tests/*.test.js tests/*.test.mjs > "$OUT/1-all.tap" || true
 check "1-all" "$OUT/1-all.tap"
 echo "== 2/3 PG 専用の試験（旧版購入権の引き継ぎ・構造・邪眼）"
 node --test --test-reporter=tap --test-concurrency=1 tests/pg/*.pg.test.js > "$OUT/2-pg.tap" || true

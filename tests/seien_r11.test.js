@@ -109,14 +109,15 @@ test('R11-08 画面：「元素診断で見る私」一か所。証一つ → �
   assert.match(app, /自分も旅人カードを作る（無料）/);
 });
 
-test('R11-09 カード完成：X で共有が主ボタン。解析版の試着・本文見本・価格・既存の購入へ。テスト購入は Preview だけ', () => {
+test('R11-09 カード完成：X で共有が主ボタン。4段階の試着・本文見本・価格・既存の購入へ。模擬のテスト購入は置かない', () => {
   const html = read('traveler.html'), js = read('js/traveler-studio.js');
   assert.match(html, /class="btn primary block" id="xShare"[^>]*>.*X で共有/);
-  assert.match(html, /id="upgOpen"[^>]*>解析版の仕上がりを見る/);
-  assert.match(html, /href="\/report_sample\.html" id="upgSample"/);
-  assert.match(html, /1,000円（税込）/);
-  assert.match(js, /\$\('upgTest'\)\.hidden = location\.hostname === PRODUCTION_HOST;/);
-  assert.match(js, /if \(location\.hostname === PRODUCTION_HOST\) return;\n    owned = owned \? 0 : 5;/);
+  // 12/22（運営者の指示）：4枚を並べて試着し、その段階に必要なレポートの購入へ（旧：解析版の仕上がりを開く・模擬のテスト購入）
+  assert.match(html, /カードは4段階で変わります/); assert.match(html, /id="fitBig"/); assert.match(html, /id="fitGrid"/);
+  assert.match(js, /STAGES4 = \[\[0, '1\/4'[^\n]*\[3, '2\/4'[^\n]*\[5, '3\/4'[^\n]*\[6, '4\/4'/);
+  assert.match(js, /\/report_sample\.html/); assert.match(js, /1,000円（税込）/); assert.match(js, /3,000円（税込）/);
+  assert.match(js, /watermark: !!dg && !have/, '持っていない段階の試着は透かし');
+  assert.doesNotMatch(html + js, /テスト購入（模擬）/); assert.match(js, /localStorage\.removeItem\('ed_traveler_test_unlock_v1'\)/);
   assert.match(js, /https:\/\/x\.com\/intent\/post\?text=/);
   // 12/22（運営者の指示）：メール・LINE の受け取りの欄は置かない（旧：希望だけを端末に記録）
   assert.doesNotMatch(html, /type="email"/);

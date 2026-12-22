@@ -4271,7 +4271,8 @@ function mpCardUnlock(hub) {
     try { prev = JSON.parse(localStorage.getItem('ed_traveler_unlock_v1') || 'null'); } catch (e) { prev = null; }
     const themes = prev && prev.src === 'seien-preview' && Array.isArray(prev.themes) ? prev.themes : [];
     const want = prev && prev.src === 'seien-preview' && prev.want && typeof prev.want === 'object' ? prev.want : {};
-    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: latest ? TIER[latest.tier] || 3 : 0, bg, want, themes }));
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'mypage', code, ownTier: latest ? TIER[latest.tier] || 3 : 0, bg, want, themes,
+      rid: latest ? latest.id : '', own: latest && latest.known ? { a: latest.hasA, b: latest.hasB } : null }));
   } catch (e) { /* 書けなくても続ける */ }
   return hub;
 }

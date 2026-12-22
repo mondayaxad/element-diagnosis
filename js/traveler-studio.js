@@ -29,11 +29,8 @@
   }
   var state = load();
   var step = 0, tier = 0;
-  // 第11回：Preview 限定のテスト購入（模擬）。実際の購入・権利とは連携していない（公開前に、購入済みの権利からカードの段階を決める仕組みが要る）
-  //   第33回：テスト購入は「その時のカードの元素で診断・解析済み」として残す（'5:anemo'。カードの色を変えても診断の元素は変わらない）
-  var TEST_KEY = 'ed_traveler_test_unlock_v1', owned = 0, ownedEl = '';
-  try { var tk = String(localStorage.getItem(TEST_KEY) || '').split(':'); owned = +tk[0] === 5 ? 5 : 0; ownedEl = C.MARK_ELEMENTS.indexOf(tk[1]) >= 0 ? tk[1] : ''; } catch (e) { owned = 0; }
-  function shownTier() { return tier > 0 ? tier : owned; }
+  // 12/22（運営者の指示）：模擬の「テスト購入」は廃止（本当に解放した見た目と区別できないため）。以前の端末の印も消す
+  try { localStorage.removeItem('ed_traveler_test_unlock_v1'); } catch (e) { /* 続ける */ }
   // Preview の比較見本：診断の元素（'' はカードと同じ）
   var diagEl = '';
   function typeOf(elKey) { for (var c in D.TYPES) if (D.TYPES[c].element === elKey) return c; return ''; }
@@ -69,7 +66,6 @@
   function shownDiag() {
     if (tier > 0) return { code: typeOf(diagEl || cardKey()), tier: tier };
     if (tryOn) return unlockDiag(tryOn);
-    if (owned) return { code: typeOf(ownedEl || cardKey()), tier: owned };
     if (unlock) return unlockDiag(null);
     return null;
   }
@@ -198,11 +194,11 @@
   function render() {
     needMark(currentMarkKey()); needMark('plain'); (state.oshi || []).forEach(needMotif);
     var dg = shownDiag();
-    var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
+    var verified = !!dg && !tryOn && tier === 0 && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
     var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme)) || (tier > 0 && !unlock);   // 第55回：試着中は透かし。第56回：未ログインで見る 2/4〜4/4 も透かし（ログイン中は本人の段階で描く）
     lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wm } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wm });   // 画面上は試着も描く
     placeCrestTap();
-    if (upgOpenNow) drawUpgrade();
+    if (fitOn) { syncFit(); drawFit(); }
     canvas.dataset.truncated = lastReport.truncated.join(',');
     canvas.dataset.overflow = String(lastReport.overflowY);
     renderThumbs();
@@ -239,7 +235,7 @@
       if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
       var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
       sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
-      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), src: sm.toDataURL('image/jpeg', 0.82) }));
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: unlock && unlock.code ? unlock.code + ':' + ownStage() : '', src: sm.toDataURL('image/jpeg', 0.82) }));
       return true;
     } catch (e) { /* 置けなくても作成は続けられる */ }
   }
@@ -313,7 +309,7 @@
     b.style.left = (box.x / C.W * 100) + '%'; b.style.top = (box.y / C.H * 100) + '%';
     b.style.width = (box.r * 2 / C.W * 100) + '%'; b.style.height = 'auto'; b.style.aspectRatio = '1';
   }
-  var STAGE_ROWS = [[0, '1/4', '未診断', '未明の星・タイプ名なし'], [3, '2/4', '元素診断済み', '診断の紋章と正式なタイプ名'], [5, '3/4', '解析済み', '3 点灯・上位の背景'], [6, '4/4', '完全解析済み', '全点灯・特別な背景']];
+  var STAGE_ROWS = [[0, '1/4', '未診断', '未明の星・タイプ名なし'], [3, '2/4', '元素診断済み', '診断の紋章と正式なタイプ名'], [5, '3/4', '解析済み', '解析か完全解析のどちらか1つ・上位の背景'], [6, '4/4', '完全解析済み', '解析と完全解析の両方・特別な背景']];
   function elJa(k) { var e = D.ELEMENTS.filter(function (x) { return x.key === k; })[0]; return e ? e.ja : ''; }
   function openCrest() {
     var cs = C.crestState(cardKey(), shownDiag(), D), t = cs.type, h = '';
@@ -337,10 +333,10 @@
     } else {
       h += stageList(cs.tier, cs.owned);
       if (cs.owned >= 5) h += '<div class="cs-actions"><a class="btn primary block" href="/mypage.html" data-crest="read">購入済みのレポートを読む</a>' + (cs.owned < 6 ? '<a class="btn ghost block" href="/complete-sample.html?from=mypage" data-crest="complete">完全解析（4/4）について見る</a>' : '') + '</div>';
-      else h += '<p class="cs-note">解析レポートを購入すると 3/4、完全解析で 4/4 が解放されます。購入は元素診断の結果の画面からできます。</p>' +
+      else h += '<p class="cs-note">解析レポートか完全解析レポートのどちらか1つで 3/4、両方そろうと 4/4 が解放されます。購入は元素診断の結果の画面からできます。</p>' +
         '<div class="cs-actions"><a class="btn primary block" href="/report_sample.html" target="_blank" rel="noopener" data-crest="report">解析レポートの見本を読む</a><a class="btn ghost block" href="/complete-sample.html?from=result" target="_blank" rel="noopener" data-crest="complete">完全解析について見る</a></div>';
     }
-    if (tier > 0 || owned) h += '<p class="cs-note" style="font-size:12px;color:#8193a0">Preview の見本の状態です。実際の診断・購入とはまだ連携していません。</p>';
+    if (tier > 0) h += '<p class="cs-note" style="font-size:12px;color:#8193a0">Preview の見本の状態です。実際の診断・購入とはまだ連携していません。</p>';
     $('crestBody').innerHTML = h;
     track('traveler_crest_open', { state: !t ? 'none' : !cs.matched ? 'other' : cs.owned >= 5 ? 'owned' : 'diag' });
     var d = $('crestSheet'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
@@ -451,7 +447,7 @@
     C.PAID_ORDER.forEach(function (k) {
       var c = paidThumbs[k]; if (!c) return;
       var x = c.getContext('2d'); x.save(); x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
-      var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !owned && !!unlock;
+      var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !!unlock;
       needMark(C.crestState(k, dg, D).markKey);
       var wk = !themeOwned(k);   // 第55回：未購入のテーマの見本は透かし
       C.draw(x, Object.assign({}, state, { cardTheme: k, sample: false }), assetsFor(state.theme), vf ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wk } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wk });
@@ -720,7 +716,6 @@
     $('copyText').disabled = blocked;
     $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 1/4」に戻してください）。'
       : noName ? 'ニックネームを入力すると保存できます（基本情報）。'
-      : owned ? 'テスト購入（模擬）中は、画面だけ解析版で表示します。保存・共有する画像は無料版です（実際の購入と連携した後に、解析版で保存できるようにします）。'
       : state.sample ? '見本の内容のままです。保存すると「見本」の印が入ります。'
       : '保存した画像はこの端末に残ります。サーバーには何も送信されません。';
   }
@@ -754,8 +749,8 @@
     $('sampleNote').hidden = !state.sample;
     var cs = C.crestState(cardKey(), shownDiag(), D), stg = ['1/4', '', '', '2/4', '', '3/4', '4/4'];
     if (tryOn && tier === 0) { $('statusText').textContent = '試着中：' + elJa(tryOn.el) + 'の背景 ' + (tryOn.tier === 6 ? '4/4' : '3/4') + '・自分のETI ' + stg[cs.owned] + '（保存されません）'; return; }
-    if (unlock && tier === 0 && !owned) { $('statusText').textContent = elJa(cardKey()) + 'の背景 ' + stg[cs.tier] + '・自分のETI ' + (cs.type ? stg[cs.owned] : '1/4（未診断）') + (cs.type ? ' · ' + cs.type.name : '') + ' · ' + C.THEME_LABEL[state.theme]; return; }
-    var tt = (tier === 0 && owned ? 'テスト購入（模擬）' : tier > 0 ? 'Preview 比較見本' : '未診断') + (cs.type ? ' · ' + cs.type.name + ' · 表示 ' + stg[cs.tier] + (cs.matched ? '' : '（本人は ' + stg[cs.owned] + '）') : ' · 1/4');
+    if (unlock && tier === 0) { $('statusText').textContent = elJa(cardKey()) + 'の背景 ' + stg[cs.tier] + '・自分のETI ' + (cs.type ? stg[cs.owned] : '1/4（未診断）') + (cs.type ? ' · ' + cs.type.name : '') + ' · ' + C.THEME_LABEL[state.theme]; return; }
+    var tt = (tier > 0 ? 'Preview 比較見本' : '未診断') + (cs.type ? ' · ' + cs.type.name + ' · 表示 ' + stg[cs.tier] + (cs.matched ? '' : '（本人は ' + stg[cs.owned] + '）') : ' · 1/4');
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
 
@@ -900,7 +895,8 @@
       ticking = false;
       var mobile = window.matchMedia('(max-width: 979px)').matches;
       var pr = pv.querySelector('.stage').getBoundingClientRect();
-      var miniOn = mobile && pr.bottom < 40;
+      var fr = $('upgBox').getBoundingClientRect(), fitSeen = fr.height > 0 && fr.top < window.innerHeight * 0.6 && fr.bottom > 40;   // 試着の間は重ねない
+      var miniOn = mobile && pr.bottom < 40 && !fitSeen;
       if (miniOn !== mini.classList.contains('on')) { mini.classList.toggle('on', miniOn); if (miniOn) copyMini(); }
       var r = done.getBoundingClientRect();
       var seen = r.top < window.innerHeight - 40;
@@ -978,7 +974,7 @@
     if (state.sample) { toast('見本のカードです。名前などを入れて、自分のカードにしてから共有してください'); return; }
     if (!writePreview()) { toast('カードを準備できませんでした。もう一度お試しください'); return; }
     try { localStorage.setItem(SHARE_X_KEY, '1'); } catch (e) { /* 共有の画面が開くだけ */ }
-    track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: owned ? 1 : 0 });
+    track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: ownStage() >= 5 ? 1 : 0 });
     location.href = '/seien#/me';
   });
   $('xShare').addEventListener('click', function () {
@@ -987,7 +983,7 @@
     var text = postText();
     if (canShareFiles()) {
       cardBlob().then(function (blob) {
-        track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: owned ? 1 : 0 });
+        track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: ownStage() >= 5 ? 1 : 0 });
         return navigator.share({ files: [new File([blob], fileName(), { type: 'image/png' })], text: text });
       }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
       return;
@@ -998,54 +994,89 @@
       document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       var intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
       if (win) win.location.href = intent; else location.href = intent;
-      track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: owned ? 1 : 0 });
+      track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: ownStage() >= 5 ? 1 : 0 });
       toast('画像を保存しました。X の投稿画面で画像を添えてください');
     }).catch(function () { if (win) win.close(); toast('保存できませんでした。もう一度お試しください'); });
   });
 
-  // 解析版の仕上がり（自分の名前・元素のまま、無料版と並べる）
-  var upgOpenNow = false;
-  function drawUpgrade() {
+  // ---------- 4段階の試着（12/22）：4枚を並べ、選んだ段階を大きく見せて、その段階に必要なレポートを案内する ----------
+  //   保存・共有するカードは変わらない（いつも本人の段階）。持っていない段階は透かし入り。この画面は通信しない（購入は私の記録の今の手続き）
+  var STAGES4 = [[0, '1/4', '無料カード'], [3, '2/4', '元素診断'], [5, '3/4', 'レポート1つ'], [6, '4/4', 'レポート2つ']];
+  function ownStage() { return unlock && unlock.code ? unlock.ownTier | 0 : 0; }
+  function nextStage() { for (var i = 0; i < STAGES4.length; i++) if (STAGES4[i][0] > ownStage()) return STAGES4[i][0]; return 6; }
+  // 試着の元素：診断済みの人は本人の診断の元素（ほかの元素のカードでは背景が変わらないため）。未診断の人はカードの元素
+  function fitElement() { var t = unlock && unlock.code && D.TYPES[unlock.code]; return t ? t.element : cardKey(); }
+  var fitSel = nextStage(), fitSeq = 0, fitOn = false;
+  function drawFit() {
+    var my = ++fitSeq;
     whenReady().then(function () {
-      var f = $('upgFree'), p = $('upgPaid'); if (!f || !p) return;
-      [[f, 0], [p, 5]].forEach(function (x) {
-        var c = x[0], k = c.width / C.W, g = c.getContext('2d');
+      if (my !== fitSeq) return;   // 続けて入力した時は、最後の1回だけ描く
+      var el = fitElement(), own = ownStage(), code = (unlock && unlock.code) || typeOf(el);
+      var st = Object.assign({}, state, { cardTheme: '', accent: el });
+      STAGES4.forEach(function (x) {
+        var c = $('fit' + x[0]), g = c.getContext('2d'), k = c.width / C.W, have = x[0] <= own, dg = x[0] ? { code: code, tier: x[0] } : null;
         g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, C.W, C.H);
-        C.draw(g, state, assetsFor(state.theme), { data: D, diag: x[1] > 0 ? { code: typeOf(cardKey()), tier: x[1] } : null, compare: x[1] > 0, watermark: x[1] > 0 && !(unlock && (unlock.ownTier | 0) >= x[1]) });   // 第56回：持っていない段階の仕上がりは透かし
+        C.draw(g, st, assetsFor(state.theme), { data: D, diag: dg, verified: !!dg && have, compare: !!dg && !have, watermark: !!dg && !have });
         g.setTransform(1, 0, 0, 1, 0, 0);
+        if (x[0] === fitSel) { var b = $('fitBig'), bg = b.getContext('2d'); bg.clearRect(0, 0, b.width, b.height); bg.drawImage(c, 0, 0, b.width, b.height); }
       });
     });
   }
-  function syncUpgrade() {
-    $('upgOpen').textContent = owned ? '解析版で表示中（テスト購入）' : upgOpenNow ? '解析版の仕上がりを閉じる' : '解析版の仕上がりを見る';
-    $('upgOpen').setAttribute('aria-expanded', String(upgOpenNow));
-    $('upgPanel').hidden = !upgOpenNow;
-    $('upgTest').hidden = location.hostname === PRODUCTION_HOST;
-    $('upgTestBuy').textContent = owned ? '無料版に戻す（テスト購入を取り消す）' : 'テスト購入（模擬）';
+  function fitHref(p) { var rid = unlock && /^[A-Za-z0-9_-]{1,80}$/.test(unlock.rid || '') ? unlock.rid : ''; return rid ? '/mypage#sc-rec=' + rid + '&p=' + p + '&go=1&src=sc_card_' + (p === 'a' ? 'analysis' : 'complete') : '/mypage'; }
+  var FIT_PROD = { a: ['解析レポート', '1,000円（税込）', '/report_sample.html'], b: ['完全解析レポート', '3,000円（税込）', '/complete-sample.html?from=mypage'] };
+  function fitRow(p, own) {
+    var x = FIT_PROD[p];
+    if (own && own[p]) return '<div class="fit-p have"><div class="upg-price"><b>' + x[0] + '</b><span>購入済み</span></div></div>';
+    return '<div class="fit-p"><div class="upg-price"><b>' + x[0] + '</b><span>' + x[1] + '</span></div><a class="btn primary block" data-fit-buy="' + p + '" href="' + fitHref(p) + '">' + x[0] + 'を購入する</a>' +
+      '<a class="fit-s" href="' + x[2] + '" target="_blank" rel="noopener">本文の見本を読む</a></div>';
   }
-  $('upgOpen').addEventListener('click', function () {
-    upgOpenNow = !upgOpenNow; syncUpgrade();
-    if (upgOpenNow) { drawUpgrade(); track('traveler_upgrade_view', { theme: state.theme, unlocked: owned ? 1 : 0 }); }
-  });
-  $('upgSample').addEventListener('click', function () { track('traveler_sample_open', { from: 'card_done' }); });
-  $('upgBuy').addEventListener('click', function () { track('traveler_buy_click', { from: 'card_done' }); });
-  $('upgTestBuy').addEventListener('click', function () {
-    if (location.hostname === PRODUCTION_HOST) return;
-    owned = owned ? 0 : 5;
-    ownedEl = owned ? cardKey() : '';
-    try { if (owned) localStorage.setItem(TEST_KEY, '5:' + ownedEl); else localStorage.removeItem(TEST_KEY); } catch (e) { /* 端末に残せなくても、この画面では反映 */ }
-    if (owned) track('traveler_test_purchase', { tier: 5 });
-    toast(owned ? 'テスト購入しました（模擬）。カードが解析版になりました' : '無料版に戻しました');
-    syncUpgrade(); sync(); render();
-  });
-  syncUpgrade();
+  function syncFit() {
+    var own = ownStage(), has = unlock && unlock.own && typeof unlock.own === 'object' ? unlock.own : null, el = fitElement(), h = '';
+    var cur = STAGES4.filter(function (x) { return x[0] === fitSel; })[0];
+    $('fitCap').textContent = cur[1] + '　' + cur[2] + (fitSel === own ? '（いまのあなた）' : fitSel < own ? '（解放済み）' : '（試着中）');
+    document.querySelectorAll('#fitGrid button').forEach(function (b) {
+      var t = +b.dataset.fit; b.setAttribute('aria-pressed', String(t === fitSel)); b.querySelector('em').textContent = t === own ? 'いま' : t < own ? '解放済み' : '';
+    });
+    $('fitNote').textContent = !own ? 'タイプ名は、同じ元素の一例です。診断後は、あなたの結果が入ります。'
+      : el !== cardKey() ? 'あなたの診断は' + elJa(el) + '元素なので、' + elJa(el) + 'のカードで試着しています。ほかの元素のカードでは、背景は 1/4 のままです。' : '';
+    if (fitSel <= own) h = fitSel === own && own < 6 ? '<p class="upg-note">次の段階の見た目は、上の4枚から選べます。</p>' : '<p class="upg-note">この見た目は解放済みです。</p>';
+    else if (!own) h = (fitSel > 3 ? '<p class="fit-lead">まずは無料の元素診断から。そのあと、' + (fitSel === 5 ? '解析レポート（1,000円・税込）か完全解析レポート（3,000円・税込）のどちらか1つで 3/4 になります。' : '解析レポート（1,000円・税込）と完全解析レポート（3,000円・税込）の両方で 4/4 になります。') + '</p>' : '<p class="fit-lead">無料の元素診断で、あなたの称号と紋章がカードに入ります。</p>') +
+      '<a class="btn primary block" data-fit-diag href="/">無料で元素診断を受ける（100問）</a>';
+    else if (fitSel === 5) h = '<p class="fit-lead">どちらか1つで 3/4 になります。</p>' + fitRow('a', has) + fitRow('b', has);
+    else h = '<p class="fit-lead">' + (own === 5 ? 'もう1つのレポートもそろうと 4/4 になります。' : '2つのレポートがそろうと 4/4 になります。') + '</p>' + (own === 5 && !has ? '<a class="btn primary block" href="/mypage">私の記録で購入状況を見る</a>' : fitRow('a', has) + fitRow('b', has));
+    $('fitBuy').innerHTML = h;
+  }
+  (function () {
+    STAGES4.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.fit = x[0];
+      b.innerHTML = '<canvas id="fit' + x[0] + '" width="800" height="450" aria-hidden="true"></canvas><span><b>' + x[1] + '</b>' + x[2] + '<em></em></span>';
+      b.addEventListener('click', function () { fitSel = x[0]; syncFit(); drawFit(); track('traveler_upgrade_view', { theme: state.theme, tier: x[0] }); });
+      $('fitGrid').append(b);
+    });
+    $('fitBuy').addEventListener('click', function (e) {
+      if (e.target.closest('[data-fit-buy]')) track('traveler_buy_click', { from: 'card_done' });
+      else if (e.target.closest('[data-fit-diag]')) track('traveler_diagnosis_click', { from: 'card_fit' });
+      else if (e.target.closest('.fit-s')) track('traveler_sample_open', { from: 'card_done' });
+    });
+    // 完成の画面が見えた時だけ描く（入力中の描画を重くしない）
+    var on = function () { fitOn = true; syncFit(); drawFit(); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) on(); else fitOn = false; }); }).observe($('upgBox')); else on();
+    syncFit();
+  })();
+  // ログイン中の人には「ページを作る」ではなくマイページへ。ログインの印（この端末の鍵の名前）があるかだけを見て、中身は読まない
+  (function () {
+    var on = false; try { for (var i = 0; i < localStorage.length; i++) if (/^sb-[a-z0-9]+-auth-token$/.test(localStorage.key(i) || '')) on = true; } catch (e) { on = false; }
+    if (!on) return;
+    $('seienLabel').textContent = 'マイページのカードに使う'; $('seienNote').textContent = 'マイページのカードの欄で「差し替える」を押すと、公開ページと X のプレビューがこのカードに変わります。ページの元素カラーも、カードの元素に合わせます。';
+    $('seienLink').setAttribute('href', '/seien#/me'); $('seienLinkText').textContent = 'マイページへ移動する';
+  })();
 
   // 元素診断の案内：作ったカードを編集する時（星縁の「編集」から edit=1、またはこの端末に作ったカードがある時）だけ。
   //   新しく作る時・診断済み（dg=1）の時は出さない
   (function () {
     var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
     var made = false; try { made = !state.sample && !!localStorage.getItem(PREVIEW_KEY); } catch (e) { made = false; }
-    $('ctaDiag').hidden = !(q.get('dg') !== '1' && (q.get('edit') === '1' || made));
+    $('ctaDiag').hidden = !(q.get('dg') !== '1' && !(unlock && unlock.code) && (q.get('edit') === '1' || made));
   })();
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
 
@@ -1088,7 +1119,6 @@
     setTier: function (t) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; sync(); render(); },
     setDiag: function (t, el) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; diagEl = C.MARK_ELEMENTS.indexOf(el) >= 0 ? el : ''; sync(); render(); return whenReady().then(function () { render(); return lastReport; }); },
     openCrest: openCrest,
-    owned: function () { return owned; },
     set: function (patch, keepSample) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }, keepSample === true); render(); return lastReport; },
     goStep: goStep,
   };

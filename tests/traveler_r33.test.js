@@ -42,8 +42,8 @@ test('T33-04 保存・共有の PNG は診断を受け取らない（未診断�
   assert.ok(card.includes("var diag = opts.diag && (opts.compare === true || opts.verified === true) ? opts.diag : null;"));
   const studio = read('js/traveler-studio.js');
   assert.ok(/C\.draw\(out\.getContext\('2d'\), es, assetsFor\(state\.theme\), \{ data: D, tier: 0, paidTheme: pt \}\)/.test(studio), '保存は段階0・診断なし');
-  // 本番では比較見本もテスト購入も無いので未診断
-  assert.ok(studio.includes("if (location.hostname === PRODUCTION_HOST) return;"));
+  // 本番は準備中の案内だけで、作成の処理へ進まない。模擬のテスト購入は廃止（12/22）
+  assert.ok(studio.includes("if (location.hostname === PRODUCTION_HOST) {")); assert.ok(!studio.includes('テスト購入（模擬）'));
 });
 
 test('T33-05 紋章を押すと解放の状況：未診断・診断済み・購入済み・他元素カードの 4 通りの案内', () => {
