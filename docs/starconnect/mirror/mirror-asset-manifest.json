@@ -1,0 +1,1705 @@
+[
+  {
+    "assetKey": "pyro-001",
+    "nameJa": "ディルック",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/001/stage-1.webp",
+      "2": "assets/mirror/pyro/001/stage-2.webp",
+      "3": "assets/mirror/pyro/001/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-002",
+    "nameJa": "マーヴィカ",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/002/stage-1.webp",
+      "2": "assets/mirror/pyro/002/stage-2.webp",
+      "3": "assets/mirror/pyro/002/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-003",
+    "nameJa": "嘉明",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/003/stage-1.webp",
+      "2": "assets/mirror/pyro/003/stage-2.webp",
+      "3": "assets/mirror/pyro/003/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-004",
+    "nameJa": "ディシア",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/004/stage-1.webp",
+      "2": "assets/mirror/pyro/004/stage-2.webp",
+      "3": "assets/mirror/pyro/004/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-005",
+    "nameJa": "辛炎",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/005/stage-1.webp",
+      "2": "assets/mirror/pyro/005/stage-2.webp",
+      "3": "assets/mirror/pyro/005/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-006",
+    "nameJa": "ベネット",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/006/stage-1.webp",
+      "2": "assets/mirror/pyro/006/stage-2.webp",
+      "3": "assets/mirror/pyro/006/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-007",
+    "nameJa": "胡桃",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/007/stage-1.webp",
+      "2": "assets/mirror/pyro/007/stage-2.webp",
+      "3": "assets/mirror/pyro/007/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-008",
+    "nameJa": "香菱",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/008/stage-1.webp",
+      "2": "assets/mirror/pyro/008/stage-2.webp",
+      "3": "assets/mirror/pyro/008/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-009",
+    "nameJa": "トーマ",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/009/stage-1.webp",
+      "2": "assets/mirror/pyro/009/stage-2.webp",
+      "3": "assets/mirror/pyro/009/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-010",
+    "nameJa": "シュヴルーズ",
+    "element": "pyro",
+    "sourceSheet": "01_pyro_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/010/stage-1.webp",
+      "2": "assets/mirror/pyro/010/stage-2.webp",
+      "3": "assets/mirror/pyro/010/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-011",
+    "nameJa": "アルレッキーノ",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/011/stage-1.webp",
+      "2": "assets/mirror/pyro/011/stage-2.webp",
+      "3": "assets/mirror/pyro/011/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-012",
+    "nameJa": "ニコ",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/012/stage-1.webp",
+      "2": "assets/mirror/pyro/012/stage-2.webp",
+      "3": "assets/mirror/pyro/012/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-013",
+    "nameJa": "煙緋",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/013/stage-1.webp",
+      "2": "assets/mirror/pyro/013/stage-2.webp",
+      "3": "assets/mirror/pyro/013/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-014",
+    "nameJa": "クレー",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/014/stage-1.webp",
+      "2": "assets/mirror/pyro/014/stage-2.webp",
+      "3": "assets/mirror/pyro/014/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-015",
+    "nameJa": "リネ",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/015/stage-1.webp",
+      "2": "assets/mirror/pyro/015/stage-2.webp",
+      "3": "assets/mirror/pyro/015/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-016",
+    "nameJa": "アンバー",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/016/stage-1.webp",
+      "2": "assets/mirror/pyro/016/stage-2.webp",
+      "3": "assets/mirror/pyro/016/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-017",
+    "nameJa": "宵宮",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/017/stage-1.webp",
+      "2": "assets/mirror/pyro/017/stage-2.webp",
+      "3": "assets/mirror/pyro/017/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-018",
+    "nameJa": "ドゥリン",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/pyro/018/stage-1.webp",
+      "2": "assets/mirror/pyro/018/stage-2.webp",
+      "3": "assets/mirror/pyro/018/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "pyro-019",
+    "nameJa": "旅人（炎）",
+    "element": "pyro",
+    "sourceSheet": "02_pyro_02.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/pyro/019/stage-1.webp",
+      "2": "assets/mirror/pyro/019/stage-2.webp",
+      "3": "assets/mirror/pyro/019/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-020",
+    "nameJa": "フリーナ",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/020/stage-1.webp",
+      "2": "assets/mirror/hydro/020/stage-2.webp",
+      "3": "assets/mirror/hydro/020/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-021",
+    "nameJa": "ニィロウ",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/021/stage-1.webp",
+      "2": "assets/mirror/hydro/021/stage-2.webp",
+      "3": "assets/mirror/hydro/021/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-022",
+    "nameJa": "神里綾人",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/022/stage-1.webp",
+      "2": "assets/mirror/hydro/022/stage-2.webp",
+      "3": "assets/mirror/hydro/022/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-023",
+    "nameJa": "行秋",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/023/stage-1.webp",
+      "2": "assets/mirror/hydro/023/stage-2.webp",
+      "3": "assets/mirror/hydro/023/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-024",
+    "nameJa": "タルタリヤ",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/024/stage-1.webp",
+      "2": "assets/mirror/hydro/024/stage-2.webp",
+      "3": "assets/mirror/hydro/024/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-025",
+    "nameJa": "夜蘭",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/025/stage-1.webp",
+      "2": "assets/mirror/hydro/025/stage-2.webp",
+      "3": "assets/mirror/hydro/025/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-026",
+    "nameJa": "シグウィン",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/026/stage-1.webp",
+      "2": "assets/mirror/hydro/026/stage-2.webp",
+      "3": "assets/mirror/hydro/026/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-027",
+    "nameJa": "モナ",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/027/stage-1.webp",
+      "2": "assets/mirror/hydro/027/stage-2.webp",
+      "3": "assets/mirror/hydro/027/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-028",
+    "nameJa": "珊瑚宮心海",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/028/stage-1.webp",
+      "2": "assets/mirror/hydro/028/stage-2.webp",
+      "3": "assets/mirror/hydro/028/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-029",
+    "nameJa": "ヌヴィレット",
+    "element": "hydro",
+    "sourceSheet": "03_hydro_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/029/stage-1.webp",
+      "2": "assets/mirror/hydro/029/stage-2.webp",
+      "3": "assets/mirror/hydro/029/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-030",
+    "nameJa": "コロンビーナ",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/030/stage-1.webp",
+      "2": "assets/mirror/hydro/030/stage-2.webp",
+      "3": "assets/mirror/hydro/030/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-031",
+    "nameJa": "ムアラニ",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/031/stage-1.webp",
+      "2": "assets/mirror/hydro/031/stage-2.webp",
+      "3": "assets/mirror/hydro/031/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-032",
+    "nameJa": "バーバラ",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/032/stage-1.webp",
+      "2": "assets/mirror/hydro/032/stage-2.webp",
+      "3": "assets/mirror/hydro/032/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-033",
+    "nameJa": "アイノ",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/033/stage-1.webp",
+      "2": "assets/mirror/hydro/033/stage-2.webp",
+      "3": "assets/mirror/hydro/033/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-034",
+    "nameJa": "ダリア",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/034/stage-1.webp",
+      "2": "assets/mirror/hydro/034/stage-2.webp",
+      "3": "assets/mirror/hydro/034/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-035",
+    "nameJa": "キャンディス",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/035/stage-1.webp",
+      "2": "assets/mirror/hydro/035/stage-2.webp",
+      "3": "assets/mirror/hydro/035/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-036",
+    "nameJa": "ヴォジャニーツァ",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/hydro/036/stage-1.webp",
+      "2": "assets/mirror/hydro/036/stage-2.webp",
+      "3": "assets/mirror/hydro/036/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "hydro-037",
+    "nameJa": "旅人（水）",
+    "element": "hydro",
+    "sourceSheet": "04_hydro_02.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/hydro/037/stage-1.webp",
+      "2": "assets/mirror/hydro/037/stage-2.webp",
+      "3": "assets/mirror/hydro/037/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-038",
+    "nameJa": "オデット",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/038/stage-1.webp",
+      "2": "assets/mirror/cryo/038/stage-2.webp",
+      "3": "assets/mirror/cryo/038/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-039",
+    "nameJa": "神里綾華",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/039/stage-1.webp",
+      "2": "assets/mirror/cryo/039/stage-2.webp",
+      "3": "assets/mirror/cryo/039/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-040",
+    "nameJa": "スカーク",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/040/stage-1.webp",
+      "2": "assets/mirror/cryo/040/stage-2.webp",
+      "3": "assets/mirror/cryo/040/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-041",
+    "nameJa": "七七",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/041/stage-1.webp",
+      "2": "assets/mirror/cryo/041/stage-2.webp",
+      "3": "assets/mirror/cryo/041/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-042",
+    "nameJa": "レイラ",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/042/stage-1.webp",
+      "2": "assets/mirror/cryo/042/stage-2.webp",
+      "3": "assets/mirror/cryo/042/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-043",
+    "nameJa": "ガイア",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/043/stage-1.webp",
+      "2": "assets/mirror/cryo/043/stage-2.webp",
+      "3": "assets/mirror/cryo/043/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-044",
+    "nameJa": "申鶴",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/044/stage-1.webp",
+      "2": "assets/mirror/cryo/044/stage-2.webp",
+      "3": "assets/mirror/cryo/044/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-045",
+    "nameJa": "ロサリア",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/045/stage-1.webp",
+      "2": "assets/mirror/cryo/045/stage-2.webp",
+      "3": "assets/mirror/cryo/045/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-046",
+    "nameJa": "ミカ",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/046/stage-1.webp",
+      "2": "assets/mirror/cryo/046/stage-2.webp",
+      "3": "assets/mirror/cryo/046/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-047",
+    "nameJa": "エスコフィエ",
+    "element": "cryo",
+    "sourceSheet": "05_cryo_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/047/stage-1.webp",
+      "2": "assets/mirror/cryo/047/stage-2.webp",
+      "3": "assets/mirror/cryo/047/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-048",
+    "nameJa": "ローエン",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/048/stage-1.webp",
+      "2": "assets/mirror/cryo/048/stage-2.webp",
+      "3": "assets/mirror/cryo/048/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-049",
+    "nameJa": "甘雨",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/049/stage-1.webp",
+      "2": "assets/mirror/cryo/049/stage-2.webp",
+      "3": "assets/mirror/cryo/049/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-050",
+    "nameJa": "ディオナ",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/050/stage-1.webp",
+      "2": "assets/mirror/cryo/050/stage-2.webp",
+      "3": "assets/mirror/cryo/050/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-051",
+    "nameJa": "アーロイ",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/051/stage-1.webp",
+      "2": "assets/mirror/cryo/051/stage-2.webp",
+      "3": "assets/mirror/cryo/051/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-052",
+    "nameJa": "リオセスリ",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/052/stage-1.webp",
+      "2": "assets/mirror/cryo/052/stage-2.webp",
+      "3": "assets/mirror/cryo/052/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-053",
+    "nameJa": "シャルロット",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/053/stage-1.webp",
+      "2": "assets/mirror/cryo/053/stage-2.webp",
+      "3": "assets/mirror/cryo/053/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-054",
+    "nameJa": "シトラリ",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/054/stage-1.webp",
+      "2": "assets/mirror/cryo/054/stage-2.webp",
+      "3": "assets/mirror/cryo/054/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-055",
+    "nameJa": "サンドローネ",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/055/stage-1.webp",
+      "2": "assets/mirror/cryo/055/stage-2.webp",
+      "3": "assets/mirror/cryo/055/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-056",
+    "nameJa": "エウルア",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/056/stage-1.webp",
+      "2": "assets/mirror/cryo/056/stage-2.webp",
+      "3": "assets/mirror/cryo/056/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-057",
+    "nameJa": "重雲",
+    "element": "cryo",
+    "sourceSheet": "06_cryo_02.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/057/stage-1.webp",
+      "2": "assets/mirror/cryo/057/stage-2.webp",
+      "3": "assets/mirror/cryo/057/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-058",
+    "nameJa": "フレミネ",
+    "element": "cryo",
+    "sourceSheet": "07_cryo_03.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/058/stage-1.webp",
+      "2": "assets/mirror/cryo/058/stage-2.webp",
+      "3": "assets/mirror/cryo/058/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-059",
+    "nameJa": "アナスターシャ",
+    "element": "cryo",
+    "sourceSheet": "07_cryo_03.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/cryo/059/stage-1.webp",
+      "2": "assets/mirror/cryo/059/stage-2.webp",
+      "3": "assets/mirror/cryo/059/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "cryo-060",
+    "nameJa": "旅人（氷）",
+    "element": "cryo",
+    "sourceSheet": "07_cryo_03.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/cryo/060/stage-1.webp",
+      "2": "assets/mirror/cryo/060/stage-2.webp",
+      "3": "assets/mirror/cryo/060/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-061",
+    "nameJa": "アリョーシャ",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/061/stage-1.webp",
+      "2": "assets/mirror/electro/061/stage-2.webp",
+      "3": "assets/mirror/electro/061/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-062",
+    "nameJa": "刻晴",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/062/stage-1.webp",
+      "2": "assets/mirror/electro/062/stage-2.webp",
+      "3": "assets/mirror/electro/062/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-063",
+    "nameJa": "クロリンデ",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/063/stage-1.webp",
+      "2": "assets/mirror/electro/063/stage-2.webp",
+      "3": "assets/mirror/electro/063/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-064",
+    "nameJa": "久岐忍",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/064/stage-1.webp",
+      "2": "assets/mirror/electro/064/stage-2.webp",
+      "3": "assets/mirror/electro/064/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-065",
+    "nameJa": "雷電将軍",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/065/stage-1.webp",
+      "2": "assets/mirror/electro/065/stage-2.webp",
+      "3": "assets/mirror/electro/065/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-066",
+    "nameJa": "セノ",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/066/stage-1.webp",
+      "2": "assets/mirror/electro/066/stage-2.webp",
+      "3": "assets/mirror/electro/066/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-067",
+    "nameJa": "イアンサ",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/067/stage-1.webp",
+      "2": "assets/mirror/electro/067/stage-2.webp",
+      "3": "assets/mirror/electro/067/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-068",
+    "nameJa": "フィッシュル",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/068/stage-1.webp",
+      "2": "assets/mirror/electro/068/stage-2.webp",
+      "3": "assets/mirror/electro/068/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-069",
+    "nameJa": "九条裟羅",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/069/stage-1.webp",
+      "2": "assets/mirror/electro/069/stage-2.webp",
+      "3": "assets/mirror/electro/069/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-070",
+    "nameJa": "オロルン",
+    "element": "electro",
+    "sourceSheet": "08_electro_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/070/stage-1.webp",
+      "2": "assets/mirror/electro/070/stage-2.webp",
+      "3": "assets/mirror/electro/070/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-071",
+    "nameJa": "セトス",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/071/stage-1.webp",
+      "2": "assets/mirror/electro/071/stage-2.webp",
+      "3": "assets/mirror/electro/071/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-072",
+    "nameJa": "八重神子",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/072/stage-1.webp",
+      "2": "assets/mirror/electro/072/stage-2.webp",
+      "3": "assets/mirror/electro/072/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-073",
+    "nameJa": "リサ",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/073/stage-1.webp",
+      "2": "assets/mirror/electro/073/stage-2.webp",
+      "3": "assets/mirror/electro/073/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-074",
+    "nameJa": "ヴァレサ",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/074/stage-1.webp",
+      "2": "assets/mirror/electro/074/stage-2.webp",
+      "3": "assets/mirror/electro/074/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-075",
+    "nameJa": "レザー",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/075/stage-1.webp",
+      "2": "assets/mirror/electro/075/stage-2.webp",
+      "3": "assets/mirror/electro/075/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-076",
+    "nameJa": "北斗",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/076/stage-1.webp",
+      "2": "assets/mirror/electro/076/stage-2.webp",
+      "3": "assets/mirror/electro/076/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-077",
+    "nameJa": "ドリー",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/077/stage-1.webp",
+      "2": "assets/mirror/electro/077/stage-2.webp",
+      "3": "assets/mirror/electro/077/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-078",
+    "nameJa": "フリンズ",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/078/stage-1.webp",
+      "2": "assets/mirror/electro/078/stage-2.webp",
+      "3": "assets/mirror/electro/078/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-079",
+    "nameJa": "イネファ",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/079/stage-1.webp",
+      "2": "assets/mirror/electro/079/stage-2.webp",
+      "3": "assets/mirror/electro/079/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-080",
+    "nameJa": "バレリー",
+    "element": "electro",
+    "sourceSheet": "09_electro_02.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/080/stage-1.webp",
+      "2": "assets/mirror/electro/080/stage-2.webp",
+      "3": "assets/mirror/electro/080/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-081",
+    "nameJa": "ミティヤ",
+    "element": "electro",
+    "sourceSheet": "10_electro_03.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/081/stage-1.webp",
+      "2": "assets/mirror/electro/081/stage-2.webp",
+      "3": "assets/mirror/electro/081/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-082",
+    "nameJa": "ダニカ",
+    "element": "electro",
+    "sourceSheet": "10_electro_03.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/electro/082/stage-1.webp",
+      "2": "assets/mirror/electro/082/stage-2.webp",
+      "3": "assets/mirror/electro/082/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "electro-083",
+    "nameJa": "旅人（雷）",
+    "element": "electro",
+    "sourceSheet": "10_electro_03.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/electro/083/stage-1.webp",
+      "2": "assets/mirror/electro/083/stage-2.webp",
+      "3": "assets/mirror/electro/083/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-084",
+    "nameJa": "楓原万葉",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/084/stage-1.webp",
+      "2": "assets/mirror/anemo/084/stage-2.webp",
+      "3": "assets/mirror/anemo/084/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-085",
+    "nameJa": "ジン",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/085/stage-1.webp",
+      "2": "assets/mirror/anemo/085/stage-2.webp",
+      "3": "assets/mirror/anemo/085/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-086",
+    "nameJa": "リネット",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/086/stage-1.webp",
+      "2": "assets/mirror/anemo/086/stage-2.webp",
+      "3": "assets/mirror/anemo/086/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-087",
+    "nameJa": "ファルカ",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/087/stage-1.webp",
+      "2": "assets/mirror/anemo/087/stage-2.webp",
+      "3": "assets/mirror/anemo/087/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-088",
+    "nameJa": "早柚",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/088/stage-1.webp",
+      "2": "assets/mirror/anemo/088/stage-2.webp",
+      "3": "assets/mirror/anemo/088/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-089",
+    "nameJa": "ウェンティ",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/089/stage-1.webp",
+      "2": "assets/mirror/anemo/089/stage-2.webp",
+      "3": "assets/mirror/anemo/089/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-090",
+    "nameJa": "チャスカ",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/090/stage-1.webp",
+      "2": "assets/mirror/anemo/090/stage-2.webp",
+      "3": "assets/mirror/anemo/090/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-091",
+    "nameJa": "ファルザン",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/091/stage-1.webp",
+      "2": "assets/mirror/anemo/091/stage-2.webp",
+      "3": "assets/mirror/anemo/091/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-092",
+    "nameJa": "ヤフォダ",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/092/stage-1.webp",
+      "2": "assets/mirror/anemo/092/stage-2.webp",
+      "3": "assets/mirror/anemo/092/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-093",
+    "nameJa": "スクロース",
+    "element": "anemo",
+    "sourceSheet": "11_anemo_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/093/stage-1.webp",
+      "2": "assets/mirror/anemo/093/stage-2.webp",
+      "3": "assets/mirror/anemo/093/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-094",
+    "nameJa": "放浪者",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/094/stage-1.webp",
+      "2": "assets/mirror/anemo/094/stage-2.webp",
+      "3": "assets/mirror/anemo/094/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-095",
+    "nameJa": "閑雲",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/095/stage-1.webp",
+      "2": "assets/mirror/anemo/095/stage-2.webp",
+      "3": "assets/mirror/anemo/095/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-096",
+    "nameJa": "藍硯",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/096/stage-1.webp",
+      "2": "assets/mirror/anemo/096/stage-2.webp",
+      "3": "assets/mirror/anemo/096/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-097",
+    "nameJa": "鹿野院平蔵",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/097/stage-1.webp",
+      "2": "assets/mirror/anemo/097/stage-2.webp",
+      "3": "assets/mirror/anemo/097/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-098",
+    "nameJa": "夢見月瑞希",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/098/stage-1.webp",
+      "2": "assets/mirror/anemo/098/stage-2.webp",
+      "3": "assets/mirror/anemo/098/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-099",
+    "nameJa": "イファ",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/099/stage-1.webp",
+      "2": "assets/mirror/anemo/099/stage-2.webp",
+      "3": "assets/mirror/anemo/099/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-100",
+    "nameJa": "プルーネ",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/100/stage-1.webp",
+      "2": "assets/mirror/anemo/100/stage-2.webp",
+      "3": "assets/mirror/anemo/100/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-101",
+    "nameJa": "魈",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/101/stage-1.webp",
+      "2": "assets/mirror/anemo/101/stage-2.webp",
+      "3": "assets/mirror/anemo/101/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-102",
+    "nameJa": "ヴェスナ",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/anemo/102/stage-1.webp",
+      "2": "assets/mirror/anemo/102/stage-2.webp",
+      "3": "assets/mirror/anemo/102/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "anemo-103",
+    "nameJa": "旅人（風）",
+    "element": "anemo",
+    "sourceSheet": "12_anemo_02.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/anemo/103/stage-1.webp",
+      "2": "assets/mirror/anemo/103/stage-2.webp",
+      "3": "assets/mirror/anemo/103/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-104",
+    "nameJa": "鍾離",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/104/stage-1.webp",
+      "2": "assets/mirror/geo/104/stage-2.webp",
+      "3": "assets/mirror/geo/104/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-105",
+    "nameJa": "イルーガ",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/105/stage-1.webp",
+      "2": "assets/mirror/geo/105/stage-2.webp",
+      "3": "assets/mirror/geo/105/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-106",
+    "nameJa": "カチーナ",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/106/stage-1.webp",
+      "2": "assets/mirror/geo/106/stage-2.webp",
+      "3": "assets/mirror/geo/106/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-107",
+    "nameJa": "雲菫",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/107/stage-1.webp",
+      "2": "assets/mirror/geo/107/stage-2.webp",
+      "3": "assets/mirror/geo/107/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-108",
+    "nameJa": "ナヴィア",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/108/stage-1.webp",
+      "2": "assets/mirror/geo/108/stage-2.webp",
+      "3": "assets/mirror/geo/108/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-109",
+    "nameJa": "荒瀧一斗",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/109/stage-1.webp",
+      "2": "assets/mirror/geo/109/stage-2.webp",
+      "3": "assets/mirror/geo/109/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-110",
+    "nameJa": "ノエル",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/110/stage-1.webp",
+      "2": "assets/mirror/geo/110/stage-2.webp",
+      "3": "assets/mirror/geo/110/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-111",
+    "nameJa": "アルベド",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/111/stage-1.webp",
+      "2": "assets/mirror/geo/111/stage-2.webp",
+      "3": "assets/mirror/geo/111/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-112",
+    "nameJa": "茲白",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/112/stage-1.webp",
+      "2": "assets/mirror/geo/112/stage-2.webp",
+      "3": "assets/mirror/geo/112/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-113",
+    "nameJa": "千織",
+    "element": "geo",
+    "sourceSheet": "13_geo_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/113/stage-1.webp",
+      "2": "assets/mirror/geo/113/stage-2.webp",
+      "3": "assets/mirror/geo/113/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-114",
+    "nameJa": "シロネン",
+    "element": "geo",
+    "sourceSheet": "14_geo_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/114/stage-1.webp",
+      "2": "assets/mirror/geo/114/stage-2.webp",
+      "3": "assets/mirror/geo/114/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-115",
+    "nameJa": "ゴロー",
+    "element": "geo",
+    "sourceSheet": "14_geo_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/115/stage-1.webp",
+      "2": "assets/mirror/geo/115/stage-2.webp",
+      "3": "assets/mirror/geo/115/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-116",
+    "nameJa": "リンネア",
+    "element": "geo",
+    "sourceSheet": "14_geo_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/116/stage-1.webp",
+      "2": "assets/mirror/geo/116/stage-2.webp",
+      "3": "assets/mirror/geo/116/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-117",
+    "nameJa": "凝光",
+    "element": "geo",
+    "sourceSheet": "14_geo_02.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/geo/117/stage-1.webp",
+      "2": "assets/mirror/geo/117/stage-2.webp",
+      "3": "assets/mirror/geo/117/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "geo-118",
+    "nameJa": "旅人（岩）",
+    "element": "geo",
+    "sourceSheet": "14_geo_02.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/geo/118/stage-1.webp",
+      "2": "assets/mirror/geo/118/stage-2.webp",
+      "3": "assets/mirror/geo/118/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-119",
+    "nameJa": "ナヒーダ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/119/stage-1.webp",
+      "2": "assets/mirror/dendro/119/stage-2.webp",
+      "3": "assets/mirror/dendro/119/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-120",
+    "nameJa": "白朮",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/120/stage-1.webp",
+      "2": "assets/mirror/dendro/120/stage-2.webp",
+      "3": "assets/mirror/dendro/120/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-121",
+    "nameJa": "ラウマ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/121/stage-1.webp",
+      "2": "assets/mirror/dendro/121/stage-2.webp",
+      "3": "assets/mirror/dendro/121/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-122",
+    "nameJa": "ネフェル",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 2,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/122/stage-1.webp",
+      "2": "assets/mirror/dendro/122/stage-2.webp",
+      "3": "assets/mirror/dendro/122/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-123",
+    "nameJa": "ティナリ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 3,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/123/stage-1.webp",
+      "2": "assets/mirror/dendro/123/stage-2.webp",
+      "3": "assets/mirror/dendro/123/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-124",
+    "nameJa": "コレイ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 3,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/124/stage-1.webp",
+      "2": "assets/mirror/dendro/124/stage-2.webp",
+      "3": "assets/mirror/dendro/124/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-125",
+    "nameJa": "アルハイゼン",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 4,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/125/stage-1.webp",
+      "2": "assets/mirror/dendro/125/stage-2.webp",
+      "3": "assets/mirror/dendro/125/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-126",
+    "nameJa": "綺良々",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 4,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/126/stage-1.webp",
+      "2": "assets/mirror/dendro/126/stage-2.webp",
+      "3": "assets/mirror/dendro/126/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-127",
+    "nameJa": "カーヴェ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 5,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/127/stage-1.webp",
+      "2": "assets/mirror/dendro/127/stage-2.webp",
+      "3": "assets/mirror/dendro/127/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-128",
+    "nameJa": "キィニチ",
+    "element": "dendro",
+    "sourceSheet": "15_dendro_01.jpg",
+    "row": 5,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/128/stage-1.webp",
+      "2": "assets/mirror/dendro/128/stage-2.webp",
+      "3": "assets/mirror/dendro/128/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-129",
+    "nameJa": "エミリエ",
+    "element": "dendro",
+    "sourceSheet": "16_dendro_02.jpg",
+    "row": 1,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/129/stage-1.webp",
+      "2": "assets/mirror/dendro/129/stage-2.webp",
+      "3": "assets/mirror/dendro/129/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-130",
+    "nameJa": "ヨォーヨ",
+    "element": "dendro",
+    "sourceSheet": "16_dendro_02.jpg",
+    "row": 1,
+    "startColumn": 4,
+    "stages": {
+      "1": "assets/mirror/dendro/130/stage-1.webp",
+      "2": "assets/mirror/dendro/130/stage-2.webp",
+      "3": "assets/mirror/dendro/130/stage-3.webp"
+    }
+  },
+  {
+    "assetKey": "dendro-131",
+    "nameJa": "旅人（草）",
+    "element": "dendro",
+    "sourceSheet": "16_dendro_02.jpg",
+    "row": 2,
+    "startColumn": 1,
+    "stages": {
+      "1": "assets/mirror/dendro/131/stage-1.webp",
+      "2": "assets/mirror/dendro/131/stage-2.webp",
+      "3": "assets/mirror/dendro/131/stage-3.webp"
+    }
+  }
+]
