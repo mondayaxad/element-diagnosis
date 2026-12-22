@@ -635,7 +635,7 @@
   }
   // ショップの「購入へ」「読む」から：その診断回の証の詳細を開き、該当の行を見せる（購入・閲覧は今のボタンのまま）
   function openFromHash(root) {
-    var m = /^#sc-rec=([A-Za-z0-9_-]{1,80})(?:&p=(a|b))?$/.exec(location.hash || '');
+    var m = /^#sc-rec=([A-Za-z0-9_-]{1,80})(?:&p=(a|b))?(&go=1)?(?:&src=(sc_[a-z_]{1,29}))?$/.exec(location.hash || '');
     if (!m || !CTX.H) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 続ける */ }
     var x = null; CTX.H.recs.forEach(function (y) { if (y.id === m[1]) x = y; });
@@ -646,6 +646,19 @@
     if (!row) return;
     row.classList.add('sc-hl');
     try { row.scrollIntoView({ block: 'center' }); } catch (e) { /* 続ける */ }
+    // スターコネクトのプロフィールの「解析レポートを購入／読む」から（&go=1）：この記録の今のボタン（購入済みなら読む・未購入なら申込）をそのまま押す。
+    //   どちらを押すかはこの画面が確かめた購入状態で決まる（二重に申し込まない）。見つからなければ行を見せるだけ
+    if (m[3] && m[2]) {
+      var want = m[2] === 'b' ? '完全解析' : '解析レポート', pick = null;
+      row.querySelectorAll(m[2] === 'b' ? '[data-complete-checkout]' : '[data-analysis-checkout]').forEach(function (b) { if (!pick && !b.disabled) pick = b; });
+      if (!pick) row.querySelectorAll('.reads a, .reads button').forEach(function (b) {
+        var t = b.textContent || '';
+        if (!pick && t.indexOf(want) >= 0 && (m[2] === 'b' || t.indexOf('完全') < 0) && t.indexOf('邪眼') < 0) pick = b;
+      });
+      // 計測：どの入口から申し込んだか（GA4 の source。申込の処理には使わない）
+      if (pick && m[4] && pick.hasAttribute('data-source')) pick.setAttribute('data-source', m[4]);
+      if (pick) setTimeout(function () { pick.click(); }, 60);
+    }
   }
 
   // mypage.html から：描画した後に呼ぶ

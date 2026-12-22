@@ -1,57 +1,73 @@
-/* MY MIRROR（ELEMENT TYPE の直下）。色は MIRROR のキャラクターの元素のトークン --mb（base）・--mm（mid）・--mh（highlight）。
-   段階：.mm-s1 元素診断済（低彩度）／.mm-s2 解析済（base→mid）／.mm-s3 完全解析済（base→mid→highlight・専用の枠と静かな光彩）。
-   紋章の素材は黒紺の背景込み（透過ではない）。カードの背景を素材の背景（#02091A）より明るくして lighten で重ね、矩形を目立たせない */
-.mm { position: relative; margin: 10px 0 12px; padding: 18px 18px 16px; border-radius: 16px; background: #0f151d;
-  border: 1px solid rgba(214, 224, 232, .16); color: #e6edf3; overflow: hidden; isolation: isolate; font-variant-numeric: tabular-nums; container-type: inline-size; }
-.mm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.mm-k { font-size: 12px; letter-spacing: .24em; color: #93a1b0; }
-.mm-st { font-size: 13px; color: #c3ccd6; white-space: nowrap; }
-.mm-main { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 14px 0 16px; }
-.mm-em { width: 92px; height: 92px; object-fit: contain; mix-blend-mode: lighten; display: block; }
-.mm-name { min-width: 0; }
-.mm-name b { display: block; font-size: 24px; line-height: 1.3; font-weight: 700; color: #f3f6f9; word-break: keep-all; overflow-wrap: anywhere; }
-.mm-name span { display: block; margin-top: 4px; font-size: 14px; color: #a2afbd; }
-.mm-score { text-align: right; }
-.mm-score span { display: block; font-size: 13px; color: var(--mm-lab); }
-.mm-score strong { display: block; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; color: var(--mm-num); }
-.mm-rows { border-top: 1px solid rgba(214, 224, 232, .16); padding-top: 12px; }
-.mm-row + .mm-row { margin-top: 12px; }
-.mm-rl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
-.mm-rl b { font-size: 15px; color: #eef2f6; }
-.mm-rl span { font-size: 13px; color: #a2afbd; min-width: 0; overflow-wrap: anywhere; }
-.mm-rl em { font-style: normal; font-size: 15px; font-weight: 700; color: var(--mm-pct); }
-.mm-bar { margin-top: 6px; height: 5px; border-radius: 3px; background: rgba(214, 224, 232, .1); overflow: hidden; }
-.mm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--mm-g); }
-
-/* 1：元素診断済（落ち着いた元素色・現行に近い薄い枠） */
-.mm-s1 { --mm-lab: color-mix(in srgb, var(--mm) 45%, #8a98a8); --mm-num: color-mix(in srgb, var(--mm) 45%, #8fa0b2); --mm-pct: color-mix(in srgb, var(--mm) 40%, #a6b3c1);
-  --mm-g: linear-gradient(90deg, color-mix(in srgb, var(--mb) 45%, #56657a), color-mix(in srgb, var(--mm) 45%, #7d8ea2)); }
-/* 2：解析済（鮮やかな元素色の数値とバー・元素色の枠） */
-.mm-s2 { border-color: color-mix(in srgb, var(--mb) 55%, rgba(214, 224, 232, .2)); --mm-lab: var(--mm); --mm-num: var(--mm); --mm-pct: var(--mm);
-  --mm-g: linear-gradient(90deg, var(--mb), var(--mm)); }
-/* 3：完全解析済（白銀〜元素色の微細なグラデーション・静かな光彩・専用の枠） */
-.mm-s3 { border-color: color-mix(in srgb, var(--mm) 40%, rgba(230, 236, 242, .42));
-  background: radial-gradient(120% 90% at 12% 18%, color-mix(in srgb, var(--mb) 26%, #0f151d) 0%, #0f151d 62%), #0f151d;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .03) inset, 0 0 28px color-mix(in srgb, var(--mb) 22%, transparent);
-  --mm-lab: #dfe7ef; --mm-pct: color-mix(in srgb, var(--mh) 55%, #f3f7fb); --mm-g: linear-gradient(90deg, var(--mb), var(--mm) 58%, var(--mh)); }
-.mm-s3::before { content: ''; position: absolute; left: 15%; right: 15%; top: 0; height: 1px; z-index: -1;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mh) 70%, #fff), transparent); }
-.mm-s3 .mm-score strong { background: linear-gradient(180deg, #f6f9fc 10%, var(--mm) 70%, var(--mh)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-
-/* カードの幅で切り替える（スマートフォン・PC の狭い列）：名前が1行に入りやすいよう、紋章・数値を一回り小さく（長い名前は折り返す） */
-@container (max-width: 430px) {
-  .mm-main { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px; margin: 12px 0 14px; }
-  .mm-em { width: 76px; height: 76px; }
-  .mm-name b { font-size: 20px; }
-  .mm-name span { font-size: 13px; }
-  .mm-score strong { font-size: 34px; }
-  .mm-rl { gap: 8px; }
-  .mm-rl span { font-size: 12px; }
+/* MY MIRROR（ELEMENT TYPE のカードの下）。紋章が主役：左に大きな紋章・中央に MY MIRROR と名前・右に一致度・右端に小さなシェブロン。
+   深紺の背景と細い枠。一致度・差し色はキャラの元素（--mb base / --mm mid / --mh highlight）。
+   紋章の素材は黒紺の背景込み（透過ではない）。カードの背景を素材の背景（#02091A）より明るくして lighten で重ね、矩形を目立たせない。
+   素材は変形・切り取り・枠の追加をしない（object-fit: contain） */
+.mm { box-sizing: border-box; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto 16px; align-items: center; gap: 14px; width: 100%;
+  margin: 14px 0; padding: 14px 14px 14px 12px; border-radius: 16px; background: #0f151d; border: 1px solid rgba(214, 224, 232, .16);
+  color: #e6edf3; font: inherit; text-align: left; cursor: pointer; isolation: isolate; font-variant-numeric: tabular-nums; container-type: inline-size;
+  -webkit-tap-highlight-color: transparent; list-style: none; }
+.mm::-webkit-details-marker { display: none; }
+.mm:focus-visible { outline: 2px solid var(--mm); outline-offset: 2px; }
+.mm-em { width: 112px; height: 112px; object-fit: contain; display: block; mix-blend-mode: lighten; }
+.mm-name { min-width: 0; display: block; }
+.mm-k { display: block; font-size: 11px; letter-spacing: .16em; color: #9aa6b2; margin-bottom: 4px; }
+.mm-name b { display: block; font-size: 22px; line-height: 1.3; font-weight: 700; color: #f3f6f9; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-score { text-align: right; display: block; }
+.mm-score span { display: block; font-size: 12px; color: #9aa6b2; }
+.mm-score strong { display: block; font-size: 38px; line-height: 1.05; font-weight: 700; letter-spacing: -.01em; color: var(--mm-num, var(--mm)); white-space: nowrap; }
+.mm-chev { color: #7d8996; justify-self: end; }
+/* 段階：1 は落ち着いた色、2 は鮮やか、3 は base→mid→highlight の文字と静かな光（数値は変えない） */
+.mm-s1 { --mm-num: color-mix(in srgb, var(--mm) 62%, #8a96a2); }
+.mm-s2 { --mm-num: var(--mm); border-color: color-mix(in srgb, var(--mm) 34%, transparent); }
+.mm-s3 { border-color: color-mix(in srgb, var(--mh) 40%, transparent);
+  background: radial-gradient(120% 140% at 12% 50%, color-mix(in srgb, var(--mb) 22%, transparent), transparent 62%), #0f151d;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--mm) 14%, transparent); }
+.mm-s3 .mm-score strong { background: linear-gradient(180deg, var(--mh), var(--mm) 60%, var(--mb)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* スマートフォン：紋章は100px前後、他の要素と重ならない大きさまで */
+@media (max-width: 430px) {
+  .mm { grid-template-columns: 100px minmax(0, 1fr) auto 14px; gap: 10px; padding: 12px 10px 12px 8px; }
+  .mm-em { width: 100px; height: 100px; }
+  .mm-name b { font-size: 19px; }
+  .mm-score strong { font-size: 32px; }
 }
-@container (max-width: 300px) {
-  .mm-main { grid-template-columns: 64px minmax(0, 1fr) auto; }
-  .mm-em { width: 64px; height: 64px; }
-  .mm-name b { font-size: 18px; }
-  .mm-score strong { font-size: 30px; }
+@media (max-width: 340px) {
+  .mm { grid-template-columns: 84px minmax(0, 1fr) auto 12px; gap: 8px; }
+  .mm-em { width: 84px; height: 84px; }
+  .mm-name b { font-size: 17px; }
+  .mm-score strong { font-size: 28px; }
 }
-@media (max-width: 460px) { .mm { padding: 16px 14px 14px; } }
+
+/* MIRROR AWAKENING（カードを押した時）：3段階の紋章・現在地とロック・覚醒の進み具合・本人だけの購入の案内 */
+.mm-aw { cursor: auto; display: block; padding: 18px 16px 16px; margin: 0; text-align: center; grid-template-columns: none; }
+.mm-aw .aw-k { margin: 0; font-size: 11px; letter-spacing: .2em; color: #9aa6b2; }
+.mm-aw .aw-name { margin: 6px 0 0; font-size: 20px; font-weight: 700; color: #f3f6f9; }
+.mm-aw .aw-name span { display: block; font-size: 13px; font-weight: 500; color: var(--mm); margin-top: 2px; }
+.mm-aw .aw-hero img { width: 160px; height: 160px; object-fit: contain; mix-blend-mode: lighten; margin: 8px auto 4px; display: block; }
+.mm-aw .aw-msg { margin: 0 0 8px; color: var(--mh); font-weight: 700; letter-spacing: .06em; }
+.mm-aw .aw-prog { height: 5px; border-radius: 3px; background: rgba(214, 224, 232, .1); overflow: hidden; margin: 8px 4px 14px; }
+.mm-aw .aw-prog i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mb), var(--mm)); }
+.mm-aw.mm-s3 .aw-prog i { background: linear-gradient(90deg, var(--mb), var(--mm) 55%, var(--mh)); }
+.mm-aw .aw-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.aw-t { border: 1px solid rgba(214, 224, 232, .12); border-radius: 12px; padding: 8px 4px 10px; }
+.aw-t .aw-img img { width: 72px; height: 72px; object-fit: contain; mix-blend-mode: lighten; display: block; margin: 0 auto; }
+.aw-t b { display: block; font-size: 13px; color: #e6edf3; margin-top: 4px; }
+.aw-t em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 11px; color: #8a96a2; margin-top: 2px; }
+.aw-now { border-color: color-mix(in srgb, var(--mm) 55%, transparent); }
+.aw-now em { color: var(--mm); font-weight: 700; }
+.aw-lock .aw-img img { opacity: .28; filter: grayscale(.85); }
+.mm-aw .aw-ctas { display: grid; gap: 8px; margin-top: 14px; }
+.aw-cta { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--mm) 45%, transparent); color: #f3f6f9; text-decoration: none; font-weight: 700; text-align: left; }
+.aw-cta.main { background: color-mix(in srgb, var(--mb) 30%, #0f151d); border-color: color-mix(in srgb, var(--mh) 50%, transparent); }
+.aw-cta em { font-style: normal; font-weight: 500; font-size: 13px; color: #b9c4cf; white-space: nowrap; }
+.mm-aw .aw-note { margin: 12px 0 0; font-size: 12px; color: #8a96a2; }
+.mm-aw.aw-new .aw-hero img { animation: aw-rise 1.6s ease-out both; }
+.mm-aw.aw-new .aw-now { animation: aw-glow 1.8s ease-out .4s both; }
+@keyframes aw-rise { 0% { opacity: 0; transform: scale(.86); filter: brightness(2.2) blur(2px); } 60% { opacity: 1; filter: brightness(1.4); } 100% { transform: none; filter: none; } }
+@keyframes aw-glow { 40% { box-shadow: 0 0 22px color-mix(in srgb, var(--mm) 55%, transparent); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .mm-aw.aw-new .aw-hero img, .mm-aw.aw-new .aw-now { animation: none; } }
+/* /t/（スクリプトなし）：details で開く */
+.mm-d { margin: 14px 0; }
+.mm-d > .mm { margin: 0; }
+.mm-d[open] > .mm .mm-chev { transform: rotate(90deg); }
+.mm-d > .mm-aw { margin-top: 8px; border-radius: 16px; background: #0f151d; border: 1px solid rgba(214, 224, 232, .16); }

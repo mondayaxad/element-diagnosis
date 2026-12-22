@@ -68,15 +68,19 @@
     var type = document.body && document.body.getAttribute('data-type-code');
     return /^(PY|HY|CR|EL|AN|GE|DE)(SW|CM|PL|CT|BW)$/.test(type || '') ? type : null;
   }
+  // 計測の入口：スターコネクトのプロフィールから来た時だけ ?src=sc_…（英小文字と _ のみ）。それ以外は type_page（申込の処理には使わない）
+  function srcOf() {
+    try { var v = new URLSearchParams(location.search).get('src') || ''; return /^sc_[a-z_]{1,29}$/.test(v) ? v : 'type_page'; } catch (e) { return 'type_page'; }
+  }
   function prepare() {
     var type = typeCode();
     if (!type) return null;
     if (inflight) return inflight;
     if (!attempt) {
       attempt = newAttempt();
-      try { gaRef = window.EdAnalytics && window.EdAnalytics.checkoutRef('type_page'); } catch (e) { gaRef = null; }
+      try { gaRef = window.EdAnalytics && window.EdAnalytics.checkoutRef(srcOf()); } catch (e) { gaRef = null; }
     }
-    var body = { type: type, attempt: attempt, source: 'type_page' };
+    var body = { type: type, attempt: attempt, source: srcOf() };
     if (gaRef) body.ga = gaRef;
     inflight = fetch('/api/type-report?op=buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
       body: JSON.stringify(body) })
@@ -98,7 +102,7 @@
           if (Number.isInteger(b.amount) && b.amount > 0 && typeof window.gtag === 'function') {
             try {
               window.gtag('event', 'begin_checkout', {
-                product_id: productId, type_code: typeCode(), source: 'type_page', currency: 'JPY', value: b.amount,
+                product_id: productId, type_code: typeCode(), source: srcOf(), currency: 'JPY', value: b.amount,
                 items: [{ item_id: productId, item_name: 'タイプ別レポート', price: b.amount, quantity: 1 }],
               });
             } catch (e) { /* 計測できなくても決済に進む */ }
