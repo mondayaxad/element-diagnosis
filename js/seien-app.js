@@ -420,7 +420,9 @@
       return '<a class="shelf-item" href="#/p/' + esc(p.slug) + '"' + pac(p) + '><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード" loading="lazy"><span class="cap"><b>' + esc(p.name) + '</b>' + esc(subLabel(p)) + (p.sample ? '・見本' : '') + '</span></a>';
     }).join('') + '</div>';
   }
-  function makerLink(label, cls) { return STANDALONE ? '<button class="' + cls + '" data-act="maker">' + label + '</button>' : '<a class="' + cls + '" href="' + CARD_MAKER + '">' + label + '</a>'; }
+  // カードの編集画面へ。すでにカードがある・未診断の時だけ edit=1（作成画面が元素診断の案内を出す。新しく作る時は出さない）
+  function cardEditHref(m) { return CARD_MAKER + (LIVE.on && m && (hasCard(m) || localCardPreview()) ? '&edit=1' + (LIVE.account && LIVE.account.hasDiagnosis ? '&dg=1' : '') : ''); }
+  function makerLink(label, cls) { return STANDALONE ? '<button class="' + cls + '" data-act="maker">' + label + '</button>' : '<a class="' + cls + '" href="' + esc(cardEditHref(guest() ? null : me())) + '">' + label + '</a>'; }
   function realm(k, ja, en, sub, href) { return '<a class="realm" href="' + href + '"><span class="realm-emb">' + EMB[k] + '</span><span class="en">' + en + '</span><b>' + ja + '</b><span class="sub">' + sub + '</span></a>'; }
   V.card = function () {
     if (guest()) {
@@ -710,7 +712,7 @@
     if (p.id === S.me && !guest() && !UI.previewAs) {   // 本人：名前の近くに本人の商品を1件（未診断は診断、通常保有は完全、完全保有は読む）
       var mr = recordsOf(S.me).filter(function (r) { return r.kind !== 'jagan'; })[0];
       // 実データ：記録は「私の記録」側にある。診断済みなら、タイプを出す設定へ（未診断の時だけ診断へ）
-      if (!mr && LIVE.on) { var dgx = me().diagnosis; if (!LIVE.account || !LIVE.account.hasDiagnosis) j.push('<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>'); else if (!(dgx && dgx.consented && dgx.label)) j.push('<a class="jump" href="#/settings">' + EMB.eti + '診断タイプを表示する</a>'); }
+      if (!mr && LIVE.on) { if (!LIVE.account || !LIVE.account.hasDiagnosis) j.push('<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>'); }
       else if (!mr) j.push(STANDALONE ? '<button class="jump" data-act="rediag">' + EMB.eti + '診断して結果を見る</button>' : '<a class="jump" href="/">' + EMB.eti + '診断して結果を見る</a>');
       else { var mt = C.proofTier(mr), mk = mt === 'diagnosed' ? 'self_insight' : 'self_complete', mo = offerOf(mk, { record: mr.id });
         if (mt === 'complete') j.push('<a class="jump" href="#/archive">' + I.book + 'レポートを読む</a>');
@@ -749,7 +751,7 @@
       ['元素診断と連携する', hasK('element'), 'link:/'],
       ['邪眼診断と連携する', hasK('jagan'), 'link:#/archive'],
     ];
-    // 実データ：診断の記録は「私の記録」側。診断済みなら「診断タイプを表示する」、邪眼は私の記録で見る（ここでは数えない）
+    // 実データ：診断の記録は「私の記録」側。邪眼は私の記録で見る（ここでは数えない）
     if (LIVE.on) {
       var dgy = m.diagnosis && m.diagnosis.consented && m.diagnosis.label, hasD = !!(LIVE.account && LIVE.account.hasDiagnosis);
       steps = steps.filter(function (x) { return x[0] !== '元素診断と連携する' && x[0] !== '邪眼診断と連携する'; });
@@ -844,7 +846,7 @@
   function cardFigure(p, o) {
     var owner = o.own && !UI.previewAs, img = LIVE.on && o.own ? liveOwnCardHtml(p) : hasCard(p) ? '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード" loading="lazy"></figure>' : (o.own ? ownCardHtml(p) : '');
     if (!img) return '';
-    var acts = owner && o.home && o.edit ? '<div class="card-acts"><button class="chip-btn" data-act="png">' + I.download + '画像を保存</button>' + makerLink(I.card + 'カードを編集', 'chip-btn') + '</div>' : '';
+    var acts = owner && o.home && o.edit ? '<div class="card-acts"><button class="chip-btn" data-act="png">' + I.download + '画像を保存</button>' + (LIVE.on ? '' : makerLink(I.card + 'カードを編集', 'chip-btn')) + '</div>' : '';
     return '<div class="card-wrap">' + img + acts + '</div>';
   }
   // v6.2 S6：領域の見出し（公開 URL と同じ名前）
@@ -897,7 +899,7 @@
   function v63Own(o) { return o.own && !UI.previewAs && o.home; }
   // 見出しの右に「編集」（本人だけ・見え方の確認中は出さない）
   function v63Head(area, title, act, o, sub) {
-    var ed = act && v63Own(o) ? '<button class="sec-ed" data-act="' + act + '" aria-label="' + esc(title) + 'を編集">' + I.edit + '<span>編集</span></button>' : '';
+    var ed = act && v63Own(o) ? '<button class="sec-ed" data-act="' + act + '" aria-label="' + esc(act === 'card-edit' ? 'プロフィールカード' : title) + 'を編集">' + I.edit + '<span>編集</span></button>' : '';
     if (sub) return '<div class="v63-sh"><h3>' + esc(title) + '</h3>' + ed + '</div>';
     return '<div class="v63-h"><h2 class="area-h" data-area="' + area + '"><span class="en">' + (SEC_EN_AREA[area] || '') + '</span>' + esc(title) + '</h2>' + ed + '</div>';
   }
@@ -983,9 +985,10 @@
     if (isOn('party')) { var px = SEC.party(p, o); if (px || own) party = v63Head('', 'お気に入り編成', 'party-edit', o, true) + (px || v63Empty('party-edit', 'お気に入りの編成を登録する（4人を選ぶだけ）', o)); }
     var uid = typeof uidRow === 'function' ? uidRow(p, o) : '';
     var jr = favV63(p, o) + elbV63(p, o) + basicV63(p, o) + (uid ? '<div class="v63-uid">' + uid + '</div>' : '') + party + playV63(p, o);
-    if (card || jr) { body += '<span id="pf-journey"></span>' + v63Head('journey', '私の旅', '', o) + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + '<div class="v63-j">' + jr + '</div>'; shown++; }
+    if (card || jr) { body += '<span id="pf-journey"></span>' + v63Head('journey', '私の旅', 'card-edit', o) + (card ? '<div class="pf-record" id="pf-record">' + card + '</div>' : '') + '<div class="v63-j">' + jr + '</div>'; shown++; }
     // 私らしさ（診断。本人が飾った時だけ）
     var self = order.filter(function (b) { return b.area === 'self'; }).map(bl).join('');
+    if (LIVE.on && !self) self = bl({ id: 'eti', idx: 0 });   // ETI は隠せない（12/22）：項目の表示の設定に関わらず出す
     if (self) { body += v63Head('self', S6_AREA.self, '', o) + self; seenA.self = 1; }
     // 価値観（大切にしていること）
     if (isOn('values') || own) { var vv = valuesV63(p, o); if (vv) { body += vv; shown++; } }
@@ -1139,7 +1142,7 @@
     var bv = bodyV63(p, o, vis, order, raw); body += bv.html; shown += bv.shown; seen.self = bv.seen.self;
     h += '<div class="pf-blocks">' + (o.edit ? '<button class="ins" data-act="add-sec" data-after="-1" aria-label="先頭にブロックを追加">' + I.plus + '</button>' : '') + body + '</div>';
     if (o.edit) h += '<button class="add-sec" data-act="add-sec">' + I.plus + 'ブロックを追加</button>';
-    else if (owner && P1 && o.home) h += growGuide(m);
+    else if (!LIVE.on && owner && P1 && o.home) h += growGuide(m);   // 12/22：「プロフィールを充実させる」は公開初期は出さない（デモの画面だけ）
     else if (!shown && !paraOf(p)) h += '<p class="faint">まだブロックがありません。</p>';
     if (!o.own && p.hidden.length && F('interaction')) h += '<div class="locked-note">' + I.lock + '<span>旅の仲間になると見られる項目：' + p.hidden.map(function (k) { return esc(FIELD_LABEL[k] || k); }).join('・') + '</span></div>';
     if (!o.own && !p.diagnosis && !seen.self) h += '<div class="pf-understand"><a href="#/compat/' + esc(p.slug) + '" data-auth>' + EMB.others + '<span><b>共通点と関わり方を見る</b><span>好きなもの・遊び方から、もう少し知る</span></span>' + I.chev + '</a></div>';
@@ -2067,11 +2070,7 @@
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
       '<p class="faint">「ログインしている会員」「旅の仲間だけ」を選ぶと、購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めます。</p>' +
       '<button class="btn line block" type="submit">保存する</button></form>';
-    // 追補v2 §3：私らしさ（証と5つの傾向の一体カード）の ON/OFF は設定に集約する（既定 ON・私の記録に独立した切り替えは置かない）。
-    //   v6.5（12/18）の「私の記録で飾る」より追補v2を優先。表示するのは最新の元素診断の記録。邪眼は公開用の傾向が決まるまで出さない
-    var dgOn = !!(m.diagnosis && m.diagnosis.consented && m.diagnosis.label);
-    h += '<h2 class="sec-title">私らしさ</h2><div class="panel"><div class="setting"><span class="t"><b>私らしさを表示する</b><span>元素の証と、同じ診断の5つの傾向を1枚で表示します。' + (A.hasDiagnosis ? '' : '診断すると表示できます。') + '</span></span>' +
-      toggle('liveDiag', dgOn, ' data-live-diag="1"' + (A.hasDiagnosis ? '' : ' disabled')) + '</div><p class="faint">邪眼診断は、公開用の傾向の準備が整うまでページに表示しません。診断の回答・本人だけの数値・購入したレポートの本文は公開しません。</p></div>';
+    // 12/22：私らしさ（ETI）はいつも表示する。ON/OFF は置かない（サーバーも隠す操作を受け付けない）
     var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
     h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
     return { title: '設定', back: '#/me', body: h + '</div>' };
@@ -3129,7 +3128,6 @@
       return h + (o.own ? '' : sharedOfferBlock(p));
     }
     if (own) {
-      if (A.hasDiagnosis && p.diagnosis && p.diagnosis.consented === false) return '<div class="self-empty"><p class="faint">私らしさは表示していません。</p><a class="btn line small" href="#/settings">設定で表示する</a></div>';
       return '<div class="self-empty"><p class="faint">診断すると、正式な証と5つの傾向がここに1枚で並びます。</p><div class="self-cta"><a class="btn small" href="/">無料で元素診断する</a><a class="btn line small" href="/jagan/">無料で邪眼診断する</a></div></div>';
     }
     var none = '<p class="faint">' + esc(p.name) + 'さんの診断結果は、まだ公開されていません。</p>';
@@ -3206,10 +3204,12 @@
   // 最終指示（12/22）：見る人の状態でレポートの入口を変える。商品は取り違えない
   //   未会員・他の会員 → タイプ別レポート（35タイプ共通・¥1,000・/type/xxxx#report）。本人 → この記録の解析レポート（¥1,000。私の記録の申込・閲覧をそのまま使う）
   //   「この人の解析レポート」（他の人の個人の解析を買う・読む）は、今の決済と権限が本人専用のため作らない（docs/starconnect/OTHERS_REPORT_GAP.md）
+  // 本人だけ：この記録で持っている商品 { a, b }。確かめられない時は null（段階は「どちらか片方で 2/3」なので、段階から商品は決められない）
+  function mmOwned() { var w = LIVE.on ? (LIVE.account || {}).owned : null; return w && typeof w === 'object' ? { a: w.a === true, b: w.b === true } : null; }
   function reportCtaOf(p, o, code) {
     var own = !!o.own && !UI.previewAs && !guest() && p.id === S.me, A = LIVE.account || {};
     if (own) {
-      var rid = String(A.diagnosisRecordId || ''), read = diagTier(p.diagnosis) !== 'diagnosed';
+      var rid = String(A.diagnosisRecordId || ''), read = !!(mmOwned() && mmOwned().a);
       var kind = read ? 'self_read' : 'self_buy', href = /^[A-Za-z0-9_-]{1,80}$/.test(rid) ? '/mypage#sc-rec=' + rid + '&p=a&go=1&src=sc_' + kind : '/mypage';
       return read ? { kind: kind, label: '解析レポートを読む', href: href, price: '' } : { kind: kind, label: '解析レポートを購入', href: href, price: '税込 ¥1,000' };
     }
@@ -3231,16 +3231,19 @@
     var own = pid === S.me && !guest() && !UI.previewAs, products = [], note = '', compare = '';
     if (own) {
       var rid = String((LIVE.account || {}).diagnosisRecordId || ''), ok = /^[A-Za-z0-9_-]{1,80}$/.test(rid), base = ok ? '/mypage#sc-rec=' + rid : '/mypage';
+      var own2 = mmOwned() || { a: false, b: false }, card = function (k, name, price, desc, has, read, go) {
+        return { kind: 'mm_' + k + (has ? '_read' : ''), main: k === 'complete', name: name, price: price, owned: has, desc: desc, go: has ? read : go,
+          href: ok ? base + '&p=' + (k === 'complete' ? 'b' : 'a') + '&go=1&src=sc_' + (has ? 'self_read' : 'mm_' + k) : base };
+      };
       if (m.tier !== 'complete') {
-        var hasA = m.tier === 'analyzed';
-        products.push({ kind: hasA ? 'mm_analysis_read' : 'mm_analysis', name: '解析レポート', price: '税込 ¥1,000', owned: hasA, desc: '気質・行動傾向への理解を深める。', go: hasA ? '解析レポートを読む' : '解析を解放する',
-          href: ok ? base + '&p=a&go=1&src=sc_' + (hasA ? 'self_read' : 'mm_analysis') : base });
-        products.push({ kind: 'mm_complete', main: true, name: '完全解析レポート', price: hasA ? '追加 税込 ¥2,000' : '税込 ¥3,000', desc: '自己理解を深め、これからの人生に活かす。', go: '完全解析を解放する',
-          href: ok ? base + '&p=b&go=1&src=sc_mm_complete' : base });
+        // 価格は商品ごとに固定（追加 ¥2,000 は廃止済み）。段階は片方で 2/3、両方で 3/3
+        products.push(card('analysis', '解析レポート', '税込 ¥1,000', '気質・行動傾向への理解を深める。', own2.a, '解析レポートを読む', '解析を解放する'));
+        products.push(card('complete', '完全解析レポート', '税込 ¥3,000', '自己理解を深め、これからの人生に活かす。', own2.b, '完全解析を読む', '完全解析を解放する'));
         compare = '#/shop/insight' + (ok ? '/' + rid : '');
+        note = own2.a || own2.b ? (own2.a ? '完全解析レポート' : '解析レポート') + 'もそろうと、最終段階（3/3）に覚醒します。' : 'どちらか1つで 2/3、両方そろうと最終段階（3/3）に覚醒します。';
       } else note = 'すべての段階が覚醒しています。';
     } else note = 'この紋章は' + (p.name || 'この人') + 'さん本人の記録の段階です。';
-    openSheet('<div class="sheet-body mm-sheet">' + window.SC_MIRROR.awaken(m, { products: products, compare: compare, note: note, celebrate: !!celebrate }) + '</div>');
+    openSheet('<div class="sheet-body mm-sheet">' + window.SC_MIRROR.awaken(m, { onlyComplete: own && !!own2 && own2.b && !own2.a, products: products, compare: compare, note: note, celebrate: !!celebrate }) + '</div>');
   }
   // 購入の後に段階が上がった初回だけ、覚醒の演出（本人の端末だけ・記録ごと）
   function mmCheckAwaken(p) {
@@ -4821,7 +4824,7 @@
     openSheet('<div class="pub-confirm"><p class="kicker">公開確認</p><h2 class="sheet-t">ページを公開する</h2><p class="faint">登録したプロフィールは、公開すると誰でも見られます。</p>' +
       '<div class="pc-me">' + av(m, 'md') + '<div><b>' + esc(m.name) + '</b>' + (m.headline ? '<span>' + esc(m.headline) + '</span>' : '') + '</div></div>' +
       '<div class="pc-box"><p class="mini">公開する内容</p><p>' + (items.length ? esc(items.join('・')) : '名前') + '</p><button class="btn line block" data-act="preview-public">' + I.eye + '公開ページを確認</button></div>' +
-      '<div class="pc-box"><p class="mini">つながりの設定</p>' + row('紹介・おすすめへの掲載', listedOn) + row('相性解析の受付', pairOn, '受付できる条件を満たした場合のみ') + row('私らしさ', !!dg, dg ? '証と公開用パラメータを一緒に表示' : '診断の結果があると表示します') +
+      '<div class="pc-box"><p class="mini">つながりの設定</p>' + row('紹介・おすすめへの掲載', listedOn) + row('相性解析の受付', pairOn, '受付できる条件を満たした場合のみ') + row('私らしさ', !!dg, dg ? '証と5つの傾向をいつも表示します' : '診断すると表示されます') +
       '<p class="faint">あとから設定で変更できます。反応した人の表示名は公開されます。</p></div>' +
       '<p class="pc-private">公開対象として登録していない情報、診断の生回答・購入レポート・閲覧数は公開されません。</p>' +
       '<a class="pc-set" href="#/settings" data-act="close-sheet-go">公開設定を変更する ›</a>' +
@@ -5437,6 +5440,7 @@
     }
 
     if (a === 'demo-menu') { demoMenu(); return; }
+    if (a === 'card-edit') { if (STANDALONE) toast('カードの作成画面は Preview 版（/traveler）で開けます。'); else location.href = cardEditHref(me()); return; }
     if (a === 'maker') { toast('カードの作成画面は Preview 版（/traveler）で開けます。'); return; }
     if (a === 'reset') {
       if (!confirm('この端末のデモを初期状態に戻します（他の人には影響しません）。')) return;
@@ -6155,7 +6159,6 @@
       toast(r.ok ? (g.checked ? person(to).name + 'さんにだけ表示します' : '表示を取り消しました') : errText(r.error));
       return;
     }
-    if (LIVE.on && e.target.getAttribute('data-live-diag')) { liveSave({ showDiagnosis: !!e.target.checked }); return; }
     var ff = e.target.closest('#flagsForm');
     if (ff) {
       var flags = {}; flags[e.target.name] = e.target.checked;

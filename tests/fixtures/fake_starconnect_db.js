@@ -50,7 +50,9 @@ function logical(expr) {
 }
 
 function createFakeDb() {
-  const T = { auth_users: [], diagnosis_sessions: [], diagnosis_results: [], jagan_results: [] };
+  const T = { auth_users: [], diagnosis_sessions: [], diagnosis_results: [], jagan_results: [], diagnosis_answers: [] };
+  // 購入の状態（段階の判定が読む表。既定は空＝購入なし）
+  ['record_entitlements', 'complete_orders', 'record_mentor_goals', 'complete_reports', 'complete_legacy_bindings', 'purchase_entitlements', 'legacy_access_blocks', 'account_report_registrations', 'report_deliveries'].forEach((t) => { T[t] = []; });
   Object.keys(UNIQUE).concat(['sc_withdrawn', 'sc_abuse_reports']).forEach((t) => { T[t] = []; });
   const tokens = {};
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -85,6 +87,7 @@ function createFakeDb() {
   function embed(table, row, select) {
     const r = clone(row);
     if (table === 'diagnosis_sessions' && /diagnosis_results\(/.test(select)) r.diagnosis_results = T.diagnosis_results.filter((x) => x.session_id === row.id).map(clone);
+    if (table === 'diagnosis_sessions' && /diagnosis_answers\(/.test(select)) r.diagnosis_answers = T.diagnosis_answers.filter((x) => x.session_id === row.id).map(clone);
     if (table === 'sc_pair_copies' && /sc_pair_orders(!inner)?\(/.test(select)) r.sc_pair_orders = clone(T.sc_pair_orders.find((x) => x.id === row.order_id) || null);
     return r;
   }
@@ -193,6 +196,7 @@ function createFakeDb() {
     T.diagnosis_results.push({ session_id: id, diagnosis_version: 'ETI-2.0', scoring_version: 'ETI-SCORE-2.0.0', v2_scores: scores,
       v2_rankings: { element: [{ name: extra.element || '水' }], weapon: [{ name: extra.weapon || '法器' }], nation: [{ name: extra.nation || '璃月' }] },
       mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: 'ETI-MIRROR-2.1.0' });
+    if (extra.code) T.diagnosis_answers.push({ session_id: id, encoded_answers: extra.code });
     return id;
   }
   // 邪眼診断の記録（見出しだけ。本物の jagan_results の headline と同じ形）

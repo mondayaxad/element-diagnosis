@@ -139,6 +139,8 @@ test('MM-05 内訳は既存の計算（resolver.computeMirror）の値そのま�
   assert.equal(mirrorTierOf({ completeEntitlement: null, analysisAccess: true, legacyAnalysis: true }), 'analyzed');
   assert.equal(mirrorTierOf({ completeEntitlement: 'revoked', analysisAccess: false }), 'diagnosed');
   assert.equal(mirrorTierOf(undefined), 'diagnosed');
+  // 12/22（運営者の決定）：完全解析だけは 2/3。3/3 は両方
+  assert.equal(mirrorTierOf({ completeEntitlement: 'active', analysisAccess: false }), 'analyzed');
 });
 
 test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポートの入口 → MY MIRROR → 5つの傾向（アプリ・/t/）。診断を出していない人には出さない', async () => {
@@ -148,7 +150,7 @@ test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポー�
   assert.match(app, /typeLinks\(code, d\.label, reportCta\(p, o \|\| \{\}, code\)\)/);
   for (const f of ['seien.html', 'lib/seien-page.mjs']) { const s = read(f); assert.ok(s.includes('<script src="/js/sc-mirror.js"></script>') && s.includes('/assets/seien/mirror.css'), f); }
   const srv = read('lib/starconnect.mjs');
-  assert.match(srv, /person\.diagnosis\.tier = tier;\n\s*const mm = await mirrorOf\(ctx\.conn, ctx\.userId, rec, tier\);\n\s*if \(mm\) person\.diagnosis\.mirror = mm;/);
+  assert.match(srv, /person\.diagnosis\.tier = tier;\n\s*const mm = mirrorOf\(rec, tier\);\n\s*if \(mm\) person\.diagnosis\.mirror = mm;/);
   const S = await import('../lib/starconnect-share.mjs');
   const params = { E: 3, O: 4, C: 2, A: 3, THINK: 5 };
   const pp = { name: '澪', blocks: [], diagnosis: { label: '殉愛者', element: '水', weapon: '弓', nation: 'フォンテーヌ', params, consented: true, tier: 'complete', mirror: sample({ tier: 'complete' }) } };
@@ -177,12 +179,16 @@ test('MM-07 レポートの入口：未会員・他の会員はタイプ別レ�
   assert.match(f, /'\/mypage#sc-rec=' \+ rid \+ '&p=a&go=1&src=sc_' \+ kind/);
   assert.match(f, /label: 'タイプ別レポートを購入', href: '\/type\/' \+ code\.toLowerCase\(\) \+ '\?src=sc_' \+ tk \+ '#report'/);
   assert.doesNotMatch(f, /この人の解析レポート/);
-  // 本人の段階（読める）はサーバーの diagnosis.tier だけで決める
-  assert.match(f, /read = diagTier\(p\.diagnosis\) !== 'diagnosed'/);
+  // 12/22：読めるかはサーバーが渡す本人の持ち物で決める（段階 2/3 は完全解析だけでもなるので、段階からは決めない）
+  assert.match(f, /read = !!\(mmOwned\(\) && mmOwned\(\)\.a\)/);
   // 覚醒の購入の案内は本人だけ
   const m = app.slice(app.indexOf('function mmSheet('), app.indexOf('function mmCheckAwaken('));
   assert.match(m, /var own = pid === S\.me && !guest\(\) && !UI\.previewAs, products = \[\]/);
   assert.match(m, /if \(own\) \{/);
+  assert.match(m, /'完全解析レポート', '税込 ¥3,000'/); assert.doesNotMatch(m, /2,000円|追加 税込/, '追加 ¥2,000 は廃止済み');
+  // 完全解析だけの本人：2段目が完全解析、残りが解析
+  const only = MM.awaken(sample({ tier: 'analyzed' }), { onlyComplete: true }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(only, /元素診断 解放済み 完全解析 現在地 解析 /); assert.match(only, /2 ?\/ ?3/);
   // 私の記録：&go=1 は今のボタン（購入済みなら読む・未購入なら申込）を押すだけ。source は sc_ の英小文字だけ
   const mp = read('js/starconnect-mypage.js');
   assert.match(mp, /\(&go=1\)\?\(\?:&src=\(sc_\[a-z_\]\{1,29\}\)\)\?\$\//);

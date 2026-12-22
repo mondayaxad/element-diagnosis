@@ -64,7 +64,9 @@
     var m = clean(m0); o = o || {};
     if (!m) return '';
     var cur = TIERS[m.tier].stage;
-    var tiles = STEP.map(function (x, i) {
+    // 完全解析だけを持つ本人：2段目は完全解析、残りは解析（段階は持っている商品の数）
+    var step = o.onlyComplete && cur === 2 ? [STEP[0], ['analyzed', '完全解析'], ['complete', '解析']] : STEP;
+    var tiles = step.map(function (x, i) {
       var n = i + 1, st = n < cur ? 'done' : n === cur ? 'now' : 'lock';
       return '<li class="aw-t aw-' + st + '"><img src="' + escH(srcOf(m.name, x[0])) + '" alt="' + escH(m.name) + 'の紋章（' + x[1] + '）" width="96" height="96" decoding="async">' +
         '<b>' + x[1] + '</b>' + (st === 'now' ? '<em class="aw-here">現在地</em>' : st === 'lock' ? '<em class="aw-lk" aria-label="未解放">' + LOCK + '</em>' : '<em class="aw-ok">解放済み</em>') + '</li>';
