@@ -3117,9 +3117,11 @@
     var own = !!o.own && !UI.previewAs, card = C.selfCardOf(p.diagnosis), A = LIVE.account || {};
     if (card) {
       // 最終指示（12/22）の並び：ELEMENT TYPE と詳細 → タイプ解説 → 見る人に合わせたレポートの入口 → MY MIRROR → 5つの傾向（5つの傾向の見た目と計算は今のまま）
-      var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p, o) + '</div>';
+      // 12/22：MY MIRROR は ELEMENT TYPE のカードの中（レポートの入口の直下・細い区切り線と余白だけ。独立した外枠は付けない）
+      var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p, o);
       // MY MIRROR：値と解放の段階はサーバーが記録と購入状態から作ったもの（画面では変えない）。押すと MIRROR AWAKENING
-      if (window.SC_MIRROR && p.diagnosis.mirror) { h += window.SC_MIRROR.html(p.diagnosis.mirror); UI.mmPerson = p.id; if (own && p.id === S.me) mmCheckAwaken(p); }
+      if (window.SC_MIRROR && p.diagnosis.mirror) { var mmh = window.SC_MIRROR.html(p.diagnosis.mirror); if (mmh) { h += '<hr class="mm-sep">' + mmh; UI.mmPerson = p.id; if (own && p.id === S.me) mmCheckAwaken(p); } }
+      h += '</div>';
       h += '<div class="self-card prm-card"' + ' style="--el:' + elColor(card.element) + '"><div class="prm5">' + card.params.map(function (x) { return paramRow5({ key: x.key, level: x.level, public: true }); }).join('') + '</div>' +
         '<p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p></div>';
       h += reportLine(p, o, true);
@@ -3225,15 +3227,20 @@
   function mmSheet(pid, celebrate) {
     var p = person(pid), m = p && p.diagnosis && p.diagnosis.mirror;
     if (!m || !window.SC_MIRROR) return;
-    var own = pid === S.me && !guest() && !UI.previewAs, ctas = [], note = '';
+    // 12/22：解析レポートと完全解析レポートは別の商品。購入の案内は本人だけ（他の人の紋章を見る人の購入では覚醒させない）
+    var own = pid === S.me && !guest() && !UI.previewAs, products = [], note = '', compare = '';
     if (own) {
       var rid = String((LIVE.account || {}).diagnosisRecordId || ''), ok = /^[A-Za-z0-9_-]{1,80}$/.test(rid), base = ok ? '/mypage#sc-rec=' + rid : '/mypage';
-      if (m.tier === 'diagnosed') ctas.push({ kind: 'mm_analysis', label: '解析レポートで覚醒する', price: '税込 ¥1,000', href: ok ? base + '&p=a&go=1&src=sc_mm_analysis' : base });
-      if (m.tier !== 'complete') ctas.push({ kind: 'mm_complete', main: true, label: m.tier === 'analyzed' ? '完全解析で最終覚醒する' : '完全解析で一気に最終覚醒する', price: m.tier === 'analyzed' ? '追加 税込 ¥2,000' : '税込 ¥3,000', href: ok ? base + '&p=b&go=1&src=sc_mm_complete' : base });
-      if (m.tier === 'complete') note = 'すべての段階が覚醒しています。';
-      else note = '購入すると、この記録の紋章が次の段階へ変わります。一致度と順位は変わりません。';
+      if (m.tier !== 'complete') {
+        var hasA = m.tier === 'analyzed';
+        products.push({ kind: hasA ? 'mm_analysis_read' : 'mm_analysis', name: '解析レポート', price: '税込 ¥1,000', owned: hasA, desc: '気質・行動傾向への理解を深める。', go: hasA ? '解析レポートを読む' : '解析を解放する',
+          href: ok ? base + '&p=a&go=1&src=sc_' + (hasA ? 'self_read' : 'mm_analysis') : base });
+        products.push({ kind: 'mm_complete', main: true, name: '完全解析レポート', price: hasA ? '追加 税込 ¥2,000' : '税込 ¥3,000', desc: '自己理解を深め、これからの人生に活かす。', go: '完全解析を解放する',
+          href: ok ? base + '&p=b&go=1&src=sc_mm_complete' : base });
+        compare = '#/shop/insight' + (ok ? '/' + rid : '');
+      } else note = 'すべての段階が覚醒しています。';
     } else note = 'この紋章は' + (p.name || 'この人') + 'さん本人の記録の段階です。';
-    openSheet('<div class="sheet-body mm-sheet">' + window.SC_MIRROR.awaken(m, { ctas: ctas, note: note, celebrate: !!celebrate }) + '</div>');
+    openSheet('<div class="sheet-body mm-sheet">' + window.SC_MIRROR.awaken(m, { products: products, compare: compare, note: note, celebrate: !!celebrate }) + '</div>');
   }
   // 購入の後に段階が上がった初回だけ、覚醒の演出（本人の端末だけ・記録ごと）
   function mmCheckAwaken(p) {

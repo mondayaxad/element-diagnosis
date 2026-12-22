@@ -65,7 +65,7 @@ test('MM-03 カード（12/22 最終指示）：MY MIRROR・紋章・名前・�
     assert.doesNotMatch(h, /水元素|弓|気質|傾向|価値観|88%|82%|84%|元素診断済|解析済|完全解析済|最も近しい人物/);
     // 全体が押せる・右端に小さなシェブロン
     assert.match(h, /^<button type="button" class="mm [^"]*" [^>]*data-act="mm-open" aria-haspopup="dialog"/); assert.match(h, /class="mm-chev"/);
-    assert.match(h, /width="112" height="112"/);
+    assert.match(h, /width="120" height="120"/);
   }
   assert.match(MM.html(sample(), { as: 'summary' }), /^<summary class="mm /);
   for (const [k, ja] of Object.entries(EJ)) {
@@ -77,21 +77,26 @@ test('MM-03 カード（12/22 最終指示）：MY MIRROR・紋章・名前・�
   // CSS：紋章は切らない・枠を重ねない・数値は等幅・スマートフォンは 100px 前後
   const css = read('assets/seien/mirror.css');
   assert.match(css, /object-fit: contain/); assert.match(css, /tabular-nums/); assert.doesNotMatch(css, /\.mm-em[^{]*\{[^}]*border/);
-  assert.match(css, /@media \(max-width: 430px\) \{[^}]*\}\s*\.mm-em \{ width: 100px; height: 100px; \}/);
+  assert.match(css, /@media \(max-width: 430px\) \{[^}]*\}\s*\.mm-em \{ width: 104px; height: 104px; \}/);
 });
 
-test('MM-03b MIRROR AWAKENING：3段階の紋章・現在地とロック・進み具合。購入の案内は渡した時だけ（本人）。演出は celebrate の時だけ', () => {
+test('MM-03b MIRROR AWAKENING（12/22）：中央に見出し・覚醒の軌跡・名前。3段階を横並び（枠なし）・現在地とロック・3分割の進み具合と n/3。商品は渡した時だけ（本人）', () => {
   const a = MM.awaken(sample({ tier: 'analyzed' }));
-  assert.match(a, /MIRROR AWAKENING/);
+  assert.match(a, /MIRROR AWAKENING<\/p><h2 class="aw-ttl">覚醒の軌跡<\/h2><p class="aw-name">タルタリヤ<\/p>/);
   ['stage-1', 'stage-2', 'stage-3'].forEach((st) => assert.match(a, new RegExp('/hydro/024/' + st + '\\.webp')));
   assert.match(a, /aw-done[\s\S]*解放済み[\s\S]*aw-now[\s\S]*現在地[\s\S]*aw-lock[\s\S]*未解放/);
-  assert.match(a, /role="progressbar"[^>]*aria-valuenow="2"/); assert.match(a, /width:67%/);
-  assert.doesNotMatch(a, /aw-cta|aw-new/, '購入の案内も演出も渡さない時は出さない');
-  const b = MM.awaken(sample({ tier: 'diagnosed' }), { ctas: [{ kind: 'mm_complete', label: '完全解析', href: '/mypage#sc-rec=x&p=b&go=1', price: '税込 ¥3,000', main: true }], celebrate: true });
-  assert.match(b, /class="aw-cta main" href="\/mypage#sc-rec=x&amp;p=b&amp;go=1" data-mm-cta="mm_complete"/);
-  assert.match(b, /aw-new/); assert.match(b, /紋章が覚醒しました/);
-  // 数値は段階で変わらない
-  assert.equal(MM.awaken(sample({ tier: 'complete' })).match(/一致度 \d+%/)[0], '一致度 85%');
+  assert.match(a, /role="progressbar"[^>]*aria-valuenow="2"/); assert.equal((a.match(/<i class="on"><\/i>/g) || []).length, 2);
+  assert.match(a, /AWAKENING<\/p><p class="aw-n">2<span>\/<\/span>3<\/p>/);
+  assert.doesNotMatch(a, /aw-p|aw-catch|aw-new|一致度/, '商品も演出も渡さない時は出さない。一致度の再表示はしない');
+  const b = MM.awaken(sample({ tier: 'diagnosed' }), { products: [{ kind: 'mm_analysis', name: '解析レポート', price: '税込 ¥1,000', desc: 'x', go: '解析を解放する', href: '/mypage#sc-rec=x&p=a&go=1' }, { kind: 'mm_complete', main: true, name: '完全解析レポート', price: '税込 ¥3,000', go: '完全解析を解放する', href: '/mypage#sc-rec=x&p=b&go=1' }], compare: '#/shop/insight/x', celebrate: true });
+  assert.match(b, /自分の可能性を、さらに灯す。/);
+  assert.match(b, /class="aw-p" href="\/mypage#sc-rec=x&amp;p=a&amp;go=1" data-mm-cta="mm_analysis"><span class="aw-ph"><b>解析レポート<\/b><em>税込 ¥1,000<\/em>/);
+  assert.match(b, /class="aw-p main"[^>]*><span class="aw-ph"><b>完全解析レポート<\/b>/);
+  assert.match(b, /レポートの内容・サンプルを比較する/); assert.match(b, /aw-new/); assert.match(b, /紋章が覚醒しました/);
+  // CSS：外枠・個別の枠なし、未解放はモノクロにしない
+  const css = read('assets/seien/mirror.css');
+  assert.match(css, /\.aw-lock img \{ opacity: \.5; filter: saturate\(\.75\) brightness\(\.8\); \}/); assert.doesNotMatch(css, /grayscale/);
+  assert.match(css, /margin: 0; padding: 6px 0; border-radius: 12px; background: transparent; border: 0;/);
 });
 
 test('MM-04 値の確認：不明なキャラ・元素の食い違い・範囲外は出さない。内訳の値は残す（表示しないだけ）。画面の値で段階を上げない', () => {
@@ -138,8 +143,8 @@ test('MM-05 内訳は既存の計算（resolver.computeMirror）の値そのま�
 
 test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポートの入口 → MY MIRROR → 5つの傾向（アプリ・/t/）。診断を出していない人には出さない', async () => {
   const app = read('js/seien-app.js');
-  const i1 = app.indexOf("liveDiagMain(p, o) + '</div>';"), i2 = app.indexOf('window.SC_MIRROR.html(p.diagnosis.mirror)'), i3 = app.indexOf('<div class="self-card prm-card"');
-  assert.ok(i1 > 0 && i1 < i2 && i2 < i3, 'アプリ：証の札 → MY MIRROR → 傾向');
+  const i1 = app.indexOf(`elColor(card.element) + '">' + liveDiagMain(p, o);`), i2 = app.indexOf(`h += '<hr class="mm-sep">' + mmh;`), i2b = app.indexOf(`h += '</div>';`, i2), i3 = app.indexOf('<div class="self-card prm-card"');
+  assert.ok(i1 > 0 && i1 < i2 && i2 < i2b && i2b < i3, 'アプリ：ELEMENT TYPE の枠の中に MY MIRROR（区切り線）→ 枠を閉じて傾向');
   assert.match(app, /typeLinks\(code, d\.label, reportCta\(p, o \|\| \{\}, code\)\)/);
   for (const f of ['seien.html', 'lib/seien-page.mjs']) { const s = read(f); assert.ok(s.includes('<script src="/js/sc-mirror.js"></script>') && s.includes('/assets/seien/mirror.css'), f); }
   const srv = read('lib/starconnect.mjs');
@@ -150,10 +155,10 @@ test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポー�
   const v = S.publicView(pp, { slug: 'sc-test', public_version: 1 });
   assert.equal(v.mirror.tier, 'complete'); assert.equal(v.diag.tier, 'complete');
   const page = S.renderPublicProfile(v, 'https://example.test');
-  const a = page.indexOf('/emblems/2026-autumn/complete/'), b = page.indexOf('のタイプ解説を読む'), c = page.indexOf('タイプ別レポートを購入'), d = page.indexOf('<details class="mm-d"><summary class="mm mm-s3 mm-hydro"'), e = page.indexOf('class="pm"');
+  const a = page.indexOf('/emblems/2026-autumn/complete/'), b = page.indexOf('のタイプ解説を読む'), c = page.indexOf('タイプ別レポートを購入'), d = page.indexOf('<hr class="mm-sep"><details class="mm-d"><summary class="mm mm-s3 mm-hydro"'), e = page.indexOf('class="pm"');
   assert.ok(a > 0 && a < b && b < c && c < d && d < e, '/t/ の並び ' + [a, b, c, d, e]);
   assert.match(page, /href="\/type\/pysw\?src=sc_type_guest#report"/);
-  assert.doesNotMatch(page, /aw-cta|解析レポートを購入|この人の解析レポート/, '/t/ では個人の解析レポート・覚醒の購入を出さない');
+  assert.doesNotMatch(page, /aw-p|aw-catch|解析レポートを購入|この人の解析レポート/, '/t/ では個人の解析レポート・覚醒の購入を出さない');
   // 段階の値が不正 → 診断済みの証
   assert.equal(S.publicView(Object.assign({}, pp, { diagnosis: Object.assign({}, pp.diagnosis, { tier: 'gold' }) }), { slug: 'sc-test', public_version: 1 }).diag.tier, 'diagnosed');
   // 診断を出していない → MY MIRROR も出ない
@@ -176,7 +181,7 @@ test('MM-07 レポートの入口：未会員・他の会員はタイプ別レ�
   assert.match(f, /read = diagTier\(p\.diagnosis\) !== 'diagnosed'/);
   // 覚醒の購入の案内は本人だけ
   const m = app.slice(app.indexOf('function mmSheet('), app.indexOf('function mmCheckAwaken('));
-  assert.match(m, /var own = pid === S\.me && !guest\(\) && !UI\.previewAs, ctas = \[\]/);
+  assert.match(m, /var own = pid === S\.me && !guest\(\) && !UI\.previewAs, products = \[\]/);
   assert.match(m, /if \(own\) \{/);
   // 私の記録：&go=1 は今のボタン（購入済みなら読む・未購入なら申込）を押すだけ。source は sc_ の英小文字だけ
   const mp = read('js/starconnect-mypage.js');
