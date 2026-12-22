@@ -3571,3 +3571,8 @@ img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }
 .self-card .eti1-main{margin-bottom:10px}
 .self-empty{border:1px dashed var(--line,rgba(255,255,255,.18));border-radius:12px;padding:14px}
 .self-empty .self-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* 追補v2 §5：ほかに好きなゲーム（タグとは別の小さなチップ） */
+.games-s{margin-top:14px}
+.games-l{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.game-chip{font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.16));overflow-wrap:anywhere;max-width:100%}

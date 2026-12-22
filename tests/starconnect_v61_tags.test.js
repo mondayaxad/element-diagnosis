@@ -8,10 +8,15 @@ const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/starconnect/v
 
 const st0 = () => C.initialState({ people: [{ id: 'a', slug: 'sc-a', name: 'A', published: true, listed: true }, { id: 'b', slug: 'sc-b', name: 'B', published: true }] }, {});
 
-test('辞書：渡された JSON と同じ14分類96件＋朝型・夜型（ID・名前・補助語・旧名）', () => {
-  assert.deepEqual(C.PTAG_GROUPS.map((g) => [g.k, g.t, g.i]), J.groups.map((g) => [g.key, g.title, g.items.map((i) => [i.id, i.label, i.keywords])]));
-  assert.equal(C.PTAG_GROUPS.reduce((n, g) => n + g.i.length, 0), 96);
-  assert.deepEqual(C.PTAG_TIME.map((x) => x[1]), ['朝型', '夜型']);
+// 追補v2 §4 で辞書を15分類171件に拡張（旧：v6.1 の14分類96件＋朝型・夜型）。v6.1 の候補は同じ分類・ID・名前・補助語のまま全部残っていること
+test('辞書：v6.1 の14分類96件＋朝型・夜型は、追補v2 の171件の中に同じ分類・ID・名前・補助語で残る（旧名も同じ）', () => {
+  for (const g of J.groups) {
+    const cg = C.PTAG_GROUPS.find((x) => x.k === g.key);
+    assert.ok(cg, g.key); assert.equal(cg.t, g.title);
+    for (const i of g.items) assert.deepEqual(cg.i.find((x) => x[0] === i.id), [i.id, i.label, i.keywords], i.id);
+  }
+  assert.equal(C.PTAG_GROUPS.reduce((n, g) => n + g.i.length, 0) + C.PTAG_TIME.length, 171);
+  assert.deepEqual(C.PTAG_TIME.slice(0, 2).map((x) => x[1]), ['朝型', '夜型']);
   assert.deepEqual(C.PTAG_LEGACY_ALIAS, J.legacyAliases);
   // v6.3（12/18 運営者の指示）：選べるのは12件・最初に見せるのは6件（旧：辞書の limits の6件・3件）。分類・名前・補助語は辞書のまま
   assert.equal(J.limits.profileSelection, 6); assert.equal(C.PTAG_MAX, 12); assert.equal(C.PTAG_COLLAPSED, 6);

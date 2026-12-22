@@ -177,7 +177,7 @@
   // ---------- LIVE：操作を記録してサーバーへ ----------
   //   画面の中で seien-core の関数を呼んだ時、状態を変えたもの（結果に state があり ok）を名前と引数で記録する。
   //   サーバーで受け付ける操作だけ送る。受け付けない操作（画像・招待・装飾の購入など）は「準備中」にして、状態を変えない
-  var LIVE_FNS = { setReactVis: 1, setProfileTags: 1, setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
+  var LIVE_FNS = { setReactVis: 1, setProfileTags: 1, setGames: 1, setShared: 1, setProfile: 1, setOwnerFlags: 1, setMood: 1, setWelcome: 1, setHighlights: 1, setDesign: 1, setBattle: 1, setParties: 1, setSpot: 1, setTogether: 1, setInteraction: 1, updateBlock: 1, addBlock: 1, removeBlock: 1, completeSetup: 1, applyStarter: 1, toggleLike: 1, setAvatar: 1, setAgeGender: 1,
     sendHeart: 2, sendStar: 2, withdrawReaction: 2, block: 2, unblock: 2, reportAbuse: 2 };
   var LOCAL_FNS = { markRowsSeen: 1, markBenefitSeen: 1, recordView: 1, saveSearch: 1, setPhase2Preview: 1 };
   function liveCommit(fn) {
@@ -826,7 +826,8 @@
     var paras = has.about && p.about ? String(p.about).split(/\n{2,}|\n/).filter(function (x) { return x.trim(); }) : [];
     var ag = [p.age, p.gender, p.mbti].filter(Boolean).join('・'), sp = p.spot || null;
     var top = p.banner || (sp && sp.photo ? sp.photo.src : ''), cbg = top ? '' : cardCover(p);
-    var dg = p.diagnosis && p.diagnosis.label ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
+    // 追補v2 §3：名前の横のタイプ名も、証と5つの傾向がそろって私らしさを出している時だけ（LIVE）
+    var dg = (LIVE.on ? C.selfCardOf(p.diagnosis) : p.diagnosis && p.diagnosis.label) ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
     var agl = agShort(p, o.own && !UI.previewAs);   // v6.3：タイプの横に「年代 / 性別 / MBTI」
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
     var h = '<header class="pf-hero v8">' +
@@ -903,14 +904,16 @@
   function v63Empty(act, text, o) { return v63Own(o) ? '<button class="cb-empty" data-act="' + act + '">' + I.plus + esc(text) + '</button>' : ''; }
   function aboutText(p) { return String(p.about || ''); }   // v6.4：短い自己紹介（headline）は名前の下。ここは長文だけ
   function aboutV63(p, o) {
-    var own = v63Own(o), txt = aboutText(p), tags = tagList(p);
+    var own = v63Own(o), txt = aboutText(p), tags = tagList(p), games = C.cleanGames(p.games);
     if (o.own && !own && !p.ptagsShow && (p.ptags || []).length) tags = [];   // 見え方の確認：非公開のタグは出さない
-    if (!txt && !tags.length && !own) return '';
+    if (!txt && !tags.length && !games.length && !own) return '';
     var mine = guest() || p.id === S.me ? [] : (me().ptags || []).map(ptagLabel).concat(me().likes || []);
     return '<section class="pf-about-s v63">' + v63Head('intro', '私について', 'intro-edit', o) +
       (txt ? '<p class="v63-about">' + esc(txt) + '</p>' : v63Empty('intro-edit', '自己紹介を書く', o)) +
       (tags.length ? tagPills(tags, mine, UI.ptOpen === p.id, p.id) : '') +
       (own ? '<button class="pill-edit tg63-ed" data-act="ptag-edit">' + I.edit + (tags.length ? 'タグを編集' : 'タグを選ぶ') + '</button>' + ((p.ptags || []).length && !p.ptagsShow ? '<p class="faint mini-note">タグは今、自分にだけ見えています。</p>' : '') : '') +
+      // 追補v2 §5：ほかに好きなゲーム（タグとは別。登録が無ければ見出しごと出さない）
+      (games.length || own ? '<div class="games-s">' + v63Head('intro', 'ほかに好きなゲーム', 'games-edit', o, true) + (games.length ? '<ul class="chips games-l">' + games.map(function (g) { return '<li class="chip game-chip">' + esc(g) + '</li>'; }).join('') + '</ul>' : v63Empty('games-edit', 'ほかに好きなゲームを追加', o)) + '</div>' : '') +
       '</section>';
   }
   function favIconSrc(name) { var ch = C.charOf(name); return ch && EL_BY[ch.el] ? '/assets/traveler/icons/' + ch.el + '.webp' : '/assets/traveler/marks/plain.webp'; }
@@ -1000,6 +1003,11 @@
       '<p class="mini">プロフィールタグ</p>' + (tags.length ? '<ul class="chips tg63-l">' + tags.map(function (l) { return '<li class="chip lchip tg63">' + lg(ptagIcon(l)) + esc(l) + '</li>'; }).join('') + '</ul>' : '<p class="faint">まだ選んでいません。</p>') +
       '<button type="button" class="btn line block" data-act="ptag-edit">' + I.edit + 'タグを選ぶ（' + C.PTAG_MAX + '件まで）</button>' + v63Actions() + '</form>');
     introCount();
+  }
+  function gamesSheet() {
+    var g = C.cleanGames(me().games), rows = [];
+    for (var i = 0; i < C.GAMES_MAX; i++) rows.push('<label class="field"><span class="vh">ゲーム' + (i + 1) + '</span><input name="game' + i + '" maxlength="' + C.GAME_LEN + '" autocomplete="off" value="' + esc(g[i] || '') + '" placeholder="' + (i ? '' : '例：崩壊：スターレイル') + '"></label>');
+    openSheet('<form id="gamesForm"><h2 class="sheet-t">ほかに好きなゲーム</h2><p class="faint">' + C.GAMES_MAX + '件まで・1件' + C.GAME_LEN + '字まで。URL は入れられません。空にした欄は削除されます。</p>' + rows.join('') + v63Actions() + '</form>');
   }
   function introCount() { var t = document.querySelector('#introForm textarea'), c = document.getElementById('introCount'); if (!t || !c) return; var n = t.value.split('\n').length; c.textContent = n + '/' + C.ABOUT_LINES + '行・' + t.value.length + '/' + C.ABOUT_MAX + '字'; c.classList.toggle('warn', n > C.ABOUT_LINES); }
   function favSheet() {
@@ -5803,6 +5811,7 @@
     else if (a === 'spot-edit') { spotSheet(); return; }
     else if (a === 'ag-edit') { UI.avaQuick = true; avaSheet(); return; }
     else if (a === 'intro-edit') { introSheet(); return; }
+    else if (a === 'games-edit') { gamesSheet(); return; }
     else if (a === 'hl-edit') { hlSheet(); return; }
     else if (a === 'mood-edit' || a === 'weekly-edit') { moodSheet(); return; }
     else if (a === 'together-edit') { togetherSheet(); return; }
@@ -6202,6 +6211,12 @@
       if (rq.ok && LIVE.on) { var qOld = LIVE.account && LIVE.account.xUrl ? LIVE.account.xUrl : ''; var qNew = snsUrl('x', qx); if ((qNew || '') !== qOld) liveSave({ x: qx || null }, 'X も保存しました'); }
       if (rq.ok) cardWriteBack();
       toast(rq.ok ? 'プロフィールを保存しました' : errText(rq.error)); if (rq.ok) { UI.avaQuick = false; UI.quickDraft = null; closeSheet(true); rerenderKeep(); }
+    } else if (f.id === 'gamesForm') {
+      var gl = []; for (var gi = 0; gi < C.GAMES_MAX; gi++) gl.push(String(f.elements['game' + gi].value || ''));
+      gl = gl.filter(function (v) { return v.trim(); });
+      if (gl.some(function (v) { return !C.cleanGameName(v); })) { toast('ゲーム名は' + C.GAME_LEN + '字まで、URL は入れられません'); return; }
+      var rg = commit(function (s) { return C.setGames(s, s.me, s.me, gl); });
+      toast(rg.ok ? '保存しました' : errText(rg.error)); if (rg.ok) { closeSheet(true); rerenderKeep(); }
     } else if (f.id === 'introForm') {
       var ab = String(f.elements.about.value || '');
       if (ab.split('\n').length > C.ABOUT_LINES) { toast('自己紹介は' + C.ABOUT_LINES + '行までです'); return; }
