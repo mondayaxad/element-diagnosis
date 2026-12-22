@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const C = require('../js/seien-core.js');
 
-const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', xUrl: '', publicVersion: 3, hasCard: false };
+const P = { slug: 'sc-abc123', name: 'あかり', headline: '週末に一緒に探索したい', about: '雷が好き', oshi: ['雷電将軍'], playstyle: ['探索'], hours: '夜', diagnosis: '包容者', diag: { label: '包容者', element: '岩', weapon: '片手剣', nation: '璃月', tier: 'diagnosed', params: [] }, xUrl: '', publicVersion: 3, hasCard: false };
 
 // v6.3（12/18 運営者の指示）：ひとことは自己紹介にまとめた（自己紹介が無い時だけ、ひとことを「私について」に出す）。名前の下はタイプと年代・性別・MBTI。
 //   私の旅は 好きなキャラ → 好きな元素・戦い方 → プレイ情報 → 原神で好きなこと・旅の楽しみ方（旧：好きなキャラ・活動時間・遊び方の一覧）
@@ -60,8 +60,8 @@ test('公開ページ：声のかけ方・リンク（決まったサイトの h
   assert.match(h, /自分の元素も調べる（無料）/);
   // v6.1 §7：邪眼を飾っていない人に「公開されていません」と推定させる文を出さない（邪眼の入口は飾った人のページだけ）
   assert.doesNotMatch(h, /公開されていません/); assert.doesNotMatch(h, /href="\/jagan\/"/);
-  // 傾向は2軸＋もっと見る
-  assert.equal((h.split('<details class="more"><summary>もっと見る')[0].match(/<li><span>/g) || []).length, 2);
+  // 追補v2 §3：5つの傾向を1枚に全部出す（旧：2軸＋もっと見る）
+  assert.equal((h.split('<ul class="pm">')[1].split('</ul>')[0].match(/<li><span>/g) || []).length, 5);
   assert.equal(snsUrl('x', 'javascript:alert(1)'), ''); assert.equal(snsUrl('blog', 'http://a.test'), '');
 });
 

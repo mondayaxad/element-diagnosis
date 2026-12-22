@@ -489,6 +489,15 @@ test('プロフィールカード：保存すると私の記録・公開ペー�
   // 差し替えると古いカードは消える
   await e.call('media-put', { kind: 'card', data: JPEG(60 * 1024) }, 'ta');
   assert.equal(e.db.objects.size, 1);
+  // カードの元素はページの元素カラーに一緒に保存する。ほかの内容は変えない。決まった7元素だけ・カードの時だけ
+  const before = Object.assign({}, e.db.T.sc_profiles[0].body);
+  assert.equal((await e.call('media-put', { kind: 'card', data: JPEG(60 * 1024), element: 'electro' }, 'ta')).statusCode, 200);
+  assert.deepEqual(e.db.T.sc_profiles[0].body, Object.assign({}, before, { cardElement: 'electro' }));
+  const s2 = (await e.call('state', {}, 'ta')).body; assert.equal(s2.people.find((p) => p.id === s2.me).cardElement, 'electro');
+  await e.call('media-put', { kind: 'card', data: JPEG(60 * 1024) }, 'ta');
+  assert.equal(e.db.T.sc_profiles[0].body.cardElement, 'electro', '元素を送らない時は変えない');
+  for (const bad of ['constructor', 'light', '']) assert.equal((await e.call('media-put', { kind: 'card', data: JPEG(), element: bad }, 'ta')).statusCode, 400);
+  assert.equal((await e.call('media-put', { kind: 'avatar', data: JPEG(), element: 'electro' }, 'ta')).statusCode, 400);
   // 公開をやめるとカードも返さない
   await e.call('save', { published: false }, 'ta');
   assert.equal((await open('&card=1')).statusCode, 404);

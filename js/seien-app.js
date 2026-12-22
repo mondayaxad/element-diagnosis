@@ -4526,8 +4526,22 @@
     return h;
   }
   // カード作成（traveler.html）へ渡す解放情報。形と名前は本人、点灯は本人段階、背景は元素ごとの上限（同じ端末の Preview 専用）
+  //   実データ：見本の記録ではなく、サーバーが決めた本人の診断と段階を渡す（以前は見本の記録を見ていたため、診断済みの人のカードも 1/4 に戻っていた）
+  var LIVE_TIER = { diagnosed: 3, analyzed: 5, complete: 6 };
+  function liveUnlock() {
+    var m = me(), d = m && m.diagnosis, code = '', T = (TD && TD.TYPES) || {}, A = LIVE.account || {};
+    if (!m || !TD) return;
+    if (d && d.label) Object.keys(T).forEach(function (k) { if (T[k].name === d.label) code = k; });
+    var tier = code ? LIVE_TIER[d.tier] || 3 : 0, bg = {}, prev = null, old = {};
+    try { prev = JSON.parse(localStorage.getItem('ed_traveler_unlock_v1') || 'null'); } catch (e) { prev = null; }
+    if (prev && prev.src === 'seien-preview' && prev.code === code && prev.bg && typeof prev.bg === 'object') old = prev.bg;   // 前の診断の元素の背景（私の記録が書いた分）
+    Object.keys(old).forEach(function (k) { bg[k] = old[k]; });
+    if (code) bg[T[code].element] = tier;
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'live', code: code, ownTier: tier, bg: bg, want: {}, themes: [], rid: /^[A-Za-z0-9_-]{1,80}$/.test(A.diagnosisRecordId || '') ? A.diagnosisRecordId : '', own: mmOwned() }));
+  }
   function writeUnlock() {
     if (guest()) return;
+    if (LIVE.on) { try { liveUnlock(); } catch (e3) { /* 書けなくても続ける */ } return; }
     try {
       var recs = shRecords(), caps = C.bgCaps(S, S.me, recs), bg = {}, ch = (S.bgChoice || {})[S.me] || {};
       Object.keys(caps).forEach(function (k) { bg[k] = STAGE_TIER[caps[k]]; });
@@ -4689,19 +4703,36 @@
   function localCardPreview() {
     try { var pv = JSON.parse(localStorage.getItem(CARD_PREVIEW_KEY) || 'null'); if (!pv || !/^data:image\/jpeg;base64,/.test(pv.src || '')) return null; return pv; } catch (e) { return null; }
   }
+  // カードの版：入力の内容＋診断・購入の段階（段階が上がった時も、描き直したカードへ差し替えられるように）
+  function cardSig(pv) { return pv.sig + (pv.st ? '|' + pv.st : ''); }
+  // カードの元素（自動の時は好きな元素の先頭。どちらも無ければ風＝カードの描き方と同じ）
+  function cardElOf(pv) {
+    try { var c = JSON.parse(pv.sig), k = c.accent && c.accent !== 'auto' ? c.accent : (c.favorites || [])[0] || 'anemo'; return C.ELEMENT_THEME[k] ? k : ''; } catch (e) { return ''; }
+  }
+  function cardBody(pv) { var b = { kind: 'card', data: pv.src }, k = cardElOf(pv); if (k) b.element = k; return b; }
+  // 以前に保存したカードで、ページの元素カラーだけ古いままのもの：この端末から保存した本人のカードなら、色だけを合わせる（1回）
+  function syncCardElement() {
+    var m = me(), pv = LIVE.on && m && m.cardImage ? localCardPreview() : null, up = '', k; if (!pv || UI.cardElSync) return;
+    try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
+    if (up !== pv.sig && up !== cardSig(pv)) return;
+    try { if (JSON.parse(pv.sig).name !== m.name) return; } catch (e) { return; }
+    k = cardElOf(pv); if (!k || k === m.cardElement) return;
+    UI.cardElSync = true;
+    commit(function (s) { return C.setShared(s, s.me, s.me, { cardElement: k }); });
+  }
   function liveOwnCardHtml(p) {
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
     var src = p.cardImage || (pv ? pv.src : '');
     var h = src ? '<figure class="cover-card"><img src="' + esc(src) + '" alt="' + esc(p.name) + 'の旅人カード"></figure>' : cardPh(p);
-    if (pv && pv.sig !== up) h += '<p class="card-stale">' + I.info + '<span>' + (p.cardImage ? 'カード作成画面で作り直したカードがあります。' : 'この端末で作ったカードを、公開ページと X のプレビューに使えます。') + '画像はサーバーに保存されます。</span><button class="btn line small" data-act="live-card-up">' + (p.cardImage ? '差し替える' : 'このカードを使う') + '</button></p>';
+    if (pv && cardSig(pv) !== up) h += '<p class="card-stale">' + I.info + '<span>' + (p.cardImage ? 'カード作成画面で作り直したカードがあります。' : 'この端末で作ったカードを、公開ページと X のプレビューに使えます。') + '画像はサーバーに保存されます。</span><button class="btn line small" data-act="live-card-up">' + (p.cardImage ? '差し替える' : 'このカードを使う') + '</button></p>';
     return h;
   }
   function liveCardUp(el) {
     var pv = localCardPreview(); if (!pv) { toast('カードが見つかりませんでした。カード作成画面で作り直してください。'); return; }
     if (el) el.disabled = true;
-    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
+    liveApi('media-put', cardBody(pv)).then(function (x) {
       if (!x.j || !x.j.ok) { if (el) el.disabled = false; toast(errText(x.j && x.j.error) + '（カードは保存されていません）'); return; }
-      try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次に開いた時も案内が出るだけ */ }
+      try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 次に開いた時も案内が出るだけ */ }
       toast('カードを保存しました。公開ページと X のプレビューに使われます。');
       return liveLoad().then(function () { rerenderKeep(); });
     }).catch(function () { if (el) el.disabled = false; toast('通信できませんでした。'); });
@@ -4718,7 +4749,7 @@
     // v6.1 S1・S4：リンクを添えるのは公開済みの本人ページだけ。未公開なら公開の確認へ（勝手に公開しない・存在しない URL を投稿させない）
     if (!m.published || !m.slug) { shareMenu(); return; }
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
-    if (!pv || pv.sig === up) { window.open(intent(m), '_blank', 'noopener'); return; }
+    if (!pv || cardSig(pv) === up) { window.open(intent(m), '_blank', 'noopener'); return; }
     if (UI.xBusy) return;   // 連打で二重に保存しない
     UI.xBusy = true;
     var win = window.open('about:blank', '_blank');
@@ -4730,9 +4761,9 @@
         '<button class="btn block" data-act="share-x" data-text="' + esc(text || '') + '">' + I.share + '再試行</button>' +
         '<button class="btn line block" data-act="png">' + I.download + '画像だけを保存</button><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
     };
-    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
+    liveApi('media-put', cardBody(pv)).then(function (x) {
       if (!(x.j && x.j.ok)) { fail(); return; }
-      try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 次も保存し直すだけ */ }
+      try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 次も保存し直すだけ */ }
       return liveLoad().then(function () {
         UI.xBusy = false;
         var u = intent(me() || m);
@@ -4748,9 +4779,9 @@
     if (!t || !LIVE.on || !me()) return;
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
     var open = function () { if (route().name !== 'me') go('#/me'); setTimeout(shareMenu, 60); };
-    if (!pv || pv.sig === up || !me().published) { open(); return; }
-    liveApi('media-put', { kind: 'card', data: pv.src }).then(function (x) {
-      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, pv.sig); } catch (e) { /* 続ける */ } toast('カードを保存しました。X のプレビューに使われます'); }
+    if (!pv || cardSig(pv) === up || !me().published) { open(); return; }
+    liveApi('media-put', cardBody(pv)).then(function (x) {
+      if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 続ける */ } toast('カードを保存しました。X のプレビューに使われます'); }
       return liveLoad();
     }).catch(function () { /* 共有の画面は出す */ }).then(function () { rerenderKeep(); open(); });
   }
@@ -4793,7 +4824,7 @@
   }
 
   function meProfile() {
-    autoImportCard();
+    autoImportCard(); syncCardElement();
     var m = me(), p = ownProfile(m), edit = UI.edit && !UI.previewAs;
     var h = (!m.published && !UI.previewAs && !edit ? publishPanel(m) : '') + renderProfile(p, { own: true, edit: edit, home: true });
     if (!UI.previewAs && !edit) h += '<div class="own-foot"><a href="#/settings">' + I.gear + '公開の設定</a><a href="#/connect">' + I.users + 'つながり</a><a href="#/archive">' + I.book + '私の記録</a></div>' + (LIVE.on ? '' : '<p class="faint center own-note">記録・購入状態・届いたリアクションは見本データです。</p>');

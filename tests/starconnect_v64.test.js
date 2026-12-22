@@ -72,6 +72,6 @@ test('カード作成画面：元素診断の案内は編集の時だけ（新�
   assert.match(html, /id="ctaDiag" hidden>/);
   for (const t of ['次の段階', 'ETIの称号', 'キャラクターエンブレム']) assert.ok(html.slice(html.indexOf('id="ctaDiag"')).includes(t), t);
   assert.doesNotMatch(html, /今後の対応です/);
-  assert.match(js, /q\.get\('dg'\) !== '1' && \(q\.get\('edit'\) === '1' \|\| made\)/);
+  assert.match(js, /q\.get\('dg'\) !== '1' && !\(unlock && unlock\.code\) && \(q\.get\('edit'\) === '1' \|\| made\)/);
   assert.match(app, /v63Head\('journey', '私の旅', 'card-edit', o\)/); assert.match(app, /if \(a === 'card-edit'\)/);
 });
