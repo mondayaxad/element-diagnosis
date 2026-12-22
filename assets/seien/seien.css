@@ -3493,7 +3493,7 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
   background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c, #b8bfd0) 16%, transparent), transparent 70%);
   box-shadow: 0 0 14px color-mix(in srgb, var(--c, #b8bfd0) 22%, transparent); }
 .favA-ic::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px dotted color-mix(in srgb, var(--c, #b8bfd0) 45%, transparent); }
-.favA-ic img { width: 30px; height: 30px; object-fit: contain; }
+.favA-ic img { width: 36px; height: 36px; object-fit: contain; }
 li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
 .favA-t { min-width: 0; }
 .favA-n { display: block; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--text); }
@@ -3576,3 +3576,9 @@ img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }
 .games-s{margin-top:14px}
 .games-l{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
 .game-chip{font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.16));overflow-wrap:anywhere;max-width:100%}
+
+/* 追補v2 §6：好きなキャラの編集でもモチーフを名前の前に */
+.fav63-f { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; }
+.fav63-f > .field { grid-column: 2; min-width: 0; }
+.fav63-mi { grid-column: 1; grid-row: 1; align-self: end; margin-bottom: 6px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
+.fav63-mi img { width: 30px; height: 30px; object-fit: contain; }

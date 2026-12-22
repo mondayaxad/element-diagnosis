@@ -1,0 +1,37 @@
+// 追補v2 §6：好きなキャラはキャラごとのモチーフ。編成は武器×元素の駒のまま（モチーフに置き換えない）
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const C = require('../js/seien-core.js');
+const M = require('../js/sc-motifs.js');
+const root = path.join(__dirname, '..');
+
+test('MT-01 登録キャラ全員にモチーフがあり、ファイルがあって公開リストに載る。登録にない名前は null', () => {
+  for (const c of C.CHARACTERS) {
+    const src = M.srcOf(c.name);
+    assert.ok(src, c.name + ' にモチーフがない');
+    assert.ok(fs.existsSync(path.join(root, src)), src);
+    assert.ok(M.keyOf(c.name).startsWith(c.el + '-'), c.name + ' のモチーフが別の元素');
+  }
+  assert.equal(M.srcOf('存在しない名前'), null);
+  assert.equal(M.srcOf('toString'), null);
+  const pub = fs.readFileSync(path.join(root, 'scripts', 'build-public.js'), 'utf8');
+  assert.match(pub, /\{ dir: 'assets\/seien\/motifs', ext: '\.webp' \}/);
+  assert.match(pub, /'js\/sc-motifs\.js'/);
+});
+
+test('MT-02 アプリ・公開ページ /t/ とも好きなキャラはモチーフ、編成は駒のまま', async () => {
+  const app = fs.readFileSync(path.join(root, 'js', 'seien-app.js'), 'utf8');
+  assert.match(app, /function favIconSrc\(name\) \{ var M = typeof window !== 'undefined' && window\.SC_MOTIFS, m = M && M\.srcOf\(name\); if \(m\) return m;/);
+  assert.ok(fs.readFileSync(path.join(root, 'seien.html'), 'utf8').includes('<script src="/js/sc-motifs.js"></script>'));
+  const S = await import('../lib/starconnect-share.mjs');
+  const row = { slug: 'sc-aaaaaaaaaa', x_url: '', public_version: 1, card_image_path: '' };
+  const pp = { name: '澪', blocks: ['party'], reactVis: C.reactVisOf({}), oshi: ['タルタリヤ', '名前のないキャラ'],
+    parties: [{ name: 'A', members: ['タルタリヤ'], lead: '', note: '', tags: [], show: true, main: true }] };
+  const h = S.renderPublicProfile(S.publicView(pp, row), 'https://example.test');
+  assert.ok(h.includes('src="' + M.srcOf('タルタリヤ') + '"'), '好きなキャラにモチーフ');
+  assert.match(h, /\/assets\/traveler\/marks\/plain\.webp/, '登録にない名前は無地の星印');
+  assert.match(h, /--pi:url\(\/assets\/seien\/pieces\/bow\.webp\)/, '編成は駒のまま');
+});
