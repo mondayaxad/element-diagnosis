@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { buildDist } from './support/build_dist.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 test('完了ページの回答 → 申込（2商品）→ 解析レポート・完全解析（23ページ・最後にマイページ登録）', { timeout: 240000 }, () => {
-  execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' });
+  buildDist();
   const shot = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dp-')), 'keep.png');
   const o = JSON.parse(execFileSync('node', ['scripts/jagan-dipper-e2e.mjs', shot], { cwd: ROOT, encoding: 'utf8', timeout: 200000 }).trim().split('\n').pop());
   assert.deepEqual(o.errors, []);

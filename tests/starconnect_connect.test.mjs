@@ -1,9 +1,10 @@
 // つながり v2：紹介の選び方・反応の集計・サーバーが足した項目・画面（本物の API 処理＋メモリ上の DB＋偽の Stripe。実データではない）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { buildDist } from './support/build_dist.mjs';
 const require = createRequire(import.meta.url);
 const C = require('../js/seien-core.js');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -41,7 +42,7 @@ test('原神で好きなこと：編集画面で選んだものが、ほかの�
 });
 
 let built = null;
-const run = (part) => { if (!built) { execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' }); built = {}; ['a', 'b', 'c'].forEach((p) => { built[p] = new Promise((res, rej) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, PART: p }, timeout: 170000, maxBuffer: 1e7 }, (e, out) => (e && !out ? rej(e) : res(JSON.parse(out.trim().split('\n').pop()))))); }); } return built[part]; };
+const run = (part) => { if (!built) { buildDist(); built = {}; ['a', 'b', 'c'].forEach((p) => { built[p] = new Promise((res, rej) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, PART: p }, timeout: 170000, maxBuffer: 1e7 }, (e, out) => (e && !out ? rej(e) : res(JSON.parse(out.trim().split('\n').pop()))))); }); } return built[part]; };
 
 test('画面1：紹介・反応・仲間の表示、戻った時の復元、相性のシート、支払いを勝手に始めない', { timeout: 200000 }, async () => {
   const i = await run('a'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);

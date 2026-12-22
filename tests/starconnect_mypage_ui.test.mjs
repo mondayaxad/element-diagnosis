@@ -4,10 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { buildDist } from './support/build_dist.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 function run(env) {
-  execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' });
+  buildDist();
   const text = execFileSync('node', ['scripts/starconnect-live-shot.mjs'], { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 230000, stdio: ['ignore', 'pipe', 'ignore'] });
   return JSON.parse(text.trim().split('\n').pop());
 }
