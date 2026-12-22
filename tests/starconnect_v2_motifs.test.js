@@ -54,6 +54,9 @@ test('MT-04 カード：推しの名前は元素の文字色（夜は明るめ�
   const T = card.match(/var ELEMENT_TEXT = \{([\s\S]*?)\n  \};/)[1];
   for (const e of ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo']) assert.match(T, new RegExp(e + ": \\{ night: '#[0-9a-f]{6}', silver: '#[0-9a-f]{6}' \\}"));
   assert.match(card, /if \(it\.c\.label === 'OSHI' && OE\) drawOshiLines\(/);
+  // 登録にない名前は白・本文の色ではなく、7元素と重ならない差し色
+  assert.match(card, /var OSHI_OTHER = \{ night: '#f0b4c9', silver: '#9c4467' \};/);
+  assert.match(card, /e = \(OE\[pt\] && ELEMENT_TEXT\[OE\[pt\]\]\) \|\| OSHI_OTHER;/);
   assert.match(card, /REC_ROLE = 'value'; drawLines\(ctx, it\.vf, it\.x, vyy, vlh, P\.body\);/, '有償テーマの本文色はそのまま');
   assert.match(card, /pal = Object\.assign\(\{\}, pal, \{ elKey: el\.key \}\);/);
   assert.match(card, /gv\.addColorStop\(1, ek \? ek\.night :/);
