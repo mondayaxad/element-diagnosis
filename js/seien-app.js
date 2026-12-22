@@ -3116,11 +3116,12 @@
   function liveSelfCard(p, o) {
     var own = !!o.own && !UI.previewAs, card = C.selfCardOf(p.diagnosis), A = LIVE.account || {};
     if (card) {
-      var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p) +
-        '<div class="prm5">' + card.params.map(function (x) { return paramRow5({ key: x.key, level: x.level, public: true }); }).join('') + '</div>' +
+      // 最終指示（12/22）の並び：ELEMENT TYPE と詳細 → タイプ解説 → 見る人に合わせたレポートの入口 → MY MIRROR → 5つの傾向（5つの傾向の見た目と計算は今のまま）
+      var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p, o) + '</div>';
+      // MY MIRROR：値と解放の段階はサーバーが記録と購入状態から作ったもの（画面では変えない）。押すと MIRROR AWAKENING
+      if (window.SC_MIRROR && p.diagnosis.mirror) { h += window.SC_MIRROR.html(p.diagnosis.mirror); UI.mmPerson = p.id; if (own && p.id === S.me) mmCheckAwaken(p); }
+      h += '<div class="self-card prm-card"' + ' style="--el:' + elColor(card.element) + '"><div class="prm5">' + card.params.map(function (x) { return paramRow5({ key: x.key, level: x.level, public: true }); }).join('') + '</div>' +
         '<p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p></div>';
-      // MY MIRROR：ELEMENT TYPE のカードの直下。値と解放の段階はサーバーが記録と購入状態から作ったもの（画面では変えない）
-      if (window.SC_MIRROR && p.diagnosis.mirror) h += window.SC_MIRROR.html(p.diagnosis.mirror);
       h += reportLine(p, o, true);
       if (!o.own) h += visitorDiagCta(p);
       return h + (o.own ? '' : sharedOfferBlock(p));
@@ -3177,14 +3178,17 @@
     (Array.isArray(t) ? t : Object.keys(t).map(function (k) { return [k, t[k]]; })).forEach(function (e) { if (!hit && e[1] && e[1].name === label) hit = e[0]; });
     return hit;
   }
-  function liveDiagMain(p) {
+  // 証の段階：私の記録と同じ購入状態からサーバーが決めた値（diagnosis.tier）。分からない時は診断済みの証（画面で上げない）
+  var DIAG_TIERS = { diagnosed: 1, analyzed: 1, complete: 1 };
+  function diagTier(d) { return d && DIAG_TIERS[d.tier] === 1 ? d.tier : 'diagnosed'; }
+  function liveDiagMain(p, o) {
     var d = p.diagnosis, code = liveTypeCode(d.label), nat = d.nation || '', full = code ? C.fullTypeCode(code, nat) : '';
     var pv = code && TR ? TR.preview(code, TD && TD.TYPES) : null;
-    var pf = { kind: 'element', element: d.element, tier: 'diagnosed' };
+    var pf = { kind: 'element', element: d.element, tier: diagTier(d) };
     return '<div class="eti1-main live big">' + proofEmb(pf) +
       '<span class="eti1-t"><span class="eti1-k">ELEMENT TYPE' + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(d.label) + '</b><span class="eti1-s">' + esc(d.element) + '元素' + (d.weapon ? '・' + esc(d.weapon) : '') + '</span>' +
       (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></div>' +
-      (pv && pv.sample ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '') + typeLinks(code, d.label);
+      (pv && pv.sample ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '') + typeLinks(code, d.label, reportCta(p, o || {}, code));
   }
   function liveJaganRow(j) {
     var el = j.element || '';
@@ -3192,10 +3196,53 @@
       '<span class="eti1-t"><span class="eti1-k">JAGAN 邪眼診断</span><b>' + esc(j.label) + '</b><span class="eti1-s">' + esc(el) + (j.type ? '・' + esc(j.type) : '') + '</span></span></div>';
   }
   // 元素診断のタイプ解説（公開ページ /type/xxxx）と、そこからそのまま買えるタイプ別レポート（¥1,000）
-  function typeLinks(code, label) {
+  function typeLinks(code, label, cta) {
     if (!/^[A-Z]{4}$/.test(code || '')) return '';
     var u = '/type/' + code.toLowerCase();
-    return '<div class="eti1-links"><a class="eti1-read" href="' + esc(u) + '">' + esc(label || '') + 'のタイプ解説を読む<span aria-hidden="true">›</span></a><a class="eti1-buy" href="' + esc(u + '#report') + '">タイプ別レポートを購入<em>税込 ¥1,000</em></a></div>';
+    return '<div class="eti1-links"><a class="eti1-read" href="' + esc(u) + '">' + esc(label || '') + 'のタイプ解説を読む<span aria-hidden="true">›</span></a>' + (cta || '') + '</div>';
+  }
+  // 最終指示（12/22）：見る人の状態でレポートの入口を変える。商品は取り違えない
+  //   未会員・他の会員 → タイプ別レポート（35タイプ共通・¥1,000・/type/xxxx#report）。本人 → この記録の解析レポート（¥1,000。私の記録の申込・閲覧をそのまま使う）
+  //   「この人の解析レポート」（他の人の個人の解析を買う・読む）は、今の決済と権限が本人専用のため作らない（docs/starconnect/OTHERS_REPORT_GAP.md）
+  function reportCtaOf(p, o, code) {
+    var own = !!o.own && !UI.previewAs && !guest() && p.id === S.me, A = LIVE.account || {};
+    if (own) {
+      var rid = String(A.diagnosisRecordId || ''), read = diagTier(p.diagnosis) !== 'diagnosed';
+      var kind = read ? 'self_read' : 'self_buy', href = /^[A-Za-z0-9_-]{1,80}$/.test(rid) ? '/mypage#sc-rec=' + rid + '&p=a&go=1&src=sc_' + kind : '/mypage';
+      return read ? { kind: kind, label: '解析レポートを読む', href: href, price: '' } : { kind: kind, label: '解析レポートを購入', href: href, price: '税込 ¥1,000' };
+    }
+    if (!/^[A-Z]{4}$/.test(code || '')) return null;
+    var tk = guest() || UI.previewAs ? 'type_guest' : 'type_member';
+    return { kind: tk, label: 'タイプ別レポートを購入', href: '/type/' + code.toLowerCase() + '?src=sc_' + tk + '#report', price: '税込 ¥1,000' };
+  }
+  function reportCta(p, o, code) {
+    var c = reportCtaOf(p, o, code);
+    if (!c) return '';
+    return '<a class="eti1-buy' + (c.price ? '' : ' owned') + '" href="' + esc(c.href) + '" data-cta="' + esc(c.kind) + '">' + esc(c.label) + (c.price ? '<em>' + esc(c.price) + '</em>' : '') + '</a>';
+  }
+  // MIRROR AWAKENING（MY MIRROR を押した時）。購入の案内は本人だけ（他の人の紋章は見る人の購入で覚醒しない）
+  var MM_SEEN = 'sc_mm_tier';
+  function mmSheet(pid, celebrate) {
+    var p = person(pid), m = p && p.diagnosis && p.diagnosis.mirror;
+    if (!m || !window.SC_MIRROR) return;
+    var own = pid === S.me && !guest() && !UI.previewAs, ctas = [], note = '';
+    if (own) {
+      var rid = String((LIVE.account || {}).diagnosisRecordId || ''), ok = /^[A-Za-z0-9_-]{1,80}$/.test(rid), base = ok ? '/mypage#sc-rec=' + rid : '/mypage';
+      if (m.tier === 'diagnosed') ctas.push({ kind: 'mm_analysis', label: '解析レポートで覚醒する', price: '税込 ¥1,000', href: ok ? base + '&p=a&go=1&src=sc_mm_analysis' : base });
+      if (m.tier !== 'complete') ctas.push({ kind: 'mm_complete', main: true, label: m.tier === 'analyzed' ? '完全解析で最終覚醒する' : '完全解析で一気に最終覚醒する', price: m.tier === 'analyzed' ? '追加 税込 ¥2,000' : '税込 ¥3,000', href: ok ? base + '&p=b&go=1&src=sc_mm_complete' : base });
+      if (m.tier === 'complete') note = 'すべての段階が覚醒しています。';
+      else note = '購入すると、この記録の紋章が次の段階へ変わります。一致度と順位は変わりません。';
+    } else note = 'この紋章は' + (p.name || 'この人') + 'さん本人の記録の段階です。';
+    openSheet('<div class="sheet-body mm-sheet">' + window.SC_MIRROR.awaken(m, { ctas: ctas, note: note, celebrate: !!celebrate }) + '</div>');
+  }
+  // 購入の後に段階が上がった初回だけ、覚醒の演出（本人の端末だけ・記録ごと）
+  function mmCheckAwaken(p) {
+    var m = p && p.diagnosis && p.diagnosis.mirror; if (!m || !window.SC_MIRROR) return;
+    var rank = { diagnosed: 1, analyzed: 2, complete: 3 }, key = (LIVE.account || {}).diagnosisRecordId || '', seen = {};
+    try { seen = JSON.parse(localStorage.getItem(MM_SEEN) || '{}') || {}; } catch (e) { seen = {}; }
+    var prev = seen[key];
+    seen[key] = m.tier; try { localStorage.setItem(MM_SEEN, JSON.stringify(seen)); } catch (e) { /* 演出だけ */ }
+    if (prev && (rank[m.tier] || 0) > (rank[prev] || 0)) setTimeout(function () { mmSheet(p.id, true); }, 300);
   }
   function paramRow5(x) {
     var d = C.PARAM_SHOW[x.key];
@@ -5803,6 +5850,7 @@
       if (!r.ok) { toast(errText(r.error)); return; }
       toast(pon ? 'ページに飾りました' : 'ページから外しました'); rerenderKeep(); return;
     }
+    else if (a === 'mm-open') { mmSheet(UI.mmPerson); return; }
     else if (a === 'proof') { proofSheet(el.getAttribute('data-owner'), el.getAttribute('data-rec')); return; }
     else if (a === 'proof-edit') { if (needAuth(location.hash)) return; proofEditSheet(); return; }
     else if (a === 'ava-menu') { UI.avaQuick = false; UI.quickHl = null; avaSheet(); return; }
