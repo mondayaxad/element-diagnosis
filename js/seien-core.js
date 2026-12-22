@@ -2660,6 +2660,10 @@
     if (!p) return { state: state, ok: false, error: 'not_found' };
     if (!p.name) return { state: state, ok: false, error: 'name' };
     if (opts && opts.skipSocial === true && !p.setupDone) p.recommend = false;
+    // 追補v2 §2：はじめて公開する新しいページは「紹介・おすすめへの掲載」を既定で ON（あとで設定から変えられる）。
+    //   一度でも公開したことがあるページ（joinedAt あり）は、本人が選んだ掲載の設定を変えない
+    var fresh = !p.published && !p.joinedAt;
+    if (fresh && !(opts && opts.skipSocial === true)) { p.listed = true; p.recommend = true; }
     p.setupDone = true; var first = !p.published; p.published = true; p.publicVersion += 1;
     if (first && !p.joinedAt) p.joinedAt = tokyoDay();
     return { state: s, ok: true, first: first };

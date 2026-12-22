@@ -3551,3 +3551,17 @@ li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
 .sc-pcover { object-fit: contain !important; object-position: center !important; background: #0b1117; }
 .sh-row img.sc-pcover, .sh-dhead img.sc-pcover { border: 0; }
 img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }
+
+/* 追補v2 §2：初回の公開確認・反応の公開案内 */
+.pub-confirm .pc-me{display:flex;gap:12px;align-items:center;margin:12px 0}
+.pub-confirm .pc-me b{display:block;font-size:16px}
+.pub-confirm .pc-me span{display:block;font-size:13px;color:var(--muted,#9aa)}
+.pub-confirm .pc-box{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:12px 14px;margin:10px 0}
+.pub-confirm .pc-box p{margin:4px 0 10px;overflow-wrap:anywhere}
+.pub-confirm .pc-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+.pub-confirm .pc-row span{min-width:0}
+.pub-confirm .pc-row small{display:block;font-size:12px;color:var(--muted,#9aa)}
+.pub-confirm .pc-row b{flex:none;font-size:13px}
+.pub-confirm .pc-private{font-size:13px;color:var(--muted,#9aa);margin:10px 0}
+.pub-confirm .pc-set{display:block;margin:8px 0 14px;font-size:14px}
+.rx-pubnote{font-size:13px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);margin:10px 0}

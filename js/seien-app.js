@@ -2047,12 +2047,12 @@
       [['published', 'URL で公開する', 'ページを URL で誰でも見られるようにします。公開をやめると、紹介への掲載もオフになります。'], ['listed', '「つながり」の紹介に載せる', 'ほかの会員への紹介に出します（URL で公開している時だけ選べます）']]
         .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], m[r[0]]) + '</div>'; }).join('') +
       (m.published ? '<div class="setting"><span class="t" style="min-width:0"><b>公開 URL</b><span style="overflow-wrap:anywhere">' + esc(publicHost(m)) + '</span></span><button type="button" class="btn line small" data-act="copy">コピー</button><a class="btn line small" href="/t/' + esc(m.slug) + '">公開画面を確認</a></div>' : '') + '</form>';
-    // v6.2 §1.1：交流の表示（公開ページの人数と、名前の公開を許可した人の一覧）。受付（送ってもらえるか）とは別
-    var rv = C.reactVisOf(m), RVN = { heart: '共感', star: '仲良くしたい', mate: '旅の仲間' };
-    h += '<h2 class="sec-title">交流の表示</h2><form class="panel" id="reactVisForm"><p class="faint">公開ページに出す人数と一覧です。名前は、送った人が許可した反応だけ表示します。ページの閲覧数は、ほかの人には出しません。</p>' +
-      C.REACT_KINDS.map(function (k) { return '<fieldset class="setting rv"><legend><b>' + RVN[k] + '</b></legend><div class="rv-opts">' + ['public', 'count', 'private'].map(function (v) { return '<label><input type="radio" name="rv_' + k + '" value="' + v + '"' + (rv[k] === v ? ' checked' : '') + '> ' + esc(C.REACT_VIS_JA[v]) + '</label>'; }).join('') + '</div></fieldset>'; }).join('') +
-      '<p class="faint">名前を隠しても、つながり（相互リンク・旅の仲間）はそのままです。設定を変えると、次に開いた時から反映されます。ログアウトして見ている特定の人だけに隠すことはできません（個別にはブロックを使ってください）。</p>' +
-      '<button class="btn line block" type="submit">保存する</button></form>';
+    // 追補v2 §2：反応した人の表示名・人数・旅の仲間は、公開ページから誰でも見られる（範囲の選択はなくした）。
+    //   以前に「件数のみ」「非公開」を選んだページは、本人が切り替えるまでそのまま（過去の限定の反応も遡って公開しない）
+    var rv = C.reactVisOf(m), rvLegacy = C.REACT_KINDS.some(function (k) { return rv[k] !== 'public'; });
+    h += '<h2 class="sec-title">反応と旅の仲間の表示</h2><div class="panel" id="reactVisPanel"><p class="faint">反応した人の表示名・人数・旅の仲間は、公開ページで誰でも見られます。閲覧数は本人だけに表示します。名前を出さない設定で以前に届いた反応は、名前を出さないままです。</p>' +
+      (rvLegacy ? '<form id="reactVisForm"><p class="faint">このページは以前の設定（' + C.REACT_KINDS.filter(function (k) { return rv[k] !== 'public'; }).map(function (k) { return { heart: '共感', star: '仲良くしたい', mate: '旅の仲間' }[k] + '：' + C.REACT_VIS_JA[rv[k]]; }).join('・') + '）のままです。</p><button class="btn line block" type="submit">公開ページに表示する</button></form>' : '') +
+      '</div>';
     h += '<h2 class="sec-title">X・SNS のリンク</h2><div class="panel"><p class="faint">X・Instagram・YouTube などは、私のページの「プロフィールを編集」で入れられます。入れたものは名前の欄のマークから開けます。</p><a class="btn line block" href="#/me" data-act="open-shared">プロフィールを編集する</a></div>';
     h += '<h2 class="sec-title">今後の相性解析の受付</h2><form class="panel" id="livePairForm"><p class="faint">受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。</p><p class="faint">相手があなたとの相性解析（税込1,000円）を購入すると、あなたにも、あなたの視点のレポートが無料で届きます。届いたレポートの受け取りを断っても、受付の設定は変わりません。</p>' +
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
@@ -4704,6 +4704,37 @@
     if (!UI.previewAs && !edit) h += '<div class="own-foot"><a href="#/settings">' + I.gear + '公開の設定</a><a href="#/connect">' + I.users + 'つながり</a><a href="#/archive">' + I.book + '私の記録</a></div>' + (LIVE.on ? '' : '<p class="faint center own-note">記録・購入状態・届いたリアクションは見本データです。</p>');
     return { title: '', body: '<div class="mine-wrap">' + h + '</div>', accent: litAccent(m) };
   }
+  // 追補v2 §2：初回の公開確認。項目ごとのチェックリストは置かず、実際の公開プレビュー・既定の状態の説明・公開／今は公開しない・設定への入口だけ。
+  //   押すまでは下書きのまま（外へは出さない）。新しいページの既定は「紹介・おすすめ ON／相性解析の受付 ON／私らしさ ON」
+  function publishItems(m) {
+    var p = ownProfile(m) || {}, out = [];
+    if (m.name) out.push('名前');
+    if (m.avatar || m.banner) out.push('画像');
+    if (m.headline) out.push('ひとこと');
+    if ((m.links || []).length || (m.sns && Object.keys(m.sns).some(function (k) { return m.sns[k]; })) || (LIVE.account && LIVE.account.xUrl)) out.push('SNS');
+    if (m.about) out.push('私について');
+    if ((m.ptags || []).length) out.push('人柄');
+    if (m.values && Object.keys(m.values).some(function (k) { return m.values[k] && String(m.values[k]).length; })) out.push('価値観');
+    if ((m.games || []).length) out.push('好きなゲーム');
+    if ((m.oshi || []).length || m.ar || m.hours || m.platform || (m.battle || []).length) out.push('私の旅');
+    if ((m.parties || []).length) out.push('編成');
+    if (!C.interactionIsEmpty(C.interactionGroups(p))) out.push('交流情報');
+    if (p.diagnosis) out.push('私らしさ');
+    return out;
+  }
+  function publishConfirm() {
+    var m = me(), A = LIVE.account || {}, fresh = !m.published && !m.joinedAt, items = publishItems(m);
+    var listedOn = fresh ? true : !!m.listed, pairOn = LIVE.on ? A.pairVisibility !== 'private' : !C.pairOptedOut(S, S.me), dg = m.diagnosis && m.diagnosis.consented && m.diagnosis.label;
+    var row = function (t, on, note) { return '<div class="pc-row"><span>' + esc(t) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span><b>' + (on ? 'ON' : 'OFF') + '</b></div>'; };
+    openSheet('<div class="pub-confirm"><p class="kicker">公開確認</p><h2 class="sheet-t">ページを公開する</h2><p class="faint">登録したプロフィールは、公開すると誰でも見られます。</p>' +
+      '<div class="pc-me">' + av(m, 'md') + '<div><b>' + esc(m.name) + '</b>' + (m.headline ? '<span>' + esc(m.headline) + '</span>' : '') + '</div></div>' +
+      '<div class="pc-box"><p class="mini">公開する内容</p><p>' + (items.length ? esc(items.join('・')) : '名前') + '</p><button class="btn line block" data-act="preview-public">' + I.eye + '公開ページを確認</button></div>' +
+      '<div class="pc-box"><p class="mini">つながりの設定</p>' + row('紹介・おすすめへの掲載', listedOn) + row('相性解析の受付', pairOn, '受付できる条件を満たした場合のみ') + row('私らしさ', !!dg, dg ? '証と公開用パラメータを一緒に表示' : '診断の結果があると表示します') +
+      '<p class="faint">あとから設定で変更できます。反応した人の表示名は公開されます。</p></div>' +
+      '<p class="pc-private">公開対象として登録していない情報、診断の生回答・購入レポート・閲覧数は公開されません。</p>' +
+      '<a class="pc-set" href="#/settings" data-act="close-sheet-go">公開設定を変更する ›</a>' +
+      '<button class="btn block" data-act="publish-go">' + I.globe + 'この内容で公開する</button><button class="btn quiet block" data-act="close-sheet">今は公開しない</button></div>');
+  }
   // 共有はワンタップのメニュー（専用の画面へ移らない）
   function shareMenu() {
     var m = me();
@@ -4742,15 +4773,15 @@
   }
   // スターに添える理由（任意・定型文だけ）
   // v6.2：名前の公開の選択（初期は未選択）
-  function rxCheck(id, label, note) { return '<label class="rx-check"><input type="checkbox" id="' + id + '"><span><b>' + esc(label) + '</b><small>' + esc(note) + '</small></span></label>'; }
-  function heartOk() { try { return localStorage.getItem('sc_heart_ok') === '1'; } catch (e) { return false; } }
+  // 追補v2 §2：反応した人の表示名は公開ページで誰でも見られる。送る前に必ず一度その案内を見せる（旧版の「名前を出さない」確認済みの印は使わない）
+  var RX_PUBLIC_NOTE = '送ると、相手の公開ページの一覧にあなたの表示名が出ます（誰でも見られます）。';
+  function heartOk() { try { return localStorage.getItem('sc_heart_ok_v2') === '1'; } catch (e) { return false; } }
   function heartSheet(to) {
-    var p = person(to), pub = C.reactVisOf(p).heart;
+    var p = person(to);
     openSheet('<div class="star-sheet"><p class="kicker">' + I.heart + ' 共感</p><h2 class="sheet-t">' + esc(p.name) + 'さんに共感を送る</h2>' +
-      '<p>相手にはあなたの名前が届きます。' + (pub === 'private' ? '' : '公開人数にも含まれます。') + '</p>' +
-      (pub === 'public' ? rxCheck('rxName', '一覧にも名前を表示する', '相手のページを見た人が、あなたの名前を見られます。') : '') +
+      '<p>相手にはあなたの名前が届きます。</p><p class="rx-pubnote">' + esc(RX_PUBLIC_NOTE) + '</p>' +
       '<button class="btn block" data-act="heart-go" data-to="' + esc(to) + '">' + I.heart + '共感を送る</button><button class="btn quiet block" data-act="close-sheet">やめる</button>' +
-      '<p class="faint">名前を出さない共感は、次から確認なしで送れます。</p></div>');
+      '<p class="faint">この案内は、次から省略します。</p></div>');
   }
   function starSheet(to, suggest) {
     var p = person(to), left = (S.starDailyLimit || 3) - C.starsSentToday(S, S.me, todayKey());
@@ -4762,9 +4793,7 @@
       }).join('') + '</div>' +
       '<div class="rs-prev"><span class="mini">相手への表示</span><p>仲良くしたい、とスターが届きました。<b id="rsPrev">' + (suggest ? '「' + esc(C.STAR_REASONS[suggest]) + '」' : '') + '</b></p></div>' +
       '<p class="faint pair-note">お互いにスターを送り合うと「旅の仲間」になり、二人の相性解析（有料・詳細比較）が利用できるようになります。設定で止められます。</p>' +
-      '<p class="faint">相手にはあなたの名前が届きます。' + (C.reactVisOf(p).star === 'private' ? '' : '公開人数にも含まれます。') + '</p>' +
-      (C.reactVisOf(p).star === 'public' ? rxCheck('rxName', '一覧にも名前を表示する', '相手のページを見た人が、あなたの名前を見られます。') : '') +
-      rxCheck('rxMate', 'お互いにスターを送ったら、仲間一覧に名前を表示する', '相手も許可した時だけ、二人のページの「旅の仲間」に名前が出ます。') +
+      '<p class="faint">相手にはあなたの名前が届きます。</p><p class="rx-pubnote">' + esc(RX_PUBLIC_NOTE) + 'お互いにスターを送ると、二人のページの「旅の仲間」にも名前が出ます。</p>' +
       '<button class="btn block" data-act="star-send" data-to="' + esc(to) + '">' + I.star + 'スターを送る</button>' +
       '<p class="faint">「仲良くしたい」は1日 ' + (S.starDailyLimit || 3) + ' 人まで（今日はあと ' + Math.max(0, left) + ' 人）。自由なメッセージは送れません。</p><button class="btn quiet block" data-act="close-sheet">やめる</button></div>');
   }
@@ -5324,7 +5353,7 @@
       if (needAuth(location.hash)) return;
       // v6.2：初めての共感は確認を挟む（名前が届くこと・公開人数に入ること・一覧に名前を出すかは本人が選ぶ。初期は出さない）
       if (!heartOk()) { heartSheet(to); return; }
-      r = commit(function (s) { return C.sendHeart(s, s.me, to); });
+      r = commit(function (s) { return C.sendHeart(s, s.me, to, undefined, { showName: true }); });
       if (r.ok && !r.duplicate) track('heart_sent', { source: 'profile' });
       toast(r.ok ? (r.duplicate ? '今日は送り済みです' : F('interaction') ? 'ハートを送りました' : '「共感した」を伝えました') : errText(r.error));
     } else if (a === 'star' && !F('interaction')) {
@@ -5335,7 +5364,7 @@
         var rp = person(to);
         openSheet('<div class="star-sheet"><p class="kicker">' + I.starF + ' スターを返す</p><h2 class="sheet-t">' + esc(rp.name) + 'さんと旅の仲間になります</h2>' +
           '<p class="faint pair-note">旅の仲間になると、お互いに二人の相性解析（有料・詳細比較）が利用できるようになります。設定の「旅の仲間との相性解析」で止められます。</p>' +
-          rxCheck('rxMate', 'お互いにスターを送ったら、仲間一覧に名前を表示する', '相手も許可した時だけ、二人のページの「旅の仲間」に名前が出ます。') +
+          '<p class="rx-pubnote">' + esc(RX_PUBLIC_NOTE) + '旅の仲間になると、二人のページの「旅の仲間」にも名前が出ます。</p>' +
           '<button class="btn block" data-act="star-reply-go" data-to="' + esc(to) + '">' + I.star + 'スターを返す</button><button class="btn quiet block" data-act="close-sheet">やめる</button></div>');
         return;
       }
@@ -5511,10 +5540,10 @@
     else if (a === 'sh-pp') { UI.pairPick = el.getAttribute('data-slug'); pairPicker(UI.pairPick); var fb = document.querySelector('#sheet [data-slug="' + UI.pairPick + '"]'); if (fb) fb.focus(); return; }
     else if (a === 'sh-pp-go') { UI.pairPick = ''; closeSheet(true); go(el.getAttribute('href')); return; }
     else if (a === 'type-el') { UI.typeEl = el.getAttribute('data-v') || ''; rerenderKeep(); return; }
-    else if (a === 'star-reply-go') { var mt = document.getElementById('rxMate'); var mo = { mateName: !!(mt && mt.checked) }; closeSheet(true); doStar(to, '', route().name, mo); return; }
+    else if (a === 'star-reply-go') { closeSheet(true); doStar(to, '', route().name, { showName: true, mateName: true }); return; }
     else if (a === 'heart-go') {
-      var hn = document.getElementById('rxName'), show = !!(hn && hn.checked);
-      if (!show) { try { localStorage.setItem('sc_heart_ok', '1'); } catch (e) { /* 次回も確認を出すだけ */ } }
+      var show = true;   // 追補v2 §2：案内を見たうえで送る反応は、表示名を公開一覧に出す
+      try { localStorage.setItem('sc_heart_ok_v2', '1'); } catch (e) { /* 次回も案内を出すだけ */ }
       closeSheet(true);
       r = commit(function (s) { return C.sendHeart(s, s.me, to, undefined, { showName: show }); });
       if (r.ok) rxDrop(to);
@@ -5705,7 +5734,9 @@
       uidEditor(); var uf1 = document.getElementById('uidForm'); if (uf1 && keepU != null) uf1.elements.uid.value = keepU; return;
     }
     else if (a === 'block-menu') { blockMenu(+el.getAttribute('data-i')); return; }
-    else if (a === 'publish-now') {
+    else if (a === 'publish-now') { if (needAuth('#/me')) return; publishConfirm(); return; }
+    else if (a === 'close-sheet-go') { closeSheet(true); go(el.getAttribute('href')); return; }
+    else if (a === 'publish-go') {
       if (needAuth('#/me')) return;
       r = commit(function (s) { return C.completeSetup(s, s.me, s.me); });
       if (!r.ok) { toast(errText(r.error)); return; }
@@ -5723,8 +5754,8 @@
       return;
     }
     else if (a === 'star-send') {
-      var sel2 = document.querySelector('.star-sheet .reason[aria-pressed="true"]'), sn = document.getElementById('rxName'), sm = document.getElementById('rxMate');
-      doStar(el.getAttribute('data-to'), sel2 ? sel2.getAttribute('data-r') : '', 'sheet', { showName: !!(sn && sn.checked), mateName: !!(sm && sm.checked) }); return;
+      var sel2 = document.querySelector('.star-sheet .reason[aria-pressed="true"]');
+      doStar(el.getAttribute('data-to'), sel2 ? sel2.getAttribute('data-r') : '', 'sheet', { showName: true, mateName: true }); return;
     }
     else if (a === 'proof-pub') {
       var prid = el.getAttribute('data-rec'), pon = el.getAttribute('aria-pressed') !== 'true';
@@ -6043,7 +6074,7 @@
     e.preventDefault();
     var f = e.target;
     if (f.id === 'reactVisForm') {
-      var rvx = {}; C.REACT_KINDS.forEach(function (k) { var c = f.querySelector('input[name="rv_' + k + '"]:checked'); if (c) rvx[k] = c.value; });
+      var rvx = {}; C.REACT_KINDS.forEach(function (k) { rvx[k] = 'public'; });   // 追補v2 §2：本人が押した時だけ、以前の設定から公開表示へ
       var rr = commit(function (s) { return C.setReactVis(s, s.me, s.me, rvx); });
       toast(rr && rr.ok !== false ? '交流の表示を保存しました' : '保存できませんでした'); return;
     }

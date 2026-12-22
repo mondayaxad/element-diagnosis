@@ -35,6 +35,8 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.match(i.meFirst, /確認して公開する/);
   assert.doesNotMatch(i.meFirst + i.afterPublishClick, /DEMO|見本データ/);
   assert.match(i.afterPublishClick, /公開中/);
+  // 追補v2 §2：公開確認はチェックリストを置かず、プレビュー・既定の状態・公開しない選択・設定への入口
+  assert.match(i.publishConfirm, /公開確認/); assert.match(i.publishConfirm, /紹介・おすすめへの掲載\s*ON/); assert.match(i.publishConfirm, /今は公開しない/); assert.match(i.publishConfirm, /公開設定を変更する/); assert.match(i.publishConfirm, /反応した人の表示名は公開されます/);
   assert.match(i.v_connect, /つながり/);
   assert.match(i.v_settings, /今後の相性解析の受付/);
   assert.match(i.v_settings, /受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。/);
