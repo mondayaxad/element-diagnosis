@@ -8,7 +8,9 @@
   -webkit-tap-highlight-color: transparent; list-style: none; }
 .mm::-webkit-details-marker { display: none; }
 .mm:focus-visible { outline: 2px solid var(--mm); outline-offset: 2px; }
-.mm-em { width: 120px; height: 120px; object-fit: contain; display: block; mix-blend-mode: lighten; }
+.mm-em { width: 120px; height: 120px; object-fit: contain; display: block; mix-blend-mode: lighten;
+  /* 背景より暗いページでも四隅（素材の黒紺の地だけ）が四角く見えないよう、外周の地だけを透かす。図柄は切らない */
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 96%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 96%, transparent 100%); }
 .mm-name { min-width: 0; display: block; }
 .mm-k { display: block; font-size: 11px; letter-spacing: .16em; color: #9aa6b2; margin-bottom: 4px; }
 .mm-name b { display: block; font-size: 22px; line-height: 1.3; font-weight: 700; color: #f3f6f9; word-break: keep-all; overflow-wrap: anywhere; }
