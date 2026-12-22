@@ -1,0 +1,57 @@
+/* MY MIRROR（ELEMENT TYPE の直下）。色は MIRROR のキャラクターの元素のトークン --mb（base）・--mm（mid）・--mh（highlight）。
+   段階：.mm-s1 元素診断済（低彩度）／.mm-s2 解析済（base→mid）／.mm-s3 完全解析済（base→mid→highlight・専用の枠と静かな光彩）。
+   紋章の素材は黒紺の背景込み（透過ではない）。カードの背景を素材の背景（#02091A）より明るくして lighten で重ね、矩形を目立たせない */
+.mm { position: relative; margin: 10px 0 12px; padding: 18px 18px 16px; border-radius: 16px; background: #0f151d;
+  border: 1px solid rgba(214, 224, 232, .16); color: #e6edf3; overflow: hidden; isolation: isolate; font-variant-numeric: tabular-nums; }
+.mm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mm-k { font-size: 12px; letter-spacing: .24em; color: #93a1b0; }
+.mm-st { font-size: 13px; color: #c3ccd6; white-space: nowrap; }
+.mm-main { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 14px 0 16px; }
+.mm-em { width: 92px; height: 92px; object-fit: contain; mix-blend-mode: lighten; display: block; }
+.mm-name { min-width: 0; }
+.mm-name b { display: block; font-size: 24px; line-height: 1.3; font-weight: 700; color: #f3f6f9; word-break: keep-all; overflow-wrap: anywhere; }
+.mm-name span { display: block; margin-top: 4px; font-size: 14px; color: #a2afbd; }
+.mm-score { text-align: right; }
+.mm-score span { display: block; font-size: 13px; color: var(--mm-lab); }
+.mm-score strong { display: block; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; color: var(--mm-num); }
+.mm-rows { border-top: 1px solid rgba(214, 224, 232, .16); padding-top: 12px; }
+.mm-row + .mm-row { margin-top: 12px; }
+.mm-rl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
+.mm-rl b { font-size: 15px; color: #eef2f6; }
+.mm-rl span { font-size: 13px; color: #a2afbd; min-width: 0; overflow-wrap: anywhere; }
+.mm-rl em { font-style: normal; font-size: 15px; font-weight: 700; color: var(--mm-pct); }
+.mm-bar { margin-top: 6px; height: 5px; border-radius: 3px; background: rgba(214, 224, 232, .1); overflow: hidden; }
+.mm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--mm-g); }
+
+/* 1：元素診断済（落ち着いた元素色・現行に近い薄い枠） */
+.mm-s1 { --mm-lab: color-mix(in srgb, var(--mm) 45%, #8a98a8); --mm-num: color-mix(in srgb, var(--mm) 45%, #8fa0b2); --mm-pct: color-mix(in srgb, var(--mm) 40%, #a6b3c1);
+  --mm-g: linear-gradient(90deg, color-mix(in srgb, var(--mb) 45%, #56657a), color-mix(in srgb, var(--mm) 45%, #7d8ea2)); }
+/* 2：解析済（鮮やかな元素色の数値とバー・元素色の枠） */
+.mm-s2 { border-color: color-mix(in srgb, var(--mb) 55%, rgba(214, 224, 232, .2)); --mm-lab: var(--mm); --mm-num: var(--mm); --mm-pct: var(--mm);
+  --mm-g: linear-gradient(90deg, var(--mb), var(--mm)); }
+/* 3：完全解析済（白銀〜元素色の微細なグラデーション・静かな光彩・専用の枠） */
+.mm-s3 { border-color: color-mix(in srgb, var(--mm) 40%, rgba(230, 236, 242, .42));
+  background: radial-gradient(120% 90% at 12% 18%, color-mix(in srgb, var(--mb) 26%, #0f151d) 0%, #0f151d 62%), #0f151d;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .03) inset, 0 0 28px color-mix(in srgb, var(--mb) 22%, transparent);
+  --mm-lab: #dfe7ef; --mm-pct: color-mix(in srgb, var(--mh) 55%, #f3f7fb); --mm-g: linear-gradient(90deg, var(--mb), var(--mm) 58%, var(--mh)); }
+.mm-s3::before { content: ''; position: absolute; left: 15%; right: 15%; top: 0; height: 1px; z-index: -1;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mh) 70%, #fff), transparent); }
+.mm-s3 .mm-score strong { background: linear-gradient(180deg, #f6f9fc 10%, var(--mm) 70%, var(--mh)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* スマートフォン：名前が1行に入りやすいよう、紋章・数値を一回り小さく（長い名前は折り返す） */
+@media (max-width: 460px) {
+  .mm { padding: 16px 14px 14px; }
+  .mm-main { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px; margin: 12px 0 14px; }
+  .mm-em { width: 76px; height: 76px; }
+  .mm-name b { font-size: 20px; }
+  .mm-name span { font-size: 13px; }
+  .mm-score strong { font-size: 34px; }
+  .mm-rl { gap: 8px; }
+  .mm-rl span { font-size: 12px; }
+}
+@media (max-width: 340px) {
+  .mm-main { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .mm-em { width: 64px; height: 64px; }
+  .mm-name b { font-size: 18px; }
+  .mm-score strong { font-size: 30px; }
+}

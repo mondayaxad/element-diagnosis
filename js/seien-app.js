@@ -3119,6 +3119,8 @@
       var h = '<div class="self-card"' + ' style="--el:' + elColor(card.element) + '">' + liveDiagMain(p) +
         '<div class="prm5">' + card.params.map(function (x) { return paramRow5({ key: x.key, level: x.level, public: true }); }).join('') + '</div>' +
         '<p class="faint prm5-note">元素診断の回答から、大まかな傾向を5段階で表示しています。左右どちらにも良さがあります。</p></div>';
+      // MY MIRROR：ELEMENT TYPE のカードの直下。値と解放の段階はサーバーが記録と購入状態から作ったもの（画面では変えない）
+      if (window.SC_MIRROR && p.diagnosis.mirror) h += window.SC_MIRROR.html(p.diagnosis.mirror);
       h += reportLine(p, o, true);
       if (!o.own) h += visitorDiagCta(p);
       return h + (o.own ? '' : sharedOfferBlock(p));
