@@ -4504,6 +4504,8 @@
   }
   V.setup = function (step) {
     if (needAuth('#/setup')) return null;
+    // 追補v2 §2（QA-06）：名前のある下書きが既にあれば、どの入口から来ても同じ下書き（私のページ）へ戻す（再入力させない）
+    if (!step && !UI.setupStep && me() && me().name) { setTimeout(function () { go('#/me'); }); return null; }
     var m = me(), i = Math.max(0, C.SETUP_STEPS.indexOf(step || UI.setupStep || 'basic')), st = C.SETUP_STEPS[i];
     UI.setupStep = st;
     if (st === 'basic' && !UI.cardTried) {
@@ -6263,11 +6265,12 @@
       var rsu = saveSetupStep(f);
       if (!rsu.ok) { toast(errText(rsu.error)); return; }
       var sn = C.SETUP_STEPS.indexOf(f.getAttribute('data-step'));
+      // 追補v2 §2（QA-06〜08）：名前を入れたら、同じ非公開の下書き（私のページ）へ。残りの段階を必須にせず、公開は公開確認を経てから（自動で公開しない）
+      if (sn === 0 && !me().setupDone) { UI.setupStep = ''; toast('下書きを保存しました。内容を確かめてから公開できます。'); go('#/me'); return; }
       if (sn < C.SETUP_STEPS.length - 1) { UI.setupStep = C.SETUP_STEPS[sn + 1]; render(); return; }
-      var rdone = commit(function (s) { return C.completeSetup(s, s.me, s.me, { skipSocial: !!UI.skipSocial }); });
-      if (!rdone.ok) { toast(errText(rdone.error)); return; }
-      track('setup_done', {}); if (rdone.first) track('profile_published', { source: 'setup' });
-      UI.setupStep = ''; toast('公開しました。ブロックはページの「編集」から、いつでも足せます。'); go('#/profile');
+      UI.setupStep = '';
+      if (me().published) { toast('保存しました'); go('#/me'); return; }
+      go('#/me'); setTimeout(publishConfirm, 60);
     } else if (f.id === 'blkForm') {
       var cid = f.getAttribute('data-cid'), bx = readBlk(f);
       var rb = commit(function (s) { return C.updateBlock(s, s.me, s.me, cid, bx); });
