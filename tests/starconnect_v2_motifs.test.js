@@ -35,3 +35,16 @@ test('MT-02 アプリ・公開ページ /t/ とも好きなキャラはモチー
   assert.match(h, /\/assets\/traveler\/marks\/plain\.webp/, '登録にない名前は無地の星印');
   assert.match(h, /--pi:url\(\/assets\/seien\/pieces\/bow\.webp\)/, '編成は駒のまま');
 });
+
+test('MT-03 カード作成：推しの入力にモチーフ（追加した欄も）。カードはラベル横に名前の順で描き、サーバーとは通信しない', () => {
+  const st = fs.readFileSync(path.join(root, 'js', 'traveler-studio.js'), 'utf8');
+  const card = fs.readFileSync(path.join(root, 'js', 'traveler-card.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'traveler.html'), 'utf8');
+  assert.ok(html.includes('<script src="/js/sc-motifs.js"></script>'));
+  assert.equal((st.match(/mim\.src = oshiMotifSrc\(v\)/g) || []).length, 2, '最初の欄・追加した欄の両方');
+  assert.match(st, /return \{ motifs: motifImgs, paid: paidImgs/);
+  assert.match(st, /\(state\.oshi \|\| \[\]\)\.forEach\(needMotif\)/);
+  assert.match(card, /mo: MO \? state\.oshi\.map\(function \(n\) \{ return imgReady\(MO\[n\]\) \? MO\[n\] : null; \}\) : null/);
+  assert.equal((card.match(/drawMotifs\(it, lyy\);/g) || []).length, 2, '有償テーマと通常の両方');
+  for (const src of [st, card]) assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|\/api\//);
+});

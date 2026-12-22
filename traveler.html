@@ -169,6 +169,9 @@
   .btn.block { width: 100%; min-height: 52px; font-size: 15px; }
   .oshi-list { display: grid; gap: 8px; }
   .oshi-list .row button { flex: 0 0 auto; }
+  /* 追補v2 §6：推しの名前の前にモチーフ（登録にない名前は無地の星印） */
+  .oshi-list .row .oshi-mi { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(127,140,150,.35); }
+  .oshi-list .row .oshi-mi img { width: 30px; height: 30px; object-fit: contain; }
   .nav { display: flex; gap: 10px; padding: 14px clamp(16px, 2.2vw, 28px) 18px; border-top: 1px solid var(--line); }
   .nav .btn { flex: 1; min-height: 50px; font-size: 15px; }
   .nav .btn.primary { flex: 1.6; }
@@ -628,6 +631,7 @@
 <script src="/js/traveler-data.js"></script>
 <script src="/js/traveler-card.js"></script>
 <script src="/js/seien-characters.js"></script>
+<script src="/js/sc-motifs.js"></script>
 <script src="/js/traveler-studio.js"></script>
 </body>
 </html>

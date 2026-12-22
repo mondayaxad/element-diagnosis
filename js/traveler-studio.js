@@ -75,6 +75,7 @@
   }
   var photo = null; // 端末内で縮小し直した canvas（EXIF を含まない）
   var assets = { photo: null, emblems: {}, emblemsGray: {} };
+  var motifImgs = {};   // 推しのモチーフ（名前→画像）
   var saveTimer = null;
   function persist() {
     clearTimeout(saveTimer);
@@ -191,11 +192,11 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night', silver = theme === 'silver';
-    return { paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
+    return { motifs: motifImgs, paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
   }
   var lastReport = null;
   function render() {
-    needMark(currentMarkKey()); needMark('plain');
+    needMark(currentMarkKey()); needMark('plain'); (state.oshi || []).forEach(needMotif);
     var dg = shownDiag();
     var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
     var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme)) || (tier > 0 && !unlock);   // 第55回：試着中は透かし。第56回：未ログインで見る 2/4〜4/4 も透かし（ログイン中は本人の段階で描く）
@@ -532,12 +533,15 @@
     box.replaceChildren();
     list.forEach(function (v, i) {
       var row = document.createElement('div'); row.className = 'row';
+      // 追補v2 §6：推しの名前の前にモチーフ（入力中に差し替え。登録にない名前は無地の星印）
+      var mi = document.createElement('span'); mi.className = 'oshi-mi'; mi.setAttribute('aria-hidden', 'true');
+      var mim = document.createElement('img'); mim.alt = ''; mim.width = 30; mim.height = 30; mim.src = oshiMotifSrc(v); mi.append(mim); row.append(mi);
       var inp = document.createElement('input');
       inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = i === 0 ? '例：旅の仲間' : '推し ' + (i + 1);
       inp.dataset.oshi = String(i);
       if ($('charList')) inp.setAttribute('list', 'charList');
       inp.setAttribute('aria-label', '推し ' + (i + 1));
-      inp.addEventListener('input', function () { onOshiInput(); });
+      inp.addEventListener('input', function () { mim.src = oshiMotifSrc(inp.value.trim()); onOshiInput(); });
       row.append(inp);
       if (list.length > 1) {
         var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.style.width = '44px'; del.style.padding = '0';
@@ -554,6 +558,9 @@
     $('oshiCount').textContent = state.oshi.length + '/' + L.oshi;
     $('addOshi').disabled = state.oshi.length >= L.oshi || !state.oshi.length;
   }
+  function oshiMotifSrc(name) { var M = window.SC_MOTIFS, s = M && name ? M.srcOf(name) : null; return s || '/assets/traveler/marks/plain.webp'; }
+  // カードに描くモチーフ（読み込めたものだけ描く。読めなくても名前はそのまま）
+  function needMotif(name) { if (!name || motifImgs.hasOwnProperty(name)) return; var s = oshiMotifSrc(name); motifImgs[name] = null; loadImage(s, function (im) { motifImgs[name] = im; }); }
   function currentOshiInputs() { return Array.prototype.map.call(document.querySelectorAll('#oshiList input'), function (x) { return x.value; }); }
   function onOshiInput() { update(function (st) { st.oshi = currentOshiInputs(); }); }
   $('addOshi').addEventListener('click', function () {
@@ -569,8 +576,11 @@
       var inp = document.createElement('input');
       inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = '推し ' + (i + 1); inp.dataset.oshi = String(i);
       inp.setAttribute('aria-label', '推し ' + (i + 1));
-      inp.addEventListener('input', onOshiInput);
-      r.append(inp); box.append(r);
+      if ($('charList')) inp.setAttribute('list', 'charList');
+      var mi = document.createElement('span'); mi.className = 'oshi-mi'; mi.setAttribute('aria-hidden', 'true');
+      var mim = document.createElement('img'); mim.alt = ''; mim.width = 30; mim.height = 30; mim.src = oshiMotifSrc(v); mi.append(mim);
+      inp.addEventListener('input', function () { mim.src = oshiMotifSrc(inp.value.trim()); onOshiInput(); });
+      r.append(mi, inp); box.append(r);
     });
     box.lastChild.querySelector('input').focus();
   });
