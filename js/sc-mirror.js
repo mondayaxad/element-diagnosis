@@ -41,7 +41,7 @@
   // カード（運営者の最終指示 12/22）：MY MIRROR・紋章・キャラ名・総合一致度だけ。元素・武器・内訳・段階の表記は出さない（値は clean に残す）
   //   o.as：'button'（アプリ：押すと覚醒の画面）／'summary'（/t/：details の見出し）。どちらも右端に小さなシェブロン
   function inner(m) {
-    return '<img class="mm-em" src="' + escH(srcOf(m.name, m.tier)) + '" alt="' + escH(m.name) + 'の紋章" width="112" height="112" decoding="async">' +
+    return '<img class="mm-em" src="' + escH(srcOf(m.name, m.tier)) + '" alt="' + escH(m.name) + 'の紋章" width="120" height="120" decoding="async">' +
       '<span class="mm-name"><span class="mm-k">MY MIRROR</span><b>' + escH(m.name) + '</b></span>' +
       '<span class="mm-score"><span>一致度</span><strong>' + m.match + '%</strong></span>' +
       '<svg class="mm-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -55,28 +55,34 @@
     if (o.as === 'summary') return '<summary class="' + cls(m) + '" style="' + themeStyle(m) + '" aria-label="' + escH(lab) + '">' + inner(m) + '</summary>';
     return '<button type="button" class="' + cls(m) + '" style="' + themeStyle(m) + '" data-act="mm-open" aria-haspopup="dialog" aria-label="' + escH(lab) + '">' + inner(m) + '</button>';
   }
-  // MIRROR AWAKENING：3段階の紋章・現在地とロック・覚醒の進み具合。購入の案内は呼び出し側が本人の時だけ渡す（o.ctas）
-  //   o.celebrate：購入の後に段階が上がった初回だけ（覚醒の演出）。他の人のページでは渡さない
+  // MIRROR AWAKENING（12/22 改訂）：中央に MIRROR AWAKENING・覚醒の軌跡・キャラ名。3段階の紋章を横並び（枠なし）・現在地とロック・
+  //   3分割の進み具合と AWAKENING n/3。購入の案内は呼び出し側が本人の時だけ渡す（o.products：解析レポート・完全解析レポートは別の商品）
+  //   o.celebrate：購入の後に段階が上がった初回だけ（覚醒の演出）
   var STEP = [['diagnosed', '元素診断'], ['analyzed', '解析'], ['complete', '完全解析']];
+  var LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   function awaken(m0, o) {
     var m = clean(m0); o = o || {};
     if (!m) return '';
     var cur = TIERS[m.tier].stage;
     var tiles = STEP.map(function (x, i) {
       var n = i + 1, st = n < cur ? 'done' : n === cur ? 'now' : 'lock';
-      return '<li class="aw-t aw-' + st + '"><span class="aw-img"><img src="' + escH(srcOf(m.name, x[0])) + '" alt="" width="96" height="96" decoding="async"></span>' +
-        '<b>' + x[1] + '</b><em>' + (st === 'now' ? '現在地' : st === 'done' ? '解放済み' : '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>未解放') + '</em></li>';
+      return '<li class="aw-t aw-' + st + '"><img src="' + escH(srcOf(m.name, x[0])) + '" alt="' + escH(m.name) + 'の紋章（' + x[1] + '）" width="96" height="96" decoding="async">' +
+        '<b>' + x[1] + '</b>' + (st === 'now' ? '<em class="aw-here">現在地</em>' : st === 'lock' ? '<em class="aw-lk" aria-label="未解放">' + LOCK + '</em>' : '<em class="aw-ok">解放済み</em>') + '</li>';
     }).join('');
-    var ctas = (o.ctas || []).map(function (c) {
-      return '<a class="aw-cta' + (c.main ? ' main' : '') + '" href="' + escH(c.href) + '" data-mm-cta="' + escH(c.kind || '') + '"><span>' + escH(c.label) + '</span>' + (c.price ? '<em>' + escH(c.price) + '</em>' : '') + '</a>';
+    var bar = STEP.map(function (x, i) { return '<i' + (i + 1 <= cur ? ' class="on"' : '') + '></i>'; }).join('');
+    var prods = (o.products || []).map(function (c) {
+      return '<a class="aw-p' + (c.main ? ' main' : '') + (c.owned ? ' owned' : '') + '" href="' + escH(c.href) + '" data-mm-cta="' + escH(c.kind || '') + '">' +
+        '<span class="aw-ph"><b>' + escH(c.name) + '</b>' + (c.owned ? '<em class="aw-own">購入済み</em>' : '<em>' + escH(c.price || '') + '</em>') + '</span>' +
+        (c.desc ? '<span class="aw-pd">' + escH(c.desc) + '</span>' : '') + '<span class="aw-pgo">' + escH(c.go) + ' ›</span></a>';
     }).join('');
-    return '<div class="mm-aw ' + cls(m) + (o.celebrate ? ' aw-new' : '') + '" style="' + themeStyle(m) + '">' +
-      '<p class="aw-k">MIRROR AWAKENING</p><p class="aw-name">' + escH(m.name) + '<span>一致度 ' + m.match + '%</span></p>' +
-      '<div class="aw-hero"><img src="' + escH(srcOf(m.name, m.tier)) + '" alt="' + escH(m.name) + 'の紋章（' + TIERS[m.tier].ja + '）" width="160" height="160" decoding="async"></div>' +
+    return '<div class="mm-aw mm-' + EL_KEY[m.element] + ' mm-s' + cur + (o.celebrate ? ' aw-new' : '') + '" style="' + themeStyle(m) + '">' +
+      '<p class="aw-k">MIRROR AWAKENING</p><h2 class="aw-ttl">覚醒の軌跡</h2><p class="aw-name">' + escH(m.name) + '</p>' +
       (o.celebrate ? '<p class="aw-msg" role="status">紋章が覚醒しました</p>' : '') +
-      '<div class="aw-prog" role="progressbar" aria-label="覚醒の段階" aria-valuemin="1" aria-valuemax="3" aria-valuenow="' + cur + '" aria-valuetext="' + TIERS[m.tier].ja + '"><i style="width:' + Math.round(cur / 3 * 100) + '%"></i></div>' +
       '<ol class="aw-steps">' + tiles + '</ol>' +
-      (ctas ? '<div class="aw-ctas">' + ctas + '</div>' : '') +
+      '<div class="aw-bar" role="progressbar" aria-label="覚醒の段階" aria-valuemin="1" aria-valuemax="3" aria-valuenow="' + cur + '" aria-valuetext="' + TIERS[m.tier].ja + '">' + bar + '</div>' +
+      '<p class="aw-k aw-k2">AWAKENING</p><p class="aw-n">' + cur + '<span>/</span>3</p>' +
+      (prods ? '<hr class="aw-sep"><p class="aw-catch">自分の可能性を、さらに灯す。</p><p class="aw-sub">自己理解を深める、次のステップへ。</p><div class="aw-ps">' + prods + '</div>' : '') +
+      (o.compare ? '<a class="aw-cmp" href="' + escH(o.compare) + '">レポートの内容・サンプルを比較する ›</a>' : '') +
       (o.note ? '<p class="aw-note">' + escH(o.note) + '</p>' : '') + '</div>';
   }
   var api = { MAP: MAP, EL_KEY: EL_KEY, THEME: THEME, TIERS: TIERS, keyOf: keyOf, srcOf: srcOf, clean: clean, html: html, awaken: awaken };
