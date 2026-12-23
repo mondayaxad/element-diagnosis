@@ -13,17 +13,36 @@ function world() {
   const s = C.initialState(require('../assets/seien/demo.json'), { sessionId: 't', me: 'B', profiles: require('../assets/seien/profiles.json') });
   return s;
 }
-test('今日の星縁：最大3人・同じ日は同じ人・対象外だけ外れる・翌日は未紹介の人を先に', () => {
+test('今日の星縁：最大3人・同じ日は同じ人・対象外になった人の枠だけ埋める・翌日は未紹介の人を先に', () => {
   const s = world(), me = s.me;
   const a = C.dailyIntros(s, me, '2026-12-23', null, []);
   assert.ok(a.ids.length > 0 && a.ids.length <= 3); assert.equal(new Set(a.ids).size, a.ids.length); assert.ok(!a.ids.includes(me));
   assert.deepEqual(C.dailyIntros(s, me, '2026-12-23', a.hist, []).ids, a.ids);
   const x = JSON.parse(JSON.stringify(s)); x.people[a.ids[0]].published = false;
-  assert.deepEqual(C.dailyIntros(x, me, '2026-12-23', a.hist, []).ids, a.ids.slice(1), '補充しない');
+  const y = C.dailyIntros(x, me, '2026-12-23', a.hist, []); assert.deepEqual(y.ids.slice(-2), a.ids.slice(1), 'ほかの2人は同じ順のまま'); assert.ok(!y.ids.includes(a.ids[0])); assert.equal(new Set(y.ids).size, y.ids.length);
+  assert.deepEqual(C.dailyIntros(x, me, '2026-12-23', y.hist, []).ids, y.ids, '埋めた後も固定');
   const b = C.dailyIntros(s, me, '2026-12-24', a.hist, []);
   const all = Object.keys(s.people).filter((id) => C.pickEligible(s, me, id));
   if (all.length >= a.ids.length + 2) assert.ok(!a.ids.includes(b.ids[0]));
   a.ids.forEach((id) => { const m = C.introMatch(s, me, id); assert.ok(m.reasons.length <= 3); });
+});
+// 指示書 v3.0 §7：架空の10人で、枠の役割・未入力の扱い・選びすぎの扱いを確かめる
+test('今日の星縁：1人目は人柄・2人目は楽しみ方・3人目は新しい人。7日間は重ならない。0人なら作らない', () => {
+  const base = world(), me = base.me, tpl = Object.keys(base.people).find((k) => C.pickEligible(base, me, k));
+  const mk = (n, f) => { const s = JSON.parse(JSON.stringify(base)), A = s.people[me], src = s.people[tpl]; s.people = { [me]: A }; Object.assign(A, { ptags: [], ptagsShow: true, oshi: [], play: [], hours: '' });
+    for (let i = 0; i < n; i++) { const p = s.people['x' + i] = JSON.parse(JSON.stringify(src)); Object.assign(p, { id: 'x' + i, slug: 'x-' + i, ptags: [], ptagsShow: true, oshi: [], play: [], hours: '', mood: null, welcome: {} }); if (!p.blocks.some((b) => b.id === 'likes' && b.show)) p.blocks = p.blocks.filter((b) => b.id !== 'likes').concat({ id: 'likes', show: true }); } if (f) f(s.people, A); return s; };
+  const s = mk(10, (P, A) => { Object.assign(A, { ptags: ['少人数が好き', '聞き上手', '誠実第一'], oshi: ['放浪者'], play: ['ゲーム内撮影', '世界探索'], hours: '21:00–24:00' });
+    P.x4.ptags = ['少人数が好き', '聞き上手', '誠実第一']; Object.assign(P.x7, { oshi: ['放浪者'], play: ['ゲーム内撮影', '世界探索'], hours: '22:00–24:00' }); });
+  const a = C.dailyIntros(s, me, '2026-12-23', null, ['x2']); assert.deepEqual(a.ids, ['x4', 'x7', 'x2']);
+  const seen = new Set(a.ids); let h = a.hist; for (const d of ['2026-12-24', '2026-12-25']) { const r = C.dailyIntros(s, me, d, h, []); r.ids.forEach((id) => { assert.ok(!seen.has(id), d); seen.add(id); }); h = r.hist; }
+  assert.equal(C.dailyIntros(s, me, '2026-12-26', h, []).ids.length, 3, '候補が少なければ、また紹介する');
+  assert.deepEqual(C.dailyIntros(mk(0), me, '2026-12-23', null, []).ids, []); assert.equal(C.dailyIntros(mk(1), me, '2026-12-23', null, []).ids.length, 1);
+  const m = (f) => C.introMatch(mk(1, f), me, 'x0').score, all = C.PTAG_GROUPS.flatMap((g) => g.i.map((x) => x[1]));
+  const one = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者']; }), many = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者', '鍾離']; A.play = P.x0.play = ['世界探索', 'ゲーム内撮影']; A.ptags = P.x0.ptags = ['聞き上手', 'マイペース', '誠実第一', '自由が好き', '少人数が好き', 'まずはリプから']; });
+  assert.ok(one < 0.5 && many > one, '1つだけの一致で高くしない');
+  const blank = m(() => {}), miss = m((P, A) => { A.oshi = ['放浪者']; P.x0.oshi = ['鍾離']; }); assert.ok(blank > miss, '未入力は合わない扱いにしない');
+  const pick = m((P, A) => { A.ptags = ['聞き上手', 'マイペース']; P.x0.ptags = ['聞き上手', 'マイペース']; }), spam = m((P, A) => { A.ptags = ['聞き上手', 'マイペース']; P.x0.ptags = all; }); assert.ok(pick > spam, 'たくさん選んだ人が有利にならない');
+  const hid = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者', '鍾離']; P.x0.blocks = P.x0.blocks.filter((b) => b.id !== 'likes'); }); assert.ok(hid <= blank, '公開していない推しは使わない');
 });
 test('反応：相手ごとに1枚・件数は反応の数・ブロックした相手は出ない', () => {
   const s = world(), r = C.reactionCards(s, s.me, 'in', 'all');

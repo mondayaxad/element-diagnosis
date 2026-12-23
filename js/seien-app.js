@@ -3029,7 +3029,7 @@
         '<div class="setting"><span class="t"><b>ログアウト</b><span>デモでは「はじめて訪れた人」に戻ります</span></span><button class="btn line small" data-act="logout">ログアウト</button></div></div>';
       h += '<h2 class="sec-title">保存している画像</h2>' + storageMeter(m);
       h += '<h2 class="sec-title">公開の設定</h2><form class="panel" id="flagsForm">' +
-        [['published', 'URL で公開する', publicHost(m) + ' を誰でも見られます'], ['listed', '「旅人を探す」に載せる', 'URL の公開とは別に選べます'], ['recommend', '今日の星縁で紹介される', '公開している情報だけを使い、一日一人の紹介に出ます。「旅人を探す」に載せている時だけ'], ['agePublic', '年齢をページに出す', '初期設定は出さない。旅の仲間ごとに見せることもできます'], ['genderPublic', '性別をページに出す', '初期設定は出さない']]
+        [['published', 'URL で公開する', publicHost(m) + ' を誰でも見られます'], ['listed', '「旅人を探す」に載せる', 'URL の公開とは別に選べます'], ['recommend', '今日の星縁で紹介される', '公開している情報だけを使い、一日に最大3人の紹介に出ます。「旅人を探す」に載せている時だけ'], ['agePublic', '年齢をページに出す', '初期設定は出さない。旅の仲間ごとに見せることもできます'], ['genderPublic', '性別をページに出す', '初期設定は出さない']]
           .map(function (r) { return '<div class="setting"><span class="t"><b>' + r[1] + '</b><span>' + esc(r[2]) + '</span></span>' + toggle(r[0], r[0] === 'recommend' ? m.recommend !== false : m[r[0]]) + '</div>'; }).join('') + '</form>';
       var ec = C.etiOf(S, m.id), sub = S.subscriptions[m.id];
       if (!F('eti_individual')) h += '<h2 class="sec-title">ETI・証</h2><div class="panel"><a class="setting link" href="#/eticonsent"><span class="t"><b>診断タイプの表示</b><span>' + (ec.consent.show ? 'オン（特性レポートの購入先が出ます）' : 'オフ') + '</span></span>' + I.chev + '</a>' +

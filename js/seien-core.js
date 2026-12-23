@@ -3202,7 +3202,7 @@
 
   // ---------- つながり v2：今日の星縁（最大3人）・反応の一覧・無料の共通点 ----------
   //   使うのは相手が公開している項目だけ（publicProfile を通す）。診断の値・人気・購入の状態は使わない。
-  //   配点：同じ推し3／同じ遊び方3／活動時間の重なり2／同じ性格タグ1（各1回・未入力は0）。点数は画面に出さない
+  //   配点（指示書 v3.0）：交流スタイル25／価値観20／性格15／遊び方15／推し15／活動時間10。点数は順番を決めるだけで、画面にもサーバーにも出さない
   function dayMinutes(h) {
     var m = /(\d{1,2}):(\d{2})\s*[–\-~〜～]\s*(\d{1,2}):(\d{2})/.exec(String(h || '')); if (!m) return null;
     var a = (+m[1]) * 60 + (+m[2]), b = (+m[3]) * 60 + (+m[4]); if (b <= a) b += 1440;
@@ -3265,29 +3265,51 @@
     var likes = playOf(B).slice(); if (B.blocks.indexOf('likes') >= 0) (B.oshi || []).forEach(function (o) { likes.push(o + '推し'); });
     return { common: common, style: style, tags: tags, likes: likes.concat(tagsOf(B)).filter(function (t, i, x) { return x.indexOf(t) === i && used.indexOf(t) < 0 && tags.indexOf(t) < 0; }).slice(0, 3), when: [timeWord(B.hours), B.server].filter(Boolean) };
   }
-  function introMatch(state, me, id) {
-    var B = publicProfile(state, id, me); if (!state.people[me] || !B || me === id) return null;
-    var all = sharedPoints(state, me, id), has = function (k) { return all.some(function (x) { return x.k === k; }); };
-    var likes = playOf(B).slice(); tagsOf(B).concat(B.blocks.indexOf('likes') >= 0 ? B.oshi || [] : []).forEach(function (t) { if (likes.indexOf(t) < 0) likes.push(t); });
-    return { id: id, score: (has('oshi') ? 3 : 0) + (has('play') ? 3 : 0) + (has('time') ? 2 : 0) + (has('mind') ? 1 : 0), reasons: topCommon(all, 3), common: all.filter(function (x) { return x.k !== 'time'; }).map(function (x) { return x.t; }), play: all.filter(function (x) { return x.k === 'play'; }).map(function (x) { return x.t; }), likes: likes.slice(0, 3) };
+  var INTRO_WEIGHTS = { style: 25, values: 20, mind: 15, play: 15, oshi: 15, time: 10 };
+  // 分類ごとの近さ（0〜1）。どちらかが未入力なら null（合わない扱いにしない）
+  function introParts(A, B, likesOpen) {
+    var kind = function (p, ks) { return tagsOf(p).filter(function (t) { return ks.indexOf(TAG_KIND[t]) >= 0; }); };
+    // たくさん選んだ人が有利にならないよう、選んだ数で割る。1件ずつが同じだけでは満点にしない
+    var near = function (x, y) { x = x || []; y = y || []; if (!x.length || !y.length) return null; return Math.min(1, x.filter(function (t) { return y.indexOf(t) >= 0; }).length / Math.max(2, Math.sqrt(x.length * y.length))); };
+    return { style: near(kind(A, ['relate', 'invite']), kind(B, ['relate', 'invite'])), values: near(kind(A, ['values']), kind(B, ['values'])), mind: near(kind(A, ['mind']), kind(B, ['mind'])),
+      play: near(playOf(A), playOf(B)), oshi: likesOpen ? near(A.oshi, B.oshi) : null, time: dayMinutes(A.hours) && dayMinutes(B.hours) ? Math.min(1, hoursMeet(A.hours, B.hours) / 120) : null };
   }
-  // hist = { day, ids, seen: { 相手: 最後に紹介した日 } }（この端末に保存）。同じ日は同じ人・同じ順で、対象外になった人だけ外す（補充しない）
+  // 重みつきの平均。分かっている項目が少ない人は控えめにする（全体の3割の重みを「分からない＝0.2」として足す）
+  function introScore(parts, keys) {
+    var w = 0, v = 0, all = 0; keys.forEach(function (k) { all += INTRO_WEIGHTS[k]; if (parts[k] === null) return; w += INTRO_WEIGHTS[k]; v += INTRO_WEIGHTS[k] * parts[k]; });
+    var pad = all * 0.3; return (v + pad * 0.2) / (w + pad);
+  }
+  function introMatch(state, me, id) {
+    var A = state.people[me], B = publicProfile(state, id, me); if (!A || !B || me === id) return null;
+    var all = sharedPoints(state, me, id), parts = introParts(A, B, B.blocks.indexOf('likes') >= 0);
+    var likes = playOf(B).slice(); tagsOf(B).concat(B.blocks.indexOf('likes') >= 0 ? B.oshi || [] : []).forEach(function (t) { if (likes.indexOf(t) < 0) likes.push(t); });
+    return { id: id, score: introScore(parts, Object.keys(INTRO_WEIGHTS)), person: introScore(parts, ['style', 'values', 'mind']), taste: introScore(parts, ['play', 'oshi', 'time']), reasons: topCommon(all, 3), common: all.filter(function (x) { return x.k !== 'time'; }).map(function (x) { return x.t; }), play: all.filter(function (x) { return x.k === 'play'; }).map(function (x) { return x.t; }), likes: likes.slice(0, 3) };
+  }
+  // 1日3人：1人目＝人柄・価値観が近い人／2人目＝推し・楽しみ方が似ている人／3人目＝新しく公開した人（いなければ、まだ紹介していない人から順番に）
+  //   hist = { day, ids, seen: { 相手: 最後に紹介した日 } }（この端末に保存）。日本時間の同じ日は同じ人・同じ順。紹介できなくなった人の枠だけ、別の人で埋める
   function dailyIntros(state, me, day, hist, freshIds) {
     var d = day || tokyoDay(), h = hist && typeof hist === 'object' ? hist : {}, seen = Object.assign({}, h.seen);
     if (!state.people[me]) return { ids: [], hist: { day: '', ids: [], seen: seen } };
     var ok = function (id) { var b = state.people[id]; return pickEligible(state, me, id) && !(b.mood && b.mood.key === 'rest'); };
-    if (h.day === d && Array.isArray(h.ids) && h.ids.length) return { ids: h.ids.filter(ok), hist: h };
+    var same = h.day === d && Array.isArray(h.ids) && h.ids.length > 0, ids = same ? h.ids.slice(0, 3) : [];
+    if (same && ids.every(ok)) return { ids: ids, hist: h };
     var floor = addDays(d, -7);
-    Object.keys(seen).forEach(function (k) { if (!(seen[k] >= floor && seen[k] < d)) delete seen[k]; });
-    var isFresh = function (id) { return (freshIds || []).indexOf(id) >= 0; };
-    var c = Object.keys(state.people).filter(ok).map(function (id) { return introMatch(state, me, id); }).filter(Boolean)
-      .sort(function (a, b) { return (seen[a.id] ? 1 : 0) - (seen[b.id] ? 1 : 0) || b.score - a.score || pickHash(me + d + a.id) - pickHash(me + d + b.id) || (a.id < b.id ? -1 : 1); });
-    var out = c.slice(0, 2), rest = c.slice(2);
-    var nw = rest.filter(function (x) { return isFresh(x.id) && x.reasons.length && !seen[x.id]; })[0] || rest[0];
-    if (nw) out.push(nw);
-    var ids = out.map(function (x) { return x.id; });
+    Object.keys(seen).forEach(function (k) { if (!(seen[k] >= floor && seen[k] <= d)) delete seen[k]; });
+    var pool = Object.keys(state.people).filter(function (id) { return ids.indexOf(id) < 0 && ok(id); }).map(function (id) { return introMatch(state, me, id); }).filter(Boolean);
+    var used = [], hash = function (x) { return pickHash(me + d + x.id); }, late = function (x) { return seen[x.id] || ''; };
+    var take = function (slot) {
+      var c = pool.filter(function (x) { return used.indexOf(x.id) < 0; }), fresh = function (x) { return (freshIds || []).indexOf(x.id) >= 0 ? 1 : 0; };
+      c.sort(function (a, b) {
+        var r = late(a) < late(b) ? -1 : late(a) > late(b) ? 1 : 0; if (r) return r;   // 直近7日に紹介した人は後ろ（候補が少ない時だけ再び出る）
+        r = slot === 0 ? b.person - a.person || b.score - a.score : slot === 1 ? b.taste - a.taste || b.score - a.score : fresh(b) - fresh(a);
+        return r || hash(a) - hash(b) || (a.id < b.id ? -1 : 1);
+      });
+      if (c[0]) { used.push(c[0].id); return c[0].id; } return '';
+    };
+    if (same) ids = ids.map(function (id, i) { return ok(id) ? id : take(i) || id; });   // 代わりがいなければ枠を空けておく（後で埋められる）
+    else for (var i = 0; i < 3; i++) { var x = take(i); if (x) ids.push(x); }
     ids.forEach(function (id) { seen[id] = d; });
-    return { ids: ids, hist: { day: ids.length ? d : '', ids: ids, seen: seen } };   // 0人の日は決めない（後で公開した人・遊び方の更新を反映できる）
+    return { ids: ids.filter(ok), hist: { day: ids.length ? d : '', ids: ids, seen: seen } };   // 0人の日は決めない（後で公開した人・遊び方の更新を反映できる）
   }
   // 反応を相手ごとに1枚へまとめる。件数は反応の数（取り消し済み・ブロック・ミュート・非公開の相手からの受信は含めない）
   function reactionCards(state, me, dir, kind) {
