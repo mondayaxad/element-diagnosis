@@ -135,7 +135,8 @@ async function open(w, opts = {}) {
   const consoleLines = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   p.on('console', (m) => consoleLines.push(m.text()));
-  if (clock) await p.clock.install();
+  // 時計は止めて始める（install だけだと読み込み中も実時間で進み、遅い時に「2秒後」を早く数える）
+  if (clock) { const t = Date.now(); await p.clock.install({ time: t }); await p.clock.pauseAt(t + 1000); }
   // 販売開始後の表示の確認用：complete-analysis.js の販売中の定数だけ差し替える（サーバー・Stripe には接続しない）
   if (opts.salesOpen) {
     await p.route(/\/complete-analysis\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(path.join(ROOT, 'complete-analysis.js'), 'utf8')
@@ -301,7 +302,9 @@ test('決済からの戻り（complete_return=1）：2秒→3秒→5秒の間隔
   assert.equal(w.gets.length, 0);
   await p.clock.runFor(200);
   // 確認の通信が届くまで（実時間で）待つ。決め打ちの待ち時間にしない（負荷の高い時に早く数えない）
-  const until = async (n) => { for (let i = 0; i < 100 && w.gets.length < n; i++) await new Promise((r) => setTimeout(r, 30)); };
+  // 続けて、その応答を画面が受け取り終えるまで待つ（次の確認のタイマーは応答の後に置かれる。先に時計を進めると置き去りになる）
+  let done = 0; p.on('requestfinished', (r) => { if (/api\/complete-status/.test(r.url())) done++; });
+  const until = async (n) => { for (let i = 0; i < 100 && (w.gets.length < n || done < n); i++) await new Promise((r) => setTimeout(r, 30)); await new Promise((r) => setTimeout(r, 150)); await p.evaluate(() => 0); };
   await until(1);
   assert.equal(w.gets.length, 1, '2秒後に1回目');
   await p.clock.runFor(3000);
