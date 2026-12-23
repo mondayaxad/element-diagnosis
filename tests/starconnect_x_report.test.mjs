@@ -134,6 +134,7 @@ test('公開ページ（/t/）：「このページを報告」が登録なし�
   const h = renderPublicProfile({ slug: 'sc-abc123', name: '<b>あ</b>', blocks: [], links: [{ kind: 'x', url: 'https://x.com/akari_01' }], tags: [] }, 'https://example.test');
   assert.match(h, /<summary>このページを報告<\/summary>/); assert.match(h, /data-x="akari_01"/); assert.doesNotMatch(h, /<b><b>あ/); assert.match(h, /op=page-report/);
   for (const v of Object.values(C.PAGE_REPORT_REASONS)) assert.ok(h.includes(v), v);
+  assert.match(h, /\.rp \[hidden\]\{display:none!important\}/, '確認の前に「入力に戻る」を出さない');
   const app = require('node:fs').readFileSync(new URL('../js/seien-app.js', import.meta.url), 'utf8');
   assert.ok(!(app.match(/track\([^;]*?\)/g) || []).some((t) => /sns_x|xHandleOf|\.note|receipt/.test(t)));
   assert.doesNotMatch(app, /本人確認済み/);
