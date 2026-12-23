@@ -2883,7 +2883,9 @@
     // 第15回：集客と購入の循環を測る（名前・回答・生データ・UID は送らない。投稿の完了とボタンのクリックは別）
     'view_public_profile', 'share_intent_click', 'sign_up_completed', 'diagnosis_completed', 'product_preview', 'checkout_started', 'purchase_confirmed', 'invite_created', 'invite_accepted', 'pair_eligible', 'pair_report_viewed', 'reaction_sent', 'mutual_star', 'contact_outbound', 'return_visit',
     // つながり v2：紹介の表示 → プロフィール → 相性の入口（見本・購入開始・確定は既存の名前）
-    'intro_shown', 'intro_profile_open', 'pair_entry_open'];
+    'intro_shown', 'intro_profile_open', 'pair_entry_open',
+    // 未診断の本人への元素診断の案内：実際に見えた時に1回（押した時は既存の diagnosis_click）
+    'diagnosis_cta_view'];
   var EVENT_PARAMS = ['product', 'tier', 'mode', 'kind', 'value_jpy', 'source'];
   function eventPayload(name, params) {
     if (EVENTS.indexOf(name) < 0) return null;

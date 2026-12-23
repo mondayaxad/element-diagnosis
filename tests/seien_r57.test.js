@@ -73,13 +73,13 @@ test('R57-06 最初の一歩は購入者から。一言の例・3段階。繰り
   v.steps.forEach((s) => v.items.forEach((x) => assert.ok(!x.d.startsWith(s.d.replace(/。$/, '')), '同じ文を二度書かない')));
 });
 
-test('R57-07 新しい面：あなたにとっての相手（根拠つき）・マルチ適性（％なし、情報源を区別）・心地よい距離感の三つの一覧', () => {
+test('R57-07 新しい面：あなたにとっての相手（根拠つき）・マルチ適性（二人の診断だけから3段階）・心地よい距離感の三つの一覧', () => {
   const r = sample();
   const fy = pg(r, 'foryou').v;
   assert.equal(fy.blocks.length, 2);
   const mu = pg(r, 'multi').v;
   assert.ok(mu.rows.length >= 4);
-  mu.rows.forEach((x) => { assert.ok(['pub', 'pub1', 'diag', 'unk'].includes(x.s), x.t); assert.doesNotMatch(x.t + x.d, /\d+\s*[%％]/); });
+  mu.rows.forEach((x) => { assert.ok(['高い', 'まあまあ', '工夫しだい'].includes(x.lv), x.t); assert.doesNotMatch(x.t + x.d, /\d+\s*[%％]/); });
   assert.deepEqual(pg(r, 'commit').v.lists.map((x) => x.k), ['tog', 'each', 'unk']);
   const q = pg(r, 'result').v.quick;
   assert.equal(q.length, 5);

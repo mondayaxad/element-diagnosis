@@ -1313,21 +1313,25 @@
           mm.v.rule = '順位は、各自の診断結果とキャラクターの傾向の近さで決めています。二人の相性ではありません。キャラクターとの一致度の数値は載せていません。';
           mm.q = 'それぞれに近いキャラクターは？';
         }
-        // ---- P14 二人のマルチ適性（公開情報・診断からの読み・未確認を分ける。％は付けない）----
-        var likes7 = both7, has = function (re) { return likes7.some(function (x) { return re.test(x); }); };
-        var anyLike = function (p, re) { return tagsOf(p).some(function (x) { return re.test(x); }); };
-        var mrow = [];
-        mrow.push({ ic: 'explore', t: '世界探索', s: has(/探索/) ? 'pub' : anyLike(pa, /探索/) || anyLike(pb, /探索/) ? 'pub1' : 'unk', d: has(/探索/) ? '共通の楽しみ' : anyLike(pa, /探索/) || anyLike(pb, /探索/) ? 'どちらか一人の楽しみ' : '判断材料なし', n: '双方の公開プロフィール' });
-        mrow.push({ ic: 'photo', t: '写真撮影', s: has(/写真|撮影/) ? 'pub' : anyLike(pa, /写真|撮影/) || anyLike(pb, /写真|撮影/) ? 'pub1' : 'unk', d: has(/写真|撮影/) ? '共通の楽しみ' : anyLike(pa, /写真|撮影/) || anyLike(pb, /写真|撮影/) ? 'どちらか一人の楽しみ' : '判断材料なし', n: '双方の公開プロフィール' });
-        var stx = r('ST'), ox = r('O');
-        if (stx && ox) { var ng = Math.max(stx.gap, ox.gap); mrow.push({ ic: 'map', t: '新エリアの探索', s: 'diag', d: ng >= 15 ? '新鮮さの好みに差' : (stx.a + stx.b) / 2 >= 55 ? '二人とも新しさを楽しみやすい' : '新鮮さの好みは近い', n: '刺激・開放性' }); }
-        var acx = r('AC'), rlx = r('ROL');
-        if (acx && rlx) { var hg = Math.max(acx.gap, rlx.gap); mrow.push({ ic: 'peak', t: '高難度への挑戦', s: 'diag', d: hg >= 15 ? '目標への意識に差' : (acx.a + acx.b + rlx.a + rlx.b) / 4 >= 55 ? '二人とも最後まで続けやすい' : '目標への意識は近い', n: '達成・役割持続' }); }
-        mrow.push({ ic: 'loop', t: '素材集め・周回', s: has(/周回|素材|育成/) ? 'pub' : 'unk', d: has(/周回|素材|育成/) ? '共通の楽しみ' : '判断材料不足', n: has(/周回|素材|育成/) ? '双方の公開プロフィール' : '好みの情報なし' });
-        mrow.push({ ic: 'voice', t: '通話しながら遊ぶ', s: vcA2 && vcB2 ? 'pub' : 'unk', d: !vcA2 || !vcB2 ? '未確認' : vcNo2.test(vcA2) || vcNo2.test(vcB2) ? '希望しない人がいる' : '二人とも可', n: '通話の希望：' + sn(A) + ' ' + vcJa(vcA2) + '・' + sn(B) + ' ' + vcJa(vcB2) });
+        // ---- P14 二人のマルチ適性：二人の元素診断の値だけから3段階で出す（プロフィールの好み・通話の希望は使わない）----
+        //   値＝その遊びに関わる2項目の二人の平均 −（二人の差の3割）。58以上＝高い／47以上＝まあまあ／それ未満＝工夫しだい
+        var FIT = [
+          { ic: 'explore', t: '世界探索', k: ['O', 'SD'], hi: '気になった場所へ、二人とも自然に足が向きます。', mid: '行き先を一つ決めておくと、寄り道も楽しめます。', lo: '行き慣れた場所から、短い時間で始めるのが合っています。' },
+          { ic: 'map', t: '新エリアの探索', k: ['ST', 'O'], hi: '初めての景色を、二人とも楽しみにできます。', mid: '見たい場所を一つずつ出し合うと、進めやすくなります。', lo: '先に地図や目的地を確かめておくと、落ち着いて回れます。' },
+          { ic: 'photo', t: '景色・写真撮影', k: ['HE', 'REF'], hi: '立ち止まって眺める時間を、二人とも楽しめます。', mid: '撮りたい場所を一つ決めると、過ごし方がそろいます。', lo: '探索や任務の合間に、一枚だけ撮るのが合っています。' },
+          { ic: 'peak', t: '高難度への挑戦', k: ['AC', 'ROL'], hi: '目標を決めると、二人とも最後まで取り組めます。', mid: '挑む回数を先に決めると、同じ気持ちで進められます。', lo: '勝ち負けより、編成を試す遊び方が合っています。' },
+          { ic: 'loop', t: '素材集め・周回', k: ['C', 'ROL'], hi: '決めた分を、二人とも着実にこなせます。', mid: '集める素材を一つに絞ると、続けやすくなります。', lo: '10分だけなど、短く区切るのが合っています。' },
+          { ic: 'voice', t: '話しながら遊ぶ', k: ['E', 'REL'], hi: '会話のある時間を、二人とも心地よく過ごせます。', mid: '話す時間と集中する時間を分けると、過ごしやすくなります。', lo: 'チャットやスタンプ中心の、静かな遊び方が合っています。' },
+        ];
+        var FIT_LV = { high: '高い', mid: 'まあまあ', low: '工夫しだい' };
+        var mrow = FIT.map(function (f, i) {
+          var x = f.k.map(r), fa = (x[0].a + x[1].a) / 2, fb = (x[0].b + x[1].b) / 2, v = (fa + fb) / 2 - Math.abs(fa - fb) * .3;
+          var s = v >= 58 ? 'high' : v >= 47 ? 'mid' : 'low';
+          var d = Math.abs(fa - fb) >= 15 && s !== 'high' ? (fa > fb ? As : Bs) + 'のほうが乗り気になりやすい遊びです。' + (s === 'mid' ? f.mid : f.lo) : s === 'high' ? f.hi : s === 'mid' ? f.mid : f.lo;
+          return { ic: f.ic, t: f.t, s: s, lv: FIT_LV[s], d: d, n: x.map(function (y) { return AXIS[y.key].ja; }).join('・') + 'から', v: v, i: i };
+        }).sort(function (p, q) { return q.v - p.v || p.i - q.i; }).map(function (x) { delete x.v; delete x.i; return x; });
         pages.push({ id: 'multi', part: 'main', q: 'どんなマルチが向いている？', v: { en: 'MULTIPLAY', ja: '二人のマルチ適性', head: '二人のマルチ適性', rows: mrow,
-          legend: [{ s: 'pub', t: '公開情報' }, { s: 'diag', t: '診断からの読み' }, { s: 'unk', t: '未確認・判断材料不足' }],
-          read: '適性の％は付けていません。公開プロフィールに書かれていることと、診断の傾向から読めることを分けて示しています。' } });
+          read: '二人の元素診断の結果だけから、一緒に遊ぶときの適性を「高い・まあまあ・工夫しだい」の3段階で示しています。適性が高い順です。' } });
         // ---- P15 心地よい距離感（一緒に決めたいこと／それぞれに任せたいこと／診断では分からないこと）----
         var cm = pg('commit');
         if (cm) {

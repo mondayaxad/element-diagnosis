@@ -2645,10 +2645,9 @@
         return h;
       case 'multi': {
         var MI = { explore: '<circle cx="12" cy="12" r="8"/><path d="M15 9l-2 4-4 2 2-4z"/>', photo: '<rect x="4" y="7" width="16" height="11" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M9 7l1.5-2h3L15 7"/>', map: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>', peak: '<path d="M3 19l6-10 4 6 2-3 6 7z"/>', loop: '<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>', voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' };
-        var SL = { pub: '公開情報', pub1: '片方の公開情報', diag: '診断からの読み', unk: '未確認' };
+        // 適性は二人の元素診断だけから3段階（高い／まあまあ／工夫しだい）
         h += p5Title(c, '二人のマルチ適性', '', P.a.l) + p5Desc(v.read) +
-          '<div class="r5-multi">' + v.rows.map(function (x) { return '<div class="mr ' + x.s + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (MI[x.ic] || MI.explore) + '</svg><div><p class="t">' + esc(x.t) + '<em>' + esc(SL[x.s] || '') + '</em></p><p class="d">' + p4Rich(x.d) + '</p>' + (x.n ? '<p class="n">' + esc(x.n) + '</p>' : '') + '</div></div>'; }).join('') + '</div>' +
-          '<p class="r5-mleg">' + (v.legend || []).map(function (x) { return '<span class="' + x.s + '"><i></i>' + esc(x.t) + '</span>'; }).join('') + '</p>';
+          '<div class="r5-multi">' + v.rows.map(function (x) { var n = x.s === 'high' ? 3 : x.s === 'mid' ? 2 : 1; return '<div class="mr ' + x.s + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (MI[x.ic] || MI.explore) + '</svg><div><p class="t"><span>' + esc(x.t) + '</span><em><i class="lv" aria-hidden="true">' + [1, 2, 3].map(function (k) { return '<b' + (k <= n ? ' class="on"' : '') + '></b>'; }).join('') + '</i>' + esc(x.lv || '') + '</em></p><p class="d">' + p4Rich(x.d) + '</p>' + (x.n ? '<p class="n">' + esc(x.n) + '</p>' : '') + '</div></div>'; }).join('') + '</div>';
         return h;
       }
       case 'feel':
@@ -3134,6 +3133,57 @@
   // 第11回：「元素診断で見る私」。今回紹介する証一つ → 診断名／タイプ名 → 一文 → 傾向（3本まで）→ 詳細 → ほかの証
   // 追補v2 §3（LIVE）：「私らしさ」＝正式な元素の証と、同じ記録の5つの傾向を1枚のカードで。そろわない時は証だけ・傾向だけを出さない。
   //   邪眼は公開用パラメータが未定義のため出さない。表示の ON/OFF は設定に集約（ここに個別の切り替えは置かない）
+  // ---------- 未診断の本人への元素診断の案内（私のページの「私らしさ」だけ） ----------
+  //   未診断と言ってよいのは、サーバーが「元素診断の記録は0件」と確かめた時（account.eti === 'none'）だけ。
+  //   p.diagnosis が空・証を出していない・購入状態・邪眼診断の有無からは決めない
+  var ETI_RETURN_KEY = 'sc_eti_return';
+  // 保存待ちの診断結果（この端末）。読むだけで消さない。保存と再試行は既存の処理（/mypage を開くと diagnosis-save.js が行う）
+  function etiPending() {
+    try {
+      var v = JSON.parse(localStorage.getItem('pendingDiagnosis_v2') || 'null');
+      if (v && v.diagnosisVersion === 'ETI-2.0' && typeof v.createdAt === 'number' && Date.now() - v.createdAt <= 864e5) return true;
+      return !!JSON.parse(localStorage.getItem('pendingDiagnosis_v1') || 'null');
+    } catch (e) { return false; }
+  }
+  function etiOwnState() {
+    var A = LIVE.account || {};
+    if (LIVE.etiChecking) return 'loading';
+    if (A.eti === 'ok') return 'ok';
+    if (LIVE.stale || ['none', 'old', 'unreadable'].indexOf(A.eti) < 0) return 'fail';
+    return A.eti !== 'unreadable' && etiPending() ? 'pending' : A.eti;
+  }
+  function etiEmptyCard() {
+    var st = etiOwnState(), note = function (t, d, act) { return '<div class="eti-note" data-eti="' + st + '"' + (st === 'loading' ? ' aria-busy="true"' : '') + ' role="status"><p class="t">' + t + '</p>' + (d ? '<p class="d">' + d + '</p>' : '') + (act || '') + '</div>'; };
+    var rec = '<a class="btn line small" href="/mypage">私の記録を開く</a>';
+    if (st === 'loading') return note('診断の記録を確認しています…', '');
+    if (st === 'fail') return note('診断の記録を確認できませんでした', '通信状況を確かめて、もう一度お試しください。', '<button class="btn line small" data-act="eti-recheck">もう一度確認する</button>');
+    if (st === 'pending') return note('まだ保存されていない診断結果があります', '保存すると、このページに表示できます。', '<a class="btn line small" href="/mypage">診断結果を保存する</a>');
+    if (st === 'old') return note('以前の版の診断記録があります', '今の版の元素診断を受けると、このページに表示できます。以前の記録はそのまま残ります。', '<div class="row">' + rec + '<a class="btn line small" href="/" data-act="eti-go">今の版で診断する</a></div>');
+    if (st !== 'none') return note('元素診断の記録があります', 'ページに出す記録は、私の記録で確かめられます。', rec);
+    return '<section class="eti-cta" data-eti="none" aria-labelledby="etiCtaT"><img src="' + asset('/assets/seien/eti-undiscovered.webp') + '" alt="" width="158" height="158" decoding="async">' +
+      '<p class="en" lang="en">ELEMENT DIAGNOSIS</p><h3 id="etiCtaT">あなたは、<wbr>どの元素？</h3><p class="lead">100の質問から、あなたの気質・行動・価値観を読み解きます。</p>' +
+      '<ul><li>35のタイプ</li><li>似ている<wbr>キャラ</li><li>私らしさ</li></ul>' +
+      '<a class="go" href="/" data-act="eti-go"><span>無料で元素診断をする</span>' + I.chev + '</a><p class="nt">診断結果は、このページに飾れます。</p></section>';
+  }
+  // 記録を読み直す（もう一度確認・診断から戻った時）。確かめている間は「未診断」と出さない
+  function etiRecheck() {
+    if (!LIVE.on || guest() || LIVE.etiChecking) return;
+    LIVE.etiChecking = true; LIVE.etiAt = Date.now(); if (route().name === 'me') rerenderKeep();
+    liveQueue = liveQueue.then(liveLoad).then(null, function () { LIVE.stale = true; }).then(function () { LIVE.etiChecking = false; if (route().name === 'me' && !UI.sheet) rerenderKeep(); });
+  }
+  function etiBack(e) {
+    if (e.type === 'visibilitychange' && document.hidden) return;
+    if (e.type === 'pageshow' && !e.persisted) return;
+    if (!LIVE.on || !S || guest() || route().name !== 'me' || UI.sheet || (LIVE.account || {}).eti === 'ok' || Date.now() - (LIVE.etiAt || 0) < 3000) return;
+    etiRecheck();
+  }
+  document.addEventListener('visibilitychange', etiBack); window.addEventListener('pageshow', etiBack);
+  // 案内が実際に見えた時に1回だけ数える（同じ画面の描き直しでは数えない）
+  function etiCtaWatch() {
+    var el = root.querySelector('.eti-cta'); if (!el || UI.etiSeen || typeof IntersectionObserver !== 'function') return;
+    var io = new IntersectionObserver(function (l) { if (l.some(function (x) { return x.isIntersecting; })) { io.disconnect(); if (!UI.etiSeen) { UI.etiSeen = 1; track('diagnosis_cta_view', { kind: 'element', source: 'seien_mypage_undiagnosed' }); } } }, { threshold: .5 });
+    io.observe(el);
+  }
   function liveSelfCard(p, o) {
     var own = !!o.own && !UI.previewAs, card = C.selfCardOf(p.diagnosis), A = LIVE.account || {};
     if (card) {
@@ -3150,7 +3200,7 @@
       return h + (o.own ? '' : sharedOfferBlock(p));
     }
     if (own) {
-      return '<div class="self-empty"><p class="faint">診断すると、正式な証と5つの傾向がここに1枚で並びます。</p><div class="self-cta"><a class="btn small" href="/">無料で元素診断する</a><a class="btn line small" href="/jagan/">無料で邪眼診断する</a></div></div>';
+      return etiEmptyCard() + (p.jagan && p.jagan.label ? liveJaganRow(p.jagan) : '<p class="eti-jg"><a href="/jagan/">邪眼診断も無料で受けられます' + I.chev + '</a></p>');
     }
     var none = '<p class="faint">' + esc(p.name) + 'さんの診断結果は、まだ公開されていません。</p>';
     if (o.own) return none;   // 本人の「見え方を確認」：公開ページ（/t/）と同じ文
@@ -4365,7 +4415,7 @@
   }
   function profBtn(p) { return '<a class="cxb prof" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのプロフィール">' + I.user + '<span>プロフィール</span></a>'; }
   function xBtn(p, id, label) {
-    var h = xHandle(p); if (!h) return '';
+    var h = xHandle(p); if (!h) return '<span class="cxb x off">' + IX + '<span>未掲載</span></span>';   // X を載せていない人：ボタンの場所に、押せない形で示す
     var inner = IX + (label ? '<span>' + label + '</span>' : ''), al = ' aria-label="' + esc(p.name) + 'さんの X を開く（外部サイト）"';
     if (STANDALONE || (person(id) || {}).sample) return '<button class="cxb x" data-act="x-contact" data-to="' + esc(id) + '"' + al + '>' + inner + '</button>';
     return '<a class="cxb x" href="https://x.com/' + encodeURIComponent(h.slice(1)) + '" target="_blank" rel="noopener noreferrer" data-cev="x"' + al + '>' + inner + '</a>';
@@ -4377,14 +4427,19 @@
   }
   function cxTags(p) { var l = (p.ptags && p.ptags.length ? p.ptags : C.playOf(p)).slice(0, 3); return l.length ? '<p class="cx-tags">' + l.map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</p>' : ''; }
   function cxLine(p) { var t = String(p.headline || '').trim() || String(p.about || '').split('\n')[0].trim(); return t ? '<p class="cx-line">' + esc(t) + '</p>' : ''; }
+  // プレイヤー情報（3画面共通）：本人が公開している項目だけ。年齢・性別・MBTI は名前の下、遊び方の情報はひとことの下
+  function cxInfo(p) {
+    var vc = C.vcMerged(p.vc, (p.welcome || {}).vc), it = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['世界ランク', p.worldLevel ? 'WL ' + String(p.worldLevel).replace(/^WL\s*/i, '') : ''], ['サーバー', p.server], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['活動時間', p.hours], ['プレイ歴', p.since], ['通話', vc ? vc[1] : '']].filter(function (x) { return String(x[1] || '').trim(); });
+    return it.length ? '<ul class="cx-info" aria-label="プレイヤー情報">' + it.map(function (x) { return '<li><span class="vh">' + x[0] + '：</span>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '';
+  }
   // 共通の人物カード（3画面）。o = { side, extra, acts, foot }
   function pcard(id, o) {
     var p = cxPub(id); if (!p) return '';
     var h = xHandle(p);
     return '<article class="cx-card" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん"><div class="cx-body"><div class="cx-top">' +
       '<a class="cx-ava" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのページ">' + pav(id, 'md') + '</a>' +
-      '<div class="cx-id"><a class="cx-name" href="#/p/' + esc(p.slug) + '" data-cev="profile">' + esc(p.name) + '</a>' + (h ? '<span class="cx-h">' + esc(h) + '</span>' : '') + cxType(p) + '</div>' + (o.side ? '<div class="cx-side">' + o.side + '</div>' : '') + '</div>' +
-      cxLine(p) + cxTags(p) + (o.extra || '') + (o.acts || '') + '</div>' + pairRow(id) + '</article>';
+      '<div class="cx-id"><a class="cx-name" href="#/p/' + esc(p.slug) + '" data-cev="profile">' + esc(p.name) + '</a>' + (h ? '<span class="cx-h">' + esc(h) + '</span>' : '') + (agShort(p) ? '<span class="cx-ag">' + esc(agShort(p)) + '</span>' : '') + cxType(p) + '</div>' + (o.side ? '<div class="cx-side">' + o.side + '</div>' : '') + '</div>' +
+      cxLine(p) + cxInfo(p) + cxTags(p) + (o.extra || '') + (o.acts || '') + '</div>' + pairRow(id) + '</article>';
   }
 
   // ---- 相性の入口：状態は1か所で決める ----
@@ -4573,10 +4628,9 @@
     } else {
       var id = ids[u.i], p = cxPub(id), m = C.introMatch(S, S.me, id);
       var why = m.reasons.length ? '<b>共通点</b><span>' + m.reasons.map(function (t, n) { return '<em>' + (n ? '・' : '') + esc(t) + '</em>'; }).join('') + '</span>' : m.likes.length ? '<b>好きなこと</b><span>' + m.likes.map(esc).join('・') + '</span>' : '';
-      var when = [p.hours, String(p.platform || '').replace(/\s*\/\s*/g, '・')].filter(Boolean).map(esc).join('<i>・</i>');
       h += '<p class="cx-lead">共通の楽しみ方を持つ旅人を毎日最大3人紹介します。</p>' + pcard(id, {
-        extra: why || when ? '<div class="cx-why">' + (why ? '<p>' + I.spark + why + '</p>' : '') + (when ? '<p class="w">' + I.clock + '<span>' + when + '</span></p>' : '') + '</div>' : '',
-        acts: '<div class="cx-r1">' + profBtn(p) + xBtn(p, id) + '</div><div class="cx-r2">' + heartBtn(id) + starBtn(id) + '</div>' + limitNote(id, true, true) });
+        extra: why ? '<div class="cx-why"><p>' + I.spark + why + '</p></div>' : '',
+        acts: '<div class="cx-r1">' + profBtn(p) + xBtn(p, id, 'を見る') + '</div><div class="cx-r2">' + heartBtn(id) + starBtn(id) + '</div>' + limitNote(id, true, true) });
       if (ids.length > 1) h += '<div class="cx-pager"><button class="cx-more" data-act="cx-step" data-d="-1">' + I.back + '前の旅人</button><span class="cx-dots" role="status" aria-label="' + ids.length + '人中 ' + (u.i + 1) + '人目"><em>' + (u.i + 1) + ' / ' + ids.length + '人</em>' + ids.map(function (x, n) { return '<i' + (n === u.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span><button class="cx-more" data-act="cx-step" data-d="1">次の旅人' + I.chev + '</button></div>';
       var sk = d + ':' + id; UI.introSeen = UI.introSeen || {}; if (!UI.introSeen[sk]) { UI.introSeen[sk] = 1; track('intro_shown', { source: 'connect' }); mlog('daily_pick_shown', {}); }
     }
@@ -4603,7 +4657,7 @@
       var undo = !out ? '' : ['star', 'heart'].map(function (k) { return c[k] && c[k].canWithdraw ? '<button class="cxb undo" data-act="withdraw" data-kind="' + k + '" data-to="' + esc(id) + '"' + (rxPend(k, id) ? ' disabled' : '') + '><span>' + (rxPend(k, id) ? '送信中…' : (k === 'star' ? '「仲良くしたい」' : '「共感」') + 'を取り消す') + '</span></button>' : ''; }).join('');
       if (!p) return '<article class="cx-card" id="cx-' + esc(id) + '"><div class="cx-body"><div class="cx-top"><span class="cx-ava">' + av(person(id), 'md') + '</span><div class="cx-id"><span class="cx-name">' + esc(person(id).name) + '</span><span class="cx-h">現在はページを公開していません</span></div><div class="cx-side">' + side + '</div></div>' + (undo ? '<div class="cx-r2">' + undo + '</div>' : '') + '</div></article>';
       var rsn = c.star && c.star.reason && C.STAR_REASONS[c.star.reason] ? '<p class="cx-rsn">「' + esc(C.STAR_REASONS[c.star.reason]) + '」</p>' : '';
-      var x = xBtn(p, id), acts;
+      var x = xBtn(p, id, out || !(c.star && !c.heart) ? 'を見る' : ''), acts;
       if (out) acts = '<div class="cx-r1">' + profBtn(p) + x + '</div>' + (undo ? '<div class="cx-r2">' + undo + '</div>' : '');
       else if (c.star && !c.heart) acts = '<div class="cx-r1 cx-r3">' + profBtn(p) + x + starBtn(id, starSent(S.me, id) ? '' : 'main') + '</div>';
       else acts = '<div class="cx-r1">' + profBtn(p) + x + '</div><div class="cx-r2">' + (c.heart ? heartBtn(id) : '') + starBtn(id, c.star && !starSent(S.me, id) ? 'main' : '') + '</div>' + limitNote(id, !c.star, !!c.heart);
@@ -5702,7 +5756,7 @@
     if (LIVE.on) Array.prototype.forEach.call(root.querySelectorAll('a[href^="#/archive"],a[href^="#/records"],a[href^="#/history"]'), function (a) { a.setAttribute('href', '/mypage'); });
     connSeenObserve(); writeUnlock();
     paintSheet();
-    syncFab(); fillRx(); cxAfter(kept);
+    syncFab(); fillRx(); cxAfter(kept); etiCtaWatch();
   }
   // 画面の上端にいちばん近いブロックを基準に、描き直しの前後で同じ位置に戻す（編集の出し入れで高さが変わっても、見ていた項目に戻る）
   function anchorBlock() {
@@ -6277,6 +6331,13 @@
       proofEditSheet(); rerenderKeep(); return;
     }
     else if (a === 'visitor-card') { track('visitor_card_cta', { from: 'profile' }); if (STANDALONE) { toast('カードの作成画面は Preview 版（/traveler）で開けます。'); return; } location.href = el.getAttribute('href'); return; }
+    else if (a === 'eti-recheck') { etiRecheck(); return; }
+    else if (a === 'eti-go') {   // リンク（/）の移動はそのまま。診断を保存した後、結果の画面から私のページへ戻れるように、このタブに印だけ残す
+      try { sessionStorage.setItem(ETI_RETURN_KEY, '1'); } catch (e2) { /* 続ける */ }
+      track('diagnosis_click', { kind: 'element', source: 'seien_mypage_undiagnosed' });
+      if (STANDALONE) return;
+      location.href = '/'; return;
+    }
     else if (a === 'proof-go') {
       var stp = el.getAttribute('data-step'), knd = el.getAttribute('data-kind');
       track('proof_cta', { kind: knd, mode: stp });

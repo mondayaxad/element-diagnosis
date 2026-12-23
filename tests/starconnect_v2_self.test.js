@@ -36,8 +36,9 @@ test('SF-02 公開ページ /t/：証の画像と5項目を1枚で。そろわ�
 test('SF-03 アプリ（LIVE）：一体カード・本人の未診断の案内・設定への集約。傾向ごとの切り替えと邪眼の行は出さない', () => {
   const f = app.slice(app.indexOf('function liveSelfCard('), app.indexOf('function etiOnePlace('));
   assert.match(f, /C\.selfCardOf\(p\.diagnosis\)/);
-  assert.match(f, /無料で元素診断する/); assert.match(f, /無料で邪眼診断する/); assert.match(f, /まだ公開されていません/);
-  assert.doesNotMatch(f, /param-edit|liveJaganRow/);
+  assert.match(f, /etiEmptyCard\(\)/); assert.match(app, /無料で元素診断をする/); assert.match(f, /邪眼診断も無料で受けられます/); assert.match(f, /まだ公開されていません/);
+  assert.doesNotMatch(f, /param-edit/);
+  assert.doesNotMatch(f.slice(0, f.indexOf('if (own) {')), /liveJaganRow/, '診断済みのカードには邪眼の行を出さない');   // 元素が未診断の本人には、表示中の邪眼を残す（CTA 指示書 12/22）
   assert.match(app, /function etiOnePlace\(p, o\) \{\n    if \(LIVE\.on\) return liveSelfCard\(p, o\);/);
   assert.doesNotMatch(app, /data-act="param-edit">' \+ I\.edit \+ '表示する傾向/);
 });
