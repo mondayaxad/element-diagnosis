@@ -17,7 +17,7 @@ export default async function ({ member, open, info, ID, row, as, db, since }) {
     if (w === 390) await g.shot('st-' + t, false); await g.ctx.close();
   }
   // 相手のデータに、非公開の診断が入っていない
-  one('priv'); as('me'); { const g = await open(390, 844, 1); await g.go(); await g.page.click('#cxPanel .prof'); await g.page.waitForTimeout(900); info.privPage = await g.text('body'); await g.ctx.close(); }
+  one('priv'); as('me'); { const g = await open(390, 844, 1); await g.go(); await g.page.click('#cxPanel .cx-prof'); await g.page.waitForTimeout(900); info.privPage = await g.text('body'); await g.ctx.close(); }
   // 自分の結果を非公開にしている人：再診断を求めない
-  one('long'); as('mepriv'); { const g = await open(390, 844, 1); await g.go(); info.meprivOps = await since(async () => { const c = g.page.locator('.cx-card .cx-pair'); if (await c.count()) { await c.first().click(); await g.page.waitForTimeout(900); } }); info.mepriv = await g.text('#sheet'); await g.ctx.close(); }
+  one('long'); as('mepriv'); { const g = await open(390, 844, 1); await g.go(); info.meprivOps = await since(async () => { const c = g.page.locator('#cxPanel .cx-pair'); if (await c.count()) { await c.first().click(); await g.page.waitForTimeout(900); } }); info.mepriv = await g.text('#sheet'); await g.ctx.close(); }
 }

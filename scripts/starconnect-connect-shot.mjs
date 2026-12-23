@@ -96,9 +96,9 @@ async function open(w = 390, h = 844, scale = 1) {
     page, ctx, go: async (x = '#/connect') => { await page.goto(base + '/seien.html?r=' + Math.random() + x, { waitUntil: 'load' }); await page.waitForSelector('.conn2', { timeout: 12000 }).catch(async (e) => { info.body = (await page.innerText('body')).slice(0, 300); throw e; }); await page.waitForTimeout(700); },
     tab: async (k) => { await page.click('#cxt-' + k); await page.waitForTimeout(120); },
     text: async (s = '.conn2') => (await page.locator(s).first().innerText()).replace(/\s+/g, ' '),
-    pair: async (t) => { await page.click(`#cx-${ID[t]} .cx-pair`); await page.waitForTimeout(500); return g.text('#sheet'); },
+    pair: async (t) => { await page.click(`#cx-${ID[t]} .cx-pair, #cx-${ID[t]} + .cx-pair`); await page.waitForTimeout(500); return g.text('#sheet'); },
     shot: async (n, full = true) => { if (OUT) await page.screenshot({ path: path.join(OUT, n + '.png'), fullPage: full }); },
-    over: () => page.evaluate(() => { const W = document.documentElement.clientWidth, bad = [...document.querySelectorAll('.conn2 *, #sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) && !e.closest('.cx-line,.cx-name'); }).map((e) => e.className && e.className.baseVal === undefined ? e.className : e.tagName); return { x: document.documentElement.scrollWidth - W, bad: [...new Set(bad)].slice(0, 5) }; }),
+    over: () => page.evaluate(() => { const W = document.documentElement.clientWidth, bad = [...document.querySelectorAll('.conn2 *, #sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) && !e.closest('.cx-line,.cx-name,.vh'); }).map((e) => e.className && e.className.baseVal === undefined ? e.className : e.tagName); return { x: document.documentElement.scrollWidth - W, bad: [...new Set(bad)].slice(0, 5) }; }),
     small: () => page.evaluate(() => [...document.querySelectorAll('.conn2 button, .conn2 a, #sheet button, #sheet a')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5 && !e.matches('.cx-name,.cx-ava,.info-btn,.cx-dot')).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().height))),
   };
   return g;

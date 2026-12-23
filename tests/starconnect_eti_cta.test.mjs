@@ -66,5 +66,5 @@ test('画面：取得中・失敗・保存待ち・旧版・邪眼だけ・公�
   assert.equal(d.report.none, false); assert.equal(d.report.unk, false); assert.ok(d.report.rank >= 6); assert.equal(d.report.multi.length, 6);
   d.report.multi.forEach((t) => assert.match(t, /高い|まあまあ|工夫しだい/));
   for (const n of ['水瀬', '紫苑']) assert.deepEqual(d.cxinfo[n].slice(0, 2), ['', ''], '一覧にプレイヤー情報の表・年齢を置かない（指示書 v3.0。プロフィールには残す）'); assert.equal(d.cxinfo['水瀬'][2], 'A'); assert.equal(d.cxinfo['紫苑'][2] || null, null, 'X が無い人には枠ごと出さない');
-  assert.equal(d.cxOver.x, 0); assert.equal(d.profX, 1); assert.equal(d.profBasic, 1);
+  assert.equal(d.cxOver.x, 0); assert.equal(d.profX, 3, 'v3.2：公開プロフィールの X の入口（名前の下・交流・リンク）は、どれも本人の X への普通のリンク'); assert.equal(d.profBasic, 1);
 });

@@ -67,7 +67,7 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   const ab = app.slice(app.indexOf('function aboutHtml('), app.indexOf('function introSheet('));
   assert.match(ab, /hero-about/); assert.match(ab, /ptagsHtml\(p, o\)/); assert.match(ab, /自己紹介を編集/);
   const rs = app.slice(app.indexOf('function reactStrip('), app.indexOf('// スターに添える理由'));
-  assert.match(rs, /class="rx-mini"/); assert.match(rs, /data-act="' \+ act\('heart'\)/); assert.match(rs, /act\('star'\)/); assert.match(rs, /act\('x-contact'\)/);
+  assert.match(rs, /class="rx-mini"/); assert.match(rs, /data-act="' \+ act\('heart'\)/); assert.match(rs, /act\('star'\)/); assert.match(rs, /xTo\(p, p\.id, 'profile', 'rxm x'/);   // v3.2：X は本人の X への普通のリンク
   // 第35回：旅人カードは領域のあとの「旅人の記録」へ。名前の欄から飛べる。傾向とレポートは「見る」を押した先
   assert.match(app, /\(card \? '<div class="pf-record" id="pf-record">' \+ card/);   // v6.2：カードは「私の旅」の先頭
   // 第12回：傾向は訪問者にも最初から5本（本人が外した項目は出さない）。購入はタイプ解説の一行の先
