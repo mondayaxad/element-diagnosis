@@ -141,7 +141,7 @@
     reason: '理由を選んでください。', version: '確認した文言の版が古くなっています。もう一度確認してください。', needs_show: '先に「診断タイプを表示」をオンにしてください。', not_linked: '相互リンクではありません。',
     not_sellable: 'いまは購入できません。', preparing: 'この機能は準備中です。', not_supported: 'この機能は準備中です。', profile_required: '先にページを作ってください。', too_large: '内容が多すぎて保存できません。', refund_due: '購入は成立しませんでした（返金の対象）。',
   };
-  function errText(e) { return ERR[e] || '操作できませんでした。'; }
+  function errText(e) { return e === 'sample' ? '見本のため、支払いの画面には進みません。' : ERR[e] || '操作できませんでした。'; }
   function heartSent(to) { return S.hearts.some(function (x) { return x.from === S.me && x.to === to && x.day === sendDay(); }); }
   function starSent(from, to) { return S.starTransfers.some(function (x) { return x.from === from && x.to === to; }); }
   function heartsLeft() { return S.heartDailyLimit - S.hearts.filter(function (x) { return x.from === S.me && x.day === sendDay(); }).length; }
