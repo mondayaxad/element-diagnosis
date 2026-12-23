@@ -3153,6 +3153,11 @@
     if (LIVE.stale || ['none', 'old', 'unreadable'].indexOf(A.eti) < 0) return 'fail';
     return A.eti !== 'unreadable' && etiPending() ? 'pending' : A.eti;
   }
+  function etiCta(sheet) {
+    return '<section class="eti-cta' + (sheet ? ' in-sheet' : '') + '" data-eti="none" aria-labelledby="etiCtaT"><p class="en" lang="en">ELEMENT TYPE</p><img src="' + asset('/assets/seien/eti-undiscovered.webp') + '" alt="" width="150" height="150" decoding="async" onerror="this.remove()">' +
+      '<h3 id="etiCtaT"' + (sheet ? ' class="sheet-t"' : '') + '>あなたは、<wbr>何元素？</h3><p class="lead">あなたの性格や価値観から、35タイプの中で自分らしい元素と武器を見つけよう。</p>' +
+      '<a class="go" href="/" data-act="eti-go" data-src="' + (sheet || 'mypage') + '"><span>無料で元素診断をする</span>' + I.chev + '</a><p class="nt">診断後は、旅人との相性も確かめられます。</p></section>';
+  }
   function etiEmptyCard() {
     var st = etiOwnState(), note = function (t, d, act) { return '<div class="eti-note" data-eti="' + st + '"' + (st === 'loading' ? ' aria-busy="true"' : '') + ' role="status"><p class="t">' + t + '</p>' + (d ? '<p class="d">' + d + '</p>' : '') + (act || '') + '</div>'; };
     var rec = '<a class="btn line small" href="/mypage">私の記録を開く</a>';
@@ -3161,10 +3166,7 @@
     if (st === 'pending') return note('まだ保存されていない診断結果があります', '保存すると、このページに表示できます。', '<a class="btn line small" href="/mypage">診断結果を保存する</a>');
     if (st === 'old') return note('以前の版の診断記録があります', '今の版の元素診断を受けると、このページに表示できます。以前の記録はそのまま残ります。', '<div class="row">' + rec + '<a class="btn line small" href="/" data-act="eti-go">今の版で診断する</a></div>');
     if (st !== 'none') return note('元素診断の記録があります', 'ページに出す記録は、私の記録で確かめられます。', rec);
-    return '<section class="eti-cta" data-eti="none" aria-labelledby="etiCtaT"><img src="' + asset('/assets/seien/eti-undiscovered.webp') + '" alt="" width="158" height="158" decoding="async" onerror="this.remove()">' +
-      '<p class="en" lang="en">ELEMENT DIAGNOSIS</p><h3 id="etiCtaT">あなたは、<wbr>どの元素？</h3><p class="lead">100の質問から、あなたの気質・行動・価値観を読み解きます。</p>' +
-      '<ul><li>35のタイプ</li><li>似ている<wbr>キャラ</li><li>私らしさ</li></ul>' +
-      '<a class="go" href="/" data-act="eti-go"><span>無料で元素診断をする</span>' + I.chev + '</a><p class="nt">診断結果は、このページに飾れます。</p></section>';
+    return etiCta('');
   }
   // 記録を読み直す（もう一度確認・診断から戻った時）。確かめている間は「未診断」と出さない
   function etiRecheck() {
@@ -4507,18 +4509,20 @@
       if (j.canBuy) return { k: 'error' };
       if (j.reason === 'companions_only') return { k: LIVE.account && LIVE.account.hasDiagnosis === false ? 'diag' : 'mutual' };   // 診断が無い人には、先に診断を案内する
       if (j.reason === 'self_no_diag') return { k: 'diag' };
+      if (j.reason === 'subject_no_diag') return { k: 'both' };
       return { k: 'none' };
     }).catch(function () { return { k: 'error' }; });
   }
   var UUID36 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   // ---- シート（04・05） ----
   var pxSeq = 0;
-  function pxOpen(id) {
+  function pxOpen(id, src) {
     if (!cxPub(id)) { toast('このページは、いま公開されていません'); rerenderKeep(); return; }
     var seq = ++pxSeq; UI.px = { id: id, seq: seq, st: { k: 'loading' } };
     if (!STANDALONE) { try { if (history.state && history.state.scPair) history.replaceState({ scPair: id }, ''); else history.pushState({ scPair: id }, ''); } catch (e) { /* 履歴が使えなくても開く */ } }
-    openSheet(pxHtml()); track('pair_entry_open', { source: cxUi().tab });
-    pairAsk(id).then(function (st) {
+    openSheet(pxHtml()); track('pair_entry_open', { source: src || cxUi().tab });
+    var ask = LIVE.on && ['read', 'pending'].indexOf(pairNow(id).k) < 0 && etiOwnState() === 'none' ? Promise.resolve({ k: 'diag' }) : pairAsk(id);
+    ask.then(function (st) {
       if (!UI.px || UI.px.seq !== seq || !cxOn()) return;   // 閉じた後・別の人に切り替えた後の応答は捨てる
       if (st.k === 'read' && !st.orders && st.href) st.orders = [];
       // 開いたままのシートの中身だけを替える（もう一度せり上がらない・位置を失わない）
@@ -4527,8 +4531,16 @@
       if (st.k === 'buy') track('pair_eligible', { product: 'pair_report' });
     });
   }
+  // 自分の元素診断がまだの人：記録が0件と確かめられた時だけ「何元素？」の案内。以前の版・保存待ち・確かめられない時は、診断をやり直させない
+  function pxDiag() {
+    var st = LIVE.on ? etiOwnState() : 'none', x = function (t, act) { return '<p class="px-w">' + t + '</p>' + act; };
+    if (st === 'pending') return x('まだ保存されていない診断結果があります。保存すると、利用できるようになります。', '<a class="btn block" href="/mypage" data-px="1">診断結果を保存する</a>');
+    if (st === 'old') return x('今の版の元素診断の記録があると、利用できるようになります。以前の記録はそのまま残ります。', '<a class="btn block" href="/" data-act="eti-go" data-src="connect">今の版で診断する</a>');
+    return x('あなたの元素診断の記録を確認できませんでした。', '<a class="btn line block" href="/mypage" data-px="1">私の記録を開く</a>');
+  }
   function pxHtml() {
     var id = UI.px.id, st = UI.px.st, p = cxPub(id) || person(id), f = C.freeTalk(S, S.me, id);
+    if (st.k === 'diag' && !STANDALONE && (!LIVE.on || etiOwnState() === 'none')) return '<div class="px eti-px"><button class="px-x" data-act="close-sheet">閉じる</button>' + etiCta('connect') + '</div>';
     var h = '<div class="px"><div class="px-head"><h2 class="sheet-t">' + esc(p.name) + 'さんとの相性</h2><button class="px-x" data-act="close-sheet">閉じる</button></div>';
     if (f) h += (f.common.length ? '<h3 class="px-k">プロフィールの共通点</h3><p class="px-v">' + f.common.map(esc).join('<i>・</i>') + '</p>' : '<h3 class="px-k">' + esc(p.name) + 'さんの好きなこと</h3><p class="px-v">' + f.likes.map(esc).join('<i>・</i>') + '</p>') +
       (f.line ? '<div class="px-talk"><b>話しかけるなら</b><p>「' + esc(f.line) + '」</p>' + (f.dmNo ? '<small>DMは控えてほしい、とのことです。</small>' : '') + '</div>' : '');
@@ -4543,7 +4555,9 @@
     else if (st.k === 'pending') h += head + '<p class="px-w" role="status">お支払いは、まだ完了していません。</p>' + (LIVE.on ? '<button class="btn line block" data-act="pair-open" data-to="' + esc(id) + '">決済状況を確認</button>' : '') + (st.canBuy ? buy('購入手続きの続きへ') : '') + '</div>';
     else if (st.k === 'buy') h += head + sample + buy('相性レポートを購入する') + '</div>';
     else if (st.k === 'mutual') h += head + '<p class="px-w">お互いにスターを送ると旅の仲間になります。ほかの利用条件も満たすと購入できます。</p>' + starBtn(id, 'wide') + (starSent(S.me, id) ? '<p class="px-n">相手からのスターを待っています</p>' : '<p class="px-n">相手にスターを送ります</p>') + limitNote(id, true, false) + '</div>';
-    else if (st.k === 'diag') h += head + '<p class="px-w">あなたの元素診断の記録があると、利用できるようになります。</p>' + (STANDALONE ? '' : '<a class="btn block" href="/" data-px="1">元素診断をする</a>') + '</div>';
+    else if (st.k === 'diag') h += head + pxDiag() + '</div>';
+    else if (st.k === 'both') h += head + '<p class="px-w">相性解析には、お二人の元素診断の記録が必要です。いまは、まだ利用できません。</p>' + sample + '</div>';
+    else if (st.k === 'none' && LIVE.on) h += '<p class="px-n" role="status">この方との相性解析は、いま新しく受け付けていません。</p>';
     else if (st.k === 'settings') h += head + '<p class="px-w">あなたの設定で、相性解析の利用が止まっています。</p><a class="btn line block" href="#/settings">設定を確認する</a></div>';
     else if (!f) h += '<p class="px-d">いまご案内できる内容がありません。</p>';
     return h + '</div>';
@@ -4691,6 +4705,7 @@
   }
   // 描いた後：位置と、見本・確認画面から戻った時の相手を戻す
   function cxAfter(keep) {
+    if (cxOn() && UI.afterGo) { var ag = UI.afterGo; UI.afterGo = ''; setTimeout(function () { if (cxOn() && !UI.sheet) pxOpen(ag, 'mutual'); }, 60); }   // ほかの画面で旅の仲間になり、相性を見に来た時
     if (!cxOn()) { if (UI.cx && UI.cx.px && ['pairsample', 'pair', 'buy', 'checkout'].indexOf(route().name) < 0) { UI.cx.px = ''; cxSave(); } if (root.inert) syncInert(); return; }
     if (keep) return;
     var u = cxUi(); window.scrollTo(0, u.y); cxRefresh();
@@ -4705,7 +4720,7 @@
     if (a === 'cx-next') { u.n += CX_PAGE; cxSave(); rerenderKeep(); return true; }
     if (a === 'cx-clear') { u.q = ''; cxSave(); rerenderKeep(); var q2 = document.getElementById('cxq'); if (q2) q2.focus(); return true; }
     if (a === 'cx-reload') { el.disabled = true; cxRefresh(true); return true; }
-    if (a === 'pair-open') { pxOpen(to); return true; }
+    if (a === 'pair-open') { pxOpen(to, el.getAttribute('data-src') || ''); return true; }
     return false;
   }
   // 第36回：受信行が実際に画面へ出た時だけ既読にする（開いた瞬間の一括既読はしない）。NEW の印は次に開いた時に消える
@@ -5795,10 +5810,21 @@
   window.addEventListener('scroll', function () { var a = document.querySelector('.appbar'); if (a) a.classList.toggle('scrolled', window.scrollY > 4); syncFab(); }, { passive: true });
 
   // ---------- 操作 ----------
+  // 旅の仲間になった時（指示書 v3.0 の見本04）。はじめて成立した時だけ。解除後の成立し直し・同じ相手の2回目は、短い知らせだけ
+  function mutualFirst(id) {
+    var k = 'sc_mutual_v1:' + S.me, l = []; try { l = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { l = []; }
+    if (!Array.isArray(l)) l = []; if (l.indexOf(id) >= 0) return false;
+    try { localStorage.setItem(k, JSON.stringify(l.concat([id]).slice(-300))); } catch (e) { /* 続ける */ } return true;
+  }
   function becameFriends(id) {
-    var o = person(id); UI.newMutual = id; mlog('mutual_created', {});
-    openSheet('<div class="calm"><div class="pair">' + av(me(), 'md') + '<span class="pair-line lit"></span>' + av(o, 'md') + '</div><p class="kicker">TRAVEL COMPANION</p><h2 class="sheet-t center">旅の仲間になりました</h2><p class="muted center">' + esc(o.name) + 'さんとスターを送り合いました。都合が合えば、初めてのマルチに招待してみましょう。</p></div>' +
-      (F('interaction') ? '<a class="btn block" href="#/invite/' + esc(o.slug) + '">' + I.gamepad + '初めてのマルチに招待</a>' : '<button class="btn block" data-act="x-contact" data-to="' + esc(o.id) + '">' + ICHAT + 'X で話しかける</button>') + '<button class="btn line block" data-act="close-sheet">あとで</button>');
+    var o = person(id), st = pairEntry(id), on = cxOn(); UI.newMutual = id; mlog('mutual_created', {});
+    if (!mutualFirst(id)) { toast(o.name + 'さんと旅の仲間になりました'); return; }
+    var go = st.k === 'read' ? '<a class="btn block mu-go" href="' + esc(st.href || '#/pair/' + o.slug) + '" data-act="close-sheet-go">相性レポートを読む' + I.chev + '</a>' :
+      st.k === 'open' || st.k === 'pending' ? (on ? '<button class="btn block mu-go" data-act="pair-open" data-src="mutual" data-to="' + esc(id) + '">' : '<a class="btn block mu-go" href="#/connect" data-act="mutual-pair" data-to="' + esc(id) + '">') + '二人の相性を確かめる' + I.chev + (on ? '</button>' : '</a>') + '<p class="mu-n">相性レポート · 有料</p>' : '';
+    openSheet('<div class="mu"><button class="px-x" data-act="close-sheet">閉じる</button><p class="mu-en" lang="en">COMPANIONS</p>' +
+      '<div class="mu-av" aria-hidden="true">' + av(o, 'md') + '<i>' + svg(LG.spark, 1.5) + '</i>' + av(me(), 'md') + '</div><div class="mu-dot" aria-hidden="true"><i></i><b></b><i></i></div>' +
+      '<h2 class="sheet-t">旅の仲間に<wbr>なりました</h2><p class="mu-d">' + (go ? esc(o.name) + 'さんとあなたが大切にしていることや、心地よい距離感を知ってみませんか。' : esc(o.name) + 'さんとスターを送り合いました。「つながり」の旅の仲間から、いつでもページを開けます。') + '</p>' + go +
+      '<a class="mu-p" href="#/p/' + esc(o.slug) + '" data-act="close-sheet-go">' + esc(o.name) + 'さんのプロフィールを見る</a></div>');
   }
   function act(el) {
     var a = el.getAttribute('data-act'), to = el.getAttribute('data-to'), id = el.getAttribute('data-id');
@@ -5806,6 +5832,7 @@
     if (a === 'close-sheet') { if (cxOn()) { closeSheet(true); cxFocusBack(); cxPopState(); } else closeSheet(); return; }
     if (a === 'rx-list') { rxListSheet(el.getAttribute('data-slug'), el.getAttribute('data-k')); return; }
     if (a === 'rx-retry') { var bx = document.querySelector('[data-rx-slug]'); if (bx) { delete RXC[bx.getAttribute('data-rx-slug')]; fillRx(); } return; }
+    if (a === 'mutual-pair') { UI.afterGo = to; closeSheet(true); location.hash = '#/connect'; return; }
     if (a === 'close-sheet-go') { closeSheet(true); location.hash = el.getAttribute('href') || '#/me'; return; }
     if (a === 'ptag-more') { UI.ptOpen = UI.ptOpen === id ? null : id; rerenderKeep(); return; }
     if (a === 'ptag-edit') { var mp = me(); UI.ptDraft = { tags: (mp.ptags || []).slice(), show: mp.ptagsShow === true || !(mp.ptags || []).length, q: '', g: '', swap: null, last: null }; openSheet(ptagSheet()); return; }
@@ -6325,7 +6352,7 @@
     else if (a === 'eti-recheck') { etiRecheck(); return; }
     else if (a === 'eti-go') {   // リンク（/）の移動はそのまま。診断を保存した後、結果の画面から私のページへ戻れるように、このタブに印だけ残す
       try { sessionStorage.setItem(ETI_RETURN_KEY, '1'); } catch (e2) { /* 続ける */ }
-      track('diagnosis_click', { kind: 'element', source: 'seien_mypage_undiagnosed' });
+      track('diagnosis_click', { kind: 'element', source: el.getAttribute('data-src') === 'connect' ? 'seien_connect_undiagnosed' : 'seien_mypage_undiagnosed' });
       if (STANDALONE) return;
       location.href = '/'; return;
     }

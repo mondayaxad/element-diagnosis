@@ -3599,20 +3599,27 @@ html.sheet-lock { overflow: hidden; }
 .px .btn { margin-top: 8px; height: auto; min-height: 50px; padding-top: 8px; padding-bottom: 8px; line-height: 1.4; } .px .px-buy { background: var(--cxa); border-color: var(--cxa); color: var(--on); } .px-n { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--sub); }
 
 /* 未診断の本人への元素診断の案内（私のページの「私らしさ」。見本 docs/starconnect/cta） */
-.eti-cta { margin: 6px 0 10px; padding: 14px 15px 20px; border: 1px solid #43526a; border-radius: 14px; background: #101620; color: #f3f6fa; text-align: center; }
-.eti-cta img { display: block; width: 158px; height: 158px; margin: 0 auto; object-fit: contain; }
-.eti-cta .en { margin: 4px 0 0; font-family: var(--f-body, "Noto Sans JP", sans-serif); font-size: 13px; letter-spacing: .17em; text-indent: .17em; color: #9aa9bd; }
-.eti-cta h3 { margin: 12px 0 0; padding: 0; border: 0; font-family: "Noto Sans JP", sans-serif; font-size: 26px; line-height: 1.4; font-weight: 700; letter-spacing: .02em; color: #fff; word-break: keep-all; }
-.eti-cta .lead { margin: 10px 0 0; font-size: 14px; line-height: 1.7; color: #e3e9f0; }
-.eti-cta ul { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 0; padding: 0; list-style: none; }
-.eti-cta li { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 3px 2px; font-size: 13px; line-height: 1.5; color: #f3f6fa; word-break: keep-all; }
-.eti-cta li + li { border-left: 1px solid #3a4759; }
-.eti-cta .go { position: relative; display: flex; align-items: center; justify-content: center; min-height: 54px; margin: 24px 0 0; padding: 10px 40px; border-radius: 10px; background: linear-gradient(90deg, #afcde9, #b3e5d5); color: #0e1822; font-size: 17px; font-weight: 700; line-height: 1.4; text-decoration: none; }
-.eti-cta .go svg { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: #0e1822; }
-.eti-cta .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.eti-cta .nt { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: #aab4c0; }
-@media (max-width: 359px) { .eti-cta h3 { font-size: 24px; } .eti-cta li { font-size: 13px; } .eti-cta .go { font-size: 16px; padding: 10px 34px; } }
-@media (max-width: 279px) { .eti-cta { padding-left: 10px; padding-right: 10px; } .eti-cta ul { grid-template-columns: 1fr; } .eti-cta li + li { border-left: 0; } .eti-cta .go { padding: 10px 28px 10px 12px; } .eti-cta .go svg { right: 8px; } }   /* 200% に拡大した時 */
+.eti-cta { margin: 6px 0 10px; padding: 22px 18px 20px; border: 1px solid var(--line2); border-radius: 18px; background: var(--surface); color: var(--text); text-align: center; }
+.eti-cta .en { margin: 0; font-family: var(--f-body, "Noto Sans JP", sans-serif); font-size: 13px; font-weight: 600; letter-spacing: .2em; text-indent: .2em; color: var(--silver); }
+.eti-cta img { display: block; width: 150px; height: 150px; margin: 10px auto 0; object-fit: contain; }
+.eti-cta h3 { margin: 12px 0 0; padding: 0; border: 0; font-family: var(--serif); font-size: 27px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; color: var(--text); word-break: keep-all; }
+.eti-cta .lead { margin: 12px 0 0; font-size: 15px; line-height: 1.75; color: var(--text); }
+.eti-cta .go { position: relative; display: flex; align-items: center; justify-content: center; min-height: 54px; margin: 20px 0 0; padding: 10px 38px; border-radius: 11px; background: var(--silver); color: var(--on); font-size: 16px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.eti-cta .go svg { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; }
+.eti-cta .go:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.eti-cta .nt { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--sub); }
+.eti-cta.in-sheet { margin: 0; padding: 4px 0 0; border: 0; background: none; } .eti-px { position: relative; } .eti-px .px-x { position: absolute; right: -6px; top: -12px; z-index: 1; min-height: 44px; } .eti-cta.in-sheet .en { padding-top: 12px; } .eti-cta .lead, .mu-d { text-wrap: balance; }
+.btn.px-buy { border-color: var(--gold); background: var(--gold); color: var(--on); }
+@media (max-width: 359px) { .eti-cta h3 { font-size: 24px; } }
+@media (max-width: 279px) { .eti-cta { padding-left: 10px; padding-right: 10px; } .eti-cta .go { padding: 10px 28px 10px 12px; } .eti-cta .go svg { right: 8px; } }
+/* 旅の仲間になった時のシート（見本04） */
+.mu { position: relative; text-align: center; padding-top: 6px; } .mu .px-x { position: absolute; right: -6px; top: -12px; min-height: 44px; }
+.mu-en { margin: 14px 0 0; color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .24em; text-indent: .24em; }
+.mu-av { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 22px; } .mu-av .av { width: 80px; height: 80px; } .mu-av > i { display: inline-flex; color: var(--gold); } .mu-av > i svg { width: 28px; height: 28px; }
+.mu-dot { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 0; } .mu-dot i { width: 34px; height: 1px; background: var(--gold); opacity: .6; } .mu-dot b { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+.mu .sheet-t { margin: 16px 0 0; font-size: 25px; line-height: 1.45; word-break: keep-all; } .mu-d { margin: 14px 0 0; font-size: 15px; line-height: 1.8; }
+.btn.mu-go { margin: 22px 0 0; min-height: 54px; border-color: var(--gold); background: var(--gold); color: var(--on); font-weight: 700; } .mu-n { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+.mu-p { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; color: var(--silver); font-size: 15px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .eti-note { margin: 6px 0 10px; padding: 16px 15px; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 14px; }
 .eti-note p { margin: 0; } .eti-note .t { font-size: 14.5px; font-weight: 700; } .eti-note .d { margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--sub); }
 .eti-note .btn { margin-top: 12px; } .eti-note .row { flex-wrap: wrap; }

@@ -84,9 +84,20 @@ test('画面2：仲間になる前・送信の確定・失敗時に戻る・上�
   assert.equal(i.failBack, '共感する'); assert.equal(i.failOff, false); assert.match(i.quoteFail, /確認できませんでした/); assert.doesNotMatch(i.quoteFail, /円/); assert.match(i.quoteRetry, /スター送信済み/);
   assert.equal(i.mutual, true); assert.match(i.matesAfter, /4/); assert.equal(i.withdrawn, 0); assert.equal(i.unpub, 0); assert.match(i.unpubPager, /2 \/ 2/); assert.match(i.bootFail, /再読み込み/);
   assert.match(i.empty2, /今日の紹介を見る/); assert.match(i.empty3, /お互いにスターを送ると、ここに旅の仲間が並びます 届いた反応を見る/);
-  assert.deepEqual(i.limit, ['共感する:false', '仲良くしたい:true'], '上限の操作だけ止める'); assert.match(i.limitNote, /1日3人まで/); assert.match(i.undiagSheet, /元素診断をする/); assert.doesNotMatch(i.undiagSheet, /円/);
+  assert.deepEqual(i.limit, ['共感する:false', '仲良くしたい:true'], '上限の操作だけ止める'); assert.match(i.limitNote, /1日3人まで/); assert.match(i.undiagSheet, /あなたは、何元素？.*無料で元素診断をする/); assert.doesNotMatch(i.undiagSheet, /円/);
 });
 test('画面3：320・390・430・1280px で横にはみ出さず、押せる部分は44px以上', { timeout: 200000 }, async () => {
   const i = await run('c'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);
   for (const [w, o] of Object.entries(i.width)) { for (const k of ['intro', 'react', 'mates', 'sheet']) assert.deepEqual(o[k], [{ x: 0, bad: [] }, []], w + ' ' + k); assert.ok(o.bottom > 0, w + ' 下のタブに隠れない'); }
+});
+
+// 指示書 v3.0：見本と同じ状態（相互スターの初回・未診断）。開くだけでは決済もスターも起きない
+test('画面：相互スターの初回だけ旅の仲間のシート → 相性の確認。未診断の人は無料の診断へ（価格を出さない）', { timeout: 120000 }, async () => {
+  buildDist();
+  const i = await new Promise((ok, no) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, SCENARIO: 'starconnect-v3-scenario.mjs', SCALE: '1' }, timeout: 100000, maxBuffer: 1e7 }, (e, out) => { try { ok(JSON.parse(out.trim().split('\n').pop())); } catch { no(e); } }));
+  assert.equal(i.crash, undefined, i.crash); assert.deepEqual(i.errs, []);
+  assert.match(i.mu, /旅の仲間になりました 澪さんとあなたが大切にしていることや、心地よい距離感を知ってみませんか。 二人の相性を確かめる 相性レポート · 有料 澪さんのプロフィールを見る/); assert.doesNotMatch(i.mu, /円/);
+  assert.deepEqual(i.muPay, ['pair-quote']); assert.match(i.muPair, /購入前に見本を読む 相性レポートを購入する（税込1,000円）/);
+  assert.match(i.und, /あなたは、何元素？.*無料で元素診断をする/); assert.doesNotMatch(i.und, /円|購入/); assert.deepEqual(i.undOps, []);
+  for (const v of Object.values(i.over)) assert.deepEqual(v, { x: 0, bad: [] }); for (const v of Object.values(i.small)) assert.deepEqual(v, []);
 });

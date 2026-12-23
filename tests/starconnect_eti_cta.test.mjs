@@ -47,8 +47,8 @@ const run = (PART) => new Promise((res, rej) => { if (!built) { buildDist(); bui
 test('画面：未診断の本人だけに案内を1枚。幅320〜1280・表示と押下の計測は1回・無料の診断へ', async () => {
   const d = await run('a');
   assert.deepEqual(d.errs, []);
-  for (const w of [320, 390, 430, 1280]) { const x = d.w[w]; assert.equal(x.cta, 1); assert.equal(x.over, 0, '横のはみ出し ' + w); assert.deepEqual(x.box.clip, []); assert.deepEqual(x.box.img, [158, 158]); assert.ok(x.box.go[1] >= 52); }
-  for (const t of ['ELEMENT DIAGNOSIS', 'あなたは、どの元素？', '100の質問から、あなたの気質・行動・価値観を読み解きます。', '35のタイプ', '似ているキャラ', '無料で元素診断をする', '診断結果は、このページに飾れます。']) assert.ok(d.text.includes(t), t);
+  for (const w of [320, 390, 430, 1280]) { const x = d.w[w]; assert.equal(x.cta, 1); assert.equal(x.over, 0, '横のはみ出し ' + w); assert.deepEqual(x.box.clip, []); assert.deepEqual(x.box.img, [150, 150]); assert.ok(x.box.go[1] >= 52); }
+  for (const t of ['ELEMENT TYPE', 'あなたは、何元素？', 'あなたの性格や価値観から、35タイプの中で自分らしい元素と武器を見つけよう。', '無料で元素診断をする', '診断後は、旅人との相性も確かめられます。']) assert.ok(d.text.includes(t), t);
   const P = { kind: 'element', source: 'seien_mypage_undiagnosed' };
   assert.deepEqual(d.view, [{ name: 'diagnosis_cta_view', params: P }]); assert.deepEqual(d.click.ev, [{ name: 'diagnosis_click', params: P }]);
   assert.equal(d.click.path, '/'); assert.deepEqual(d.click.ops, [], '設定の変更・購入は起きない'); assert.equal(d.focus, 'solid');
