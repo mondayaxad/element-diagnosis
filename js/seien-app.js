@@ -5848,7 +5848,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     var go = st.k === 'read' ? '<a class="btn block mu-go" href="' + esc(st.href || '#/pair/' + o.slug) + '" data-act="close-sheet-go">相性レポートを読む' + I.chev + '</a>' :
       st.k === 'open' || st.k === 'pending' ? (on ? '<button class="btn block mu-go" data-act="pair-open" data-src="mutual" data-to="' + esc(id) + '">' : '<a class="btn block mu-go" href="#/connect" data-act="mutual-pair" data-to="' + esc(id) + '">') + '二人の相性を確かめる' + I.chev + (on ? '</button>' : '</a>') + '<p class="mu-n">相性レポート · 有料</p>' : '';
     openSheet('<div class="mu"><button class="px-x" data-act="close-sheet">閉じる</button><p class="mu-en" lang="en">COMPANIONS</p>' +
-      '<div class="mu-av" aria-hidden="true">' + av(o, 'md') + '<i>' + svg(LG.spark, 1.5) + '</i>' + av(me(), 'md') + '</div><div class="mu-dot" aria-hidden="true"><i></i><b></b><i></i></div>' +
+      '<div class="mu-av" aria-hidden="true">' + av(o, 'md') + '<i>' + I.spark + '</i>' + av(me(), 'md') + '</div><div class="mu-dot" aria-hidden="true"><i></i><b></b><i></i></div>' +
       '<h2 class="sheet-t">旅の仲間に<wbr>なりました</h2><p class="mu-d">' + (go ? esc(o.name) + 'さんとあなたが大切にしていることや、心地よい距離感を知ってみませんか。' : esc(o.name) + 'さんとスターを送り合いました。「つながり」の旅の仲間から、いつでもページを開けます。') + '</p>' + go +
       '<a class="mu-p" href="#/p/' + esc(o.slug) + '" data-act="close-sheet-go">' + esc(o.name) + 'さんのプロフィールを見る</a></div>');
   }

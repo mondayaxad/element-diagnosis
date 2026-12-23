@@ -3634,3 +3634,5 @@ button.chip[aria-pressed="true"], label.chip.on, .chip.on { border-color: var(--
 .appbar { background: var(--bg); border-bottom-color: var(--line2); }
 .appbar .icon-btn svg { width: 24px; height: 24px; }
  input[type="radio"], input[type="checkbox"] { accent-color: var(--silver); }
+/* 白銀：未診断の星章は淡い光の絵なので、夜色の丸い台に載せて見えるようにする */
+html[style*="color-scheme: light"] .eti-cta img { border-radius: 50%; background: radial-gradient(circle, #17242e 0 62%, #17242e00 70%); }
