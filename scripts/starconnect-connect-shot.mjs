@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => {
 const base = `http://localhost:${srv.address().port}`;
 const db = createFakeDb(), stripe = fakeStripe();
 const ORIGIN = 'https://element-diagnosis-git-release-c-preview-nmkw0322-4497s-projects.vercel.app';
-const handler = createHandler({ env: { ...PREVIEW_ENV, STARCONNECT_ENABLED: 'true', STARCONNECT_PAIR_SALES_OPEN: 'true', COMPLETE_CHECKOUT_ORIGIN: ORIGIN }, fetchImpl: db.fetchImpl, stripeFactory: stripe.factory, logger: { error(...a) { if (process.env.DEBUG) console.error('SCERR', JSON.stringify(a).slice(0, 300)); } } });
+const handler = createHandler({ env: { ...PREVIEW_ENV, STARCONNECT_ENABLED: 'true', STARCONNECT_PAIR_SALES_OPEN: 'true', STARCONNECT_REPORT_SALES_OPEN: 'true', COMPLETE_CHECKOUT_ORIGIN: ORIGIN }, fetchImpl: db.fetchImpl, stripeFactory: stripe.factory, logger: { error(...a) { if (process.env.DEBUG) console.error('SCERR', JSON.stringify(a).slice(0, 300)); } } });
 async function call(op, body, token) {
   const res = { statusCode: 0, headers: {}, body: '', setHeader() {}, end(b) { this.body = b || ''; return this; } };
   await handler({ method: 'POST', url: `/api/starconnect?op=${op}`, headers: { host: new URL(base).host, origin: base, 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(body || {}) }, res, op);

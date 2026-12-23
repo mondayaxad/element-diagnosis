@@ -438,6 +438,17 @@ function portalCollisions(existing, portalFiles) {
   return out;
 }
 
+// 見本ページ（/seien-sample）：今の星縁の画面に架空の人のデータを入れたもの。Preview のビルドだけに足す（本番・手元の dist には出ない）
+function addSample(root, outDir) {
+  const html = fs.readFileSync(path.join(outDir, 'seien.html'), 'utf8');
+  const out = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>\s*<script src="\/api\/public-config\?format=js"><\/script>/, '<script src="/js/seien-sample-data.js"></script>\n<script src="/js/seien-sample.js"></script>');
+  if (out === html || !/noindex/.test(out)) throw new Error('seien-sample: seien.html の読み込みの形が変わっています');
+  fs.writeFileSync(path.join(outDir, 'seien-sample.html'), out);
+  fs.copyFileSync(path.join(root, 'docs/starconnect/sample/data.js'), path.join(outDir, 'js/seien-sample-data.js'));
+  fs.copyFileSync(path.join(root, 'docs/starconnect/sample/shim.js'), path.join(outDir, 'js/seien-sample.js'));
+  return ['seien-sample.html', 'js/seien-sample-data.js', 'js/seien-sample.js'];
+}
+
 function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env, portal = files === PUBLIC_FILES, release } = {}) {
   const { files: list, problems } = listPublicFiles(root, files, dirs);
   if (files === PUBLIC_FILES) problems.push(...legalPlaceholderProblems(root, env));
@@ -466,6 +477,7 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
     }
     if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
   }
+  if (portal && env.VERCEL_ENV === 'preview') all = all.concat(addSample(root, outDir));
   stampAssetVersions(outDir, all);
   const v = verifyDist(outDir, { root, expected: all });
   return { ...v, problems: [...problems, ...v.problems], copied: all };
