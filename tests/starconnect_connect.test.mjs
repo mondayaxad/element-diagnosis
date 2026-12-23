@@ -101,3 +101,11 @@ test('画面：相互スターの初回だけ旅の仲間のシート → 相性
   assert.match(i.und, /あなたは、何元素？.*無料で元素診断をする/); assert.doesNotMatch(i.und, /円|購入/); assert.deepEqual(i.undOps, []);
   for (const v of Object.values(i.over)) assert.deepEqual(v, { x: 0, bad: [] }); for (const v of Object.values(i.small)) assert.deepEqual(v, []);
 });
+test('画面：長い名前・長文・タグ6件・タグなし・共通点なし・結果非公開・紹介1人（320・390・1366px）', { timeout: 120000 }, async () => {
+  buildDist();
+  const i = await new Promise((ok, no) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, SCENARIO: 'starconnect-v3-states-scenario.mjs' }, timeout: 100000, maxBuffer: 1e7 }, (e, out) => { try { ok(JSON.parse(out.trim().split('\n').pop())); } catch { no(e); } }));
+  assert.equal(i.crash, undefined, i.crash); assert.deepEqual(i.errs, []); assert.equal(Object.keys(i.s).length, 9);
+  for (const [k, v] of Object.entries(i.s)) { assert.deepEqual([v.n, v.id, v.next, v.over, v.small], [1, 1, 0, { x: 0, bad: [] }, []], k); assert.ok(v.lines <= 3, k + ' 自己紹介は3行まで'); assert.doesNotMatch(v.text, /INFP|冒険ランク/); }
+  assert.doesNotMatch(i.s.bare390.text, /共通点|好きなこと|未登録/, '無いものは作らない'); assert.doesNotMatch(i.s.priv390.text, /元素/); assert.match(i.privPage, /まだ公開されていません/); assert.doesNotMatch(i.privPage, /雷元素|無料で診断/, '診断済みの人に、もう一度の診断をすすめない');
+  assert.match(i.mepriv, /相性レポートを購入する/); assert.doesNotMatch(i.mepriv, /無料で元素診断/, '自分の結果が非公開でも、診断し直しを求めない');
+});
