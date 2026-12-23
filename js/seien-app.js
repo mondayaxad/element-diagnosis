@@ -5328,7 +5328,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
   function cardElOf(pv) {
     try { var c = JSON.parse(pv.sig), k = c.accent && c.accent !== 'auto' ? c.accent : (c.favorites || [])[0] || 'anemo'; return C.ELEMENT_THEME[k] ? k : ''; } catch (e) { return ''; }
   }
-  function cardBody(pv) { var b = { kind: 'card', data: pv.src }, k = cardElOf(pv); if (k) b.element = k; return b; }
+  function cardBody(pv) { var b = { kind: 'card', data: pv.src }, k = cardElOf(pv); if (k) b.element = k; try { b.names = (JSON.parse(pv.sig).oshi || []).filter(function (n) { return typeof n === 'string' && n; }).map(function (n) { return n.slice(0, 40); }).slice(0, 8); } catch (e) { /* 名前が読めないカードは、名前なしで保存 */ } return b; }
   // 以前に保存したカードで、ページの元素カラーだけ古いままのもの：この端末から保存した本人のカードなら、色だけを合わせる（1回）
   function syncCardElement() {
     var m = me(), pv = LIVE.on && m && m.cardImage ? localCardPreview() : null, up = '', k; if (!pv || UI.cardElSync) return;
@@ -5369,7 +5369,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     var pv = localCardPreview(), c = null; if (pv) try { c = JSON.parse(pv.sig); } catch (e) { c = null; }
     if (c && (!m.cardImage || c.name === m.name)) return { src: pv.src, names: c.oshi || [], fresh: cardSig(pv) !== upSig() };
     if (!m.cardImage) return null;
-    return { src: m.cardImage, names: (C.publicProfile(S, m.id, null, 'public') || {}).oshi || [] };
+    return { src: m.cardImage, names: m.cardOshi || [] };   // カードに載っている名前だけ。分からない古いカードは「推し」の行を出さない
   }
   function shareTextX(m) {
     var c = cardForShare(m), n = ((c && c.names) || []).filter(Boolean).slice(0, 3), t = ['原神のプロフィールカードを作りました！', ''];

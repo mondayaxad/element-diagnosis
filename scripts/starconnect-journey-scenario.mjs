@@ -51,6 +51,8 @@ export default async function ({ member, open, info, ID, row, as, db, base }) {
   await p.evaluate(() => { const b = document.querySelector('[data-act="cs-go"]'); b.click(); b.click(); }); await p.waitForTimeout(900);
   const u = popup[0] && new URL(popup[0].url()); info.x = u && { n: popup.length, dl, at: u.origin + u.pathname, keys: [...u.searchParams.keys()], same: u.searchParams.get('text') === await p.inputValue('#csPost') };
   info.after = (await p.innerText('#csAct')).replace(/\s+/g, ' '); await shot('04-after'); info.uploaded = !!row('me').card_image_path;
+  // 別の端末（この端末にカードの控えが無い）：保存した時の名前を使う
+  await p.evaluate(() => localStorage.removeItem('ed_traveler_card_preview_v1')); await me(); await p.click('[data-act="share-x"]'); await p.waitForSelector('#csPost'); info.otherDevice = (await p.inputValue('#csPost')).split('\n')[2]; row('me').body.cardOshi = undefined; await me(); await p.click('[data-act="share-x"]'); await p.waitForSelector('#csPost'); info.oldCard = (await p.inputValue('#csPost')).split('\n')[2]; await card(CHARS);
   // 外の画面を開けない → 「Xを開く」が残る・保存し直さない
   await me(); await p.evaluate(() => { window.open = () => null; }); await p.click('[data-act="share-x"]'); await p.waitForSelector('[data-act="cs-go"]:not([disabled])'); dl = 0; await p.click('[data-act="cs-go"]'); await p.waitForTimeout(300); await p.click('[data-act="cs-open"]'); await p.waitForTimeout(300); info.blocked = [dl, await p.locator('[data-act="cs-open"]').count()];
   // 画像の用意に失敗 → 進まない
