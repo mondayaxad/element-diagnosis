@@ -328,7 +328,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/sc-motifs\.js|js\/sc-mirror\.js|js\/traveler-data\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/sc-motifs\.js|js\/sc-mirror\.js|js\/sc-type-voice\.js|js\/traveler-data\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));
