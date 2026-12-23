@@ -4604,7 +4604,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     var sample = '<a class="px-s" href="#/pairsample" data-px="1">レポートの見本を読む' + I.chev + '</a>';
     // 問いは、実際のレポートの章にあるものだけ（役割分担・マルチ適性／心地よい距離感／最初の一歩）
     var oshi = v && v.common.some(function (t) { return /推し$/.test(t); }), solo = C.soloPair(S, S.me, id), ask = [[IROLE, 'マルチで自然に分担できる役割は？'], [I.spark, 'お互いが心地よい距離感は？'], [IBOOK, '最初の一歩は、どう誘う？']];
-    var intro = '<h3 class="px-q">' + (solo ? '心地よい距離感、どこが似ている？' : oshi ? '同じ推しの二人。遊び方は？' : '二人で遊ぶと、どんな役割？') + '</h3>' +
+    var intro = '<h3 class="px-q">' + (solo ? '心地よい距離感、<wbr>どこが似ている？' : oshi ? '同じ推しの二人。<wbr>遊び方は？' : '二人で遊ぶと、<wbr>どんな役割？') + '</h3>' +
       '<p class="px-lead">二人の元素診断から、<wbr>こんなことを読み解きます。</p><ul class="px-ask">' + ask.map(function (x) { return '<li>' + x[0] + '<span>' + x[1] + '</span></li>'; }).join('') + '</ul>';
     var both = '<div class="px-both"><b>一度の購入で、二人が読めます</b><p>' + nm + 'さんにも、' + nm + 'さん視点のレポートが無料で届きます。受け取りは任意です。</p></div>';
     var buy = function (label) { return '<div class="px-sum"><span>買い切り · 自動更新なし</span><b>税込 ' + yen(st.amount) + '</b></div><a class="btn block px-buy" data-px="1" data-amt="' + (st.amount | 0) + '" href="' + esc(st.href) + '">' + label + I.chev + '</a><p class="px-n">ここではまだ決済されません</p>'; };
