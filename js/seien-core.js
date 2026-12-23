@@ -3344,7 +3344,8 @@
   function freeTalk(state, me, id) {
     var m = introMatch(state, me, id); if (!m) return null;
     var B = state.people[id], w = B.welcome || {}, topic = m.play[0] || (m.common.length ? '' : playOf(publicProfile(state, id, me))[0]) || '';
-    var line = TALK_LINES[topic] || (m.common.length ? '「' + m.common[0] + '」、私も好きです。お話ししてみたいです。' : m.likes.length ? '「' + m.likes[0] + '」のこと、聞かせてもらえませんか？' : '');
+    var th = talkHint(state, me, id);   // 「聞き上手」のような人柄のタグを「私も好きです」と言わない
+    var line = TALK_LINES[topic] || (th && th.lines[0] ? th.lines[0] : m.common.length ? 'プロフィールを読んで、近いところがありそうだなと思いました。' : m.likes.length ? '「' + m.likes[0] + '」のこと、聞かせてもらえませんか？' : '');
     if (!m.common.length && !m.likes.length && !m.reasons.length) return null;
     return { common: m.common.length ? m.common.slice(0, 3) : m.reasons.slice(0, 3), likes: m.likes, line: line, dmNo: w.dm === 'no' };
   }

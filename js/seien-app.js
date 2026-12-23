@@ -4569,7 +4569,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     if (st.k === 'diag' && !STANDALONE && (!LIVE.on || etiOwnState() === 'none')) return '<div class="px eti-px"><button class="px-x" data-act="close-sheet">閉じる</button>' + etiCta('connect') + '</div>';
     var h = '<div class="px"><div class="px-head"><h2 class="sheet-t">' + esc(p.name) + 'さんとの相性</h2><button class="px-x" data-act="close-sheet">閉じる</button></div>';
     if (f) h += (f.common.length ? '<h3 class="px-k">プロフィールの共通点</h3><p class="px-v">' + f.common.map(esc).join('<i>・</i>') + '</p>' : '<h3 class="px-k">' + esc(p.name) + 'さんの好きなこと</h3><p class="px-v">' + f.likes.map(esc).join('<i>・</i>') + '</p>') +
-      (f.line ? '<div class="px-talk"><b>話しかけるなら</b><p>「' + esc(f.line) + '」</p>' + (f.dmNo ? '<small>DMは控えてほしい、とのことです。</small>' : '') + '</div>' : '');
+      (f.line ? '<div class="px-talk"><b>話しかけるなら</b><p>' + esc(f.line) + '</p>' + (f.dmNo ? '<small>DMは控えてほしい、とのことです。</small>' : '') + '</div>' : '');
     var head = '<div class="px-paid"><div class="px-ph"><h3>二人の相性解析</h3><span>有料レポート</span></div><p class="px-d">お二人の元素診断をもとに、価値観や行動の違い、相手との関わり方を読み解きます。</p>';
     var sample = '<a class="px-s" href="#/pairsample" data-px="1">購入前に見本を読む' + I.chev + '</a>';
     var buy = function (label) { return '<a class="btn block px-buy" data-px="1" href="' + esc(st.href) + '">' + label + '（税込' + yen(st.amount) + '）</a><p class="px-n">買い切り・次の画面でお支払い</p>'; };
