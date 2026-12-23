@@ -3338,7 +3338,6 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .pf-type-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
 .pf-type-row .pf-type { margin: 0; }
 .pf-ag63 { font-size: 13px; color: var(--sub); letter-spacing: .03em; white-space: nowrap; }
-.pf-type-row .pf-type + .pf-ag63::before { content: '·'; margin-right: 10px; color: var(--faint); }
 /* タグ（好きなもの・人柄）：アイコンと文字の枠 */
 .tg63-l { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
 .chip.tg63 { min-height: 38px; padding: 0 14px; gap: 8px; border-radius: 10px; border-color: var(--line2); font-size: 14px; }
