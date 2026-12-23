@@ -67,6 +67,7 @@
       DETAIL_KEYS.forEach(function (k) { if (d[k] !== undefined) q[k] = clone(d[k]); });
       if (d.gender) q.gender = genderOf(d.gender) || d.gender;
       if (d.uid) q.uid = d.uid;
+      if (p.pid) q.pid = p.pid;   // 公開 URL の短い ID（サーバーが発行）
       q.handle = q.handle || q.slug;
       q.headline = q.headline || '';
       q.about = q.about || '';
@@ -170,6 +171,7 @@
   function personBySlug(state, slug) {
     var ks = Object.keys(state.people);
     for (var i = 0; i < ks.length; i++) if (state.people[ks[i]].slug === slug) return state.people[ks[i]];
+    if (slug) for (i = 0; i < ks.length; i++) if (state.people[ks[i]].pid === slug) return state.people[ks[i]];   // 公開 URL の短い ID でも同じ人
     return null;
   }
   function nextId(s, prefix) { s.seq = (s.seq | 0) + 1; return prefix + s.seq; }
