@@ -40,3 +40,8 @@ test('私の記録：読み込み中から専用の枠を出し、ログイン�
   for (const f of ['renderGate', 'renderRegistrationError', 'renderError']) assert.match(h, new RegExp('function ' + f + '\\(root[^)]*\\) \\{\\s*if \\(window\\.StarConnect && window\\.StarConnect\\.leave\\)'), f);
   assert.match(read('js/starconnect-mypage.js'), /function boot\(root\) \{\s*if \(!enabled\(\) \|\| !root\) return;/);
 });
+
+test('公開ページ（/t/）にも同じラベルと紹介文が入り、タイプを公開していない人には出ない', () => {
+  const s = read('lib/starconnect-share.mjs');
+  assert.match(s, /const vo = notFound \|\| !dg \? null : VOICE\.of\(/); assert.match(s, /vo \? `<p class="vb"/); assert.match(s, /vo \? `<p>\$\{esc\(vo\.about\)\}/);
+});
