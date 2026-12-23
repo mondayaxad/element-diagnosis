@@ -481,7 +481,7 @@ test('プロフィールカード：保存すると私の記録・公開ペー�
     return res;
   }
   const page = await open('');
-  assert.match(page.body, new RegExp(`property="og:image" content="https://[^"]+/t/${slug}/card\\?v=\\d+"`));
+  assert.match(page.body, new RegExp(`property="og:image" content="https://[^"]+/t/[a-z2-9]{6}/card\\?v=\\d+"`));
   const img = await open('&card=1');
   assert.equal(img.statusCode, 200);
   assert.equal(img.headers['content-type'], 'image/jpeg');

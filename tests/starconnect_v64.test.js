@@ -46,7 +46,7 @@ test('自己紹介：短い紹介は名前の下、長文は「私について�
   assert.match(app, /function aboutText\(p\) \{ return String\(p\.about \|\| ''\); \}/);
 });
 
-test('好きなキャラ（v6.5 A案）：丸の中に元素の紋、右に名前と理由。プレイアブルでないキャラは未診断と同じ未明の星', () => {
+test('好きなキャラ（12/23 決定版 A案）：モチーフを左、名前は元素の色、理由。プレイアブルでないキャラは未明の星', () => {
   // v6.4 の「一枚の札（左の線）」は運営者が A案を選んだため置き換え
   const fv = slice('function favV63(', 'function elbV63(');
   assert.match(fv, /class="fav63 favA"/); assert.match(fv, /favA-ic/); assert.match(fv, /favA-n/);
@@ -54,7 +54,9 @@ test('好きなキャラ（v6.5 A案）：丸の中に元素の紋、右に名�
   for (const f of ['assets/traveler/marks/plain.webp', 'assets/traveler/icons/hydro.webp']) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
   assert.equal(C.charOf('存在しないキャラ'), null);
   const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'seien', 'seien.css'), 'utf8');
-  assert.match(css, /\.fav63 li\.favA-i \{[^}]*border-bottom: 1px solid/);
+  // 12/23：丸・点線・発光をやめ、区切りは文字の列だけ
+  assert.match(css, /\.favA-t \{[^}]*border-bottom: 1px solid/); assert.doesNotMatch(css, /\.favA-ic::after/); assert.doesNotMatch(css, /\.favA-ic \{[^}]*(border|shadow|gradient)/);
+  for (const e of ['pyro', 'hydro', 'cryo', 'electro', 'anemo', 'geo', 'dendro']) assert.equal((css.match(new RegExp(`\\[data-fe="${e}"\\] \\{ --fn: #`, 'g')) || []).length, 2, e);
 });
 
 // 12/22（運営者の決定）で変更：ETI は隠せない（旧 追補v2 §3：設定に ON/OFF が1つ）

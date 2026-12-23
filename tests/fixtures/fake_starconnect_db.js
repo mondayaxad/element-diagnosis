@@ -17,6 +17,7 @@ const UNIQUE = {
   sc_page_reports: [['receipt']],
   sc_x_holds: [['profile_id', 'handle', { active: true }]],
   sc_mod_log: [],
+  sc_public_ids: [['code'], ['profile_id']],
 };
 const DEFAULTS = {
   sc_profiles: () => ({ id: crypto.randomUUID(), body: {}, x_url: null, published: false, listed: false, pair_visibility: 'private', pair_consent_at: null, public_version: 0, card_image_path: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
@@ -138,6 +139,16 @@ function createFakeDb() {
       const valid = [...m].map(([id, named]) => ({ p: okp(id), named })).filter((v) => v.p);
       const lim = Math.max(0, Math.min(a.p_names == null ? 50 : a.p_names, 200));
       return res(200, { count: valid.length, names: valid.filter((v) => v.named).slice(0, lim).map((v) => ({ name: v.p.name || (v.p.body || {}).name || '', slug: v.p.slug })) });
+    }
+    // rpc/sc_issue_public_id：docs/sql/starconnect_09 と同じ動き（公開中の人に1つだけ）
+    if (/\/rest\/v1\/rpc\/sc_issue_public_id$/.test(url)) {
+      if (faults.publicId > 0) { faults.publicId--; return res(500, { message: 'injected' }); }
+      const id = JSON.parse(opts.body).p_profile, p = T.sc_profiles.find((x) => x.id === id && x.published); if (!p) return res(200, null);
+      const have = T.sc_public_ids.find((x) => x.profile_id === id); if (have) return res(200, have.code);
+      const abc = 'abcdefghjkmnpqrstuvwxyz23456789'; let code;
+      do { code = Array.from(crypto.randomBytes(6), (b) => abc[b % 31]).join(''); } while (T.sc_public_ids.some((x) => x.code === code) || T.sc_profiles.some((x) => x.slug === code));
+      T.sc_public_ids.push({ code, profile_id: id, created_at: new Date().toISOString() });
+      return res(200, code);
     }
     // rpc/sc_pair_settle：docs/sql/starconnect_05 の関数と同じ動き（1つのトランザクション：途中で失敗すれば何も残らない）
     if (/\/rest\/v1\/rpc\/sc_pair_settle$/.test(url)) {

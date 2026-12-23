@@ -8,17 +8,22 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'seien-app.js'), 'u
 const studio = fs.readFileSync(path.join(__dirname, '..', 'js', 'traveler-studio.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'traveler.html'), 'utf8');
 
-test('私のページ：X の2つのボタンは shareToX を通る（URL を直接組み立てない）', () => {
-  assert.match(app, /a === 'x'\) \{ track\('card_shared', \{ source: 'x' \}\); shareToX\(/);
-  assert.match(app, /a === 'share-x'\) \{ track\('card_shared', \{ source: 'x' \}\); shareToX\(/);
+// 12/23 決定版で変更：文を編集する画面を挟み、URL は版（?v=）なしの短い公開 URL だけ。画像は本人が添付する
+const cs = app.slice(app.indexOf('// ---------- カードをシェア（12/23 決定版）'), app.indexOf('function takeShareRequest('));
+test('私のページ：X の投稿画面を開くのは csOpenX の1か所だけ。本文は1回だけエンコードし、URL に版や追跡の値を付けない', () => {
   assert.equal((app.match(/x\.com\/intent\/post/g) || []).length, 1, '投稿画面の URL は1か所だけ');
+  assert.match(cs, /'https:\/\/x\.com\/intent\/post\?text=' \+ encodeURIComponent\(csText\(\)\)/);
+  assert.doesNotMatch(cs, /\?v=|&url=|_vercel|utm_/);
+  assert.match(app, /a === 'share-x'\) \{ if \(needAuth\('#\/me'\)\) return; cardShare\(\); return; \}/);
 });
-test('私のページ：未保存のカードは media-put（card）で先に保存し、版つきの URL（?v=）で共有する。窓は押した直後に開く', () => {
-  const f = app.slice(app.indexOf('function shareToX('), app.indexOf('function takeShareRequest('));
-  assert.match(f, /window\.open\('about:blank', '_blank'\)/);
-  assert.ok(f.indexOf("window.open('about:blank'") < f.indexOf("liveApi('media-put'"));
-  assert.match(f, /cardBody\(pv\)/); assert.match(app, /var b = \{ kind: 'card', data: pv\.src \}/);
-  assert.match(app, /function shareUrlX\(p\) \{ return publicUrl\(p\) \+ \(STANDALONE \? '' : '\?v=' \+/);
+test('私のページ：画像の用意に失敗したら X へ進まない。保存は1回だけ。作り直したカードは公開ページにも保存する', () => {
+  assert.match(cs, /if \(!CS \|\| !CS\.blob \|\| CS\.saved\) return;/);
+  assert.match(cs, /再試行/); assert.match(cs, /画像だけを保存/); assert.match(cs, /投稿文をコピー/);
+  assert.match(cs, /cardBody\(pv\)/); assert.match(app, /var b = \{ kind: 'card', data: pv\.src \}/);
+  assert.doesNotMatch(cs, /保存しました/, '端末への保存は確かめられないので、完了と言わない');
+});
+test('私のページ：計測に本文・URL・名前を送らない。X を開けた時だけ数え、投稿の完了とは呼ばない', () => {
+  assert.deepEqual([...cs.matchAll(/track\(([^;]*)\);/g)].map((m) => m[1]), ["'share_open', { source: 'card' }", "'card_shared', { source: 'x' }"]);
 });
 test('カード作成画面：「私のページの URL で X に共有」は写真なしのカードを端末に置いて私のページの共有へ（この画面は通信しない）', () => {
   const f = studio.slice(studio.indexOf("$('xSharePage')"), studio.indexOf("$('xShare').addEventListener"));
