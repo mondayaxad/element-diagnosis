@@ -89,6 +89,8 @@ const shot = async (n) => { if (OUT) await page.screenshot({ path: `${OUT}-${n}.
 const text = async () => (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
 const info = { errs };
 const STEP = process.env.STEP || 'explore';
+// 描かれた全フレームで、旧ページの枠（TOPへ戻る・読み込み中…）が見えないこと（最初の表示）
+await page.addInitScript(() => { if (!/mypage/.test(location.pathname)) return; window.__f = []; const f = () => { const q = (s) => document.querySelector(s), tl = q('.top-link'); if (document.body && window.__f.length < 400) window.__f.push([!!(tl && tl.offsetParent), !!q('.loading'), !!q('.sc-boot')]); requestAnimationFrame(f); }; requestAnimationFrame(f); });
 await page.goto(base + '/mypage.html', { waitUntil: 'load' });
 if (process.env.FLAG === '0') {
   await page.waitForTimeout(3000);
@@ -100,7 +102,9 @@ if (process.env.FLAG === '0') {
   info.cards = await page.locator('.sc-ak').count();
   console.log(JSON.stringify(info)); await browser.close(); srv.close(); process.exit(0);
 }
-await page.waitForSelector('.sc-tabbar', { timeout: 20000 });
+if (OUT) await page.screenshot({ path: `${OUT}-boot.png` });
+await page.waitForSelector('[data-sc-view="hub"] .sc-ak', { timeout: 20000 });
+info.boot = await page.evaluate(() => ({ top: window.__f.filter((x) => x[0]).length, loading: window.__f.filter((x) => x[1]).length, skel: window.__f.filter((x) => x[2]).length > 0, left: !!document.querySelector('.sc-boot') }));
 info.records = { appbar: await page.locator('.sc-appbar').count(), title: await page.locator('.sc-ttl').first().textContent(), tabs: await page.locator('.sc-tabbar a').allTextContents(), current: await page.locator('.sc-tabbar a.on').textContent() };
 await page.waitForSelector('#sc-pair-records section', { state: 'attached', timeout: 10000 });
 // 私の記録（入口）：証のカード（元素・邪眼）・コレクション・入口の一覧

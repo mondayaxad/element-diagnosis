@@ -866,7 +866,7 @@
         cbg ? (edit ? '<button class="pf-top card-bg" data-act="ava-menu" aria-label="背景を選ぶ"><img src="' + esc(cbg) + '" alt=""><span class="pf-top-chg">' + I.image + '背景を選ぶ</span></button>' : '<figure class="pf-top card-bg"><img src="' + esc(cbg) + '" alt=""></figure>') :
         (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
-      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
+      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (dg ? vibeTag(p) : '') + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
       // v6.4：X と同じく、名前の下に短い自己紹介（3行まで）→ SNS
       (p.headline ? '<p class="pf-bio">' + esc(p.headline) + '</p>' : '') +
       (o.own && !UI.previewAs && P1x() ? xOwnLine(me()) : '') + heroLinks(o.own && !UI.previewAs && P1x() ? Object.assign({}, p, { links: (p.links || []).filter(function (l) { return l.kind !== 'x'; }) }) : p, has.links || LIVE.on) + heroJumps(p, o);
@@ -881,13 +881,17 @@
   }
   // 私の旅：カードのすぐ下の共有と公開 URL（本人のページだけ。公開確認・ほかの人のページには出さない）
   function cardShareRow(p) {
-    p = me();   // 公開の状態と短い ID は、本人の行から読む（公開用に絞った値には入っていない）
-    var u = p.published ? publicUrl(p) : '', cut = u.indexOf('/t/');
+    p = me();   // カードの有無は、本人の行から読む（公開用に絞った値には入っていない）
     var top = cardForShare(p) ? '<div class="cs-row"><button class="btn cs-x" data-act="share-x" aria-label="Xでカードをシェア">' + IX + '<span>でカードをシェア</span></button><button class="btn line cs-dl" data-act="png" aria-label="カード画像を保存">' + I.download + '</button></div>'
       : '<div class="cs-row">' + makerLink(I.card + '<span>カードを作る</span>', 'btn cs-x') + '</div>';
-    return '<div class="cs">' + top + (u
+    return '<div class="cs">' + top + '</div>';
+  }
+  // カードの右上の「⋯」：公開 URL とコピー（常に見える URL の行は置かない。運営者の指示 2026-12-24）
+  function cardMenu() {
+    var p = me(), u = p.published ? publicUrl(p) : '', cut = u.indexOf('/t/');
+    openSheet('<h2 class="sheet-t">ページの共有</h2><div class="cs">' + (u
       ? '<div class="cs-url"><span class="cs-u">' + (cut > 0 ? esc(u.slice(0, cut).replace(/^https?:\/\//, '')) + '<wbr><b>' + esc(u.slice(cut)) + '</b>' : '<b>' + esc(publicHost(p)) + '</b>') + '</span><button class="cs-cp" data-act="copy">' + ICOPY + '<span>URLをコピー</span></button></div>'
-      : '<div class="cs-url"><span class="cs-u">ページを公開するとリンクを共有できます</span><button class="cs-cp" data-act="publish-now"><span>公開の確認へ</span></button></div>') + '</div>';
+      : '<div class="cs-url"><span class="cs-u">ページを公開するとリンクを共有できます</span><button class="cs-cp" data-act="publish-now"><span>公開の確認へ</span></button></div>') + '</div><button class="btn quiet block" data-act="close-sheet">閉じる</button>');
   }
   // v6.2 S6：領域の見出し（公開 URL と同じ名前）
   var S6_AREA = { welcome: '交流', journey: '私の旅', self: '私らしさ', about: '好きなもの・価値観', world: '私の世界' };
@@ -940,6 +944,7 @@
   // 見出しの右に「編集」（本人だけ・見え方の確認中は出さない）
   function v63Head(area, title, act, o, sub) {
     var ed = act && v63Own(o) ? '<button class="sec-ed" data-act="' + act + '" aria-label="' + esc(act === 'card-edit' ? 'プロフィールカード' : title) + 'を編集">' + I.edit + '<span>編集</span></button>' : '';
+    if (act === 'card-edit' && ed) ed += '<button class="sec-ed dot" data-act="card-menu" aria-label="ページの共有（URLをコピー）"><i aria-hidden="true">⋯</i></button>';
     if (sub) return '<div class="v63-sh"><h3>' + esc(title) + '</h3>' + ed + '</div>';
     return '<div class="v63-h"><h2 class="area-h" data-area="' + area + '"><span class="en">' + (SEC_EN_AREA[area] || '') + '</span>' + esc(title) + '</h2>' + ed + '</div>';
   }
@@ -3350,7 +3355,7 @@
       h += '<button class="eti1-main big" data-act="proof" data-owner="' + esc(p.id) + '" data-rec="' + esc(m.record) + '" aria-label="' + esc(m.element + 'の' + PROOF_KIND[m.kind].ja + '（押すと詳細）') + '">' + proofEmb(m) +
         '<span class="eti1-t"><span class="eti1-k">' + (m.kind === 'element' ? 'ELEMENT TYPE' : 'JAGAN') + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(m.label || '') + '</b><span class="eti1-s">' + sub + '</span>' +
         (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></button>' +
-        (own1 ? '<p class="eti1-line">' + esc(own1) + '</p>' : pv ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '<p class="eti1-line">' + esc(own ? PROOF_KIND[m.kind].mean : PROOF_KIND[m.kind].mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>');
+        (own1 ? '<p class="eti1-line">' + esc(own1) + '</p>' : pv ? voiceHtml(code, pv.sample) : '<p class="eti1-line">' + esc(own ? PROOF_KIND[m.kind].mean : PROOF_KIND[m.kind].mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>');
     } else if (LIVE.on && p.diagnosis && p.diagnosis.label && p.diagnosis.element) h += liveDiagMain(p);
     else if (p.diagnosis) h += etiHead(p);
     // 邪眼診断は本人が「ページに飾る」を選んだ時だけ（名前・元素・異相の名前。コード・購入段階は出さない）
@@ -3369,6 +3374,13 @@
     return h + (own ? '' : sharedOfferBlock(p));
   }
   // LIVE の「診断から分かる私」：サーバーが確かめた最新（または本人が選んだ）元素診断の記録から。タイプ名からタイプのコード（35種の公開のもの）を引く
+  // 35タイプのひと目ラベルと紹介文（js/sc-type-voice.js）。タイプを公開している人にだけ出す
+  function voiceOf(code) { var V = window.SCTypeVoice; return V && code ? V.of(code) : null; }
+  function voiceHtml(code, fallback) { var v = voiceOf(code); return '<p class="eti1-line">' + esc(v ? v.about : fallback) + '</p>'; }
+  function vibeTag(p) {
+    var d = p && p.diagnosis, v = d && d.label ? voiceOf(d.typeCode || liveTypeCode(d.label)) : null;
+    return v ? '<span class="vibe" data-fe="' + v.el + '"><span class="vh">性格の印象：</span>' + esc(v.label) + '</span>' : '';
+  }
   function liveTypeCode(label) {
     var t = TD && TD.TYPES, hit = '';
     if (!t || !label) return '';
@@ -3385,7 +3397,7 @@
     return '<div class="eti1-main live big">' + proofEmb(pf) +
       '<span class="eti1-t"><span class="eti1-k">ELEMENT TYPE' + (full ? '<i class="eti1-code">' + esc(full) + '</i>' : '') + '</span><b>' + esc(d.label) + '</b><span class="eti1-s">' + esc(d.element) + '元素' + (d.weapon ? '・' + esc(d.weapon) : '') + '</span>' +
       (nat ? '<span class="eti1-nat">' + esc(nat) + '<em>' + esc(C.NATION_MEANING[nat] || '') + '</em></span>' : '') + '</span></div>' +
-      (pv && pv.sample ? '<p class="eti1-line">' + esc(pv.sample) + '</p>' : '') + (code && reportCta(p, o || {}, code) ? '<div class="eti1-links">' + reportCta(p, o || {}, code) + '</div>' : '');
+      (pv && pv.sample ? voiceHtml(code, pv.sample) : '') + (code && reportCta(p, o || {}, code) ? '<div class="eti1-links">' + reportCta(p, o || {}, code) + '</div>' : '');
   }
   function liveJaganRow(j) {
     var el = j.element || '';
@@ -3844,7 +3856,7 @@
     else cta = '<p class="faint center">あなたの' + K.ja + 'は、すでに最上段です。</p>';
     openSheet('<div class="proof-sheet" style="--c:' + elColor(pf.element) + '">' + proofEmb(pf, 'xl') +
       '<p class="kicker center">' + (pf.kind === 'jagan' ? 'JAGAN' : 'ELEMENT') + '・' + esc(pf.element) + '</p><h2 class="sheet-t center">' + esc(K.ja) + '</h2>' +
-      (tpv ? '<p class="pf-type center"><b>' + esc(tpv.name) + '</b><span>' + esc(tpv.keywords) + '</span></p><p class="muted center">' + esc(tpv.sample) + '</p>' : '<p class="muted center">' + esc(own ? K.mean : K.mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>') +
+      (tpv ? '<p class="pf-type center"><b>' + esc(tpv.name) + '</b><span>' + esc(tpv.keywords) + '</span></p><p class="muted">' + esc((voiceOf(pf.code) || { about: tpv.sample }).about) + '</p>' : '<p class="muted center">' + esc(own ? K.mean : K.mean.replace('あなたの', 'その人の').replace('内に秘めた', 'その人が内に秘めた')) + '</p>') +
       tierLadder(pf) +
       '<p class="faint center">' + esc(own ? '' : o.name + 'さん・') + C.PROOF_TIER_JA[pf.tier] + 'の段階。段階は購入済みの解析から自動で決まります。</p>' +
       (own ? '<button class="btn line block" data-act="proof-edit">公開する証を選ぶ</button>' : cta) + '</div>');
@@ -4877,7 +4889,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     var fact = v.lead ? '<div class="cx-lead">' + I.spark + '<p><b>' + esc(v.lead.text) + '</b>' + (v.rest.length ? '<span>' + dots(v.rest) + '</span>' : '') + '</p></div>' :
       v.likes.length ? '<div class="cx-lead own">' + I.spark + '<p><b>' + esc(p.name) + 'さんの好きなこと</b><span>' + dots(v.likes) + '</span></p></div>' : '';
     h += '<article class="cx-card intro" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん"><a class="cx-cover' + (p.banner ? ' own' : '') + '" data-el="' + (p.diagElementKey || 'neutral') + '" ' + profHref(p) + ' tabindex="-1" aria-hidden="true">' + (p.banner ? '<img src="' + esc(asset(p.banner)) + '" alt="">' : '') + '</a>' +
-      '<button class="cx-more3" data-act="safety" data-to="' + esc(id) + '" aria-label="' + esc(p.name) + 'さんの非表示・ブロック・通報"><i>⋯</i></button><div class="cx-who">' + cxAva(p, id) + '<div class="cx-nm">' + cxName(p, true) + '</div>' + cxProf(p) + '</div><div class="cx-body">' + cxLine(p) + cxTags(v.tags) + fact +
+      '<button class="cx-more3" data-act="safety" data-to="' + esc(id) + '" aria-label="' + esc(p.name) + 'さんの非表示・ブロック・通報"><i>⋯</i></button><div class="cx-who">' + cxAva(p, id) + '<div class="cx-nm">' + cxName(p, true) + vibeTag(p) + '</div>' + cxProf(p) + '</div><div class="cx-body">' + cxLine(p) + cxTags(v.tags) + fact +
       (v.style.length || v.when.length ? '<div class="cx-style">' + (v.style.length ? '<p class="s">' + dots(v.style) + '</p>' : '') + (v.when.length ? '<p class="w">' + dots(v.when) + '</p>' : '') + '</div>' : '') +
       '<div class="cx-r1">' + xBtn(p, id, 'intro') + heartBtn(id, '', true) + starBtn(id, '', true) + '</div>' + limitNote(id, true, true) + '</div></article>' + pairRow(id, 'intro');
     if (ids.length > 1) h += '<div class="cx-pager"><button class="cx-more" data-act="cx-step" data-d="-1" aria-label="前の旅人"' + (u.i ? '' : ' disabled') + '>' + I.back + '</button><span role="status" aria-label="' + ids.length + '人中 ' + (u.i + 1) + '人目">' + (u.i + 1) + ' / ' + ids.length + '</span><button class="cx-more" data-act="cx-step" data-d="1"' + (u.i < ids.length - 1 ? '' : ' disabled') + '>次の旅人' + I.chev + '</button></div>';
@@ -4908,7 +4920,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       var rsn = c.star && c.star.reason && C.STAR_REASONS[c.star.reason] ? '<p class="cx-rsn">「' + esc(C.STAR_REASONS[c.star.reason]) + '」</p>' : cxLine(p, true);
       // 主な操作は1つ：届いたスター → 返す。共感だけ → 共感を返す。旅の仲間になった後は、返信を出さない
       var main = mutual ? '<span class="cxb done">' + I.starF + '旅の仲間</span>' : out ? '' : c.star && !starSent(S.me, id) ? starBtn(id, 'main') : c.heart && !heartGone(id) ? heartBtn(id, 'main') : c.star ? starBtn(id) : heartBtn(id), xb = xBtn(p, id, out ? 'sent' : 'received');
-      return '<article class="cx-row" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん">' + cxAva(p, id) + '<div class="cx-rb"><div class="cx-nm">' + cxName(p) + cxProf(p) + time + '</div>' + tags + rsn + '</div>' +
+      return '<article class="cx-row" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん">' + cxAva(p, id) + '<div class="cx-rb"><div class="cx-nm">' + cxName(p) + cxProf(p) + time + '</div>' + vibeTag(p) + tags + rsn + '</div>' +
         (xb || main ? '<div class="cx-r1">' + xb + main + '</div>' : '') + (undo ? '<div class="cx-r1">' + undo + '</div>' : '') + (out ? '' : limitNote(id, false, !!c.heart && !c.star)) + pairRow(id, 'react') + '</article>';
     }).join('') + moreBtn(list.length, u.n);
     if (!out && r.hidden) h += '<p class="faint">現在ページを公開していない人からの反応は、表示していません。</p>';
@@ -4923,7 +4935,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     return l.slice(0, u.n).map(function (c) {
       var p = cxPub(c.id), id = c.id, on = cur === id, v = C.personView(S, S.me, id, { tags: 0, common: 3, style: 0 }), t = on ? C.topicLine(S, S.me, id) : '', dm = (p.welcome || {}).dm === 'no', xb = xBtn(p, id, 'mates');
       var say = v.common.length ? '<p class="cx-com">' + dots(v.common) + '</p>' : '';
-      return '<article class="cx-row mate' + (on ? ' on' : '') + '" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん">' + cxAva(p, id) + '<div class="cx-rb"><div class="cx-nm">' + cxName(p, true) + '</div>' + cxType(p) + '</div>' +
+      return '<article class="cx-row mate' + (on ? ' on' : '') + '" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん">' + cxAva(p, id) + '<div class="cx-rb"><div class="cx-nm">' + cxName(p, true) + '</div>' + vibeTag(p) + cxType(p) + '</div>' +
         '<button class="cx-dot" data-act="talk" data-to="' + esc(id) + '" aria-label="' + esc(p.name) + 'さんへの話題・解除・通報">⋯</button>' + (on ? say || cxLine(p) : cxLine(p) || say) +
         (on ? (t ? '<div class="cx-topic"><div><h3>' + ICHAT + '話題のヒント</h3><button data-act="cx-copy" data-t="' + esc(t) + '">コピー</button></div><p>「' + esc(t) + '」</p>' + (dm ? '<small>DMは控えてほしい、とのことです。リプなど、公開の場でどうぞ。</small>' : '') + '</div>' : '') + '<div class="cx-r1">' + xb + profBtn(p) + '</div>' + pairRow(id, 'mate') :
           '<div class="cx-r1">' + xb + pairRow(id, 'mates') + '</div>') +
@@ -6516,6 +6528,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       if (sp && sp.id === S.me && !guest()) { if (!F('interaction')) shareMenu(); else go('#/published'); return; }
       copyText(publicUrl(sp), 'ページの URL をコピーしました'); return;
     }
+    else if (a === 'card-menu') { cardMenu(); return; }
     else if (a === 'copy') { copyText(publicUrl(me()), 'コピーしました', el); return; }
     else if (a === 'share-native') { var mn = me(); try { navigator.share({ title: mn.name + 'のページ', url: publicUrl(mn) }).catch(function () {}); } catch (e2) { copyText(publicUrl(mn), 'URL をコピーしました'); } return; }
     else if (a === 'fc-add') { favAdd(); return; }

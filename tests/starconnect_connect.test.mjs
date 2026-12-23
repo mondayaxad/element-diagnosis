@@ -66,7 +66,7 @@ const run = (part) => { if (!built) { buildDist(); built = {}; ['a', 'b', 'c'].f
 test('画面1：紹介・反応・仲間の表示、戻った時の復元、相性のシート、支払いを勝手に始めない', { timeout: 200000 }, async () => {
   const i = await run('a'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);
   assert.deepEqual(i.first, ['state', 'pair-list'], '最初の読み込みは二重にしない');
-  assert.match(i.t1, /反応 5.*旅の仲間 3 今日の紹介.*@demo_rin プロフィール .*ふたりとも、放浪者推し 世界探索 · 夜中心.*を開く 共感 仲良くしたい ふたりの距離感、似ている？ 相性を確かめる 有料 1 \/ 3 次の旅人$/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入|冒険ランク|世界ランク|未掲載|まだ登録されていません/);
+  assert.match(i.t1, /反応 5.*旅の仲間 3 今日の紹介.*@demo_rin 性格の印象： クールな職人系 プロフィール .*ふたりとも、放浪者推し 世界探索 · 夜中心.*を開く 共感 仲良くしたい ふたりの距離感、似ている？ 相性を確かめる 有料 1 \/ 3 次の旅人$/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入|冒険ランク|世界ランク|未掲載|まだ登録されていません/);
   assert.equal(i.xHref, 'https://x.com/demo_rin'); assert.notEqual(i.id1, i.id2); assert.equal(i.id2back, i.id2); assert.equal(i.id2reload, i.id2);
   assert.match(i.rowTab, /反応/); assert.equal(i.kindHeart, 2); assert.equal((i.out.match(/旅の仲間 (決済|相性)/g) || []).length, 3); assert.equal(i.dot, 1); assert.deepEqual(i.merged, ['仲良くしたい', '共感'], '同じ人のスターと共感は1枚');
   assert.equal(i.search, 1, '見出しの検索は置かない（旅の仲間のタブの中だけ）'); assert.match(i.none, /当てはまる旅の仲間はいません/); assert.deepEqual(i.hit, ['伊織']); assert.equal(i.cleared, 3);

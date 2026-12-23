@@ -38,7 +38,7 @@ export default async function ({ member, open, info, ID, row, as, db, base }) {
     await g.ctx.close(); return;
   }
   const pid = () => (db.T.sc_public_ids.find((x) => x.profile_id === ID.me) || {}).code;
-  info.pid = pid(); info.url = await p.innerText('.cs-u'); info.over = { me: await over() };
+  info.pid = pid(); info.rowUrl = await p.locator('.card-wrap .cs-u, .card-wrap .cs-cp').count(); const menu = async () => { await p.click('[data-act="card-menu"]'); await p.waitForSelector('#sheet .cs-url'); }; await menu(); info.url = await p.innerText('.cs-u'); info.over = { me: await over() };
   info.size = await p.evaluate(() => { const b = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }; const f = b('.card-wrap .cover-card img'), x = b('.cs-x'), d = b('.cs-dl'), c = b('.cs-cp'); return { gapTop: x[1] - f[1] - f[3], x, d, gap: d[0] - x[0] - x[2], copy: c, icon: b('.favA-ic') }; });
   await shot('01-journey', '#pf-journey'); await shot('02-fav', '.favA');
   // コピー：成功／拒否
