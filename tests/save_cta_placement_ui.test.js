@@ -216,6 +216,22 @@ test('ログイン中・completed／legacy_exempt：「この結果を診断記�
   }
 });
 
+test('星縁の「私のページ」の案内から来た人：保存するまで行き先を出さず、保存した後だけ「私のページで見る」。印がない人は今までどおり', { skip: skip() }, async () => {
+  const p = await indexResult({ supa: { status: 'completed' } });
+  await p.evaluate(() => { sessionStorage.setItem('sc_eti_return', '1'); window.__saveFails = true; });
+  await p.locator('#recordSaveBtn').click();
+  await p.waitForFunction(() => window.__log.includes('rpc:save_diagnosis_session_v2'));
+  await p.waitForFunction(() => document.getElementById('recordCard').getAttribute('data-state') !== 'saving');
+  assert.equal(await p.locator('#recordCard a[href="/seien#/me"]').count(), 0, '保存に失敗したら、保存済みのように見せない');
+  await p.evaluate(() => { window.__saveFails = false; });
+  await p.locator('#recordCard button').first().click();
+  await p.waitForFunction(() => document.getElementById('recordCard').getAttribute('data-state') === 'just_saved');
+  assert.match(await p.locator('#recordCard a[href="/seien#/me"]').innerText(), /私のページで見る/);
+  assert.equal(await p.locator('#recordCard a[href="/mypage.html"]').count(), 0);
+  assert.deepEqual(p.__errors, []);
+  await p.__ctx.close();
+});
+
 test('ログイン中・required：開いただけではモーダルなし。「登録を完了して診断記録に保存する」を押したときだけモーダル → 同意 → 保存', { skip: skip() }, async () => {
   const p = await indexResult({ supa: { status: 'required' } });
   await p.waitForTimeout(600);
