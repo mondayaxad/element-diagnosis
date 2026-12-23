@@ -143,7 +143,7 @@ async function open(w, opts = {}) {
   }
   await p.route(/supabase-js@2/, (r) => r.fulfill({ contentType: 'application/javascript', body: fakeSupabase(w.rows, { token: w.token, dynamic: !!w.dynamicRows }) }));
   await p.route('**/__fake-rows', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(w.rows) }));
-  await p.route(/\/api\/public-config\?format=js$/, (r) => r.fulfill({ contentType: 'application/javascript', body: publicConfigJs(w.appEnv, opts.publicSales ? { completeSalesOpen: true, completeApiReady: true } : null) }));
+  await p.route(/\/api\/public-config\?format=js$/, (r) => r.fulfill({ contentType: 'application/javascript', body: publicConfigJs(w.appEnv, Object.assign({}, opts.publicSales ? { completeSalesOpen: true, completeApiReady: true } : null, w.sc ? { starconnectEnabled: true } : null)) }));
   await p.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await p.route(/cdnjs\.cloudflare\.com|googletagmanager/, (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
   // ゲスト購入（この端末の Cookie）：w.guest がある試験だけ。guest-claim の後は w.afterClaim の状態を返す
@@ -202,6 +202,12 @@ async function open(w, opts = {}) {
     if (w.postReply) return r.fulfill({ status: w.postReply.status, contentType: 'application/json', body: JSON.stringify(w.postReply.body) });
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ viewUrl: `/api/complete-status?view=${TOKEN}`, expiresIn: 300 }) });
   });
+  // スターコネクト：me はページのテーマの色を返す（w.sc = { pageTheme, kept }）。kept はこの端末が覚えている前の色
+  if (w.sc) {
+    await p.route('**/api/starconnect**', async (r) => { const op = new URL(r.request().url()).searchParams.get('op'); if (w.sc.wait) await w.sc.wait;
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(op === 'me' ? { ok: true, profile: { name: '見本' }, pageTheme: w.sc.pageTheme } : op === 'pair-list' ? { ok: true, reports: [], pending: [] } : { ok: true }) }).catch(() => {}); });
+    if (w.sc.kept) await p.addInitScript((t) => { try { if (!sessionStorage.getItem('k')) { sessionStorage.setItem('k', '1'); localStorage.setItem('sc_theme_v1', t); } } catch (e) { /* 続ける */ } }, JSON.stringify(w.sc.kept));
+  }
   await p.goto(base + mpRecordsUrl('/mypage.html' + query));
   await p.waitForSelector(opts.empty ? '.empty' : '.mp-latest', { state: 'attached' });
   await p.evaluate(() => document.querySelectorAll('details.mp-latest-fold, details.mp-rec').forEach((d) => { d.open = true; }));
@@ -609,4 +615,64 @@ test('記録一覧：診断結果（長い国家名・武器名を含む）と N
     assert.deepEqual(await check(), [], `${width}px（最長の組み合わせ＋すべての札）`);
     await p.__ctx.close();
   }
+});
+
+// 私の記録は、私のページのテーマ（夜紺・白銀・元素カラー）と同じ配色になる。文字の読みやすさ（4.5:1 以上）も確かめる
+//   SHOT=フォルダ を付けると画像も撮る。THEMES=silver,element-pyro で絞れる
+const SC = require('../js/seien-core.js');
+const themeOfKey = (key) => SC.themeVars({ design: { theme: key.split('-')[0] }, cardElement: key.split('-')[1] || 'anemo' });
+// 画面の文字のうち、地との明るさの差が足りないもの（地が画像・グラデーションの所は、その下の平らな面の色で測る）
+const lowContrast = () => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const px = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const L = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const root = px(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), bad = [];
+  const bgOf = (e) => { const s = []; for (let n = e; n && n !== document.body; n = n.parentElement) { const st = getComputedStyle(n); let c = px(st.backgroundColor); const g = /gradient/.test(st.backgroundImage) && st.backgroundImage.match(/(?:color\(srgb [^)]*\)|rgba?\([^)]*\))/g); if (g) c = px(g[g.length - 1]); if (c[3] > 0) s.push(c); if (c[3] === 1) break; } return s.reverse().reduce((b, c) => over(c, b), root); };
+  const w = document.createTreeWalker(document.getElementById('root'), NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!t || !(e.offsetParent || e.ownerSVGElement) || e.closest('[aria-hidden="true"],:disabled,style,script')) continue;
+    const st = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 2 || st.visibility === 'hidden') continue;
+    let op = 1; for (let n = e; n; n = n.parentElement) op *= +getComputedStyle(n).opacity;
+    const bg = bgOf(e), f = px(e.ownerSVGElement ? st.fill : st.webkitTextFillColor || st.color); f[3] *= op; const c = over(f, bg), a = L(c), b = L(bg), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (k < 4.5) bad.push(`${k.toFixed(2)} ${e.className || e.tagName}「${t.slice(0, 16)}」`);
+  }
+  return [...new Set(bad)];
+};
+test('私の記録：ページのテーマ（夜紺・白銀・元素カラー）と同じ配色・文字が読める・開いた後に色が入れ替わらない', { skip: skip() }, async () => {
+  const rows = [1, 2, 4].map((k, i) => v2Row(`sess-${k}`, `2026-10-0${i + 1}T10:00:00Z`, k).row);
+  const records = { 'sess-1': rec(), 'sess-2': purchased({ analysisAccess: true, analysisPurchased: true }), 'sess-4': rec({ analysisAccess: true, analysisPurchased: true }) };
+  const keys = (process.env.THEMES || 'night,silver,element-pyro,element-hydro,element-cryo').split(',');
+  const all = {};
+  await Promise.all(keys.map(async (key) => {
+    const t = themeOfKey(key), w = world({ rows, records, sc: { pageTheme: t, kept: t } });
+    const p = await open(w, { width: 390, publicSales: true, salesOpen: true });
+    const got = await p.evaluate(() => ({ key: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, scheme: document.documentElement.style.colorScheme }));
+    const hex = (h) => 'rgb(' + [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ') + ')';
+    assert.deepEqual(got, { key, bg: hex(t.v.bg), scheme: t.light ? 'light' : 'dark' });
+    const bad = {};
+    const see = async (n) => { await p.waitForTimeout(250); const b = await p.evaluate(lowContrast); if (b.length) bad[n] = b; if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, `mp-${key}-${n}.png`), fullPage: true }); };
+    await see('records');
+    for (const v of ['reports', 'account', '']) { await p.evaluate((h) => { location.hash = h; }, v); await see(v || 'hub'); }
+    await p.locator('[data-sc-group]').first().click(); await see('sheet'); await p.locator('[data-sc-close]').click();
+    const buy = p.locator('[data-sc-buy-open]'); if (await buy.count()) { await buy.click(); await see('buy'); await p.locator('#latest-upgrade-dialog .ca-pick').first().click(); await see('buy2'); }
+    if (Object.keys(bad).length) all[key] = bad; assert.deepEqual(p.__errors, []);
+    await p.__ctx.close();
+  }));
+  assert.deepEqual(all, {});
+});
+test('私の記録：覚えた色で最初から描く・設定が変わっていれば確認後に替える・公開ページが無い人は夜紺', { skip: skip() }, async () => {
+  let go; const w = world({ sc: { kept: themeOfKey('silver'), pageTheme: themeOfKey('element-pyro'), wait: new Promise((r) => { go = r; }) } });
+  const p = await open(w), key = () => p.evaluate(() => document.documentElement.dataset.theme);
+  assert.equal(await key(), 'silver'); go();
+  await p.waitForFunction(() => document.documentElement.dataset.theme === 'element-pyro');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('sc_theme_v1')).key), 'element-pyro');
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('sc-light')), false);
+  await p.__ctx.close();
+  const p2 = await open(world({ sc: { kept: themeOfKey('silver'), pageTheme: null } }));
+  await p2.waitForFunction(() => document.documentElement.dataset.theme === 'night'); assert.equal(await p2.evaluate(() => localStorage.getItem('sc_theme_v1')), null);
+  await p2.__ctx.close();
+  // 壊れた値は使わない
+  const bad = themeOfKey('silver'); bad.v = Object.assign({}, bad.v, { bg: 'url(x)' });
+  const p3 = await open(world({ sc: { kept: bad, pageTheme: themeOfKey('night') } })); assert.equal(await p3.evaluate(() => document.documentElement.classList.contains('sc-light')), false); await p3.__ctx.close();
 });
