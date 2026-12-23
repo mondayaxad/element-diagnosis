@@ -4,17 +4,17 @@ export default async function ({ open, info, ops, fail, ID, db, stripe, star, ro
   if (P.includes('a')) {
     const g = await open(390, 1500, 2), p = g.page;
     info.first = await since(() => g.go()); await g.shot('01', false); info.t1 = await g.text(); info.id1 = ID.rin && await p.locator('#cxPanel .cx-card').getAttribute('id');
-    info.xHref = await p.locator('#cxPanel .cx-card a.x').getAttribute('href');
+    info.xHref = await p.locator('#cxPanel .cx-card a.xo').getAttribute('href');
     await p.click('[data-act="cx-step"][data-d="1"]'); info.step = await g.text('.cx-pager'); info.id2 = await p.locator('#cxPanel .cx-card').getAttribute('id');
     // プロフィールへ行って戻る → 同じ人
-    await p.click('#cxPanel .cx-card .prof'); await p.waitForTimeout(500); info.profHash = await p.evaluate(() => location.hash); await p.goBack(); await p.waitForSelector('.conn2'); info.id2back = await p.locator('#cxPanel .cx-card').getAttribute('id');
+    await p.click('#cxPanel .cx-card .cx-prof'); await p.waitForTimeout(500); info.profHash = await p.evaluate(() => location.hash); await p.goBack(); await p.waitForSelector('.conn2'); info.id2back = await p.locator('#cxPanel .cx-card').getAttribute('id');
     await p.reload(); await p.waitForSelector('.conn2'); await p.waitForTimeout(600); info.id2reload = await p.locator('#cxPanel .cx-card').getAttribute('id');
     info.dot = await p.locator('#cxt-react .cx-un').count(); await g.tab('react'); info.rowTab = await p.locator('[role=tab][aria-selected=true]').innerText(); info.merged = await p.locator(`#cx-${ID.s1} .cx-rx`).allInnerTexts();
     await p.evaluate(() => window.scrollTo(0, 0)); await g.shot('02', false); info.t2 = await g.text();
-    await p.click('[data-act="cx-kind"][data-v="heart"]'); info.kindHeart = await p.locator('.cx-card').count();
-    await p.click('[data-act="cx-dir"][data-v="out"]'); await p.click('[data-act="cx-kind"][data-v="all"]'); info.out = await g.text();
+    await p.selectOption('#cxKind', 'heart'); info.kindHeart = await p.locator('.cx-row').count();
+    await p.click('[data-act="cx-dir"][data-v="out"]'); await p.selectOption('#cxKind', 'all'); info.out = await g.text();
     info.search = await p.locator('.cx-head button').count(); await g.tab('mates'); await p.fill('#cxq', ' ソ'.trim()); info.none = await g.text('#cxMates'); await p.fill('#cxq', '伊'); info.hit = await p.locator('#cxMates .cx-name').allInnerTexts();
-    await p.click('.cx-clear'); info.cleared = await p.locator('#cxMates .cx-card').count(); await g.shot('03', false); info.t3 = await g.text();
+    await p.click('.cx-clear'); info.cleared = await p.locator('#cxMates .cx-row').count(); await g.shot('03', false); info.t3 = await g.text();
     // 04 購入できる（仲間以外・全会員受付）→ 見本 → 戻る → 確認 → 戻る
     await g.tab('react'); await p.click('[data-act="cx-dir"][data-v="in"]'); await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate(() => window.scrollTo(0, 90)); await p.waitForTimeout(250);
@@ -61,8 +61,8 @@ export default async function ({ open, info, ops, fail, ID, db, stripe, star, ro
     await g.go(); info.dayA = await p.locator('.cx-date').first().innerText(); const hist = await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('sc_intro_v2:')); return JSON.parse(localStorage.getItem(k)); }); info.histDay = hist.day; info.histN = hist.ids.length;
     // 見本と同じ状態の、誰もいない人・未診断の人
     as('solo'); const q = await open(390, 844, 2); await q.go(); info.empty1 = await q.text(); await q.shot('07-empty-intro', false); await q.tab('react'); info.empty2 = await q.text(); await q.shot('08-empty-react', false); await q.tab('mates'); info.empty3 = await q.text(); await q.shot('09-empty-mates', false);
-    as('lim'); const l = await open(390, 844, 2); await l.go(); info.limit = await l.page.evaluate(() => [...document.querySelectorAll('#cxPanel .cx-r2 .cxb')].map((b) => b.innerText + ':' + b.disabled)); info.limitNote = await l.page.locator('.cx-limit').first().innerText();
-    as('plain'); const r = await open(390, 844, 2); await r.go(); info.undiag = await r.text(); const c = await r.page.locator('.cx-card .cx-pair').count(); info.undiagRow = c; if (c) { await r.page.click('.cx-card .cx-pair'); await r.page.waitForTimeout(600); info.undiagSheet = await r.text('#sheet'); await r.shot('10-undiagnosed', false); }
+    as('lim'); const l = await open(390, 844, 2); await l.go(); info.limit = await l.page.evaluate(() => [...document.querySelectorAll('#cxPanel .cx-r1 .cxb:not(.xo)')].map((b) => b.innerText + ':' + b.disabled)); info.limitNote = await l.page.locator('.cx-limit').first().innerText();
+    as('plain'); const r = await open(390, 844, 2); await r.go(); info.undiag = await r.text(); const c = await r.page.locator('#cxPanel .cx-pair').count(); info.undiagRow = c; if (c) { await r.page.click('#cxPanel .cx-pair'); await r.page.waitForTimeout(600); info.undiagSheet = await r.text('#sheet'); await r.shot('10-undiagnosed', false); }
   }
   if (P.includes('c')) {
     info.width = {};
