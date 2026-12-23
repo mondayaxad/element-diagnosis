@@ -3358,6 +3358,7 @@
   function visitorDiagCta(p) {
     var mine = guest() ? [] : recordsOf(S.me).filter(function (r) { return r.kind === 'eti'; });
     if (mine.length) return '<a class="eti-compat" href="#/compat/' + esc(p.slug) + '" data-auth><span class="t"><b>二人の共通点を見る</b></span>' + I.chev + '</a>';
+    if (LIVE.on && !guest() && etiOwnState() !== 'none') return '';   // 診断済み・保存待ち・確かめられない時は、もう一度の診断をすすめない
     return '<button class="eti-compat diag-cta" data-act="proof-go" data-step="diagnose" data-kind="element"><span class="t"><b>あなたは何元素？ 無料で診断する</b><span>100問・登録なしで受けられます</span></span>' + I.chev + '</button>';
   }
   function etiSection(p, o) {
