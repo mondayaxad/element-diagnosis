@@ -79,16 +79,8 @@
     bag: svg('<path d="M5 8h14l-1.2 11.5a1.5 1.5 0 0 1-1.5 1.5H7.7a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
     layers: svg('<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>'),
   };
-  // 元素の線画（自作）
-  var ELI = {
-    anemo: svg('<path d="M3.5 9h9.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3.5 13h13a3 3 0 1 1-3 3"/><path d="M3.5 17h5"/>'),
-    cryo: svg('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="m9.6 4.6 2.4 2 2.4-2M9.6 19.4l2.4-2 2.4 2"/>'),
-    electro: svg('<path d="M13.5 3 5.5 13.2h6L10.5 21l8-10.2h-6z"/>'),
-    pyro: svg('<path d="M12 21c-3.9 0-6.4-2.6-6.4-6.1 0-3.5 2.9-5.5 3.4-9.2 2 1.2 3.2 3 3.4 5 .8-.8 1.3-2 1.4-3.2 2.5 2 4.6 4.8 4.6 7.5 0 3.4-2.5 6-6.4 6z"/>'),
-    hydro: svg('<path d="M12 3.2s6 6.3 6 10.8a6 6 0 0 1-12 0c0-4.5 6-10.8 6-10.8z"/><path d="M9.3 14.5A2.7 2.7 0 0 0 12 17.2"/>'),
-    dendro: svg('<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13.5 14z"/><path d="m5 19 8.5-8.5"/>'),
-    geo: svg('<path d="m12 3 7.5 6L12 21 4.5 9z"/><path d="M4.5 9h15M9 9l3 12 3-12"/>'),
-  };
+  // 元素のマーク：運営者の支給画像（js/sc-elements.js）。公開ページ（/t/）と同じ形
+  var ELI = {}; window.SCElements.keys.forEach(function (k) { ELI[k] = window.SCElements.svg(k); });
 
   // ---------- 小物 ----------
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -858,7 +850,7 @@
     var ag = [p.age, p.gender, p.mbti].filter(Boolean).join('・'), sp = p.spot || null;
     var top = p.banner || (sp && sp.photo ? sp.photo.src : ''), cbg = top ? '' : cardCover(p);
     // 追補v2 §3：名前の横のタイプ名も、証と5つの傾向がそろって私らしさを出している時だけ（LIVE）
-    var dg = (LIVE.on ? C.selfCardOf(p.diagnosis) : p.diagnosis && p.diagnosis.label) ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + esc(p.diagnosis.label) + '</div>' : '';
+    var dg = (LIVE.on ? C.selfCardOf(p.diagnosis) : p.diagnosis && p.diagnosis.label) ? '<div class="pf-type"' + pac(p) + '><span class="ty-ic">' + (ELI[p.diagElementKey || keyOf(p)] || '') + '</span>' + (vibeTag(p) || esc(p.diagnosis.label)) + '</div>' : '';
     var agl = agShort(p, o.own && !UI.previewAs);   // v6.3：タイプの横に「年代 / 性別 / MBTI」
     var share = !o.own ? '<button class="icon-btn hero-share" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL をコピー">' + I.share + '</button>' : '';
     var h = '<header class="pf-hero v8">' +
@@ -866,7 +858,7 @@
         cbg ? (edit ? '<button class="pf-top card-bg" data-act="ava-menu" aria-label="背景を選ぶ"><img src="' + esc(cbg) + '" alt=""><span class="pf-top-chg">' + I.image + '背景を選ぶ</span></button>' : '<figure class="pf-top card-bg"><img src="' + esc(cbg) + '" alt=""></figure>') :
         (edit ? '<button class="pf-top empty" data-act="ava-menu">' + I.image + '<span>背景を選ぶ</span></button>' : '')) +
       '<div class="hero-row">' + heroAvatar(p, edit) +
-      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (dg ? vibeTag(p) : '') + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
+      '<div class="hero-id"><h1 class="pf-name">' + esc(p.name) + '</h1><div class="pf-handle">@' + esc(p.handle) + (p.sample ? '<span class="tag tiny">見本</span>' : '') + ((F('interaction') || F('reactions')) && !o.own && !guest() && C.isMutual(S, S.me, p.id) ? '<span class="tag tiny">旅の仲間</span>' : '') + '</div>' + (dg || agl ? '<div class="pf-type-row">' + dg + (agl ? '<span class="pf-ag63">' + esc(agl) + '</span>' : '') + '</div>' : '') + '</div>' + share + '</div>' +
       // v6.4：X と同じく、名前の下に短い自己紹介（3行まで）→ SNS
       (p.headline ? '<p class="pf-bio">' + esc(p.headline) + '</p>' : '') +
       (o.own && !UI.previewAs && P1x() ? xOwnLine(me()) : '') + heroLinks(o.own && !UI.previewAs && P1x() ? Object.assign({}, p, { links: (p.links || []).filter(function (l) { return l.kind !== 'x'; }) }) : p, has.links || LIVE.on) + heroJumps(p, o);

@@ -43,5 +43,15 @@ test('私の記録：読み込み中から専用の枠を出し、ログイン�
 
 test('公開ページ（/t/）にも同じラベルと紹介文が入り、タイプを公開していない人には出ない', () => {
   const s = read('lib/starconnect-share.mjs');
-  assert.match(s, /const vo = notFound \|\| !dg \? null : VOICE\.of\(/); assert.match(s, /vo \? `<p class="vb"/); assert.match(s, /vo \? `<p>\$\{esc\(vo\.about\)\}/);
+  assert.match(s, /const vo = notFound \|\| !dg \? null : VOICE\.of\(/); assert.match(s, /vo \? `<p class="vr">\$\{ELM\.svg\(vo\.el\)\}/); assert.match(s, /vo \? `<p>\$\{esc\(vo\.about\)\}/);
+});
+
+test('元素のマークは7元素とも支給画像の形・色。アプリと公開ページで同じ部品を使い、名前の下は「〇〇系」だけ', () => {
+  const E = require('../js/sc-elements.js'), app = read('js/seien-app.js');
+  assert.deepEqual(E.keys.slice().sort(), ['anemo', 'cryo', 'dendro', 'electro', 'geo', 'hydro', 'pyro']);
+  assert.deepEqual(['pyro', 'geo', 'hydro', 'dendro', 'cryo', 'anemo', 'electro'].map(E.color), ['#f98a41', '#edb62e', '#03e6fd', '#4acc77', '#68e1f7', '#4dd8ca', '#9f59c4']);
+  for (const k of E.keys) assert.match(E.svg(k), new RegExp('^<svg viewBox="0 0 24 24"[^>]*><path class="ei ei-' + k + '" fill="#[0-9a-f]{6}"[^>]* d="M[-0-9. MLCz]+"/></svg>$'), k);
+  assert.equal(E.svg('constructor'), ''); assert.match(app, /window\.SCElements\.svg\(k\)/);
+  assert.match(app, /'<\/span>' \+ \(vibeTag\(p\) \|\| esc\(p\.diagnosis\.label\)\)/);
+  for (const f of ['seien.html', 'lib/seien-page.mjs']) assert.match(read(f), /<script src="\/js\/sc-elements\.js"><\/script>/, f);
 });

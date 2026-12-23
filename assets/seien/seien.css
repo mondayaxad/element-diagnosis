@@ -3727,3 +3727,10 @@ input:not([type]), input[type="text"], input[type="search"], input[type="url"], 
 .cx-body > .vibe { margin: 2px 0 8px; } .cx-rb > .vibe { margin: 2px 0 4px; }
 .sec-ed.dot { justify-content: center; min-width: 44px; padding: 0; } .sec-ed.dot i { font-style: normal; font-size: 20px; line-height: 1; }
 @media (max-width: 359px) { .pf.v6 .pf-own-acts .btn.line { gap: 4px; padding-left: 4px; padding-right: 4px; font-size: 12.5px; letter-spacing: 0; } .pf.v6 .pf-own-acts .btn.line svg { width: 14px; height: 14px; } }
+
+/* 2026-12-24：7元素のマーク（js/sc-elements.js）。暗い地は支給の色、白銀の明るい地では同じ色みの濃い色。写真枠・アイコンの暗い円の中は支給の色 */
+.ei-pyro { fill: #f98a41; } .ei-geo { fill: #edb62e; } .ei-hydro { fill: #03e6fd; } .ei-dendro { fill: #4acc77; } .ei-cryo { fill: #68e1f7; } .ei-anemo { fill: #4dd8ca; } .ei-electro { fill: #9f59c4; }
+:root[data-art="silver"] .ei-pyro { fill: #C2540F; } :root[data-art="silver"] .ei-geo { fill: #946B00; } :root[data-art="silver"] .ei-hydro { fill: #007C9E; } :root[data-art="silver"] .ei-dendro { fill: #1F8445; } :root[data-art="silver"] .ei-cryo { fill: #1B7F9C; } :root[data-art="silver"] .ei-anemo { fill: #137E73; } :root[data-art="silver"] .ei-electro { fill: #8240A8; }
+:root[data-art="silver"] .av .ei-pyro { fill: #f98a41; } :root[data-art="silver"] .av .ei-geo { fill: #edb62e; } :root[data-art="silver"] .av .ei-hydro { fill: #03e6fd; } :root[data-art="silver"] .av .ei-dendro { fill: #4acc77; } :root[data-art="silver"] .av .ei-cryo { fill: #68e1f7; } :root[data-art="silver"] .av .ei-anemo { fill: #4dd8ca; } :root[data-art="silver"] .av .ei-electro { fill: #9f59c4; }
+.pf-type .ty-ic svg { width: 24px; height: 24px; }
+.pf-type .vibe, .pf.v6 .pf-type .vibe { color: var(--fn, var(--text)); font-size: 13px; }
