@@ -3110,7 +3110,7 @@ function renderResult(root) {
       var label = '<div class="rs-label">診断記録</div>';
       var html;
       // 星縁の「私のページ」の案内から来た人（このタブの印）：保存した後の行き先を、私のページにする
-      var fromSc = false; try { fromSc = sessionStorage.getItem('sc_eti_return') === '1'; } catch (e) { /* 既定の行き先のまま */ }
+      var fromSc = false, scBack = false; try { scBack = sessionStorage.getItem('sc_eti_return') === 'connect'; fromSc = scBack || sessionStorage.getItem('sc_eti_return') === '1'; } catch (e) { /* 既定の行き先のまま */ }
       if (state === 'registered') {
         // マイページの記録から開いた結果：すでにマイページにある（保存の案内は出さない）
         html = label + '<p class="rs-done-head" role="status">✓ マイページに登録済みです</p>'
@@ -3120,7 +3120,7 @@ function renderResult(root) {
         // 同じページに留まる。マイページは任意の副導線
         html = label + '<p class="rs-done-head" role="status">✓ 診断記録に保存しました</p>'
           + '<p class="rs-text">' + (state === 'just_saved' ? 'このまま、結果の続きをご覧いただけます。' : 'この結果は、すでに診断記録に残っています。') + '</p>'
-          + (fromSc ? '<a class="rs-link rs-quiet" href="/seien#/me" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'});try{sessionStorage.removeItem(\'sc_eti_return\')}catch(e){}">私のページで見る <span class="arw">→</span></a>'
+          + (fromSc ? '<a class="rs-link rs-quiet" href="/seien#/' + (scBack ? 'connect' : 'me') + '" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'});try{sessionStorage.removeItem(\'sc_eti_return\')}catch(e){}">' + (scBack ? 'つながりへ戻る' : '私のページで見る') + ' <span class="arw">→</span></a>'
             : '<a class="rs-link rs-quiet" href="/mypage.html" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'})">マイページで確認する <span class="arw">→</span></a>');
       } else if (state === 'saving') {
         html = label + '<p class="rs-text">この結果を、診断記録に残しています。</p>'
