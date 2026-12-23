@@ -3160,7 +3160,7 @@
     if (st === 'pending') return note('まだ保存されていない診断結果があります', '保存すると、このページに表示できます。', '<a class="btn line small" href="/mypage">診断結果を保存する</a>');
     if (st === 'old') return note('以前の版の診断記録があります', '今の版の元素診断を受けると、このページに表示できます。以前の記録はそのまま残ります。', '<div class="row">' + rec + '<a class="btn line small" href="/" data-act="eti-go">今の版で診断する</a></div>');
     if (st !== 'none') return note('元素診断の記録があります', 'ページに出す記録は、私の記録で確かめられます。', rec);
-    return '<section class="eti-cta" data-eti="none" aria-labelledby="etiCtaT"><img src="' + asset('/assets/seien/eti-undiscovered.webp') + '" alt="" width="158" height="158" decoding="async">' +
+    return '<section class="eti-cta" data-eti="none" aria-labelledby="etiCtaT"><img src="' + asset('/assets/seien/eti-undiscovered.webp') + '" alt="" width="158" height="158" decoding="async" onerror="this.remove()">' +
       '<p class="en" lang="en">ELEMENT DIAGNOSIS</p><h3 id="etiCtaT">あなたは、<wbr>どの元素？</h3><p class="lead">100の質問から、あなたの気質・行動・価値観を読み解きます。</p>' +
       '<ul><li>35のタイプ</li><li>似ている<wbr>キャラ</li><li>私らしさ</li></ul>' +
       '<a class="go" href="/" data-act="eti-go"><span>無料で元素診断をする</span>' + I.chev + '</a><p class="nt">診断結果は、このページに飾れます。</p></section>';

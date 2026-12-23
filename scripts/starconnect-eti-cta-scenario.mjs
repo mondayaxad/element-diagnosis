@@ -34,7 +34,7 @@ export default async function ({ member, open, info, ops, fail, ID, db, row, cal
   }
   if (!P.includes('b')) return;
   // 200%拡大（390px の端末で 195px 相当）・画像なし
-  { const g = await me(390); await g.page.route('**/eti-undiscovered.webp*', (r) => r.abort()); await g.me(); info.noimg = await g.page.locator('.eti-cta .go').isVisible(); await g.page.setViewportSize({ width: 195, height: 422 }); await g.page.waitForTimeout(200); info.zoom = await g.page.evaluate(() => [...document.querySelectorAll('.eti-cta, .eti-cta *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).length); await g.ctx.close(); }
+  { const g = await me(390); await g.page.route('**/eti-undiscovered.webp*', (r) => r.abort()); await g.me(); info.noimg = await g.page.locator('.eti-cta .go').isVisible() && !(await g.page.locator('.eti-cta img').count()); await g.page.setViewportSize({ width: 195, height: 422 }); await g.page.waitForTimeout(200); info.zoom = await g.page.evaluate(() => [...document.querySelectorAll('.eti-cta, .eti-cta *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).length); await g.ctx.close(); }
   // 公開確認（見え方を確認）・他の人から見たページ
   { const g = await me(390); await g.me(); const b = g.page.locator('[data-act="preview-public"], [data-act="preview-cycle"]').first(); info.pvBtn = await b.count(); if (info.pvBtn) { await b.click(); await g.page.waitForTimeout(500); } info.preview = await g.st(); await g.ctx.close(); }
   { as('t'); const g = await me(390); await g.me('#/p/' + row('none').slug, '.pf, .page'); info.other = await g.st(); await g.ctx.close(); }
