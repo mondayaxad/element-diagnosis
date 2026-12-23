@@ -35,7 +35,7 @@ test('core：交流の表示は種類ごと（公開・件数のみ・非公開�
   assert.deepEqual(C.reactVisOf({}), { heart: 'private', star: 'private', mate: 'private' });
   assert.deepEqual(C.reactVisOf({ reactVis: { heart: 'public', star: 'count', mate: 'bogus' } }), { heart: 'public', star: 'count', mate: 'private' });
   assert.deepEqual(NEW_REACT_VIS, { heart: 'public', star: 'public', mate: 'public' });
-  assert.ok(PUBLIC_OPS.has('reactions') && PUBLIC_OPS.size === 1, '未ログインで読めるのは人数だけ');
+  assert.ok(PUBLIC_OPS.has('reactions') && PUBLIC_OPS.has('page-report') && PUBLIC_OPS.size === 2, '未ログインで読めるのは人数だけ（12/23：ページの通報は登録なしで送れる）');
 });
 
 test('新しいページは公開。名前は許可した人だけ、人数は送り手を1人ずつ（ブロック・非公開の人は数えない）', async () => {

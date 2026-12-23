@@ -40,16 +40,16 @@ test('旗あり：私の記録（今のマイページ）＋承認済みの画�
   assert.match(i.publishConfirm, /公開確認/); assert.match(i.publishConfirm, /紹介・おすすめへの掲載\s*ON/); assert.match(i.publishConfirm, /今は公開しない/); assert.match(i.publishConfirm, /公開設定を変更する/); assert.match(i.publishConfirm, /反応した人の表示名は公開されます/);
   assert.match(i.v_connect, /つながり/);
   assert.match(i.v_settings, /今後の相性解析の受付/);
-  assert.match(i.v_settings, /受付を停止すると、新たな購入を受け付けません。購入済みのレポートは、購入時の内容で引き続き読めます。/);
+  assert.doesNotMatch(i.v_settings, /受付を停止すると/, '12/23 運営者の指示：受付は説明なしで3つから選ぶだけ');
   assert.match(i.v_settings, /アカウントを管理/);
-  assert.match(i.xBad, /@ユーザー名/);
+  assert.match(i.xBad, /プロフィールURLを入力してください/);
   assert.equal(i.xSaved, 'https://x.com/tester_a');
   assert.ok(i.xIcon >= 1, '登録した X は私のページのマークから開ける');
   assert.equal(i.topBar, 'preview-public,share,edit-mode', '右上に見え方・共有・編集');
   assert.equal(i.quickUploads, 'banner,avatar', '簡単な編集はアイコンと背景を選べる');
   // v6.3（12/18 運営者の指示）：簡単な編集＝アイコン・背景・名前・年代・性別・MBTI・交流したい相手・SNS。自己紹介は「私について」の編集から（旧：ひとことの欄だけ）
   // v6.4（運営者の指示 12/18）：X と同じ並び。名前→自己紹介（3行）→X→Web→年齢→性別→MBTI。交流したい相手・ほかの SNS は外した
-  assert.equal(i.quickFields, 'name,headline,sns_x,sns_blog,ageMode,ageNum,ageDec,agePublic,gender,genderPublic,mbti', i.quickFields);
+  assert.equal(i.quickFields, 'name,headline,sns_x,xVis,sns_blog,ageMode,ageNum,ageDec,agePublic,gender,genderPublic,mbti', i.quickFields);
   assert.equal(i.quickRows, '名前,自己紹介,X,Web,年齢,性別,MBTI', i.quickRows);
   assert.equal(i.quickTextarea, 1, '自己紹介の欄だけ（長文の「私について」は別）');
   assert.equal(i.quickTap, 'true,true', '背景・アイコンはタップで変える');

@@ -14,11 +14,17 @@ const UNIQUE = {
   sc_payment_events: [['event_id']],
   sc_report_consents: [['owner_profile']],
   sc_report_orders: [['buyer_profile', 'subject_profile', { status: 'paid' }], ['buyer_profile', 'subject_profile', { status: 'pending' }], ['stripe_checkout_session_id']],
+  sc_page_reports: [['receipt']],
+  sc_x_holds: [['profile_id', 'handle', { active: true }]],
+  sc_mod_log: [],
 };
 const DEFAULTS = {
   sc_profiles: () => ({ id: crypto.randomUUID(), body: {}, x_url: null, published: false, listed: false, pair_visibility: 'private', pair_consent_at: null, public_version: 0, card_image_path: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
   sc_pair_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null, facts: {}, snapshot: null }),
   sc_report_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null }),
+  sc_page_reports: () => ({ id: crypto.randomUUID(), status: 'open', memo: '', created_at: new Date().toISOString(), closed_at: null, purged_at: null }),
+  sc_x_holds: () => ({ id: crypto.randomUUID(), active: true, created_at: new Date().toISOString(), released_at: null }),
+  sc_mod_log: () => ({ created_at: new Date().toISOString() }),
   sc_pair_copies: () => ({ refused_at: null, content: null, fixed_at: null, created_at: new Date().toISOString() }),
 };
 
@@ -39,6 +45,7 @@ function cond(col, expr) {
   if (op === 'eq') return (r) => String(r[col]) === val;
   if (op === 'gt') return (r) => String(r[col]) > val;
   if (op === 'lt') return (r) => String(r[col]) < val;
+  if (op === 'ilike') return (r) => String(r[col] == null ? '' : r[col]).toLowerCase() === val.replace(/\\_/g, '_').toLowerCase();   // 使う形は「\_ だけの完全一致」
   if (op === 'is' && val === 'null') return (r) => r[col] === null || r[col] === undefined;
   if (op === 'is' && (val === 'true' || val === 'false')) return (r) => r[col] === (val === 'true');
   if (op === 'in') { const set = new Set(splitTop(val.slice(1, -1)).map(unq)); return (r) => set.has(String(r[col])); }

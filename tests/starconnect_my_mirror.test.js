@@ -143,11 +143,11 @@ test('MM-05 内訳は既存の計算（resolver.computeMirror）の値そのま�
   assert.equal(mirrorTierOf({ completeEntitlement: 'active', analysisAccess: false }), 'analyzed');
 });
 
-test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポートの入口 → MY MIRROR → 5つの傾向（アプリ・/t/）。診断を出していない人には出さない', async () => {
+test('MM-06 並び（12/22）：ELEMENT TYPE → レポートの入口 → MY MIRROR → 5つの傾向 → タイプ解説（アプリ・/t/）。診断を出していない人には出さない', async () => {
   const app = read('js/seien-app.js');
-  const i1 = app.indexOf(`elColor(card.element) + '">' + liveDiagMain(p, o);`), i2 = app.indexOf(`h += '<hr class="mm-sep">' + mmh;`), i2b = app.indexOf(`h += '</div>';`, i2), i3 = app.indexOf('<div class="self-card prm-card"');
+  const i1 = app.indexOf(`liveDiagMain(p, o);`), i2 = app.indexOf(`h += '<hr class="mm-sep">' + mmh;`), i2b = app.indexOf(`h += '</div>';`, i2), i3 = app.indexOf('<div class="self-card prm-card"');
   assert.ok(i1 > 0 && i1 < i2 && i2 < i2b && i2b < i3, 'アプリ：ELEMENT TYPE の枠の中に MY MIRROR（区切り線）→ 枠を閉じて傾向');
-  assert.match(app, /typeLinks\(code, d\.label, reportCta\(p, o \|\| \{\}, code\)\)/);
+  assert.match(app, /typeReadLine\(p\.diagnosis\.label\) \+ '<\/div>'/, 'タイプ解説は5つの傾向の下に小さく（12/23）');
   for (const f of ['seien.html', 'lib/seien-page.mjs']) { const s = read(f); assert.ok(s.includes('<script src="/js/sc-mirror.js"></script>') && s.includes('/assets/seien/mirror.css'), f); }
   const srv = read('lib/starconnect.mjs');
   assert.match(srv, /person\.diagnosis\.tier = tier;\n\s*const mm = mirrorOf\(rec, tier\);\n\s*if \(mm\) person\.diagnosis\.mirror = mm;/);
@@ -158,7 +158,7 @@ test('MM-06 並び（12/22）：ELEMENT TYPE → タイプ解説 → レポー�
   assert.equal(v.mirror.tier, 'complete'); assert.equal(v.diag.tier, 'complete');
   const page = S.renderPublicProfile(v, 'https://example.test');
   const a = page.indexOf('/emblems/2026-autumn/complete/'), b = page.indexOf('のタイプ解説を読む'), c = page.indexOf('タイプ別レポートを購入'), d = page.indexOf('<hr class="mm-sep"><details class="mm-d"><summary class="mm mm-s3 mm-hydro"'), e = page.indexOf('class="pm"');
-  assert.ok(a > 0 && a < b && b < c && c < d && d < e, '/t/ の並び ' + [a, b, c, d, e]);
+  assert.ok(a > 0 && a < c && c < d && d < e && e < b, '/t/ の並び ' + [a, b, c, d, e]);
   assert.match(page, /href="\/type\/pysw\?src=sc_type_guest#report"/);
   assert.doesNotMatch(page, /aw-p|aw-catch|解析レポートを購入|この人の解析レポート/, '/t/ では個人の解析レポート・覚醒の購入を出さない');
   // 段階の値が不正 → 診断済みの証

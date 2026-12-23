@@ -52,7 +52,7 @@ test('GM-02 公開ページはエスケープして表示し、未登録なら�
   assert.match(on, /ほかに好きなゲーム/); assert.match(on, /&lt;b&gt;どうぶつの森&lt;\/b&gt;/); assert.doesNotMatch(on, /<b>どうぶつの森/);
   const off = S.renderPublicProfile(S.publicView(base, row), 'https://example.test');
   assert.doesNotMatch(off, /ほかに好きなゲーム/);
-  assert.match(srv, /'reactVis', 'games'\]/); assert.match(srv, /'setReactVis', 'setGames'\]/);
+  assert.match(srv, /'reactVis', 'games'\]/); assert.match(srv, /'setReactVis', 'setGames', 'setX'\]/);
   assert.match(app, /setGames: 1/);
   // カード画像（作成画面）には入れない
   const studio = fs.readFileSync(path.join(__dirname, '..', 'js', 'traveler-studio.js'), 'utf8');

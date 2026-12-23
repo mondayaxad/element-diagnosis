@@ -21,9 +21,9 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
 }).listen(0);
 const base = `http://localhost:${srv.address().port}`;
-const db = createFakeDb(), stripe = fakeStripe();
+const db = createFakeDb(), stripe = fakeStripe(), ADMIN_ID = db.addUser('adm');   // adm：運営の担当者（架空）
 const ORIGIN = 'https://element-diagnosis-git-release-c-preview-nmkw0322-4497s-projects.vercel.app';
-const handler = createHandler({ env: { ...PREVIEW_ENV, STARCONNECT_ENABLED: 'true', STARCONNECT_PAIR_SALES_OPEN: 'true', STARCONNECT_REPORT_SALES_OPEN: 'true', COMPLETE_CHECKOUT_ORIGIN: ORIGIN }, fetchImpl: db.fetchImpl, stripeFactory: stripe.factory, logger: { error(...a) { if (process.env.DEBUG) console.error('SCERR', JSON.stringify(a).slice(0, 300)); } } });
+const handler = createHandler({ env: { ...PREVIEW_ENV, STARCONNECT_ENABLED: 'true', STARCONNECT_PAIR_SALES_OPEN: 'true', STARCONNECT_REPORT_SALES_OPEN: 'true', STARCONNECT_ADMIN_USER_IDS: ADMIN_ID, COMPLETE_CHECKOUT_ORIGIN: ORIGIN }, fetchImpl: db.fetchImpl, stripeFactory: stripe.factory, logger: { error(...a) { if (process.env.DEBUG) console.error('SCERR', JSON.stringify(a).slice(0, 300)); } } });
 async function call(op, body, token) {
   const res = { statusCode: 0, headers: {}, body: '', setHeader() {}, end(b) { this.body = b || ''; return this; } };
   await handler({ method: 'POST', url: `/api/starconnect?op=${op}`, headers: { host: new URL(base).host, origin: base, 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(body || {}) }, res, op);
