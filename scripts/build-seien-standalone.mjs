@@ -83,6 +83,7 @@ ${safe(read('js/traveler-data.js'))}
 </script>
 <script>
 ${safe(read('js/seien-type-report.js'))}
+${safe(read('js/sc-type-voice.js'))}
 </script>
 <script>
 ${safe(read('js/seien-characters.js'))}

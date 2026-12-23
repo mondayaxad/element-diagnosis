@@ -22,6 +22,7 @@ test('旗が無ければ、私の記録（入口）だけ（星縁の画面へ�
 test('旗あり：私の記録（今のマイページ）＋承認済みの画面。公開・X・公開範囲（同意が要る）・ハート／スター・相性解析の購入と両方の視点・同じ二人は二度買えない', { timeout: 240000 }, () => {
   const i = run({});
   assert.deepEqual(i.errs, []);
+  assert.deepEqual(i.boot, { top: 0, loading: 0, skel: true, left: false }, '最初の1コマ目から私の記録の枠を出し、旧ページの枠は見せない');
   assert.equal(i.records.appbar, 1);
   assert.deepEqual(i.records.tabs, ['私のページ', '私の記録', 'つながり', 'ショップ']);
   assert.equal(i.records.current, '私の記録');

@@ -92,10 +92,24 @@
     if (!de.classList.contains('sc-theme')) { var kept = null; try { kept = enabled() ? JSON.parse(localStorage.getItem(THEME_KEY) || 'null') : null; } catch (e) { kept = null; } applyTheme(kept); }
     if (de.classList.contains('sc-theme')) return;
     de.classList.add('sc-theme');
+    if (theme.font) return; theme.font = true;
     var l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap';
     document.head.appendChild(l);
   }
+
+  // 最初の表示：記録を読み終わるまで、旧ページの枠（黒い地・「TOPへ戻る」）を見せず、私の記録と同じ見た目の枠を出す
+  function boot(root) {
+    if (!enabled() || !root) return;
+    theme();
+    var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.style.display = 'none';
+    root.innerHTML = '<style>' + STYLE + HUB_CSS + BOOT_CSS + '</style>' + appbarHtml() + '<div class="sc-boot" role="status"><span class="vh">私の記録を読み込んでいます</span><i class="k"></i><i class="t"></i><i class="c"></i><i class="r"></i><i class="r"></i></div>' + tabbarHtml();
+  }
+  // ログイン画面など、私の記録ではない画面に変わった時は、色と TOP へのリンクを元に戻す
+  function leave() { applyTheme(null); document.documentElement.classList.remove('sc-theme'); document.documentElement.style.colorScheme = ''; var tl = document.querySelector('.wrap > .top-link'); if (tl) tl.style.display = ''; }
+  var BOOT_CSS = '.sc-boot{display:grid;gap:14px;align-content:start;min-height:calc(100vh - 60px);padding-top:26px}.sc-boot .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}' +
+    '.sc-boot i{display:block;border-radius:14px;background:var(--surface);animation:scBoot 1.4s ease-in-out infinite alternate}.sc-boot .k{width:96px;height:12px}.sc-boot .t{width:180px;height:28px}.sc-boot .c{height:260px}.sc-boot .r{height:76px}' +
+    '@keyframes scBoot{from{opacity:.55}to{opacity:1}}@media (prefers-reduced-motion:reduce){.sc-boot i{animation:none}}';
 
   function appbarHtml() {
     if (!enabled()) return '<header class="sc-appbar"><a class="sc-brand" href="/">星縁</a><span class="sc-sp"></span><a class="sc-ib" href="#account" aria-label="アカウント">' + I.gear + '</a></header>';
@@ -769,5 +783,5 @@
     markShown();
   }
 
-  window.StarConnect = { enabled: enabled, shell: shell, start: start, proofHtml: proofHtml, css: function () { return HUB_CSS; } };
+  window.StarConnect = { enabled: enabled, boot: boot, leave: leave, shell: shell, start: start, proofHtml: proofHtml, css: function () { return HUB_CSS; } };
 })();
