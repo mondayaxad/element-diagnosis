@@ -125,3 +125,16 @@ test('人柄の紹介：違う分類から・登録順・重複なし・交流�
   const v = C.personView(s, 'B', id); assert.deepEqual(v.common, ['聞き上手', '放浪者推し', '世界探索']); assert.ok(!v.tags.includes('聞き上手'));
   P.ptagsShow = false; assert.ok(!C.personView(s, 'B', id).common.includes('聞き上手'), '公開していないタグは理由に使わない');
 });
+test('話題のヒント：公開している共通点だけから。DMを控えたい人・共通点なし・非公開', () => {
+  const s = fresh(), A = s.people.B, id = Object.keys(s.people).find((k) => C.pickEligible(s, 'B', k)), P = s.people[id];
+  Object.assign(A, { ptags: ['少人数が好き'], ptagsShow: true, oshi: ['放浪者'], play: [], hours: '' }); Object.assign(P, { ptags: ['少人数が好き'], ptagsShow: true, oshi: ['放浪者'], play: [], hours: '', welcome: { dm: 'no' } }); P.blocks = P.blocks.filter((b) => b.id !== 'likes').concat({ id: 'likes', show: true });
+  const h = C.talkHint(s, 'B', id); assert.deepEqual(h.facts, ['二人とも少人数で遊ぶのが好きです。', '二人とも放浪者推しです。']); assert.deepEqual(h.lines, ['放浪者推しなんですね！ 私も好きです。普段はどんな編成で遊んでいますか？']); assert.equal(h.dmNo, true);
+  P.oshi = ['鍾離']; P.ptagsShow = false; assert.equal(C.talkHint(s, 'B', id), null, '重なりが無ければ作らない'); P.published = false; assert.equal(C.talkHint(s, 'B', id), null);
+});
+test('計測：GA4 へ送る名前と値は決めたものだけ。名前・ID・URL・自由な文は入らない／同じ操作を二重に送らない', () => {
+  const e = (n, p) => C.sentEvent(C.eventPayload(n, p));
+  assert.deepEqual(e('star_sent', { source: 'connect', kind: 'reason_taste', to: 'sc-abc', name: '澪' }), { name: 'sc_star_sent', params: { source: 'connect', kind: 'new' } });
+  assert.deepEqual(e('x_contact_click', { source: 'https://x.com/mio' }), { name: 'sc_x_open', params: {} });
+  for (const n of ['reaction_sent', 'mutual_star', 'contact_outbound', 'view_public_profile', 'intro_composed']) assert.equal(e(n, { source: 'connect' }), null, n);
+  const app = read('js/seien-app.js'); assert.ok(app.includes("sc.src = '/js/ga.js'") && app.includes('n === name ? C.sentEvent(e)')); assert.ok(!read('lib/seien-page.mjs').includes('ga.js'), '共有ページの外枠には入れない');
+});

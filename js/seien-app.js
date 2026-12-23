@@ -2126,7 +2126,7 @@
       if (!j.ok) throw new Error('quote');
       if (j.reason === 'owned' && !j.readable) { box.innerHTML = '<div class="notice">' + I.info + '<span>この二人の相性解析は、すでに作成されています。あなたの受け取り状況は「私の記録」で確認できます。</span></div>'; return; }
       if (j.orderId && j.reason === 'owned') { box.innerHTML = '<a class="btn block" href="/seien.html#/realpair/' + esc(j.orderId) + '">二人の相性解析を読む</a>'; return; }
-      if (j.canBuy && j.amount > 0) { box.innerHTML = '<button class="btn block" data-act="pair-buy-live" data-slug="' + esc(slug) + '">購入する（' + yen(j.amount) + '）</button><p class="faint">お支払いは Stripe の画面で行います。</p>'; return; }
+      if (j.canBuy && j.amount > 0) { track('product_preview', { product: 'pair_report', source: 'confirm' }); box.innerHTML = '<button class="btn block" data-act="pair-buy-live" data-slug="' + esc(slug) + '">購入する（' + yen(j.amount) + '）</button><p class="faint">お支払いは Stripe の画面で行います。</p>'; return; }
       box.innerHTML = '<div class="notice">' + I.info + '<span>' + esc(LIVE_PAIR_WHY[j.reason] || errText(j.reason || j.error)) + '</span></div>';
     }).catch(function () {
       var box = document.getElementById('sc-pq'), pr = document.getElementById('sc-price'); if (pr) pr.textContent = '—';
@@ -2152,7 +2152,7 @@
     (function tryConfirm() {
       liveApi('pair-confirm', { orderId: orderId }).then(function (x) {
         var j = x.j || {};
-        if (j.ok && j.state === 'paid') { history.replaceState(null, '', '/seien.html#/realpair/' + orderId); realPairView(orderId); return; }
+        if (j.ok && j.state === 'paid') { track('purchase_confirmed', { product: 'pair_report' }); history.replaceState(null, '', '/seien.html#/realpair/' + orderId); realPairView(orderId); return; }
         if (++n < 8 && (j.state === 'pending' || x.status >= 500 || !x.status)) { setTimeout(tryConfirm, 1500); return; }
         var msg = j.state === 'pending' ? 'お支払いの確定を待っています。確定すると「私の記録」に届きます。' : j.state === 'duplicate' ? 'この二人の相性解析は、すでに購入されています（今回のお支払いは返金の対象です。運営が確認します）。' : j.state === 'canceled' ? errText('canceled') : '読み込めませんでした。「私の記録」から開けます。';
         root.innerHTML = '<div class="page"><div class="notice">' + I.info + '<span>' + esc(msg) + '</span></div><a class="btn line block" href="/mypage">私の記録へ</a></div>';
@@ -3067,6 +3067,15 @@
   // 第15回：計測の名前をそろえる（既存の名前はそのまま残し、循環を測る名前も同時に記録）。表示系は同じ画面の重複を数えない
   var EV_ALIAS = { profile_view: 'view_public_profile', card_shared: 'share_intent_click', heart_sent: 'reaction_sent', star_sent: 'reaction_sent', companion_made: 'mutual_star', x_contact_click: 'contact_outbound' };
   var EV_ONCE = { view_public_profile: 1, pair_eligible: 1, product_preview: 1, return_visit: 1, pair_report_viewed: 1 }, evSeen = {};
+  // 会員の画面（/seien）だけ。共有ページ（/t/…）は URL に相手の番号が入るので読み込まない。seien.html を開いた時に js/ga.js を読み、読めるまでの出来事はためておく
+  var gaQ = [];
+  function gaSend(g) { if (typeof window.gtag === 'function') { try { window.gtag('event', g.name, g.params); } catch (x) { /* 計測だけ */ } } else if (gaQ && gaQ.length < 30) gaQ.push(g); }
+  function gaLoad() {
+    if (STANDALONE || !/^\/seien(\.html)?\/?$/.test(location.pathname) || document.getElementById('sc-ga')) { gaQ = null; return; }
+    var sc = document.createElement('script'); sc.id = 'sc-ga'; sc.async = true; sc.src = '/js/ga.js';
+    sc.onload = function () { var q = gaQ || []; gaQ = null; if (typeof window.gtag === 'function') q.forEach(gaSend); }; sc.onerror = function () { gaQ = null; };
+    document.head.appendChild(sc);
+  }
   function track(name, params) {
     [name, EV_ALIAS[name]].forEach(function (n) {
       if (!n) return;
@@ -3074,6 +3083,8 @@
       if (!e) return;
       if (EV_ONCE[n]) { var k = n + '|' + location.hash + '|' + JSON.stringify(e.params); if (evSeen[k]) return; evSeen[k] = 1; }
       (window.__SEIEN_EVENTS__ = window.__SEIEN_EVENTS__ || []).push(e);
+      // GA4：既存の js/ga.js（本番のドメインだけで動く）を通す。決めた名前と値だけ
+      var g = LIVE.on && n === name ? C.sentEvent(e) : null; if (g) gaSend(g);
     });
   }
   // 独自の紋章（細い線の幾何学。公式の意匠は使わない）
@@ -3167,6 +3178,15 @@
     if (st === 'old') return note('以前の版の診断記録があります', '今の版の元素診断を受けると、このページに表示できます。以前の記録はそのまま残ります。', '<div class="row">' + rec + '<a class="btn line small" href="/" data-act="eti-go">今の版で診断する</a></div>');
     if (st !== 'none') return note('元素診断の記録があります', 'ページに出す記録は、私の記録で確かめられます。', rec);
     return etiCta('');
+  }
+  // 計測：再訪（翌日・7日以内）と、ここから始めた診断が保存まで進んだか。個人の情報は持たない（この端末の日付と入口だけ）
+  function liveMarks() {
+    try {
+      var td = C.tokyoDay(), lv = localStorage.getItem('sc_last_visit'), n = lv ? Math.round((Date.parse(td) - Date.parse(lv)) / 864e5) : 0;
+      if (n > 0) track('return_visit', { source: 'boot', kind: n === 1 ? 'next_day' : n <= 7 ? 'within_7days' : 'later' }); localStorage.setItem('sc_last_visit', td);
+      var f = JSON.parse(localStorage.getItem('sc_eti_from') || 'null'); if (f && Date.now() - f.at > 7 * 864e5) { localStorage.removeItem('sc_eti_from'); f = null; }
+      if (f && (LIVE.account || {}).eti === 'ok') { track('diagnosis_completed', { kind: 'element', source: f.s === 'connect' ? 'connect' : 'me' }); localStorage.removeItem('sc_eti_from'); }
+    } catch (e) { /* 計測だけ */ }
   }
   // 記録を読み直す（もう一度確認・診断から戻った時）。確かめている間は「未診断」と出さない
   function etiRecheck() {
@@ -3676,9 +3696,14 @@
   function talkHtml(p, o) {
     if (o.own || guest() || !(F('reactions') || F('interaction'))) return '';
     var tt = C.talkTopics(S, S.me, p.id);
-    if (!tt || !tt.topics.length) return '';   // v6.3：距離の縮め方は出さない
+    if (!tt || (!tt.topics.length && !C.talkHint(S, S.me, p.id))) return '';   // v6.3：距離の縮め方は出さない
     var ib = C.icebreaker(S, S.me, p.id);
-    return '<details class="talk"><summary>' + I.spark + esc(p.name) + 'さんに声をかけるなら</summary>' +
+var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest ? [] : tt.topics).filter(function (x, k, l) { return l.indexOf(x) === k; }).slice(0, 3);
+    if (F('reactions') && !F('interaction')) return '<details class="talk"><summary>' + I.spark + '話題のヒント</summary>' + (tt.rest ? '<p class="faint">いまは交流をお休み中です。落ち着いた頃に声をかけてみてください。</p>' : '') +
+      (th && th.dmNo ? '<p class="faint">DMは控えてほしい、とのことです。リプなど、公開の場でどうぞ。</p>' : '') +
+      '<ul class="talk-list">' + lines.map(function (x) { return '<li><span>' + esc(x) + '</span><button class="icon-btn" data-act="talk-copy" data-t="' + esc(x) + '" aria-label="この文をコピー">' + ICOPY + '</button></li>'; }).join('') + '</ul>' +
+      '<p class="faint">公開しているプロフィールから見つけた例です。自動で送ることはありません。</p></details>';
+        return '<details class="talk"><summary>' + I.spark + esc(p.name) + 'さんに声をかけるなら</summary>' +
       (tt.rest ? '<p class="faint">いまは交流をお休み中です。落ち着いた頃に声をかけてみてください。</p>' : '') +
       (tt.topics.length ? '<p class="mini">公開しているページから見つかった話題</p><ul class="talk-list">' + tt.topics.map(function (x) { return '<li><span>' + esc(x) + '</span><button class="icon-btn" data-act="talk-copy" data-t="' + esc(x) + '" aria-label="コピー">' + ICOPY + '</button></li>'; }).join('') + '</ul>' : '') +
       (false ? '<p class="mini">' + esc(p.name) + 'さんの距離の縮め方</p><p class="talk-close">' + tt.closeness.map(esc).join('・') + '</p>' : '') +
@@ -3687,7 +3712,8 @@
   }
   function commonCard(p, o) {
     if (o.own || guest()) return '';
-    var cp = C.commonFor(S, S.me, p.id);
+    var cp = C.commonFor(S, S.me, p.id), th = LIVE.on ? C.talkHint(S, S.me, p.id) : null;
+    if (th) cp = { chips: th.chips, sentence: th.facts.slice(0, 2).join(' ') };   // 人柄・価値観の共通点を先に（つながりの一覧と同じ言葉）
     if (!cp || !cp.chips.length) return '';
     track('common_view', { n: cp.chips.length });
     return '<section class="common-card"><h2>' + svg(LG.spark, 1.5) + 'あなたと' + esc(p.name) + 'の共通点</h2><div class="cc-chips">' + cp.chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
@@ -6351,7 +6377,7 @@
     else if (a === 'visitor-card') { track('visitor_card_cta', { from: 'profile' }); if (STANDALONE) { toast('カードの作成画面は Preview 版（/traveler）で開けます。'); return; } location.href = el.getAttribute('href'); return; }
     else if (a === 'eti-recheck') { etiRecheck(); return; }
     else if (a === 'eti-go') {   // リンク（/）の移動はそのまま。診断を保存した後、結果の画面から私のページへ戻れるように、このタブに印だけ残す
-      try { sessionStorage.setItem(ETI_RETURN_KEY, '1'); } catch (e2) { /* 続ける */ }
+      try { sessionStorage.setItem(ETI_RETURN_KEY, '1'); localStorage.setItem('sc_eti_from', JSON.stringify({ s: el.getAttribute('data-src') === 'connect' ? 'connect' : 'me', at: Date.now() })); } catch (e2) { /* 続ける */ }
       track('diagnosis_click', { kind: 'element', source: el.getAttribute('data-src') === 'connect' ? 'seien_connect_undiagnosed' : 'seien_mypage_undiagnosed' });
       if (STANDALONE) return;
       location.href = '/'; return;
@@ -6827,8 +6853,9 @@
       REAL.user = r && r.data && r.data.session ? r.data.session.user : null; REAL.ready = true;
       if (!REAL.user) { try { sessionStorage.setItem('seien_return', '1'); sessionStorage.setItem('seien_return_hash', location.hash || '#/me'); } catch (e) { /* 続ける */ } location.replace('/mypage.html'); return; }
       var ret = /[?&]sc_pair=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(location.search);
-      if (ret) return livePairReturn(ret[1]);
-      return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); takeShareRequest(); });
+      if (ret) { gaLoad(); return livePairReturn(ret[1]); }
+      gaLoad();
+      return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); takeShareRequest(); liveMarks(); });
     }).catch(function () { root.innerHTML = '<div class="closed"><p>読み込めませんでした。通信を確かめて、もう一度お試しください。</p><button class="btn line" id="scReload">再読み込み</button></div>'; document.getElementById('scReload').addEventListener('click', function () { location.reload(); }); });
   }
 })();
