@@ -1541,19 +1541,23 @@
   function luminance(h) { var c = hexRgb(h); if (!c) return 0; var f = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }
   function contrast(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   // 9 配色の変数。画面のすべての部品（背景・見出し・本文・補足・枠・線・入力・ボタン・下のメニュー・シート）がここから色を取る
-  var PALETTES = {
-    night: { light: false, bg: '#0a0f15', bg2: '#0d141b', surface: '#101921', surface2: '#142029', surface3: '#1a2833', line: 'rgba(214,224,232,.13)', line2: 'rgba(214,224,232,.24)', line3: 'rgba(214,224,232,.38)',
-      silver: '#d9e1e7', text: '#e8edf1', sub: '#adb9c2', faint: '#8894a0', gold: '#cdb98a', on: '#0c141b', panel: 'rgba(16,25,33,.55)', icon: '#b9c7d2', ok: '#6cc196', heart: '#e9a3b7' },
-    silver: { light: true, bg: '#eef1f4', bg2: '#f4f6f8', surface: '#ffffff', surface2: '#f5f7f9', surface3: '#e3e8ec', line: 'rgba(27,35,42,.12)', line2: 'rgba(27,35,42,.22)', line3: 'rgba(27,35,42,.36)',
-      silver: '#28323a', text: '#1b232a', sub: '#46525c', faint: '#5d6973', gold: '#7a6232', on: '#ffffff', panel: 'rgba(255,255,255,.78)', icon: '#3d4a55', ok: '#2a7550', heart: '#ad3f61' },
-  };
-  EL_KEYS.forEach(function (k) {
-    var e = ELEMENT_THEME[k], c = e.dark, base = '#0a0f15';
-    // 元素の色を暗く落とした「地の色」を夜紺に混ぜる（明るさは夜紺に近いまま、色相だけ元素に寄せる）
-    var g = mixHex(c, '#05080b', 0.42);
-    PALETTES['element-' + k] = { light: false, el: k, bg: mixHex(g, base, 0.34), bg2: mixHex(g, '#0d141b', 0.38), surface: mixHex(g, '#101921', 0.4), surface2: mixHex(g, '#142029', 0.44), surface3: mixHex(g, '#1a2833', 0.5),
-      line: rgba(c, 0.2), line2: rgba(c, 0.32), line3: rgba(c, 0.48), silver: c, text: '#eef2f4', sub: mixHex(c, '#c3ccd3', 0.22), faint: mixHex(c, '#a6b1ba', 0.2), gold: '#d9c79a', on: mixHex(g, base, 0.34), panel: rgba(mixHex(g, '#101921', 0.4), 0.62), icon: c, ok: '#86d0a6', heart: '#efb0c0' };
-  });
+  //   指示書 v3.0 の参考色（背景・カード・アクセント）を基に、線・補足文字は明るさの差を計算して決める（枠・選択 3:1 以上、文字 4.5:1 以上）
+  //   元素の色はアクセント（選択中・主ボタン・見出し・アイコン）だけに使い、地と本文は強く染めない
+  var PALETTES = {};
+  function toContrast(c, toward, bg, min) { var t = 1, x = c; while (contrast(x, bg) < min && t > 0) { t -= 0.04; x = mixHex(c, toward, t); } return x; }
+  function darkPalette(bg, card, ac, el) {
+    var ink = '#f0f5fa', up = mixHex(ink, card, 0.1);
+    var P = { light: false, bg: bg, bg2: mixHex(card, bg, 0.35), surface: card, surface2: mixHex(ink, card, 0.05), surface3: up,
+      line: mixHex(ink, card, 0.17), line2: mixHex(ink, card, 0.25), line3: toContrast(mixHex(ink, card, 0.36), ink, up, 3.1),
+      silver: ac, text: ink, sub: '#bdcbd6', faint: toContrast('#8f9fab', ink, up, 4.8), gold: '#efd098', on: '#101821', panel: rgba(card, 0.62), icon: el ? ac : '#bdcbd6', ok: '#86d0a6', heart: '#ffaec3' };
+    if (el) P.el = el;
+    return P;
+  }
+  PALETTES.night = darkPalette('#0a1018', '#15212d', '#d9e5f0');
+  PALETTES.silver = { light: true, bg: '#f1f4f7', bg2: '#f6f8fa', surface: '#ffffff', surface2: '#f5f7f9', surface3: '#e6ebef', line: '#cfd8df', line2: '#a9b9c5', line3: '#738594',
+    silver: '#284456', text: '#14222e', sub: '#41525f', faint: '#52626e', gold: '#735a22', on: '#ffffff', panel: 'rgba(255,255,255,.78)', icon: '#284456', ok: '#226b47', heart: '#a93659' };
+  [['anemo', '#0c171b', '#18262e', '#a9dfcb'], ['geo', '#181510', '#2b261d', '#e8cb91'], ['electro', '#130f1e', '#241e35', '#c7aff5'], ['dendro', '#101810', '#202d22', '#bbd99b'],
+    ['hydro', '#0c1420', '#172639', '#9bc5f8'], ['pyro', '#190f13', '#291d24', '#f2a295'], ['cryo', '#0c171d', '#182b36', '#b9e3f2']].forEach(function (x) { PALETTES['element-' + x[0]] = darkPalette(x[1], x[2], x[3], x[0]); });
   function cardElementOf(p) { var k = p && p.cardElement; if (ELEMENT_THEME[k]) return k; k = p && (p.elementKey || ELEMENT_KEYS[p.element]); return ELEMENT_THEME[k] ? k : 'anemo'; }
   function pageTheme(p, override) {
     var th = override || (p && p.design && p.design.theme) || 'night';

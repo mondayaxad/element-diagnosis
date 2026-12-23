@@ -69,7 +69,7 @@ await member('solo', '一人旅', {}, { rec: false, listed: false });
 
 const browser = await chromium.launch();
 const errs = [], ops = [], fail = new Set(), info = { errs }; let AS = 't', hold = null;
-const STUB = `(function(){var user={id:'u-1',email:'tester@example.com',app_metadata:{provider:'email'},identities:[{provider:'email'}],user_metadata:{}},session={access_token:'t',user:user};
+const STUB = `(function(){var user={id:'u-1',email:'tester@example.com',app_metadata:{provider:'email'},identities:[{provider:'email'}],user_metadata:{}},session={access_token:'x.'+btoa(JSON.stringify({sub:'u-1'}))+'.y',user:user};
 function builder(t){var b={};['select','eq','order','limit','in','neq','gte','lte','is','match'].forEach(function(m){b[m]=function(){return b;};});b.single=b.maybeSingle=function(){return Promise.resolve(t==='profiles'?{data:{onboarding_status:'completed'},error:null}:{data:null,error:null});};b.then=function(r,j){return Promise.resolve({data:[],error:null}).then(r,j);};return b;}
 window.supabase={createClient:function(){return {auth:{getUser:async function(){return {data:{user:user},error:null};},getSession:async function(){return {data:{session:session},error:null};},onAuthStateChange:function(cb){setTimeout(function(){cb('INITIAL_SESSION',session);},0);return {data:{subscription:{unsubscribe:function(){}}}};},signOut:async function(){return {error:null};}},from:builder,rpc:async function(){return {data:null,error:null};}};}};})();`;
 async function open(w = 390, h = 844, scale = 1) {

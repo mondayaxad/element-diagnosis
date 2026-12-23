@@ -39,14 +39,14 @@
   };
 
   // 見た目：assets/seien/seien.css の .appbar・.tabbar と同じ寸法と色（マイページ本体の見た目には触れないよう、sc- の名前の中だけ）
-  var STYLE = '.sc-appbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px;margin:0 -20px 14px;padding:10px 12px 10px 18px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}' +
+  var STYLE = '.sc-appbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px;margin:0 -20px 14px;padding:10px 12px 10px 18px;background:var(--bg);border-bottom:1px solid var(--line2)}' +
     '.sc-brand{font-family:"Cormorant Garamond","Noto Serif JP",serif;font-size:23px;font-weight:600;letter-spacing:.22em;text-decoration:none;color:var(--silver)}.sc-sp{flex:1}' +
     '.sc-ib{position:relative;width:40px;height:40px;display:inline-grid;place-items:center;border-radius:50%;color:var(--icon);text-decoration:none}.sc-ib svg{width:22px;height:22px}' +
     '.sc-title{margin:0 0 12px;font-family:"Cormorant Garamond","Noto Serif JP",serif;font-size:22px;font-weight:600;letter-spacing:.08em}' +
-    '.sc-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}' +
-    '.sc-tabbar .in{max-width:560px;margin:0 auto;display:flex}.sc-tabbar a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;color:var(--faint);text-decoration:none;font-size:11px;letter-spacing:.04em}' +
-    '.sc-tabbar a svg{width:22px;height:22px}.sc-tabbar a.on{color:var(--text)}.sc-tabbar a.on span{font-weight:600}.sc-tabbar a.on::before{content:"";position:absolute;top:-1px;left:50%;width:28px;height:2px;margin-left:-14px;background:var(--silver);border-radius:2px}' +
-    '.sc-pad{height:calc(72px + env(safe-area-inset-bottom))}' +
+    '.sc-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line2);padding-bottom:env(safe-area-inset-bottom)}' +
+    '.sc-tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:76px}.sc-tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);text-decoration:none;font-size:13px}' +
+    '.sc-tabbar a svg{width:24px;height:24px}.sc-tabbar a.on{color:var(--silver);font-weight:700}.sc-tabbar a.on::before{content:"";position:absolute;top:-2px;left:50%;width:40px;height:3px;margin-left:-20px;background:var(--silver);border-radius:2px}' +
+    '.sc-pad{height:calc(92px + env(safe-area-inset-bottom))}' +
     '.sc-person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.sc-person:first-child{border-top:0}' +
     '.sc-person b{overflow-wrap:anywhere}.sc-muted{opacity:.75;font-size:13px}.sc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sc-btn-s{padding:6px 10px;font-size:13px;min-height:36px}' +
     // 過去の記録：新しい3件だけ。残りは「すべて見る」で開く（記録そのもの・購入の導線は消さない）
@@ -61,13 +61,13 @@
     '.sc-two{display:flex;gap:8px;margin-top:10px}.sc-two > .mp-btn{flex:1 1 0;min-width:0}' +
     // 色と文字：星縁（seien.css）の夜紺・白銀・Cormorant Garamond／Noto Sans JP に合わせる（旗がある時だけ）
     //   値は seien-core の C.PALETTES.night と同じ（既定）。白銀・元素カラーの時は、同じ名前の変数を <html> に上書きする（applyTheme）
-    'html.sc-theme{--bg:#0a0f15;--bg2:#0d141b;--surface:#101921;--surface2:#142029;--surface3:#1a2833;--line:rgba(214,224,232,.13);--line2:rgba(214,224,232,.24);--line3:rgba(214,224,232,.38);--silver:#d9e1e7;--text:#e8edf1;--sub:#adb9c2;--faint:#8894a0;--gold:#cdb98a;--on:#0c141b;--icon:#b9c7d2;--heart:#e9a3b7;' +
+    'html.sc-theme{--bg:#0a1018;--bg2:#0e161f;--surface:#15212d;--surface2:#202c37;--surface3:#2b3642;--line:#3a4550;--line2:#4c5660;--line3:#7a838c;--silver:#d9e5f0;--text:#f0f5fa;--sub:#bdcbd6;--faint:#97a6b1;--gold:#efd098;--on:#101821;--icon:#bdcbd6;--heart:#ffaec3;' +
       '--fg:var(--text);--fg-dim:var(--sub);--accent:var(--silver);--accent-dim:var(--line3);--card-bg:var(--surface);--card-border:var(--line2);--ac:var(--icon)}' +
-    'html.sc-theme body{font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;background:radial-gradient(90% 50% at 85% -8%,color-mix(in srgb,var(--icon) 11%,transparent) 0%,transparent 62%),var(--bg);background-attachment:fixed}' +
+    'html.sc-theme body{font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;background:var(--bg)}' +
     'html.sc-theme .wrap{max-width:560px;padding-top:0}' +
     'html.sc-theme .mp-sec-en,html.sc-theme .mp-archive-eyebrow,html.sc-theme .mp-stat-en,html.sc-theme .mp-stat-num,html.sc-theme .ca-eyebrow{font-family:"Cormorant Garamond","Noto Serif JP",serif;font-weight:600}' +
     'html.sc-theme .mp-sec-en{font-size:14px;letter-spacing:.24em;color:var(--silver)}html.sc-theme .mp-stat-num{font-size:30px}' +
-    'html.sc-theme .mp-archive-title{font-family:"Noto Serif JP",serif;font-weight:600;color:var(--text)}html.sc-theme .mp-sec-ja{font-size:12px;color:var(--sub)}' +
+    'html.sc-theme .mp-archive-title{font-family:"Noto Serif JP",serif;font-weight:600;color:var(--text)}html.sc-theme .mp-sec-ja{font-size:13px;color:var(--sub)}' +
     'html.sc-theme .mp-stats,html.sc-theme .mp-latest,html.sc-theme .mp-rec{border-radius:12px}' +
     'html.sc-theme .mp-btn{border-radius:10px;border-color:var(--line3);color:var(--text)}' +
     'html.sc-theme .mp-btn.primary,html.sc-theme .mp-lockbox > a.mp-btn.primary,html.sc-theme .mp-lockbox .mp-rec-actions > a.mp-btn.primary{background:var(--silver);border-color:var(--silver);color:var(--on)}' +
@@ -81,7 +81,7 @@
     var de = document.documentElement, ok = !!(t && t.v && /^(night|silver|element-[a-z]+)$/.test(t.key || '') && THEME_VARS.every(function (k) { return COLOR_RE.test(t.v[k] || ''); }));
     THEME_VARS.forEach(function (k) { if (ok) de.style.setProperty('--' + k, t.v[k]); else de.style.removeProperty('--' + k); });
     de.classList.toggle('sc-light', ok && t.light === true); de.setAttribute('data-theme', ok ? t.key : 'night'); de.style.colorScheme = ok && t.light ? 'light' : 'dark';
-    var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', ok ? t.v.bg : '#0a0f15');
+    var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', ok ? t.v.bg : '#0a1018');
     return ok;
   }
   function keepTheme(t) { var ok = applyTheme(t); try { if (ok) localStorage.setItem(THEME_KEY, JSON.stringify(t)); else localStorage.removeItem(THEME_KEY); } catch (e) { /* 次も確かめるだけ */ } }
@@ -119,7 +119,7 @@
     /* 代表の証（v52b の見せ方）・コレクションの数の印・証の段階 */
     '.sc-ak{gap:8px 16px;padding:18px 18px 12px}' +
     '.sc-ak > .t{display:grid;gap:3px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}' +
-    '.sc-ak .st{font-size:13.5px;color:var(--text);font-weight:600;letter-spacing:.04em;margin-top:2px}.sc-ak .nt{font-size:12px;color:var(--faint)}' +
+    '.sc-ak .st{font-size:13.5px;color:var(--text);font-weight:600;letter-spacing:.04em;margin-top:2px}.sc-ak .nt{font-size:13px;color:var(--faint)}' +
     '.sc-ak .sc-nm .type{font-size:26px}' +
     '.sc-ak .sc-ak-acts{gap:10px 14px;justify-content:flex-start}.sc-ak-read{display:inline-flex;grid-column:auto;margin:0}' +
     '.sc-ak-read .mp-btn,.sc-ak-read .sc-read{width:auto!important;min-height:44px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important;font-size:14px;font-weight:500;text-decoration:none}' +
@@ -128,17 +128,17 @@
     '.sc-sw{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;min-height:44px}.sc-sw[hidden]{display:none}.sc-sw input{position:absolute;opacity:0;width:1px;height:1px}' +
     '.sc-sw .tr{position:relative;width:40px;height:22px;border-radius:999px;background:var(--line2);transition:background .2s}.sc-sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--silver);transition:transform .2s}' +
     '.sc-sw input:checked + .tr{background:color-mix(in srgb,var(--c,var(--ac)) 60%,var(--line2))}.sc-sw input:checked + .tr::after{transform:translateX(18px);background:#fff}.sc-sw input:focus-visible + .tr{outline:2px solid var(--silver);outline-offset:2px}' +
-    '.sc-sw-msg{grid-column:1/-1;margin:0;font-size:12px;color:var(--sub)}.sc-real-run{flex-basis:100%}.sc-real-run > :not(.mp-checkout-msg){display:none!important}.sc-real-run .mp-checkout-msg{margin:0;font-size:12.5px;color:var(--sub)}' +
+    '.sc-sw-msg{grid-column:1/-1;margin:0;font-size:13px;color:var(--sub)}.sc-real-run{flex-basis:100%}.sc-real-run > :not(.mp-checkout-msg){display:none!important}.sc-real-run .mp-checkout-msg{margin:0;font-size:13px;color:var(--sub)}' +
     '@media (max-width:380px){.sc-ak .sc-nm .type{font-size:22px}}' +
-    '.sc-pcoll > button{position:relative}.sc-pcoll .cnt{position:absolute;top:6px;right:6px;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line2);border-radius:999px;display:grid;place-items:center;font-style:normal;font-size:10.5px;line-height:1;color:var(--sub)}' +
+    '.sc-pcoll > button{position:relative}.sc-pcoll .cnt{position:absolute;top:6px;right:6px;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line2);border-radius:999px;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1;color:var(--sub)}' +
     '.sc-ladder{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 4px;padding:0;width:100%;position:relative}.sc-ladder::before{content:"";position:absolute;top:22px;left:16%;right:16%;height:1px;background:var(--line2)}' +
-    '.sc-ladder li{position:relative;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--faint)}.sc-ladder .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line2)}' +
+    '.sc-ladder li{position:relative;display:grid;justify-items:center;gap:3px;font-size:13px;color:var(--faint)}.sc-ladder .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line2)}' +
     '.sc-ladder .dot img{width:36px;height:36px;object-fit:contain}.sc-ladder .dot svg{width:16px;height:16px}.sc-ladder li.on b{color:var(--text)}.sc-ladder li b{font-size:13px;font-weight:600}' +
     '.sc-ladder li.now .dot{border-color:color-mix(in srgb,var(--c) 70%,var(--line2))}.sc-ladder li.now b{border-bottom:1px solid var(--silver)}.sc-ladder li.off .dot{border-style:dashed}' +
-    '.sc-ladder em{font-style:normal;font-size:10.5px;border:1px solid var(--line2);border-radius:999px;padding:0 7px}.sc-ladder .pr{font-size:11px}.sc-ladder-n{margin:6px 0 0;font-size:12px;color:var(--faint)}' +
+    '.sc-ladder em{font-style:normal;font-size:12px;border:1px solid var(--line2);border-radius:999px;padding:0 7px}.sc-ladder .pr{font-size:13px}.sc-ladder-n{margin:6px 0 0;font-size:13px;color:var(--faint)}' +
     'html.sc-theme{--sc-bg:var(--bg);--serif:"Cormorant Garamond","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}' +
     '.sc-v[hidden]{display:none!important}' +
-    '.sc-kicker{font-size:11px;letter-spacing:.24em;color:var(--faint);margin:16px 0 2px}.sc-ttl{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.06em;margin:4px 0 6px;line-height:1.35;color:var(--text)}.sc-lead{margin:0 0 6px;font-size:13.5px;color:var(--sub)}' +
+    '.sc-kicker{font-size:13px;letter-spacing:.24em;color:var(--faint);margin:16px 0 2px}.sc-ttl{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.06em;margin:4px 0 6px;line-height:1.35;color:var(--text)}.sc-lead{margin:0 0 6px;font-size:13.5px;color:var(--sub)}' +
     '.sc-back{display:inline-flex;align-items:center;gap:4px;margin:2px 0 6px;color:var(--sub);text-decoration:none;font-size:13px}' +
     // 証：正方形の枠。枠の素材（輪）は背面、紋章は中央。邪眼の素材は輪が画像幅の約92%（元素は約86%）なので、枠の層だけ縮めて輪の径を揃える
     '.sc-proof{position:relative;display:inline-grid;place-items:center;width:52px;height:52px;flex:none;isolation:isolate}' +
@@ -148,7 +148,7 @@
     '.sc-proof .pr-glow{position:absolute;inset:14%;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 26%,transparent),transparent 72%)}' +
     '.sc-proof.k-jagan .pr-glow{inset:20%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),transparent 78%)}' +
     '.sc-proof.sm{width:46px;height:46px}.sc-proof.lg{width:96px;height:96px}.sc-proof.xl{width:132px;height:132px}' +
-    '.sc-ak .sc-live{font-size:11.5px;color:var(--text);letter-spacing:.04em;order:-1}' +
+    '.sc-ak .sc-live{font-size:13px;color:var(--text);letter-spacing:.04em;order:-1}' +
     '.sc-ak .sc-proof.lg{box-sizing:border-box;width:var(--proof-size);height:var(--proof-size);max-width:100%;padding:0}.sc-ak .t{min-width:0;overflow-wrap:anywhere}.sc-ak .sc-nm{display:flex;flex-wrap:wrap;gap:4px 8px}' +
     // 初回の完全解析だけ：約1秒（0–250ms 光を集める／250–650ms 外周へ／650–1000ms 完成で落ち着く）
     '@keyframes scRevFrame{0%{opacity:0;transform:scale(.8)}25%{opacity:.15;transform:scale(.86)}65%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}' +
@@ -159,23 +159,23 @@
     // 上段のカード
     '.sc-ak{--proof-size:clamp(80px,24vw,116px);display:grid;grid-template-columns:var(--proof-size) minmax(0,1fr);gap:6px 14px;align-items:center;margin:14px 0;padding:16px;border:1px solid var(--line2);border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--c,var(--ac)) 10%,var(--surface)),var(--surface) 70%)}' +
     '.sc-ak-emb{box-sizing:border-box;width:var(--proof-size);height:var(--proof-size);max-width:100%;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}.sc-lockimg{width:64px;height:64px;filter:grayscale(1) brightness(.45);opacity:.7}' +
-    '.sc-ak .t{display:grid;gap:3px;min-width:0}.sc-ak .en{font-family:var(--serif);font-size:11px;letter-spacing:.24em;color:var(--faint)}.sc-ak .dg{font-size:12.5px;color:var(--sub);font-weight:400}' +
+    '.sc-ak .t{display:grid;gap:3px;min-width:0}.sc-ak .en{font-family:var(--serif);font-size:13px;letter-spacing:.24em;color:var(--faint)}.sc-ak .dg{font-size:13px;color:var(--sub);font-weight:400}' +
     '.sc-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}.sc-nm .type{font-family:"Noto Serif JP",var(--serif);font-size:22px;font-weight:600;letter-spacing:.04em;color:var(--text);overflow-wrap:anywhere;line-height:1.3}' +
     '.sc-nm .code{font-family:var(--serif);font-size:14px;font-weight:500;letter-spacing:.14em;color:var(--sub);overflow-wrap:anywhere}' +
-    '.sc-tier{display:inline-flex;align-items:center;gap:6px;width:max-content;font-size:11.5px;letter-spacing:.06em;color:var(--silver);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}' +
+    '.sc-tier{display:inline-flex;align-items:center;gap:6px;width:max-content;font-size:13px;letter-spacing:.06em;color:var(--silver);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}' +
     '.sc-tier i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.sc-tier.t-analyzed i{background:color-mix(in srgb,var(--c) 70%,white)}.sc-tier.t-complete{border-color:color-mix(in srgb,var(--c) 55%,var(--line2))}.sc-tier.t-complete i{background:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}' +
-    '.sc-ak .dt{font-size:11.5px;color:var(--faint)}' +
+    '.sc-ak .dt{font-size:13px;color:var(--faint)}' +
     '.sc-ak-read{grid-column:1/-1;display:grid;gap:8px;margin-top:6px}.sc-ak-read .mp-btn,.sc-read{width:100%}.sc-ak-read .mp-rec-mentor{margin:0}' +
     '.sc-sublink{justify-self:center;border:0;background:transparent;color:var(--sub);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:4px;cursor:pointer;font-family:inherit}' +
     '.sc-ak-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:10px;border-top:1px solid var(--line);margin-top:4px}.sc-ak.locked .sc-ak-acts{border-top:0;padding-top:0}' +
     '.sc-ak-acts .sc-more-link{display:inline-flex;align-items:center;border:0;background:transparent;color:var(--text);font-size:13.5px;padding:0;cursor:pointer;font-family:inherit}' +
-    '.sc-ak-buy{flex-basis:100%;display:grid;gap:6px}.sc-ak-buy .mp-btn{width:100%}.sc-ak-buy .mp-rec-sample{font-size:12px;color:var(--sub);text-align:center}' +
+    '.sc-ak-buy{flex-basis:100%;display:grid;gap:6px}.sc-ak-buy .mp-btn{width:100%}.sc-ak-buy .mp-rec-sample{font-size:13px;color:var(--sub);text-align:center}' +
     '.sc-unknown{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--sub);margin:4px 0 0}' +
-    '.sc-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:30px 0 12px}.sc-label .en{font-family:var(--serif);font-size:14px;letter-spacing:.22em;color:var(--silver)}.sc-label .ja{font-size:12px;color:var(--faint);padding-left:10px;border-left:1px solid var(--line2)}' +
+    '.sc-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:30px 0 12px}.sc-label .en{font-family:var(--serif);font-size:14px;letter-spacing:.22em;color:var(--silver)}.sc-label .ja{font-size:13px;color:var(--faint);padding-left:10px;border-left:1px solid var(--line2)}' +
     // 証のコレクション（絞り込み・1つの証＝1枚）
-    '.sc-filter{display:flex;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}.sc-filter button{border:1px solid var(--line2);background:transparent;color:var(--sub);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}.sc-filter button[aria-pressed="true"]{background:var(--silver);border-color:var(--silver);color:var(--on)}' +
-    '.sc-pcoll{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(78px,calc((100% - 24px) / 4)),1fr));gap:8px;margin:0 0 18px}.sc-pcoll .sc-proof.sm{width:min(100%,72px);height:auto;aspect-ratio:1}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:10.5px;cursor:pointer;font-family:inherit;line-height:1.35;text-align:center}' +
-    '.sc-pcoll > button[hidden]{display:none}.sc-pcoll .cnt{color:var(--faint);font-size:10px}.sc-pcoll .pc-lock{border-style:dashed;justify-content:center;color:var(--faint);cursor:default}.sc-pcoll .pc-lock svg{width:18px;height:18px}' +
+    '.sc-filter{display:flex;gap:6px;margin:-2px 0 10px;flex-wrap:wrap}.sc-filter button{border:1px solid var(--line2);background:transparent;color:var(--sub);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit}.sc-filter button[aria-pressed="true"]{background:var(--silver);border-color:var(--silver);color:var(--on)}' +
+    '.sc-pcoll{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(78px,calc((100% - 24px) / 4)),1fr));gap:8px;margin:0 0 18px}.sc-pcoll .sc-proof.sm{width:min(100%,72px);height:auto;aspect-ratio:1}.sc-pcoll > button,.sc-pcoll .pc-lock{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--sub);font-size:12px;cursor:pointer;font-family:inherit;line-height:1.35;text-align:center}' +
+    '.sc-pcoll > button[hidden]{display:none}.sc-pcoll .cnt{color:var(--faint);font-size:12px}.sc-pcoll .pc-lock{border-style:dashed;justify-content:center;color:var(--faint);cursor:default}.sc-pcoll .pc-lock svg{width:18px;height:18px}' +
     '.sc-flist{border-top:1px solid var(--line);margin:4px 0 10px}.sc-frow{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}' +
     '.sc-frow > a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 0;text-decoration:none;color:var(--text)}.sc-frow > a > svg{width:22px;height:22px;color:var(--sub);flex:none}.sc-frow > a > svg:last-child{margin-left:auto;width:18px;height:18px;color:var(--faint)}' +
     '.sc-frow .t{flex:1;min-width:0}.sc-frow .t b{display:block;font-size:16px;font-weight:500}.sc-frow .t > span{display:block;font-size:13px;color:var(--sub);margin-top:2px}' +
@@ -194,25 +194,25 @@
     '.sc-book.is-full{border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 9%,var(--surface)),var(--surface) 70%)}' +
     // 表紙：解析＝銀の細い縁と INSIGHT。完全解析＝金の二重の縁・枠つきの証・COMPLETE と頁数（ひと目で格上と分かる）
     '.sc-book .cover,.sc-up .cover{position:relative;width:76px;height:100px;border-radius:6px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;padding:7px 4px 6px;box-sizing:border-box;background:#0b1117;border:1px solid var(--line2)}' +
-    '.cover .cv-en{font-family:var(--serif);font-size:9px;letter-spacing:.2em;color:var(--sub)}.cover .cv-pg{font-size:9px;letter-spacing:.06em;color:var(--faint)}' +
+    '.cover .cv-en{font-family:var(--serif);font-size:12px;letter-spacing:.2em;color:var(--sub)}.cover .cv-pg{font-size:12px;letter-spacing:.06em;color:var(--faint)}' +
     '.cover.cv-full{background:linear-gradient(170deg,color-mix(in srgb,var(--c) 26%,#0b1117),#0b1117 82%);border-color:rgba(201,169,110,.7);box-shadow:inset 0 0 0 3px #0b1117,inset 0 0 0 4px rgba(201,169,110,.38)}' +
     '.cover.cv-full .cv-en{color:var(--gold)}.cover.cv-full .cv-pg{color:#cbb27e}.cover.cv-full .sc-proof.sm{width:52px;height:52px}' +
     '.cover.cv-lock svg{width:22px;height:22px;color:var(--gold);opacity:.85}' +
-    '.sc-book .t{min-width:0;display:grid;gap:4px}.sc-book .t b{font-size:15.5px;font-weight:600;color:var(--text)}.sc-book .t span{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}' +
+    '.sc-book .t{min-width:0;display:grid;gap:4px}.sc-book .t b{font-size:15.5px;font-weight:600;color:var(--text)}.sc-book .t span{font-size:13px;color:var(--sub);overflow-wrap:anywhere}' +
     '.sc-book .acts{grid-column:1/-1;display:grid;gap:6px}.sc-book .acts .mp-btn{width:100%}.sc-empty-note{font-size:13px;color:var(--sub);margin:4px 0 0}' +
     // 未購入の案内：完全解析は金の縁で強く、解析レポートは控えめに。ボタンは白銀の塗り（邪眼の赤の塗りも揃える）
     '.sc-up{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:12px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:12px;background:linear-gradient(150deg,color-mix(in srgb,var(--gold) 12%,transparent),transparent 70%)}' +
-    '.sc-up .t{min-width:0;display:grid;gap:3px}.sc-up .t b{font-size:14.5px;font-weight:600;color:var(--text)}.sc-up .t span{font-size:12px;color:var(--sub)}.sc-up .acts{grid-column:1/-1;display:grid;gap:6px}' +
+    '.sc-up .t{min-width:0;display:grid;gap:3px}.sc-up .t b{font-size:14.5px;font-weight:600;color:var(--text)}.sc-up .t span{font-size:13px;color:var(--sub)}.sc-up .acts{grid-column:1/-1;display:grid;gap:6px}' +
     '.sc-up .acts .mp-btn,.sc-up .acts a.mp-btn{width:100%;background:var(--silver)!important;border-color:var(--silver)!important;color:var(--on)!important;box-shadow:none!important;text-shadow:none!important;font-weight:700}' +
     '.sc-up.sc-up-s{grid-template-columns:1fr;border-color:var(--line2);background:transparent}.sc-up.sc-up-s .acts .mp-btn{background:transparent!important;border-color:var(--line3)!important;color:var(--text)!important}' +
     '.sc-buyx{gap:8px}.sc-buyx .k{color:var(--gold)}' +
     '.sc-person{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}' +
     // 診断履歴の先頭（最新の結果）と各回の見出し
-    'html.sc-theme details.mp-rec > summary{flex-wrap:wrap}html.sc-theme details.mp-rec > summary .c{min-width:min-content}html.sc-theme details.mp-rec > summary .mp-chip-row{margin-left:auto}details.mp-rec > summary .sc-rmeta{order:9;flex-basis:100%;font-size:13px;color:var(--sub);line-height:1.6;overflow-wrap:anywhere}.sc-badge{font-weight:600;color:var(--text);border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:12px}' +
+    'html.sc-theme details.mp-rec > summary{flex-wrap:wrap}html.sc-theme details.mp-rec > summary .c{min-width:min-content}html.sc-theme details.mp-rec > summary .mp-chip-row{margin-left:auto}details.mp-rec > summary .sc-rmeta{order:9;flex-basis:100%;font-size:13px;color:var(--sub);line-height:1.6;overflow-wrap:anywhere}.sc-badge{font-weight:600;color:var(--text);border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:13px}' +
     '.sc-frow-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 4px;cursor:pointer;color:var(--text)}.sc-frow-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}' +
-    '.sc-frow-btn svg{width:22px;height:22px;flex:none;color:var(--sub)}.sc-frow-btn .t{flex:1;min-width:0;display:grid;gap:2px}.sc-frow-btn .t b{font-weight:500;font-size:15px}.sc-frow-btn .t span{font-size:13px;color:var(--sub)}.sc-state{font-size:12.5px;color:var(--sub)}' +
+    '.sc-frow-btn svg{width:22px;height:22px;flex:none;color:var(--sub)}.sc-frow-btn .t{flex:1;min-width:0;display:grid;gap:2px}.sc-frow-btn .t b{font-weight:500;font-size:15px}.sc-frow-btn .t span{font-size:13px;color:var(--sub)}.sc-state{font-size:13px;color:var(--sub)}' +
     '.sc-sublink,.sc-more-link,.sc-back{display:inline-flex;align-items:center;min-height:44px}html.sc-theme .mp-rec-sample,html.sc-theme .mp-detail-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px}' +
-    '@media (max-width:340px){.sc-ak .sc-nm .code{flex-basis:100%}}.sc-kv{display:grid;gap:6px;margin:8px 0}.sc-kv .k{font-size:12px;letter-spacing:.08em;color:var(--faint)}.sc-kv .v{font-size:13.5px;color:var(--sub)}.sc-shown{background:transparent;border:1px solid var(--line2)}' +
+    '@media (max-width:340px){.sc-ak .sc-nm .code{flex-basis:100%}}.sc-kv{display:grid;gap:6px;margin:8px 0}.sc-kv .k{font-size:13px;letter-spacing:.08em;color:var(--faint)}.sc-kv .v{font-size:13.5px;color:var(--sub)}.sc-shown{background:transparent;border:1px solid var(--line2)}' +
     '.sc-acc-link{margin-top:22px}.sc-htop{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-htop .sc-ttl{margin:0}' +
     // 診断履歴・証の詳細の記録：上段のカードと同じ平らな面。購入済みの装飾フレーム・図形のにじみと光・文字のグラデーションは使わない
     'html.sc-theme .mp-orn{display:none!important}' +
@@ -228,7 +228,7 @@
     // 購入・閲覧する診断回を選ぶ：同じ平らな面に証を添え、まだのものに「購入できます」
     'html.sc-theme .ca-pick{grid-template-columns:44px 1fr;column-gap:12px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(150deg,color-mix(in srgb,var(--lc,var(--ac)) 8%,var(--surface)),var(--surface) 70%)}html.sc-theme .ca-pick > :not(.ca-pick-em){grid-column:2}' +
     '.ca-pick-em{grid-column:1;grid-row:1/span 3;align-self:center;width:44px;height:44px;display:grid;place-items:center}.ca-pick-em img{width:44px;height:44px;object-fit:contain}' +
-    'html.sc-theme .ca-pick-line{flex-wrap:wrap}.ca-pick-cta{margin-left:auto;font-size:11px;letter-spacing:.04em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:999px;padding:0 8px;white-space:nowrap}' +
+    'html.sc-theme .ca-pick-line{flex-wrap:wrap}.ca-pick-cta{margin-left:auto;font-size:13px;letter-spacing:.04em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:999px;padding:0 8px;white-space:nowrap}' +
     // 記録の部品（mypage.html）の、濃い地を前提にした固定色を、テーマの配色に置き換える
     'html.sc-theme .mp-eltop-track,html.sc-theme .state-insight .mp-eltop-track,html.sc-theme .mp-gauge .track{background:var(--line)!important}html.sc-theme .mp-ring .base,html.sc-theme .state-insight .mp-ring .base{stroke:var(--line)}' +
     'html.sc-theme .mp-latest.state-insight,html.sc-theme .mp-rec.state-insight{--fg-dim:var(--sub)}html.sc-theme .mp-x{color:var(--faint)}html.sc-theme .mp-lockbox .mp-locked-title,html.sc-theme .mp-lockbox .mp-rec-cta-note{color:var(--sub)}html.sc-theme .mp-lockbox .mp-locked-row .cap{color:var(--sub)}' +
@@ -373,7 +373,7 @@
     var x = H.recs[g.rep];
     SHEET.scroll = window.scrollY; SHEET.focus = document.activeElement;
     var h = '<div class="in" role="document"><button type="button" class="x" data-sc-close aria-label="閉じる">×</button><div class="hd">' + proofHtml(x, 'xl') +
-      '<b style="font-size:12.5px;color:var(--sub);font-weight:400">' + KIND[x.kind].en + (x.el ? '・' + esc(x.el) : '') + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + ladderHtml(x) + '</div>';
+      '<b style="font-size:13px;color:var(--sub);font-weight:400">' + KIND[x.kind].en + (x.el ? '・' + esc(x.el) : '') + '・記録' + g.recs.length + '件</b>' + nameHtml(x) + ladderHtml(x) + '</div>';
     h += g.recs.map(function (i) {
       var y = H.recs[i];
       return '<div class="sc-srec" data-sc-rid="' + esc(y.id) + '" style="--c:' + esc(y.color) + '"><div class="m"><b>' + esc(y.date) + '</b>' + (i === 0 ? '<b class="sc-badge">最新</b>' : '') + (y.kind === 'element' && PUB.shown && y.id === PUB.shown ? SHOWN_BADGE : '') + tierHtml(y) + '<span>' + y.summary + '</span></div>' +
