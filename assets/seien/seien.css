@@ -3724,5 +3724,6 @@ input:not([type]), input[type="text"], input[type="search"], input[type="url"], 
 
 /* 2026-12-24：ひと目ラベル（35タイプ・元素の色）と、カード右上の「⋯」 */
 .vibe { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 11px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fn, var(--sub)) 62%, transparent); background: color-mix(in srgb, var(--fn, var(--sub)) 13%, transparent); color: var(--fn, var(--text)); font-family: "Noto Sans JP", system-ui, sans-serif; font-size: 13px; font-weight: 700; line-height: 1.6; letter-spacing: .02em; overflow-wrap: anywhere; }
-.cx-who .vibe { margin-top: 3px; } .cx-rb > .vibe { margin: 2px 0 4px; }
+.cx-body > .vibe { margin: 2px 0 8px; } .cx-rb > .vibe { margin: 2px 0 4px; }
 .sec-ed.dot { justify-content: center; min-width: 44px; padding: 0; } .sec-ed.dot i { font-style: normal; font-size: 20px; line-height: 1; }
+@media (max-width: 359px) { .pf.v6 .pf-own-acts .btn.line { gap: 4px; padding-left: 4px; padding-right: 4px; font-size: 12.5px; letter-spacing: 0; } .pf.v6 .pf-own-acts .btn.line svg { width: 14px; height: 14px; } }
