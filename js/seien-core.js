@@ -1562,6 +1562,12 @@
     var el = cardElementOf(p), key = th === 'element' ? 'element-' + el : th;
     return { theme: th, el: el, key: key, light: !!PALETTES[key].light, palette: PALETTES[key], elementName: ELEMENT_THEME[el].ja };
   }
+  // 私の記録（/mypage）へ渡すテーマの色。seien-core を読まないページでも、同じ配色で描けるようにする
+  function themeVars(p, override) {
+    var t = pageTheme(p, override), v = {};
+    Object.keys(t.palette).forEach(function (k) { if (k !== 'light' && k !== 'el') v[k] = t.palette[k]; });
+    return { key: t.key, light: t.light, v: v };
+  }
   // 明るい配色では、元素の色を濃い方に置き換える（自由な色は墨色と混ぜて濃くする）
   //   elKey を渡すのは、色が元素の表から来た時だけ（その元素の濃い色に置き換える）。自由な色は、白に対して 3:1 になるまで墨色と混ぜる
   function accentFor(color, elKey, light) {
@@ -3670,7 +3676,7 @@
     block: block, unblock: unblock, mute: mute, isMuted: isMuted, reportAbuse: reportAbuse, reportsAbout: reportsAbout, adminAction: adminAction, setInviteOff: setInviteOff,
     awardBadge: awardBadge, badgesOf: badgesOf, titleOf: titleOf, setBadgeDisplay: setBadgeDisplay, cosmetic: cosmetic, ownsCosmetic: ownsCosmetic, buyCosmetic: buyCosmetic,
     canUseCosmetic: canUseCosmetic, equip: equip, unequip: unequip, drawsLeft: drawsLeft, pray: pray, exchangeShards: exchangeShards, eventPayload: eventPayload, etiOf: etiOf,
-    DESIGN_OPTIONS: DESIGN_OPTIONS, LEGACY_THEME: LEGACY_THEME, DESIGN_EDIT_KEYS: DESIGN_EDIT_KEYS, ELEMENT_THEME: ELEMENT_THEME, PALETTES: PALETTES, pageTheme: pageTheme, cardElementOf: cardElementOf, accentFor: accentFor, contrast: contrast, mixHex: mixHex, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
+    DESIGN_OPTIONS: DESIGN_OPTIONS, LEGACY_THEME: LEGACY_THEME, DESIGN_EDIT_KEYS: DESIGN_EDIT_KEYS, ELEMENT_THEME: ELEMENT_THEME, PALETTES: PALETTES, pageTheme: pageTheme, themeVars: themeVars, cardElementOf: cardElementOf, accentFor: accentFor, contrast: contrast, mixHex: mixHex, cleanDesign: cleanDesign, DEFAULT_DESIGN: DEFAULT_DESIGN, setDesign: setDesign, MEDIA_LIMITS: MEDIA_LIMITS, imageCount: imageCount, mediaBytes: mediaBytes, addMedia: addMedia,
     BLOCK_TYPES: BLOCK_TYPES, TEMPLATES: TEMPLATES, STARTERS: STARTERS, BLOCK_LIMITS: BLOCK_LIMITS, cleanUrl: cleanUrl, urlHost: urlHost, videoPlatform: videoPlatform,
     blockIsEmpty: blockIsEmpty, addBlock: addBlock, updateBlock: updateBlock, removeBlock: removeBlock, applyStarter: applyStarter,
     GAMES_MAX: GAMES_MAX, GAME_LEN: GAME_LEN, cleanGames: cleanGames, cleanGameName: cleanGameName, setGames: setGames,

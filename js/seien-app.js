@@ -4014,6 +4014,8 @@
     de.style.setProperty('--ac', p ? pageAccent(p, t) : '#9fb4c2');
     UI.pageLight = t.light; de.setAttribute('data-theme', t.key); de.style.colorScheme = t.light ? 'light' : 'dark';
     var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', pal.bg);
+    // 私の記録（/mypage）が最初から同じ色で開けるよう、本人の保存済みのテーマの色だけをこの端末に覚える（試し見の間は覚えない）
+    if (LIVE.on && p && S && p.id === S.me && !UI.themeDraft && UI.themeKept !== t.key) { UI.themeKept = t.key; try { localStorage.setItem('sc_theme_v1', JSON.stringify(C.themeVars(p))); } catch (e) { /* 私の記録が自分で確かめる */ } }
     return t;
   }
   function themeAttr(p) {
@@ -4425,21 +4427,28 @@
     var k = p.diagElementKey || C.ELEMENT_KEYS[p.diagnosis.element] || '', e = EL_BY[k];
     return '<span class="cx-type"' + (e ? ' style="--tc:' + e.color + '"' : '') + '>' + (e && ELI[k] ? ELI[k] : '') + '<span>' + esc(p.diagnosis.label) + '</span></span>';
   }
-  function cxTags(p) { var l = (p.ptags && p.ptags.length ? p.ptags : C.playOf(p)).slice(0, 3); return l.length ? '<p class="cx-tags">' + l.map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</p>' : ''; }
+  // プロフィールタグ：私のページと同じアイコンつき。多い時は6件まで（残りは件数）。タグが無い人は、原神で好きなこと
+  var CX_TAGS = 6;
+  function cxTags(p) {
+    var l = p.ptags && p.ptags.length ? p.ptags.map(ptagLabel) : C.playOf(p); if (!l.length) return '';
+    return '<ul class="cx-tags" aria-label="プロフィールタグ">' + l.slice(0, CX_TAGS).map(function (t) { return '<li>' + lg(ptagIcon(t)) + '<span>' + esc(t) + '</span></li>'; }).join('') + (l.length > CX_TAGS ? '<li class="n">ほか' + (l.length - CX_TAGS) + '件</li>' : '') + '</ul>';
+  }
   function cxLine(p) { var t = String(p.headline || '').trim() || String(p.about || '').split('\n')[0].trim(); return t ? '<p class="cx-line">' + esc(t) + '</p>' : ''; }
   // プレイヤー情報（3画面共通）：本人が公開している項目だけ。年齢・性別・MBTI は名前の下、遊び方の情報はひとことの下
   function cxInfo(p) {
-    var vc = C.vcMerged(p.vc, (p.welcome || {}).vc), it = [['冒険ランク', p.ar ? 'AR ' + p.ar : ''], ['世界ランク', p.worldLevel ? 'WL ' + String(p.worldLevel).replace(/^WL\s*/i, '') : ''], ['サーバー', p.server], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['活動時間', p.hours], ['プレイ歴', p.since], ['通話', vc ? vc[1] : '']].filter(function (x) { return String(x[1] || '').trim(); });
-    return it.length ? '<ul class="cx-info" aria-label="プレイヤー情報">' + it.map(function (x) { return '<li><span class="vh">' + x[0] + '：</span>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '';
+    var vc = C.vcMerged(p.vc, (p.welcome || {}).vc), it = [['冒険ランク', p.ar], ['世界ランク', String(p.worldLevel || '').replace(/^WL\s*/i, '')], ['サーバー', p.server], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['活動時間', p.hours], ['プレイ歴', p.since], ['通話', vc ? vc[1] : '']].filter(function (x) { return String(x[1] || '').trim(); });
+    return it.length ? '<ul class="cx-info" aria-label="プレイヤー情報">' + it.map(function (x) { return '<li' + (String(x[1]).length > 9 ? ' class="w"' : '') + '><span class="k">' + x[0] + '<span class="vh">：</span></span>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '';
   }
+  // 相手がまだ書いていない項目は、不具合で消えているのではないと分かるように書く
+  function cxNone(p, info, tags) { var n = [info ? '' : '冒険ランクなどのプレイヤー情報', tags ? '' : 'プロフィールタグ'].filter(Boolean); return n.length ? '<p class="cx-noinfo">' + n.join('と') + 'は、まだ登録されていません</p>' : ''; }
   // 共通の人物カード（3画面）。o = { side, extra, acts, foot }
   function pcard(id, o) {
     var p = cxPub(id); if (!p) return '';
-    var h = xHandle(p);
+    var h = xHandle(p), inf = cxInfo(p), tgs = cxTags(p);
     return '<article class="cx-card" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん"><div class="cx-body"><div class="cx-top">' +
       '<a class="cx-ava" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのページ">' + pav(id, 'md') + '</a>' +
       '<div class="cx-id"><a class="cx-name" href="#/p/' + esc(p.slug) + '" data-cev="profile">' + esc(p.name) + '</a>' + (h ? '<span class="cx-h">' + esc(h) + '</span>' : '') + (agShort(p) ? '<span class="cx-ag">' + esc(agShort(p)) + '</span>' : '') + cxType(p) + '</div>' + (o.side ? '<div class="cx-side">' + o.side + '</div>' : '') + '</div>' +
-      cxLine(p) + cxInfo(p) + cxTags(p) + (o.extra || '') + (o.acts || '') + '</div>' + pairRow(id) + '</article>';
+      cxLine(p) + inf + tgs + cxNone(p, inf, tgs) + (o.extra || '') + (o.acts || '') + '</div>' + pairRow(id) + '</article>';
   }
 
   // ---- 相性の入口：状態は1か所で決める ----
@@ -4483,7 +4492,7 @@
       if (!LIVE.on) { if (st.k === 'none') return ''; }
       else { var q = LIVE.pairQ && LIVE.pairQ[id]; if (!q) { pairPeek(id); return ''; } if (q === 'wait' || q === 'none') return ''; }
     }
-    return row('button', btn, '相性を確かめる');
+    return '<button class="cx-pair buy" ' + btn + ' aria-label="' + esc(nm + 'さんとの相性を確かめる（二人の相性レポート）') + '">' + IBOOK + '<span class="t"><b>二人の相性レポート</b><small>価値観や行動の違い、関わり方を読み解く</small></span><span class="go">相性を確かめる' + I.chev + '</span></button>';
   }
   function pairPeek(id) {
     LIVE.pairQ = LIVE.pairQ || {}; LIVE.pairQ[id] = 'wait';

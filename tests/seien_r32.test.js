@@ -106,3 +106,12 @@ test('R32-08 画面：つながりは3つのタブ。説明は情報アイコン
   assert.ok(!/\.score/.test(f)); assert.ok(!app.includes('conn-companions'));
   assert.ok(app.includes("'recommend', '今日の星縁で紹介される'"));
 });
+
+// 運営者の指示（2026-12-23）：つながりの色はページのテーマに合わせる。本人の元素の色（--ac）を面・線・選択の色に混ぜない
+test('つながり：面・線・選択の色はテーマの配色だけで決まる／未登録の情報は未登録と書く／タグはアイコンつき', () => {
+  const css = read('assets/seien/seien.css'), b = css.slice(css.indexOf('.conn2, .px { --cxc'), css.indexOf('.eti-cta {'));
+  assert.deepEqual(b.split('\n').filter((l) => l.includes('--ac') && !/^\.cx-ava /.test(l)), []);
+  const app = read('js/seien-app.js');
+  assert.match(app, /まだ登録されていません/); assert.match(app, /class="cx-pair buy"/);
+  assert.ok(app.slice(app.indexOf('function cxTags'), app.indexOf('function cxLine')).includes('ptagIcon'));
+});
