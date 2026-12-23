@@ -286,6 +286,7 @@
     return liveApi('state', sl ? { slug: sl } : {}).then(function (x) {
       if (!x.j || !x.j.ok) throw new Error(x.j && x.j.error || 'state');
       LIVE.account = x.j.account; LIVE.pairSalesOpen = !!x.j.pairSalesOpen; LIVE.fresh = x.j.fresh || []; LIVE.loadedAt = Date.now(); LIVE.stale = false;
+      LIVE.accept = {}; x.j.people.forEach(function (p) { if (p.pairAccept) LIVE.accept[p.id] = p.pairAccept; });   // 相性解析を受け付けている人
       S = liveState(x.j);
     });
   }
@@ -4401,9 +4402,9 @@
     if (back) return b('スターを返す');
     return b('仲良くしたい', starsLeft() ? '' : 'limit');
   }
-  function heartBtn(id) {
+  function heartBtn(id, cls) {
     var nm = cxPub(id) ? cxPub(id).name : '', back = S.hearts.some(function (h) { return h.from === id && h.to === S.me; });
-    var b = function (label, dis) { return '<button class="cxb heart" data-act="heart" data-to="' + esc(id) + '" aria-label="' + esc(nm + 'さんに：' + label) + '"' + (dis ? ' disabled' : '') + '>' + (dis === 'sent' ? I.heartF : I.heart) + '<span>' + label + '</span></button>'; };
+    var b = function (label, dis) { return '<button class="cxb heart' + (cls ? ' ' + cls : '') + '" data-act="heart" data-to="' + esc(id) + '" aria-label="' + esc(nm + 'さんに：' + label) + '"' + (dis ? ' disabled' : '') + '>' + (dis === 'sent' ? I.heartF : I.heart) + '<span>' + label + '</span></button>'; };
     if (rxPend('heart', id)) return b('送信中…', 'wait');
     if (heartGone(id)) return b('共感 送信済み', 'sent');
     return b(back ? '共感を返す' : '共感する', heartsLeftToday() ? '' : 'limit');
@@ -4415,40 +4416,31 @@
     if (heart && !heartGone(id) && !heartsLeftToday()) t.push('「共感」は1日' + S.heartDailyLimit + '回までです。明日また送れます。');
     return t.length ? '<p class="cx-limit">' + t.join('<br>') + '</p>' : '';
   }
-  function profBtn(p) { return '<a class="cxb prof" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのプロフィール">' + I.user + '<span>プロフィール</span></a>'; }
-  function xBtn(p, id, label) {
-    var h = xHandle(p); if (!h) return '<span class="cxb x off">' + IX + '<span>未掲載</span></span>';   // X を載せていない人：ボタンの場所に、押せない形で示す
-    var inner = IX + (label ? '<span>' + label + '</span>' : ''), al = ' aria-label="' + esc(p.name) + 'さんの X を開く（外部サイト）"';
-    if (STANDALONE || (person(id) || {}).sample) return '<button class="cxb x" data-act="x-contact" data-to="' + esc(id) + '"' + al + '>' + inner + '</button>';
-    return '<a class="cxb x" href="https://x.com/' + encodeURIComponent(h.slice(1)) + '" target="_blank" rel="noopener noreferrer" data-cev="x"' + al + '>' + inner + '</a>';
+  function profBtn(p, label, main) { return '<a class="cxb prof' + (main ? ' main' : '') + '" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのプロフィールを見る">' + label + '</a>'; }
+  // X を載せていない人には、枠ごと出さない
+  function xBtn(p, id) {
+    var h = xHandle(p); if (!h) return '';
+    var al = ' aria-label="' + esc(p.name) + 'さんの X を開く（外部サイト）"';
+    if (STANDALONE || (person(id) || {}).sample) return '<button class="cxb x" data-act="x-contact" data-to="' + esc(id) + '"' + al + '>' + IX + '</button>';
+    return '<a class="cxb x" href="https://x.com/' + encodeURIComponent(h.slice(1)) + '" target="_blank" rel="noopener noreferrer" data-cev="x"' + al + '>' + IX + '</a>';
   }
+  // 「風元素 · 漂識者」。診断が無い・公開していない人は出さない
   function cxType(p) {
     if (!p.diagnosis || !p.diagnosis.label) return '';
-    var k = p.diagElementKey || C.ELEMENT_KEYS[p.diagnosis.element] || '', e = EL_BY[k];
-    return '<span class="cx-type"' + (e ? ' style="--tc:' + e.color + '"' : '') + '>' + (e && ELI[k] ? ELI[k] : '') + '<span>' + esc(p.diagnosis.label) + '</span></span>';
+    var k = p.diagElementKey || C.ELEMENT_KEYS[p.diagnosis.element] || '', e = C.ELEMENT_THEME[k];
+    return '<span class="cx-type">' + (ELI[k] || '') + '<span>' + (e ? e.ja + '元素 · ' : '') + esc(p.diagnosis.label) + '</span></span>';
   }
-  // プロフィールタグ：私のページと同じアイコンつき。多い時は6件まで（残りは件数）。タグが無い人は、原神で好きなこと
-  var CX_TAGS = 6;
-  function cxTags(p) {
-    var l = p.ptags && p.ptags.length ? p.ptags.map(ptagLabel) : C.playOf(p); if (!l.length) return '';
-    return '<ul class="cx-tags" aria-label="プロフィールタグ">' + l.slice(0, CX_TAGS).map(function (t) { return '<li>' + lg(ptagIcon(t)) + '<span>' + esc(t) + '</span></li>'; }).join('') + (l.length > CX_TAGS ? '<li class="n">ほか' + (l.length - CX_TAGS) + '件</li>' : '') + '</ul>';
-  }
-  function cxLine(p) { var t = String(p.headline || '').trim() || String(p.about || '').split('\n')[0].trim(); return t ? '<p class="cx-line">' + esc(t) + '</p>' : ''; }
-  // プレイヤー情報（3画面共通）：本人が公開している項目だけ。年齢・性別・MBTI は名前の下、遊び方の情報はひとことの下
-  function cxInfo(p) {
-    var vc = C.vcMerged(p.vc, (p.welcome || {}).vc), it = [['冒険ランク', p.ar], ['世界ランク', String(p.worldLevel || '').replace(/^WL\s*/i, '')], ['サーバー', p.server], ['プレイ環境', String(p.platform || '').replace(/・/g, ' / ')], ['活動時間', p.hours], ['プレイ歴', p.since], ['通話', vc ? vc[1] : '']].filter(function (x) { return String(x[1] || '').trim(); });
-    return it.length ? '<ul class="cx-info" aria-label="プレイヤー情報">' + it.map(function (x) { return '<li' + (String(x[1]).length > 9 ? ' class="w"' : '') + '><span class="k">' + x[0] + '<span class="vh">：</span></span>' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '';
-  }
-  // 相手がまだ書いていない項目は、不具合で消えているのではないと分かるように書く
-  function cxNone(p, info, tags) { var n = [info ? '' : '冒険ランクなどのプレイヤー情報', tags ? '' : 'プロフィールタグ'].filter(Boolean); return n.length ? '<p class="cx-noinfo">' + n.join('と') + 'は、まだ登録されていません</p>' : ''; }
-  // 共通の人物カード（3画面）。o = { side, extra, acts, foot }
+  function cxTags(l) { return l.length ? '<ul class="cx-tags" aria-label="人柄・価値観">' + l.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''; }
+  // ひとこと（無ければ自己紹介）。文は変えず、長い時だけ画面で省略する
+  function cxLine(p, own) { var t = String(p.headline || '').trim() || String(p.about || '').trim(); return t ? '<p class="cx-line' + (own ? ' own' : '') + '">' + (own ? '<span>自己紹介</span>' : '') + esc(t) + '</p>' : ''; }
+  function dots(l) { return l.map(function (t, n) { return '<span>' + (n ? '<i> · </i>' : '') + esc(t) + '</span>'; }).join(''); }
+  // 共通の人物カード（3画面）。o = { cls, handle, side, body }
   function pcard(id, o) {
     var p = cxPub(id); if (!p) return '';
-    var h = xHandle(p), inf = cxInfo(p), tgs = cxTags(p);
-    return '<article class="cx-card" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん"><div class="cx-body"><div class="cx-top">' +
+    var h = o.handle ? xHandle(p) : '';
+    return '<article class="cx-card ' + o.cls + '" id="cx-' + esc(id) + '"' + pac(p) + ' aria-label="' + esc(p.name) + 'さん"><div class="cx-top">' +
       '<a class="cx-ava" href="#/p/' + esc(p.slug) + '" data-cev="profile" aria-label="' + esc(p.name) + 'さんのページ">' + pav(id, 'md') + '</a>' +
-      '<div class="cx-id"><a class="cx-name" href="#/p/' + esc(p.slug) + '" data-cev="profile">' + esc(p.name) + '</a>' + (h ? '<span class="cx-h">' + esc(h) + '</span>' : '') + (agShort(p) ? '<span class="cx-ag">' + esc(agShort(p)) + '</span>' : '') + cxType(p) + '</div>' + (o.side ? '<div class="cx-side">' + o.side + '</div>' : '') + '</div>' +
-      cxLine(p) + inf + tgs + cxNone(p, inf, tgs) + (o.extra || '') + (o.acts || '') + '</div>' + pairRow(id) + '</article>';
+      '<div class="cx-id"><div class="cx-nm"><a class="cx-name" href="#/p/' + esc(p.slug) + '" data-cev="profile">' + esc(p.name) + '</a>' + (h ? '<span class="cx-h">' + esc(h) + '</span>' : '') + '</div>' + cxType(p) + '</div>' + (o.side ? '<div class="cx-side">' + o.side + '</div>' : '') + '</div>' + o.body + '</article>';
   }
 
   // ---- 相性の入口：状態は1か所で決める ----
@@ -4481,22 +4473,20 @@
     if (P.pend[id]) return { k: 'pending', orderId: P.pend[id] };
     return { k: 'check' };
   }
-  function pairRow(id) {
-    var st = pairNow(id), nm = cxPub(id).name, row = function (tag, attr, label) { return '<' + tag + ' class="cx-pair" ' + attr + ' aria-label="' + esc(nm + 'さんとの' + label) + '">' + IBOOK + '<span>' + label + '</span>' + I.chev + '</' + tag + '>'; };
-    var btn = 'data-act="pair-open" data-to="' + esc(id) + '"';
-    if (st.k === 'loading') return '<div class="cx-pair wait" aria-busy="true">' + IBOOK + '<span>相性の状況を確認中…</span></div>';
-    if (st.k === 'read') return st.href ? row('a', 'href="' + esc(st.href) + '" data-cev="read"', '相性レポートを読む') : row('button', btn, '相性レポートを読む');
-    if (st.k === 'pending') return row('button', btn, '決済状況を確認');
-    // 無料で出せるものが無い人は、有料の道がある時だけ行を出す（理由は書かない）
-    if (!C.freeTalk(S, S.me, id)) {
-      if (!LIVE.on) { if (st.k === 'none') return ''; }
-      else { var q = LIVE.pairQ && LIVE.pairQ[id]; if (!q) { pairPeek(id); return ''; } if (q === 'wait' || q === 'none') return ''; }
-    }
-    return '<button class="cx-pair buy" ' + btn + ' aria-label="' + esc(nm + 'さんとの相性を確かめる（二人の相性レポート）') + '">' + IBOOK + '<span class="t"><b>二人の相性レポート</b><small>価値観や行動の違い、関わり方を読み解く</small></span><span class="go">相性を確かめる' + I.chev + '</span></button>';
+  // 入口を出すか・押した先。相手が受け付けていない時は、新しい入口を出さない（読める・支払い途中の人には出す）
+  function pairEntry(id) {
+    var st = pairNow(id); if (st.k === 'loading' || st.k === 'read' || st.k === 'pending') return st;
+    if (LIVE.on) return LIVE.pairSalesOpen !== false && (LIVE.accept || {})[id] ? { k: 'open' } : { k: 'none' };
+    return st.k === 'none' ? st : { k: 'open' };
   }
-  function pairPeek(id) {
-    LIVE.pairQ = LIVE.pairQ || {}; LIVE.pairQ[id] = 'wait';
-    pairAsk(id).then(function (st) { LIVE.pairQ[id] = st.k === 'none' ? 'none' : 'show'; if (cxOn() && st.k !== 'none') rerenderKeep(); });
+  // where：intro＝カード下の文字／react＝反応の下の一行／mates＝ボタン。押すと状態を確かめるシートが開くだけ（購入・送信はしない）
+  function pairRow(id, where) {
+    var st = pairEntry(id), nm = cxPub(id).name, cls = 'cx-pair ' + where, btn = 'data-act="pair-open" data-to="' + esc(id) + '"';
+    if (st.k === 'none') return '';
+    if (st.k === 'loading') return where === 'intro' ? '<div class="' + cls + ' wait" aria-busy="true"></div>' : '';
+    var w = st.k === 'read' ? (where === 'mates' ? 'レポートを読む' : '相性レポートを読む') : st.k === 'pending' ? '決済状況を確認' : where === 'intro' ? '二人の相性を確かめる' : '相性を確かめる';
+    var inner = (where === 'react' && st.k === 'open' ? '<span class="q">二人はどんなことで気が合う？</span>' : '') + '<b>' + w + (where === 'mates' ? '' : I.chev) + '</b>', al = ' aria-label="' + esc(nm + 'さんとの' + w.replace(/^二人の/, '')) + '"';
+    return st.k === 'read' && st.href ? '<a class="' + cls + '" href="' + esc(st.href) + '" data-cev="read"' + al + '>' + inner + '</a>' : '<button class="' + cls + '" ' + btn + al + '>' + inner + '</button>';
   }
   // 状態をサーバーに確かめる。決済の作成・同意の変更・スターの送信・相手への通知はしない
   function pairAsk(id) {
@@ -4616,64 +4606,61 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S && cxOn()) { if (LIVE.on) cxRefresh(); else if (!UI.sheet) rerenderKeep(); } });
 
-  function rxTag(kind, x, short) { return '<span class="cx-rx ' + kind + '"' + (x && x.seen === false ? ' data-seen-kind="' + kind + '" data-seen-id="' + esc(x.id) + '"' : '') + '>' + (kind === 'star' ? I.star : I.heart) + (kind === 'star' ? '仲良くしたい' : short || '共感した') + '</span>'; }
+  function rxTag(kind, x) { return '<span class="cx-rx ' + kind + '"' + (x && x.seen === false ? ' data-seen-kind="' + kind + '" data-seen-id="' + esc(x.id) + '"' : '') + '>' + (kind === 'star' ? I.star : I.heart) + (kind === 'star' ? '仲良くしたい' : '共感') + '</span>'; }
+  // 未読：この画面を開いた時点のまま並べる（見ている間に並びを変えない）
+  function cxUnread() {
+    if (UI.cxNew && UI.cxNew.me === S.me) return UI.cxNew.ids;
+    var ids = {}; C.reactionCards(S, S.me, 'in', 'all').list.forEach(function (c) { if (['star', 'heart'].some(function (k) { return c[k] && !C.rowSeen(S, S.me, k, c.id); })) ids[c.id] = 1; });
+    UI.cxNew = { me: S.me, ids: ids }; return ids;
+  }
   function cxIntroTab() {
-    var u = cxUi(), inn = C.reactionCards(S, S.me, 'in', 'all'), flat = [];
-    inn.list.forEach(function (c) { ['star', 'heart'].forEach(function (k) { if (c[k]) flat.push({ k: k, x: c[k] }); }); });
-    flat.sort(function (a, b) { return b.x.at - a.x.at || (a.x.id < b.x.id ? -1 : a.x.id > b.x.id ? 1 : 0); });
-    var h = '';
-    if (flat.length) h += '<section class="cx-sec" aria-labelledby="cxNew"><div class="cx-sh"><h2 id="cxNew">新着の反応</h2><button class="cx-more" data-act="cx-all">すべて見る' + I.chev + '</button></div><div class="cx-box">' + flat.slice(0, 2).map(function (r) {
-      var p = cxPub(r.x.id); r.x.seen = C.rowSeen(S, S.me, r.k, r.x.id);
-      return '<button class="cx-new" data-act="cx-row" data-to="' + esc(r.x.id) + '">' + pav(r.x.id) + '<span class="t"><b>' + esc(p.name) + '</b>' + rxTag(r.k, r.x) + '</span><small>' + esc(ago(r.x)) + '</small>' + I.chev + '</button>';
-    }).join('') + '</div></section>';
-    var ids = cxIntros(), d = C.tokyoDay();
+    var u = cxUi(), ids = cxIntros(), d = C.tokyoDay();
     if (u.day !== d) { u.day = d; u.i = 0; }
     if (u.i >= ids.length) u.i = 0;
     cxSave();
-    h += '<section class="cx-sec" aria-labelledby="cxToday"><div class="cx-sh"><h2 id="cxToday">今日の星縁</h2><span class="cx-date">' + d.slice(5).replace('-', '.') + '</span></div>';
+    var h = '<section class="cx-sec" aria-labelledby="cxToday"><div class="cx-sh"><h2 id="cxToday">今日の星縁</h2><span class="cx-date">' + d.slice(5).replace('-', '.') + '</span></div>';
     if (!ids.length) {
       if (!render.keep) mlog('pick_empty', {});
-      h += LIVE.stale ? '' : '<div class="cx-box cx-none"><p>今日は新しい紹介がありません</p><div class="cx-r2"><button class="cxb" data-act="weekly-edit"><span>遊び方を更新</span></button><button class="cxb" data-act="share" data-slug="' + esc(me().slug || '') + '"><span>プロフィールを共有</span></button></div></div>';
-    } else {
-      var id = ids[u.i], p = cxPub(id), m = C.introMatch(S, S.me, id);
-      var why = m.reasons.length ? '<b>共通点</b><span>' + m.reasons.map(function (t, n) { return '<em>' + (n ? '・' : '') + esc(t) + '</em>'; }).join('') + '</span>' : m.likes.length ? '<b>好きなこと</b><span>' + m.likes.map(esc).join('・') + '</span>' : '';
-      h += '<p class="cx-lead">共通の楽しみ方を持つ旅人を毎日最大3人紹介します。</p>' + pcard(id, {
-        extra: why ? '<div class="cx-why"><p>' + I.spark + why + '</p></div>' : '',
-        acts: '<div class="cx-r1">' + profBtn(p) + xBtn(p, id, 'を見る') + '</div><div class="cx-r2">' + heartBtn(id) + starBtn(id) + '</div>' + limitNote(id, true, true) });
-      if (ids.length > 1) h += '<div class="cx-pager"><button class="cx-more" data-act="cx-step" data-d="-1">' + I.back + '前の旅人</button><span class="cx-dots" role="status" aria-label="' + ids.length + '人中 ' + (u.i + 1) + '人目"><em>' + (u.i + 1) + ' / ' + ids.length + '人</em>' + ids.map(function (x, n) { return '<i' + (n === u.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span><button class="cx-more" data-act="cx-step" data-d="1">次の旅人' + I.chev + '</button></div>';
-      var sk = d + ':' + id; UI.introSeen = UI.introSeen || {}; if (!UI.introSeen[sk]) { UI.introSeen[sk] = 1; track('intro_shown', { source: 'connect' }); mlog('daily_pick_shown', {}); }
+      return h + (LIVE.stale ? '' : '<div class="cx-box cx-none"><p>今日は新しい紹介がありません</p><div class="cx-r2"><button class="cxb" data-act="weekly-edit">遊び方を更新</button><button class="cxb" data-act="share" data-slug="' + esc(me().slug || '') + '">プロフィールを共有</button></div></div>') + '</section>';
     }
-    var ms = C.visibleCompanions(S, S.me);
-    h += '</section><section class="cx-sec" aria-labelledby="cxM"><div class="cx-sh"><h2 id="cxM">旅の仲間</h2><button class="cx-more" data-act="cx-tab" data-tab="mates">' + ms.length + '人' + I.chev + '</button></div><button class="cx-box cx-new cx-mini" data-act="cx-tab" data-tab="mates">' +
-      (ms.length ? '<span class="cx-avs">' + ms.slice(0, 2).map(function (c) { return pav(c.id); }).join('') + '</span><span class="t"><b>' + ms.slice(0, 2).map(function (c) { return esc(cxPub(c.id).name) + 'さん'; }).join('・') + (ms.length > 2 ? ' ほか' : '') + '</b><span>旅の仲間と交流する</span></span>' : '<span class="t"><b>まだ旅の仲間はいません</b><span>お互いにスターを送ると、旅の仲間になります</span></span>') + I.chev + '</button></section>';
-    return h;
+    var id = ids[u.i], p = cxPub(id), v = C.personView(S, S.me, id, { tags: 3, common: 3, style: 2 });
+    var why = v.common.length ? ['あなたとの共通点', v.common] : v.likes.length ? ['この人の好きなこと', v.likes] : null;
+    h += pcard(id, { cls: 'intro', handle: true, body: cxLine(p) + cxTags(v.tags) +
+      (why ? '<div class="cx-why"><h3>' + I.spark + why[0] + '</h3><p>' + dots(why[1]) + '</p></div>' : '') +
+      (v.style.length || v.when.length ? '<div class="cx-style">' + (v.style.length ? '<p class="s">' + ICHAT + '<span>' + dots(v.style) + '</span></p>' : '') + (v.when.length ? '<p class="w">' + dots(v.when) + '</p>' : '') + '</div>' : '') +
+      '<div class="cx-r1">' + profBtn(p, 'プロフィールを見る', true) + xBtn(p, id) + '</div><div class="cx-r2">' + heartBtn(id) + starBtn(id) + '</div>' + limitNote(id, true, true) + pairRow(id, 'intro') });
+    if (ids.length > 1) h += '<div class="cx-pager"><button class="cx-more" data-act="cx-step" data-d="-1"' + (u.i ? '' : ' disabled') + '>' + I.back + '前の旅人</button><span role="status" aria-label="' + ids.length + '人中 ' + (u.i + 1) + '人目">' + (u.i + 1) + ' / ' + ids.length + '</span><button class="cx-more" data-act="cx-step" data-d="1"' + (u.i < ids.length - 1 ? '' : ' disabled') + '>次の旅人' + I.chev + '</button></div>';
+    var sk = d + ':' + id; UI.introSeen = UI.introSeen || {}; if (!UI.introSeen[sk]) { UI.introSeen[sk] = 1; track('intro_shown', { source: 'connect' }); mlog('daily_pick_shown', {}); }
+    return h + '</section>';
   }
   function moreBtn(total, n) { return total > n ? '<button class="btn line block cx-next" data-act="cx-next">さらに表示（あと' + (total - n) + '人）</button>' : ''; }
   function cxReactTab() {
-    var u = cxUi(), inA = C.reactionCards(S, S.me, 'in', 'all'), r = C.reactionCards(S, S.me, u.dir, u.kind), n = r.counts, out = u.dir === 'out';
+    var u = cxUi(), r = C.reactionCards(S, S.me, u.dir, u.kind), out = u.dir === 'out', un = cxUnread();
     var seg = function (v, label) { return '<button role="radio" data-act="cx-dir" data-v="' + v + '" aria-checked="' + (u.dir === v) + '">' + label + '</button>'; };
-    var chip = function (v, ic, label, c) { return '<button class="' + v + '" role="radio" data-act="cx-kind" data-v="' + v + '" aria-checked="' + (u.kind === v) + '">' + ic + label + ' ' + c + '</button>'; };
-    var h = '<div class="cx-seg" role="radiogroup" aria-label="届いた・送った">' + seg('in', '届いた反応 ' + inA.counts.all) + seg('out', '送った反応') + '</div><div class="cx-chips" role="radiogroup" aria-label="反応の種類">' + chip('all', '', 'すべて', n.all) + chip('star', I.star, '仲良くしたい', n.star) + chip('heart', I.heart, '共感', n.heart) + '</div>';
-    h += '<section class="cx-sec"><div class="cx-sh"><h2>' + (out ? 'あなたが送った反応' : 'あなたへの反応') + '</h2></div>';
+    var chip = function (v, ic, label) { return '<button role="radio" data-act="cx-kind" data-v="' + v + '" aria-checked="' + (u.kind === v) + '"><span>' + ic + label + '</span></button>'; };
+    var h = '<div class="cx-seg" role="radiogroup" aria-label="届いた・送った">' + seg('in', '届いた') + seg('out', '送った') + '</div><div class="cx-chips" role="radiogroup" aria-label="反応の種類">' + chip('all', '', 'すべて') + chip('star', I.star, '仲良くしたい') + chip('heart', I.heart, '共感') + '</div><section class="cx-sec" aria-label="' + (out ? '送った反応' : '届いた反応') + '">';
     if (!r.list.length) {
       if (LIVE.stale) return h + '</section>';
-      return h + '<div class="cx-box cx-none">' + (out ? '<p>気になる人に「共感する」「仲良くしたい」を送ると、ここに並びます。</p>' : '<p>' + (n.all ? 'この種類の反応は、まだ届いていません。' : 'まだ反応は届いていません。') + '</p><button class="cxb" data-act="cx-tab" data-tab="intro"><span>今日の紹介を見る</span></button>') + '</div></section>';
+      return h + '<div class="cx-box cx-none">' + (out ? '<p>気になる人に「共感する」「仲良くしたい」を送ると、ここに並びます。</p>' : '<p>' + (r.counts.all ? 'この種類の反応は、まだ届いていません。' : 'まだ反応は届いていません。') + '</p><button class="cxb" data-act="cx-tab" data-tab="intro">今日の紹介を見る</button>') + '</div></section>';
     }
-    h += r.list.slice(0, u.n).map(function (c) {
-      var id = c.id, p = cxPub(id), mutual = C.isMutual(S, S.me, id);
+    // 未読を先に。同じ人からのスターと共感は1枚（reactionCards がまとめる）
+    var list = out ? r.list : r.list.filter(function (c) { return un[c.id]; }).concat(r.list.filter(function (c) { return !un[c.id]; }));
+    h += list.slice(0, u.n).map(function (c) {
+      var id = c.id, p = cxPub(id), mutual = C.isMutual(S, S.me, id), isNew = !out && un[id];
       ['star', 'heart'].forEach(function (k) { if (c[k]) c[k].seen = out || C.rowSeen(S, S.me, k, id); });
-      var side = (mutual ? '<span class="cx-rx star">' + I.starF + '旅の仲間</span>' : c.star ? rxTag('star', c.star) : '') + (c.heart ? rxTag('heart', c.heart) : '') + (mutual && c.star && c.star.seen === false ? '<i data-seen-kind="star" data-seen-id="' + esc(id) + '"></i>' : '') + '<small>' + esc(ago(c)) + '</small>';
-      var undo = !out ? '' : ['star', 'heart'].map(function (k) { return c[k] && c[k].canWithdraw ? '<button class="cxb undo" data-act="withdraw" data-kind="' + k + '" data-to="' + esc(id) + '"' + (rxPend(k, id) ? ' disabled' : '') + '><span>' + (rxPend(k, id) ? '送信中…' : (k === 'star' ? '「仲良くしたい」' : '「共感」') + 'を取り消す') + '</span></button>' : ''; }).join('');
-      if (!p) return '<article class="cx-card" id="cx-' + esc(id) + '"><div class="cx-body"><div class="cx-top"><span class="cx-ava">' + av(person(id), 'md') + '</span><div class="cx-id"><span class="cx-name">' + esc(person(id).name) + '</span><span class="cx-h">現在はページを公開していません</span></div><div class="cx-side">' + side + '</div></div>' + (undo ? '<div class="cx-r2">' + undo + '</div>' : '') + '</div></article>';
-      var rsn = c.star && c.star.reason && C.STAR_REASONS[c.star.reason] ? '<p class="cx-rsn">「' + esc(C.STAR_REASONS[c.star.reason]) + '」</p>' : '';
-      var x = xBtn(p, id, out || !(c.star && !c.heart) ? 'を見る' : ''), acts;
-      if (out) acts = '<div class="cx-r1">' + profBtn(p) + x + '</div>' + (undo ? '<div class="cx-r2">' + undo + '</div>' : '');
-      else if (c.star && !c.heart) acts = '<div class="cx-r1 cx-r3">' + profBtn(p) + x + starBtn(id, starSent(S.me, id) ? '' : 'main') + '</div>';
-      else acts = '<div class="cx-r1">' + profBtn(p) + x + '</div><div class="cx-r2">' + (c.heart ? heartBtn(id) : '') + starBtn(id, c.star && !starSent(S.me, id) ? 'main' : '') + '</div>' + limitNote(id, !c.star, !!c.heart);
-      return pcard(id, { side: side, extra: rsn, acts: acts });
-    }).join('') + moreBtn(r.list.length, u.n);
+      var side = '<small>' + (isNew ? '<i class="cx-un"></i><span class="vh">未読</span>' : '') + esc(ago(c)) + '</small>';
+      var tags = '<p class="cx-rxs">' + (c.star ? rxTag('star', c.star) : '') + (c.heart ? rxTag('heart', c.heart) : '') + '</p>';
+      var undo = !out ? '' : ['star', 'heart'].map(function (k) { return c[k] && c[k].canWithdraw ? '<button class="cxb undo" data-act="withdraw" data-kind="' + k + '" data-to="' + esc(id) + '"' + (rxPend(k, id) ? ' disabled' : '') + '>' + (rxPend(k, id) ? '送信中…' : (k === 'star' ? '「仲良くしたい」' : '「共感」') + 'を取り消す') + '</button>' : ''; }).join('');
+      if (!p) return '<article class="cx-card react" id="cx-' + esc(id) + '"><div class="cx-top"><span class="cx-ava">' + av(person(id), 'md') + '</span><div class="cx-id"><span class="cx-name">' + esc(person(id).name) + '</span><span class="cx-type">現在はページを公開していません</span></div><div class="cx-side">' + side + '</div></div>' + tags + (undo ? '<div class="cx-r2">' + undo + '</div>' : '') + '</article>';
+      // スターの理由は、相手が実際に選んだものだけ。共感には理由を作らない（本人の自己紹介と分かるように添える）
+      var rsn = c.star && c.star.reason && C.STAR_REASONS[c.star.reason] ? '<p class="cx-rsn">「' + esc(C.STAR_REASONS[c.star.reason]) + '」</p>' : c.star ? '' : cxLine(p, true);
+      // 主な操作は1つ：届いたスター → 返す（返した後は共感）。共感だけ → 共感を返す
+      var main = out ? (mutual ? '<span class="cxb done">' + I.starF + '旅の仲間</span>' : '') : c.star && !starSent(S.me, id) ? starBtn(id, 'main') : c.heart && !heartGone(id) ? heartBtn(id, 'main') : c.star || mutual ? starBtn(id) : heartBtn(id);
+      return pcard(id, { cls: 'react', side: side, body: tags + rsn + cxTags(C.personTags(p, 2)) + '<div class="cx-r1">' + profBtn(p, 'プロフィール') + xBtn(p, id) + main + '</div>' + (undo ? '<div class="cx-r2">' + undo + '</div>' : '') +
+        (out ? '' : limitNote(id, false, !!c.heart && !c.star)) + (c.star || pairNow(id).k === 'read' ? pairRow(id, 'react') : '') });
+    }).join('') + moreBtn(list.length, u.n);
     if (!out && r.hidden) h += '<p class="faint">現在ページを公開していない人からの反応は、表示していません。</p>';
-    return h + '<p class="faint">スターを送り合うと、旅の仲間になります。</p></section>';
+    return h + '</section>';
   }
   function cxNorm(v) { v = String(v || ''); return (v.normalize ? v.normalize('NFKC') : v).toLowerCase().replace(/\s+/g, ''); }
   function cxMatesList() {
@@ -4681,20 +4668,23 @@
     if (!all.length) return LIVE.stale ? '' : '<div class="cx-box cx-none"><p>お互いにスターを送ると、ここに旅の仲間が並びます</p><button class="cxb" data-act="cx-in"><span>届いた反応を見る</span></button></div>';
     if (!l.length) return '<div class="cx-box cx-none" role="status"><p>「' + esc(u.q) + '」に当てはまる旅の仲間はいません</p><button class="cxb" data-act="cx-clear"><span>検索をクリア</span></button></div>';
     return l.slice(0, u.n).map(function (c) {
-      var p = cxPub(c.id);
-      return pcard(c.id, { side: '<span class="cx-rx star">' + I.star + '相互スター</span><button class="cx-dot" data-act="talk" data-to="' + esc(c.id) + '" aria-label="' + esc(p.name) + 'さんへの話題・解除・通報">⋯</button>', acts: '<div class="cx-r1 cx-rm">' + profBtn(p) + xBtn(p, c.id, 'で交流') + '</div>' });
+      var p = cxPub(c.id), v = C.personView(S, S.me, c.id, { tags: 2, common: 2, style: 0 });
+      return pcard(c.id, { cls: 'mates', side: '<button class="cx-dot" data-act="talk" data-to="' + esc(c.id) + '" aria-label="' + esc(p.name) + 'さんへの話題・解除・通報">⋯</button>',
+        body: cxTags(v.tags) + (v.common.length ? '<p class="cx-com"><b>共通点</b>' + dots(v.common) + '</p>' : '') + '<div class="cx-r1">' + profBtn(p, 'プロフィール') + xBtn(p, c.id) + pairRow(c.id, 'mates') + '</div>' });
     }).join('') + moreBtn(l.length, u.n);
   }
   function cxMatesTab() {
-    var u = cxUi(), n = C.visibleCompanions(S, S.me).length;
-    return '<section class="cx-sec"><div class="cx-sh"><h2>あなたの旅の仲間</h2><span class="cx-date">' + n + '人</span></div><div class="cx-find">' + ISEARCH + '<input id="cxq" type="search" enterkeyhint="search" autocomplete="off" maxlength="30" placeholder="名前で探す" aria-label="旅の仲間を名前で探す" value="' + esc(u.q) + '"><button class="cx-clear" data-act="cx-clear" aria-label="検索をクリア"' + (u.q ? '' : ' hidden') + '>×</button></div><div id="cxMates">' + cxMatesList() + '</div>' + (n ? '<p class="faint">相性レポートで、お互いの考え方や関わり方を知ることができます。</p>' : '') + '</section>';
+    var u = cxUi();
+    return '<section class="cx-sec" aria-label="旅の仲間"><div class="cx-find">' + ISEARCH + '<input id="cxq" type="search" enterkeyhint="search" autocomplete="off" maxlength="30" placeholder="名前で探す" aria-label="旅の仲間を名前で探す" value="' + esc(u.q) + '"><button class="cx-clear" data-act="cx-clear" aria-label="検索をクリア"' + (u.q ? '' : ' hidden') + '>×</button></div><div id="cxMates">' + cxMatesList() + '</div></section>';
   }
   function connectPhase1() {
     if (guest()) return { title: '', body: '<div class="page"><p class="kicker">CONNECTIONS</p><h1 class="ttl">つながり</h1><p class="muted">あなたのページに届いた「共感した」「仲良くしたい」と、旅の仲間がここに並びます。</p>' + meaningBox() + '<a class="btn block" href="#/login">ログイン</a></div>' };
-    var u = cxUi(), n = C.reactionCards(S, S.me, 'in', 'all').counts.all, m = C.visibleCompanions(S, S.me).length;
-    var tab = function (k, label) { return '<button role="tab" id="cxt-' + k + '" data-act="cx-tab" data-tab="' + k + '" aria-selected="' + (u.tab === k) + '" aria-controls="cxPanel">' + label + '</button>'; };
-    var h = '<div class="page conn2"><div class="cx-head"><div><p class="kicker">CONNECTIONS</p><h1 class="ttl">つながり<button class="info-btn" data-act="conn-info" aria-label="つながりについて">' + I.info + '</button></h1></div><button class="cx-search" data-act="cx-search" aria-label="旅の仲間を名前で探す">' + ISEARCH + '</button></div>' +
-      '<div class="cx-tabs2" role="tablist" aria-label="つながり">' + tab('intro', '今日の紹介') + tab('react', '届いた反応' + (n ? '<b class="cx-badge">' + n + '</b>' : '')) + tab('mates', '旅の仲間' + (m ? '<small>' + m + '</small>' : '')) + '</div>' +
+    var u = cxUi(), n = C.reactionCards(S, S.me, 'in', 'all').people, m = C.visibleCompanions(S, S.me).length;
+    if (!render.keep) UI.cxNew = null;
+    var fresh = n && Object.keys(cxUnread()).length;
+    var tab = function (k, label, c, dot) { return '<button role="tab" id="cxt-' + k + '" data-act="cx-tab" data-tab="' + k + '" aria-selected="' + (u.tab === k) + '" aria-controls="cxPanel"><span>' + label + '</span>' + (c ? '<span class="n">' + c + '</span>' : '') + (dot ? '<i class="cx-un"></i><span class="vh">未読あり</span>' : '') + '</button>'; };
+    var h = '<div class="page conn2"><div class="cx-head"><h1 class="ttl">つながり</h1><button class="cx-info" data-act="conn-info" aria-label="つながりについて">' + I.info + '</button></div>' +
+      '<div class="cx-tabs2" role="tablist" aria-label="つながり">' + tab('intro', '今日の紹介') + tab('react', '届いた反応', n, fresh && u.tab !== 'react') + tab('mates', '旅の仲間', m) + '</div>' +
       (LIVE.stale ? '<div class="cx-err" role="alert"><span>最新の情報を取得できませんでした。</span><button class="cxb" data-act="cx-reload"><span>再読み込み</span></button></div>' : '') +
       '<div id="cxPanel" role="tabpanel" aria-labelledby="cxt-' + u.tab + '">' + (u.tab === 'react' ? cxReactTab() : u.tab === 'mates' ? cxMatesTab() : cxIntroTab()) + '</div></div>';
     return { title: '', body: h };
@@ -4708,19 +4698,11 @@
   }
   function cxAct(a, el, to) {
     var u = cxUi(), top = function () { u.y = 0; u.n = CX_PAGE; cxSave(); render.keep = true; render(); window.scrollTo(0, 0); };
-    if (a === 'cx-tab') { u.tab = el.getAttribute('data-tab'); top(); var tb = document.getElementById('cxt-' + u.tab); if (tb) tb.focus({ preventScroll: true }); return true; }
-    if (a === 'cx-all' || a === 'cx-in') { u.tab = 'react'; u.dir = 'in'; u.kind = 'all'; top(); return true; }
-    if (a === 'cx-row') {
-      u.tab = 'react'; u.dir = 'in'; u.kind = 'all'; u.n = CX_PAGE;
-      var at = C.reactionCards(S, S.me, 'in', 'all').list.map(function (c) { return c.id; }).indexOf(to); if (at >= u.n) u.n = at + 1;
-      render.keep = true; render(); var c = document.getElementById('cx-' + to);
-      if (c) { window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 72); var f = c.querySelector('.cx-name'); if (f) f.focus({ preventScroll: true }); }
-      return true;
-    }
+    if (a === 'cx-tab') { u.tab = el.getAttribute('data-tab'); if (u.tab === 'react') UI.cxNew = null; top(); var tb = document.getElementById('cxt-' + u.tab); if (tb) tb.focus({ preventScroll: true }); return true; }
+    if (a === 'cx-in') { u.tab = 'react'; u.dir = 'in'; u.kind = 'all'; top(); return true; }
     if (a === 'cx-dir' || a === 'cx-kind') { u[a === 'cx-dir' ? 'dir' : 'kind'] = el.getAttribute('data-v'); u.n = CX_PAGE; cxSave(); rerenderKeep(); var nb = root.querySelector('[data-act="' + a + '"][data-v="' + el.getAttribute('data-v') + '"]'); if (nb) nb.focus({ preventScroll: true }); return true; }
-    if (a === 'cx-step') { var n = cxIntros().length, d = el.getAttribute('data-d'); if (n) u.i = (u.i + (+d) + n) % n; cxSave(); rerenderKeep(); var sb = root.querySelector('[data-act="cx-step"][data-d="' + d + '"]'); if (sb) sb.focus({ preventScroll: true }); return true; }
+    if (a === 'cx-step') { var n = cxIntros().length, d = +el.getAttribute('data-d'); u.i = Math.max(0, Math.min(n - 1, u.i + d)); cxSave(); rerenderKeep(); var sb = root.querySelector('[data-act="cx-step"][data-d="' + d + '"]:not(:disabled)') || root.querySelector('.cx-card .cx-name'); if (sb) sb.focus({ preventScroll: true }); var cd = root.querySelector('.cx-sec'); if (cd && cd.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, cd.getBoundingClientRect().top + window.scrollY - 72)); return true; }
     if (a === 'cx-next') { u.n += CX_PAGE; cxSave(); rerenderKeep(); return true; }
-    if (a === 'cx-search') { u.tab = 'mates'; top(); var q = document.getElementById('cxq'); if (q) q.focus(); return true; }
     if (a === 'cx-clear') { u.q = ''; cxSave(); rerenderKeep(); var q2 = document.getElementById('cxq'); if (q2) q2.focus(); return true; }
     if (a === 'cx-reload') { el.disabled = true; cxRefresh(true); return true; }
     if (a === 'pair-open') { pxOpen(to); return true; }

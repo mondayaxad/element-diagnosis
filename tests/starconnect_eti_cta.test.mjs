@@ -65,6 +65,6 @@ test('画面：取得中・失敗・保存待ち・旧版・邪眼だけ・公�
   only(d.notSaved, [1, '', 0]); only(d.saved, [0, '', 1]); only(d.switched, [1, '', 0]);
   assert.equal(d.report.none, false); assert.equal(d.report.unk, false); assert.ok(d.report.rank >= 6); assert.equal(d.report.multi.length, 6);
   d.report.multi.forEach((t) => assert.match(t, /高い|まあまあ|工夫しだい/));
-  assert.match(d.cxinfo['水瀬'][0], /冒険ランク.*60.*世界ランク.*8.*アジア.*PC \/ iOS.*21:00〜23:59.*VC可/); assert.equal(d.cxinfo['水瀬'][2], 'A'); assert.deepEqual(d.cxinfo['紫苑'].slice(2), ['SPAN', '未掲載']);
+  for (const n of ['水瀬', '紫苑']) assert.deepEqual(d.cxinfo[n].slice(0, 2), ['', ''], '一覧にプレイヤー情報の表・年齢を置かない（指示書 v3.0。プロフィールには残す）'); assert.equal(d.cxinfo['水瀬'][2], 'A'); assert.equal(d.cxinfo['紫苑'][2] || null, null, 'X が無い人には枠ごと出さない');
   assert.equal(d.cxOver.x, 0); assert.equal(d.profX, 1); assert.equal(d.profBasic, 1);
 });

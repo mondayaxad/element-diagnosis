@@ -47,11 +47,11 @@ const run = (part) => { if (!built) { buildDist(); built = {}; ['a', 'b', 'c'].f
 test('画面1：紹介・反応・仲間の表示、戻った時の復元、相性のシート、支払いを勝手に始めない', { timeout: 200000 }, async () => {
   const i = await run('a'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);
   assert.deepEqual(i.first, ['state', 'pair-list'], '最初の読み込みは二重にしない');
-  assert.match(i.t1, /新着の反応.*今日の星縁.*共通点 同じ推し・放浪者・世界探索・夜に活動.*1 \/ 3人.*旅の仲間 3人/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入/);
+  assert.match(i.t1, /届いた反応 5.*旅の仲間 3 今日の星縁.*氷元素 · 凍眼者.*あなたとの共通点 放浪者推し · 世界探索 · 夜中心.*プロフィールを見る.*二人の相性を確かめる 1 \/ 3 次の旅人$/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入|冒険ランク|世界ランク|未掲載|まだ登録されていません/);
   assert.equal(i.xHref, 'https://x.com/demo_rin'); assert.notEqual(i.id1, i.id2); assert.equal(i.id2back, i.id2); assert.equal(i.id2reload, i.id2);
-  assert.match(i.rowTab, /届いた反応/); assert.equal(i.kindHeart, 2); assert.match(i.out, /あなたが送った反応/);
-  assert.equal(i.searchFocus, 'cxq'); assert.match(i.none, /当てはまる旅の仲間はいません/); assert.deepEqual(i.hit, ['伊織']); assert.equal(i.cleared, 3);
-  assert.match(i.t3, /相性レポートを読む/); assert.match(i.t3, /決済状況を確認/);
+  assert.match(i.rowTab, /届いた反応/); assert.equal(i.kindHeart, 2); assert.equal((i.out.match(/旅の仲間 (決済|相性)/g) || []).length, 3); assert.equal(i.dot, 1); assert.deepEqual(i.merged, ['仲良くしたい', '共感'], '同じ人のスターと共感は1枚');
+  assert.equal(i.search, 1, '見出しの検索は置かない（旅の仲間のタブの中だけ）'); assert.match(i.none, /当てはまる旅の仲間はいません/); assert.deepEqual(i.hit, ['伊織']); assert.equal(i.cleared, 3);
+  assert.match(i.t3, /レポートを読む/); assert.match(i.t3, /決済状況を確認/);
   assert.deepEqual(i.pairOps, ['pair-quote'], '開くだけでは状況の確認だけ'); assert.equal(i.payOps, 0);
   assert.match(i.s04, /水瀬さんとの相性.*プロフィールの共通点.*話しかけるなら.*購入前に見本を読む.*税込1,000円/);
   assert.equal(i.sampleHash, '#/pairsample'); assert.match(i.afterSample, /^水瀬さんとの相性/); assert.equal(i.confirmHash, '#/pair/SLUG'); assert.match(i.confirm, /税込総額 1,000円/); assert.match(i.afterConfirm, /^水瀬さんとの相性/);
@@ -63,7 +63,7 @@ test('画面2：仲間になる前・送信の確定・失敗時に戻る・上�
   assert.match(i.s05, /お互いにスターを送ると旅の仲間になります。ほかの利用条件も満たすと購入できます/); assert.doesNotMatch(i.s05, /円/);
   assert.equal(i.starOps.filter((o) => o.startsWith('apply')).length, 1, '二重に押しても1回'); assert.equal(i.pending, '送信中…'); assert.equal(i.toastBefore, false); assert.equal(i.sent, 'スター送信済み'); assert.equal(i.starToast, true);
   assert.equal(i.failBack, '共感する'); assert.equal(i.failOff, false); assert.match(i.quoteFail, /確認できませんでした/); assert.doesNotMatch(i.quoteFail, /円/); assert.match(i.quoteRetry, /スター送信済み/);
-  assert.equal(i.mutual, true); assert.match(i.matesAfter, /4/); assert.equal(i.withdrawn, 0); assert.equal(i.unpub, 0); assert.match(i.unpubPager, /2人/); assert.match(i.bootFail, /再読み込み/);
+  assert.equal(i.mutual, true); assert.match(i.matesAfter, /4/); assert.equal(i.withdrawn, 0); assert.equal(i.unpub, 0); assert.match(i.unpubPager, /2 \/ 2/); assert.match(i.bootFail, /再読み込み/);
   assert.match(i.empty2, /今日の紹介を見る/); assert.match(i.empty3, /お互いにスターを送ると、ここに旅の仲間が並びます 届いた反応を見る/);
   assert.deepEqual(i.limit, ['共感する:false', '仲良くしたい:true'], '上限の操作だけ止める'); assert.match(i.limitNote, /1日3人まで/); assert.match(i.undiagSheet, /元素診断をする/); assert.doesNotMatch(i.undiagSheet, /円/);
 });

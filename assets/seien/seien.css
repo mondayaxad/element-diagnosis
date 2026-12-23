@@ -3514,82 +3514,80 @@ img.sh-thumb.sc-pcover { width: 40px; height: 60px; border-radius: 4px; }
 .fav63-mi { grid-column: 1; grid-row: 1; align-self: end; margin-bottom: 6px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
 .fav63-mi img { width: 30px; height: 30px; object-fit: contain; }
 
-/* ---------- つながり v2：今日の紹介／届いた反応／旅の仲間（色は既存のテーマの変数から作る） ---------- */
-/* 面・線・選択の色は、ページのテーマ（夜紺・白銀・元素カラー）の配色をそのまま使う。本人の元素の色（--ac）は混ぜない（夜紺なのに緑っぽく見えるため） */
-.conn2, .px { --cxc: var(--surface); --cxd: var(--bg2); --cxl: var(--line2); --cxa: var(--silver); --cxs: var(--surface3); }
-.conn2 { animation: none; padding: 6px clamp(12px, 4.36vw, 20px) 24px; font-size: 14px; }
-.conn2 .faint { font-size: 12.5px; }
-.cx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cx-head .ttl { display: flex; align-items: center; margin: 0; font-size: 28px; }
-.cx-search { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--cxl); background: none; color: var(--text); }
-.cx-tabs2 { display: flex; margin: 10px 0 18px; border-bottom: 1px solid var(--cxl); }
-.cx-tabs2 button { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--sub); font-size: 14px; white-space: nowrap; }
-.cx-tabs2 button[aria-selected="true"] { color: var(--cxa); border-bottom-color: var(--cxa); font-weight: 700; }
-.cx-tabs2 small { font-size: 12px; color: var(--sub); font-weight: 400; }
-.cx-badge { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--gold); color: var(--on); font-size: 11.5px; font-weight: 700; }
+/* ---------- つながり v3：今日の紹介／届いた反応／旅の仲間（見本：指示書 v3.0 の 01〜03。390px で見本と同じ寸法） ---------- */
+/* 面・線・選択の色は、ページのテーマ（夜紺・白銀・元素カラー）の配色をそのまま使う。本人の元素の色（--ac）は混ぜない */
+.conn2, .px { --cxc: var(--surface); --cxd: var(--bg2); --cxl: var(--line2); --cxa: var(--silver); --cxs: color-mix(in srgb, var(--text) 8%, var(--surface)); --cxo: var(--sub); }
+.conn2 { animation: none; padding: 6px clamp(12px, 4.62vw, 20px) 28px; font-size: 14px; }
+.conn2 .faint { font-size: 13px; color: var(--sub); }
+.cx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 0 2px; }
+.cx-head .ttl { margin: 0; font-size: 26px; }
+.cx-info { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--sub); } .cx-info svg { width: 22px; height: 22px; }
+.cx-tabs2 { display: flex; gap: 6px; margin: 8px 0 18px; }
+.cx-tabs2 button { position: relative; flex: 1 1 0; min-width: 0; min-height: 45px; padding: 4px; display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 7px; border: 1px solid var(--cxl); border-radius: 11px; background: var(--cxc); color: var(--sub); font-size: 14px; font-weight: 700; line-height: 1.35; }
+.cx-tabs2 button span { white-space: nowrap; }
+.cx-tabs2 button[aria-selected="true"] { background: var(--cxa); border-color: var(--cxa); color: var(--on); }
+.cx-un { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--heart); } .cx-tabs2 .cx-un { position: absolute; top: 6px; right: 7px; }
 .cx-sec { margin: 0 0 22px; }
-.cx-sh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-.cx-sh h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: .04em; }
-.cx-date { font-family: var(--serif); font-size: 16px; color: var(--gold); font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
-.cx-lead { margin: -4px 0 10px; font-size: 12.5px; color: var(--sub); }
-.cx-more { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 8px; border: 0; background: none; color: var(--cxa); font-size: 13.5px; white-space: nowrap; }
-.cx-more svg { width: 16px; height: 16px; }
-.cx-box, .cx-card { display: block; width: 100%; border: 1px solid var(--cxl); border-radius: 13px; background: var(--cxc); overflow: hidden; }
-.cx-card { margin-bottom: 12px; scroll-margin-top: 72px; }
-.cx-new { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 0; background: none; text-align: left; color: var(--text); }
-.cx-new + .cx-new { border-top: 1px solid var(--line); }
-.cx-box.cx-new { border: 1px solid var(--cxl); background: var(--cxc); }
-.cx-new .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.cx-new .t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cx-new .t > span:not(.cx-rx) { font-size: 12.5px; color: var(--sub); }
-.cx-new small { flex: none; font-size: 12px; color: var(--sub); }
-.cx-new > svg { width: 17px; height: 17px; color: var(--sub); }
-.cx-new .av { --s: 42px; }
-.cx-avs { display: flex; flex: none; } .cx-avs .av + .av { margin-left: -12px; }
-.cx-rx { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
-.cx-rx svg { width: 15px; height: 15px; } .cx-rx.star { color: var(--gold); } .cx-rx.heart { color: var(--heart); }
-.cx-body { padding: 12px; }
-.cx-top { display: flex; align-items: flex-start; gap: 12px; }
-.cx-ava { flex: none; border-radius: 50%; text-decoration: none; } .cx-ava .av { --s: 54px; border-color: color-mix(in srgb, var(--pac, var(--ac)) 60%, var(--line2)); }
-.cx-id { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 1px; }
-.cx-name { min-height: 28px; max-width: 100%; font-size: 17px; font-weight: 700; line-height: 1.55; text-decoration: none; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cx-h { max-width: 100%; font-size: 12.5px; color: var(--sub); overflow-wrap: anywhere; }
-.cx-type { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--text)); }
-.cx-type svg { width: 15px; height: 15px; }
-.cx-side { flex: none; display: grid; justify-items: end; gap: 2px; max-width: 46%; text-align: right; } .cx-side small { font-size: 12px; color: var(--sub); }
-.cx-dot { width: 44px; height: 32px; margin: 0 -8px 0 0; border: 0; background: none; color: var(--sub); font-size: 18px; position: relative; } .cx-dot::after { content: ""; position: absolute; inset: -6px 0; }
-.cx-line { margin: 8px 0 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.cx-tags { margin: 5px 0 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--sub); }
-.cx-rsn { margin: 6px 0 0; font-size: 12.5px; color: var(--sub); }
-.cx-why { margin-top: 10px; padding: 9px 11px; border: 1px solid var(--cxl); border-radius: 9px; background: var(--cxd); }
-.cx-why p { margin: 0; display: flex; align-items: flex-start; gap: 7px; font-size: 13.5px; line-height: 1.6; } .cx-why p + p { margin-top: 3px; }
-.cx-why em { font-style: normal; display: inline-block; } .cx-why b { flex: none; color: var(--cxa); } .cx-why svg { width: 16px; height: 16px; margin-top: 3px; color: var(--cxa); } .cx-why .w { font-size: 12.5px; color: var(--sub); } .cx-why .w svg { color: var(--sub); margin-top: 2px; } .cx-why i { font-style: normal; margin: 0 4px; }
-.cx-r1, .cx-r2 { display: flex; gap: 8px; margin-top: 10px; } .cx-r2 { margin-top: 8px; } .cx-r2 > * { flex: 1 1 0; }
-.cxb { min-width: 0; min-height: 46px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--cxl); border-radius: 9px; background: var(--cxd); color: var(--text); font-size: 13.5px; line-height: 1.35; text-decoration: none; }
-.cxb svg { width: 17px; height: 17px; }
-.cxb.prof { flex: 1 1 auto; } .cxb.x { flex: 0 0 auto; min-width: 52px; } .cx-r1:not(.cx-r3) .cxb.x { min-width: 30%; }
-.cx-rm .cxb.x { flex: 0 0 36%; }
-.cxb.heart { border-color: color-mix(in srgb, var(--heart) 45%, transparent); background: color-mix(in srgb, var(--heart) 13%, var(--cxd)); color: color-mix(in srgb, var(--heart) 80%, var(--text)); }
-.cxb.star { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 14%, var(--cxd)); color: color-mix(in srgb, var(--gold) 82%, var(--text)); }
-.cxb.star.main { background: var(--cxa); border-color: var(--cxa); color: var(--on); font-weight: 700; } .cx-r3 .cxb.star { flex: 1 1 auto; }
+.cx-sh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 6px; padding: 0 2px; }
+.cx-sh h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: .02em; }
+.cx-date { font-size: 14px; color: var(--sub); }
+.cx-box, .cx-card { display: block; width: 100%; border: 1px solid var(--cxl); border-radius: 18px; background: var(--cxc); }
+.cx-card { margin-bottom: 12px; padding: 15px 15px 9px; scroll-margin-top: 72px; } .cx-card.intro { padding: 17px 15px 8px; }
+.cx-top { display: flex; align-items: center; gap: 13px; }
+.cx-ava { flex: none; border-radius: 50%; text-decoration: none; } .cx-ava .av { --s: 46px; } .cx-card.intro .cx-ava .av { --s: 60px; }
+.cx-id { flex: 1; min-width: 0; }
+.cx-nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.cx-name { min-width: 0; max-width: 100%; font-size: 16px; font-weight: 700; line-height: 1.5; text-decoration: none; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .cx-card.intro .cx-name { font-size: 20px; }
+.cx-h { max-width: 100%; font-size: 13.5px; color: var(--sub); overflow-wrap: anywhere; }
+.cx-type { display: flex; align-items: center; gap: 7px; margin-top: 1px; font-size: 13px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere; } .cx-type svg { width: 16px; height: 16px; } .cx-card:not(.intro) .cx-type svg { display: none; }
+.cx-card.intro .cx-type { font-size: 14px; color: var(--cxa); }
+.cx-side { flex: none; align-self: flex-start; } .cx-side small { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.8; color: var(--sub); }
+.cx-dot { width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; background: none; color: var(--sub); font-size: 20px; }
+.cx-line { margin: 15px 0 0; font-size: 15px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cx-line.own { margin-top: 5px; font-size: 14px; -webkit-line-clamp: 2; } .cx-line.own span { margin-right: 8px; font-size: 13px; color: var(--sub); }
+.cx-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 13px 0 0; padding: 0; list-style: none; } .cx-card:not(.intro) .cx-tags { margin-top: 9px; }
+.cx-tags li { max-width: 100%; padding: 3px 10px; border-radius: 999px; background: var(--cxs); color: var(--text); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.cx-why { margin-top: 15px; padding: 11px 12px 12px; border-radius: 10px; background: var(--cxs); }
+.cx-why h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-family: var(--sans); font-size: 13.5px; font-weight: 700; color: var(--cxa); } .cx-why h3 svg { width: 18px; height: 18px; }
+.cx-why p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.cx-why span, .cx-style span span, .cx-style .w span, .cx-com span { display: inline-block; } .conn2 i { font-style: normal; } .cx-why i, .cx-style i, .cx-com i { margin: 0 4px; white-space: pre; }
+.cx-style { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin-top: 13px; padding: 0 2px; } .cx-style p { margin: 0; line-height: 1.6; }
+.cx-style .s { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; color: var(--text); } .cx-style svg { width: 18px; height: 18px; margin-top: 2px; color: var(--sub); } .cx-style .w { margin-left: auto; font-size: 13px; color: var(--sub); }
+.cx-rxs { display: flex; flex-wrap: wrap; gap: 2px 22px; margin: 8px 0 0; } .cx-rx { display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 700; line-height: 1.5; } .cx-rx svg { width: 17px; height: 17px; } .cx-rx.star { color: var(--gold); } .cx-rx.heart { color: var(--heart); }
+.cx-rsn { margin: 3px 0 0; font-size: 14px; line-height: 1.6; color: var(--text); }
+.cx-com { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--cxa); } .cx-com b { margin-right: 12px; font-weight: 400; }
+.cx-r1, .cx-r2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .cx-card.intro .cx-r1 { margin-top: 12px; } .cx-card.intro .cx-r2 { margin-top: 11px; gap: 10px; } .cx-r2 > * { flex: 1 1 0; }
+.cxb { min-width: 0; min-height: 45px; padding: 4px 9px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--cxo); border-radius: 10px; background: none; color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; text-decoration: none; }
+.cxb svg { width: 17px; height: 17px; } .cxb.x svg { width: 18px; height: 18px; }
+.cxb.prof { flex: 1 1 105px; } .cxb.x { flex: 0 0 46px; } .cx-card.intro .cxb.x { flex: 0 0 63px; }
+.cx-card:not(.intro) .cx-r1 > :last-child:not(.x):not(.prof) { flex: 1.35 1 140px; }
+.cxb.prof.main { flex: 1 1 200px; border-color: var(--cxa); background: var(--cxa); color: var(--on); }
+.cxb.heart { border-color: var(--heart); color: var(--heart); } .cxb.star { border-color: var(--gold); color: var(--gold); }
+.cxb.star.main { background: var(--gold); color: var(--on); } .cxb.heart.main { background: var(--heart); color: var(--on); } .cxb.main svg { display: none; }
 .cxb.star.wide { width: 100%; min-height: 50px; font-size: 15px; margin-top: 4px; }
-.cxb:disabled { opacity: 1; color: var(--sub); background: transparent; border-color: var(--line); border-style: dashed; font-weight: 400; cursor: default; }
-.cx-limit { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--sub); }
-.cx-pair { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 0; border-top: 1px solid var(--cxl); background: var(--cxd); color: var(--cxa); font-size: 14.5px; font-weight: 700; text-align: left; text-decoration: none; }
-.cx-pair span { flex: 1; } .cx-pair svg { width: 19px; height: 19px; } .cx-pair.wait { color: var(--sub); font-weight: 400; }
-.cx-pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: -4px; } .cx-pager .cx-more:first-child { justify-self: start; padding: 0 8px 0 0; } .cx-pager .cx-more:last-child { justify-self: end; font-weight: 700; }
-.cx-dots { display: flex; align-items: center; gap: 6px; } .cx-dots em { font-style: normal; font-size: 12.5px; color: var(--sub); margin-right: 4px; } .cx-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line3); } .cx-dots i.on { width: 18px; background: var(--cxa); }
-.cx-none { padding: 18px 14px; text-align: center; } .cx-none p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; } .cx-none p:last-child { margin: 0; }
+.cxb.undo { font-size: 13px; font-weight: 400; border-color: var(--cxl); color: var(--sub); } .cxb.done { border-color: transparent; color: var(--gold); }
+.cxb:disabled { opacity: 1; color: var(--sub); background: transparent; border-color: var(--cxl); border-style: dashed; font-weight: 400; cursor: default; } .cxb:disabled svg { display: inline; }
+.cx-limit { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--sub); }
+.cx-pair { min-height: 45px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--gold); font-size: 15px; line-height: 1.4; text-align: center; text-decoration: none; }
+.cx-pair b { display: inline-flex; align-items: center; gap: 4px; } .cx-pair svg { width: 16px; height: 16px; }
+.cx-pair.intro { width: 100%; margin-top: 4px; }
+.cx-pair.react { width: 100%; margin-top: 4px; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 14px; } .cx-pair.react .q { font-size: 13px; color: var(--sub); } .cx-pair.react b { margin-left: auto; }
+.cx-pair.mates { padding: 4px 9px; border-radius: 10px; background: var(--gold); color: var(--on); font-size: 14px; }
+.cx-pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 2px; font-size: 14px; color: var(--cxa); }
+.cx-more { min-height: 44px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border: 0; background: none; color: var(--cxa); font-size: 14px; white-space: nowrap; } .cx-more svg { width: 15px; height: 15px; } .cx-more:first-child { justify-self: start; color: var(--sub); } .cx-more:last-child { justify-self: end; } .cx-more:disabled { visibility: hidden; }
+.cx-none { padding: 20px 15px; text-align: center; } .cx-none p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; } .cx-none p:last-child { margin: 0; }
 .cx-none > .cxb { min-width: 200px; }
 .cx-err { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 13px; font-size: 13px; }
-.cx-seg { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--cxl); border-radius: 11px; background: var(--cxd); }
-.cx-seg button { flex: 1 1 0; min-height: 44px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-size: 14px; } .cx-seg button[aria-checked="true"] { background: var(--cxs); color: var(--text); font-weight: 700; }
-.cx-chips { display: flex; gap: 6px; margin: 10px 0 8px; } .cx-chips button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--cxl); border-radius: 999px; background: none; color: var(--sub); font-size: 13px; white-space: nowrap; }
-.cx-chips svg { width: 15px; height: 15px; } .cx-chips .star svg { color: var(--gold); } .cx-chips .heart svg { color: var(--heart); } .cx-chips button[aria-checked="true"] { background: var(--cxs); border-color: var(--cxa); color: var(--text); font-weight: 700; }
-.cx-find { display: flex; align-items: center; gap: 8px; margin: 2px 0 14px; padding: 0 4px 0 12px; min-height: 48px; border: 1px solid var(--cxl); border-radius: 11px; background: var(--cxd); color: var(--sub); } .cx-find:focus-within { border-color: var(--cxa); }
-.cx-find input { flex: 1; min-width: 0; min-height: 46px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px; } .cx-find input::-webkit-search-cancel-button { display: none; }
+.cx-seg { display: flex; gap: 8px; margin-top: -5px; } .cx-seg button { flex: 1 1 0; min-height: 45px; border: 1px solid var(--cxl); border-radius: 10px; background: var(--cxc); color: var(--sub); font-size: 14px; font-weight: 700; }
+.cx-seg button[aria-checked="true"] { border-color: var(--cxa); background: color-mix(in srgb, var(--cxa) 9%, var(--cxc)); color: var(--cxa); }
+.cx-chips { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 8px 0 14px; } .cx-chips button { flex: 0 1 auto; min-height: 44px; padding: 0; border: 0; background: none; color: var(--sub); font-size: 14px; }
+.cx-chips button span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 7px; border-bottom: 2px solid transparent; white-space: nowrap; } .cx-chips svg { width: 16px; height: 16px; } .cx-chips button + button { margin-left: 12px; }
+.cx-chips button[aria-checked="true"] { color: var(--cxa); font-weight: 700; } .cx-chips button[aria-checked="true"] span { border-bottom-color: var(--cxa); }
+.cx-find { display: flex; align-items: center; gap: 10px; margin: -2px 0 16px; padding: 0 4px 0 16px; min-height: 46px; border: 1px solid var(--cxl); border-radius: 11px; background: var(--cxc); color: var(--sub); } .cx-find:focus-within { border-color: var(--cxa); }
+.cx-find input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px; } .cx-find input::placeholder { color: var(--sub); font-size: 14px; } .cx-find input::-webkit-search-cancel-button { display: none; }
 .cx-clear { width: 44px; height: 44px; border: 0; background: none; color: var(--sub); font-size: 20px; } .cx-clear[hidden] { display: none; }
 .cx-next { margin-bottom: 12px; }
+@media (max-width: 359px) { .cx-tabs2 { gap: 5px; } .cx-tabs2 button { font-size: 13px; padding: 4px 2px; gap: 0 4px; } .cx-chips button + button { margin-left: 0; } .cxb { padding: 4px 6px; } }
 html.sheet-lock { overflow: hidden; }
 .sheet:focus { outline: none; }
 .px-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .px-head .sheet-t { overflow-wrap: anywhere; }
@@ -3601,7 +3599,6 @@ html.sheet-lock { overflow: hidden; }
 .px-d { margin: 10px 0; font-size: 14px; line-height: 1.8; color: var(--sub); } .px-w { margin: 8px 0 14px; font-size: 14px; line-height: 1.8; color: var(--gold); }
 .px-s { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; color: var(--cxa); text-decoration: none; font-size: 14px; } .px-s svg { width: 16px; height: 16px; }
 .px .btn { margin-top: 8px; height: auto; min-height: 50px; padding-top: 8px; padding-bottom: 8px; line-height: 1.4; } .px .px-buy { background: var(--cxa); border-color: var(--cxa); color: var(--on); } .px-n { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--sub); }
-@media (max-width: 359px) { .cx-r3 { flex-wrap: wrap; } .cx-r3 .cxb.star { flex: 1 0 100%; } .cx-tabs2 button { font-size: 12.5px; gap: 4px; } .cx-chips button { font-size: 12px; padding: 0 5px; gap: 3px; } .cx-seg button { font-size: 13px; } .cx-r2 .cxb { padding: 0 6px; font-size: 13px; } }
 
 /* 未診断の本人への元素診断の案内（私のページの「私らしさ」。見本 docs/starconnect/cta） */
 .eti-cta { margin: 6px 0 10px; padding: 14px 15px 20px; border: 1px solid #43526a; border-radius: 14px; background: #101620; color: #f3f6fa; text-align: center; }
@@ -3622,22 +3619,4 @@ html.sheet-lock { overflow: hidden; }
 .eti-note p { margin: 0; } .eti-note .t { font-size: 14.5px; font-weight: 700; } .eti-note .d { margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--sub); }
 .eti-note .btn { margin-top: 12px; } .eti-note .row { flex-wrap: wrap; }
 .eti-jg { margin: 0 0 10px; text-align: center; } .eti-jg a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; color: var(--sub); } .eti-jg svg { width: 14px; height: 14px; }
-/* つながり：プレイヤー情報（項目名つき）・プロフィールタグ・X を載せていない人 */
-.cx-ag { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
-.cx-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: 1px; margin: 11px 0 0; padding: 0; list-style: none; border: 1px solid var(--cxl); border-radius: 10px; background: var(--cxd); overflow: hidden; }
-.cx-info li { min-width: 0; padding: 7px 10px; box-shadow: 0 0 0 1px var(--line); font-size: 14px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
-.cx-info li.w { grid-column: span 2; }
-.cx-info .k { display: block; font-size: 11.5px; color: var(--sub); }
-.cx-tags { list-style: none; padding: 0; margin: 9px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.cx-tags li { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 10px; border: 1px solid var(--cxl); border-radius: 999px; font-size: 13px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
-.cx-tags li svg { width: 14px; height: 14px; flex: none; color: var(--icon); } .cx-tags li.n { border-color: transparent; padding: 4px 2px; color: var(--sub); }
-.cx-noinfo { margin: 9px 0 0; font-size: 12.5px; color: var(--sub); }
-.cxb.x.off { color: var(--sub); background: transparent; border-style: dashed; font-weight: 400; font-size: 12.5px; }
-/* つながり：相性レポートの入口。押すと確認のシートが開くだけ（ここでは購入・送信をしない） */
-.cx-pair.buy { min-height: 74px; gap: 12px; padding: 12px; border-top: 1px solid var(--gold); background: linear-gradient(100deg, color-mix(in srgb, var(--gold) 20%, var(--cxc)), color-mix(in srgb, var(--gold) 7%, var(--cxc))); color: var(--text); font-weight: 400; }
-.cx-pair.buy > svg { flex: none; width: 26px; height: 26px; color: var(--gold); }
-.cx-pair.buy .t { min-width: 0; display: grid; gap: 2px; } .cx-pair.buy .t b { font-family: var(--serif); font-size: 17px; line-height: 1.4; } .cx-pair.buy .t small { font-size: 12.5px; line-height: 1.5; color: var(--sub); }
-.cx-pair.buy .go { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 8px 0 13px; border-radius: 999px; background: var(--gold); color: var(--on); font-size: 13.5px; font-weight: 700; white-space: nowrap; } .cx-pair.buy .go svg { width: 16px; height: 16px; }
-@media (max-width: 519px) { .cx-pair.buy { flex-wrap: wrap; } .cx-pair.buy .t { flex: 1 1 60%; } .cx-pair.buy .go { flex: 1 0 100%; justify-content: center; min-height: 46px; border-radius: 10px; font-size: 15px; } }
-html[data-theme="silver"] .cx-type { color: color-mix(in srgb, var(--tc, var(--sub)) 40%, var(--text)); }
-@media (max-width: 279px) { .cx-info li.w { grid-column: auto; } .cx-top { flex-wrap: wrap; } .cx-side { max-width: 100%; justify-items: start; text-align: left; } .cx-new { flex-wrap: wrap; } }   /* 200% に拡大した時 */
+@media (max-width: 279px) { .cx-top { flex-wrap: wrap; } .cx-tabs2 { flex-wrap: wrap; } .cx-tabs2 button { flex: 1 0 100%; } .cx-seg, .cx-pager { flex-wrap: wrap; } }   /* 200% に拡大した時 */
