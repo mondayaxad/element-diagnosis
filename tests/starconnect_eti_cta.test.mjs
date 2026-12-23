@@ -47,8 +47,8 @@ const run = (PART) => new Promise((res, rej) => { if (!built) { buildDist(); bui
 test('画面：未診断の本人だけに案内を1枚。幅320〜1280・表示と押下の計測は1回・無料の診断へ', async () => {
   const d = await run('a');
   assert.deepEqual(d.errs, []);
-  for (const w of [320, 390, 430, 1280]) { const x = d.w[w]; assert.equal(x.cta, 1); assert.equal(x.over, 0, '横のはみ出し ' + w); assert.deepEqual(x.box.clip, []); assert.deepEqual(x.box.img, [158, 158]); assert.ok(x.box.go[1] >= 52); }
-  for (const t of ['ELEMENT DIAGNOSIS', 'あなたは、どの元素？', '100の質問から、あなたの気質・行動・価値観を読み解きます。', '35のタイプ', '似ているキャラ', '無料で元素診断をする', '診断結果は、このページに飾れます。']) assert.ok(d.text.includes(t), t);
+  for (const w of [320, 390, 430, 1280]) { const x = d.w[w]; assert.equal(x.cta, 1); assert.equal(x.over, 0, '横のはみ出し ' + w); assert.deepEqual(x.box.clip, []); assert.deepEqual(x.box.img, [150, 150]); assert.ok(x.box.go[1] >= 52); }
+  for (const t of ['ELEMENT TYPE', 'あなたは、何元素？', 'あなたの性格や価値観から、35タイプの中で自分らしい元素と武器を見つけよう。', '無料で元素診断をする', '診断後は、旅人との相性も確かめられます。']) assert.ok(d.text.includes(t), t);
   const P = { kind: 'element', source: 'seien_mypage_undiagnosed' };
   assert.deepEqual(d.view, [{ name: 'diagnosis_cta_view', params: P }]); assert.deepEqual(d.click.ev, [{ name: 'diagnosis_click', params: P }]);
   assert.equal(d.click.path, '/'); assert.deepEqual(d.click.ops, [], '設定の変更・購入は起きない'); assert.equal(d.focus, 'solid');
@@ -65,6 +65,6 @@ test('画面：取得中・失敗・保存待ち・旧版・邪眼だけ・公�
   only(d.notSaved, [1, '', 0]); only(d.saved, [0, '', 1]); only(d.switched, [1, '', 0]);
   assert.equal(d.report.none, false); assert.equal(d.report.unk, false); assert.ok(d.report.rank >= 6); assert.equal(d.report.multi.length, 6);
   d.report.multi.forEach((t) => assert.match(t, /高い|まあまあ|工夫しだい/));
-  assert.match(d.cxinfo['水瀬'][0], /冒険ランク.*60.*世界ランク.*8.*アジア.*PC \/ iOS.*21:00〜23:59.*VC可/); assert.equal(d.cxinfo['水瀬'][2], 'A'); assert.deepEqual(d.cxinfo['紫苑'].slice(2), ['SPAN', '未掲載']);
+  for (const n of ['水瀬', '紫苑']) assert.deepEqual(d.cxinfo[n].slice(0, 2), ['', ''], '一覧にプレイヤー情報の表・年齢を置かない（指示書 v3.0。プロフィールには残す）'); assert.equal(d.cxinfo['水瀬'][2], 'A'); assert.equal(d.cxinfo['紫苑'][2] || null, null, 'X が無い人には枠ごと出さない');
   assert.equal(d.cxOver.x, 0); assert.equal(d.profX, 1); assert.equal(d.profBasic, 1);
 });

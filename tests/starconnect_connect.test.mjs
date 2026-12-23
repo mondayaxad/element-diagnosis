@@ -13,17 +13,36 @@ function world() {
   const s = C.initialState(require('../assets/seien/demo.json'), { sessionId: 't', me: 'B', profiles: require('../assets/seien/profiles.json') });
   return s;
 }
-test('今日の星縁：最大3人・同じ日は同じ人・対象外だけ外れる・翌日は未紹介の人を先に', () => {
+test('今日の星縁：最大3人・同じ日は同じ人・対象外になった人の枠だけ埋める・翌日は未紹介の人を先に', () => {
   const s = world(), me = s.me;
   const a = C.dailyIntros(s, me, '2026-12-23', null, []);
   assert.ok(a.ids.length > 0 && a.ids.length <= 3); assert.equal(new Set(a.ids).size, a.ids.length); assert.ok(!a.ids.includes(me));
   assert.deepEqual(C.dailyIntros(s, me, '2026-12-23', a.hist, []).ids, a.ids);
   const x = JSON.parse(JSON.stringify(s)); x.people[a.ids[0]].published = false;
-  assert.deepEqual(C.dailyIntros(x, me, '2026-12-23', a.hist, []).ids, a.ids.slice(1), '補充しない');
+  const y = C.dailyIntros(x, me, '2026-12-23', a.hist, []); assert.deepEqual(y.ids.slice(-2), a.ids.slice(1), 'ほかの2人は同じ順のまま'); assert.ok(!y.ids.includes(a.ids[0])); assert.equal(new Set(y.ids).size, y.ids.length);
+  assert.deepEqual(C.dailyIntros(x, me, '2026-12-23', y.hist, []).ids, y.ids, '埋めた後も固定');
   const b = C.dailyIntros(s, me, '2026-12-24', a.hist, []);
   const all = Object.keys(s.people).filter((id) => C.pickEligible(s, me, id));
   if (all.length >= a.ids.length + 2) assert.ok(!a.ids.includes(b.ids[0]));
   a.ids.forEach((id) => { const m = C.introMatch(s, me, id); assert.ok(m.reasons.length <= 3); });
+});
+// 指示書 v3.0 §7：架空の10人で、枠の役割・未入力の扱い・選びすぎの扱いを確かめる
+test('今日の星縁：1人目は人柄・2人目は楽しみ方・3人目は新しい人。7日間は重ならない。0人なら作らない', () => {
+  const base = world(), me = base.me, tpl = Object.keys(base.people).find((k) => C.pickEligible(base, me, k));
+  const mk = (n, f) => { const s = JSON.parse(JSON.stringify(base)), A = s.people[me], src = s.people[tpl]; s.people = { [me]: A }; Object.assign(A, { ptags: [], ptagsShow: true, oshi: [], play: [], hours: '' });
+    for (let i = 0; i < n; i++) { const p = s.people['x' + i] = JSON.parse(JSON.stringify(src)); Object.assign(p, { id: 'x' + i, slug: 'x-' + i, ptags: [], ptagsShow: true, oshi: [], play: [], hours: '', mood: null, welcome: {} }); if (!p.blocks.some((b) => b.id === 'likes' && b.show)) p.blocks = p.blocks.filter((b) => b.id !== 'likes').concat({ id: 'likes', show: true }); } if (f) f(s.people, A); return s; };
+  const s = mk(10, (P, A) => { Object.assign(A, { ptags: ['少人数が好き', '聞き上手', '誠実第一'], oshi: ['放浪者'], play: ['ゲーム内撮影', '世界探索'], hours: '21:00–24:00' });
+    P.x4.ptags = ['少人数が好き', '聞き上手', '誠実第一']; Object.assign(P.x7, { oshi: ['放浪者'], play: ['ゲーム内撮影', '世界探索'], hours: '22:00–24:00' }); });
+  const a = C.dailyIntros(s, me, '2026-12-23', null, ['x2']); assert.deepEqual(a.ids, ['x4', 'x7', 'x2']);
+  const seen = new Set(a.ids); let h = a.hist; for (const d of ['2026-12-24', '2026-12-25']) { const r = C.dailyIntros(s, me, d, h, []); r.ids.forEach((id) => { assert.ok(!seen.has(id), d); seen.add(id); }); h = r.hist; }
+  assert.equal(C.dailyIntros(s, me, '2026-12-26', h, []).ids.length, 3, '候補が少なければ、また紹介する');
+  assert.deepEqual(C.dailyIntros(mk(0), me, '2026-12-23', null, []).ids, []); assert.equal(C.dailyIntros(mk(1), me, '2026-12-23', null, []).ids.length, 1);
+  const m = (f) => C.introMatch(mk(1, f), me, 'x0').score, all = C.PTAG_GROUPS.flatMap((g) => g.i.map((x) => x[1]));
+  const one = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者']; }), many = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者', '鍾離']; A.play = P.x0.play = ['世界探索', 'ゲーム内撮影']; A.ptags = P.x0.ptags = ['聞き上手', 'マイペース', '誠実第一', '自由が好き', '少人数が好き', 'まずはリプから']; });
+  assert.ok(one < 0.5 && many > one, '1つだけの一致で高くしない');
+  const blank = m(() => {}), miss = m((P, A) => { A.oshi = ['放浪者']; P.x0.oshi = ['鍾離']; }); assert.ok(blank > miss, '未入力は合わない扱いにしない');
+  const pick = m((P, A) => { A.ptags = ['聞き上手', 'マイペース']; P.x0.ptags = ['聞き上手', 'マイペース']; }), spam = m((P, A) => { A.ptags = ['聞き上手', 'マイペース']; P.x0.ptags = all; }); assert.ok(pick > spam, 'たくさん選んだ人が有利にならない');
+  const hid = m((P, A) => { A.oshi = P.x0.oshi = ['放浪者', '鍾離']; P.x0.blocks = P.x0.blocks.filter((b) => b.id !== 'likes'); }); assert.ok(hid <= blank, '公開していない推しは使わない');
 });
 test('反応：相手ごとに1枚・件数は反応の数・ブロックした相手は出ない', () => {
   const s = world(), r = C.reactionCards(s, s.me, 'in', 'all');
@@ -47,11 +66,11 @@ const run = (part) => { if (!built) { buildDist(); built = {}; ['a', 'b', 'c'].f
 test('画面1：紹介・反応・仲間の表示、戻った時の復元、相性のシート、支払いを勝手に始めない', { timeout: 200000 }, async () => {
   const i = await run('a'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);
   assert.deepEqual(i.first, ['state', 'pair-list'], '最初の読み込みは二重にしない');
-  assert.match(i.t1, /新着の反応.*今日の星縁.*共通点 同じ推し・放浪者・世界探索・夜に活動.*1 \/ 3人.*旅の仲間 3人/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入/);
+  assert.match(i.t1, /届いた反応 5.*旅の仲間 3 今日の星縁.*氷元素 · 凍眼者.*あなたとの共通点 放浪者推し · 世界探索 · 夜中心.*プロフィールを見る.*二人の相性を確かめる 1 \/ 3 次の旅人$/); assert.doesNotMatch(i.t1 + i.t2 + i.t3, /購入|冒険ランク|世界ランク|未掲載|まだ登録されていません/);
   assert.equal(i.xHref, 'https://x.com/demo_rin'); assert.notEqual(i.id1, i.id2); assert.equal(i.id2back, i.id2); assert.equal(i.id2reload, i.id2);
-  assert.match(i.rowTab, /届いた反応/); assert.equal(i.kindHeart, 2); assert.match(i.out, /あなたが送った反応/);
-  assert.equal(i.searchFocus, 'cxq'); assert.match(i.none, /当てはまる旅の仲間はいません/); assert.deepEqual(i.hit, ['伊織']); assert.equal(i.cleared, 3);
-  assert.match(i.t3, /相性レポートを読む/); assert.match(i.t3, /決済状況を確認/);
+  assert.match(i.rowTab, /届いた反応/); assert.equal(i.kindHeart, 2); assert.equal((i.out.match(/旅の仲間 (決済|相性)/g) || []).length, 3); assert.equal(i.dot, 1); assert.deepEqual(i.merged, ['仲良くしたい', '共感'], '同じ人のスターと共感は1枚');
+  assert.equal(i.search, 1, '見出しの検索は置かない（旅の仲間のタブの中だけ）'); assert.match(i.none, /当てはまる旅の仲間はいません/); assert.deepEqual(i.hit, ['伊織']); assert.equal(i.cleared, 3);
+  assert.match(i.t3, /レポートを読む/); assert.match(i.t3, /決済状況を確認/);
   assert.deepEqual(i.pairOps, ['pair-quote'], '開くだけでは状況の確認だけ'); assert.equal(i.payOps, 0);
   assert.match(i.s04, /水瀬さんとの相性.*プロフィールの共通点.*話しかけるなら.*購入前に見本を読む.*税込1,000円/);
   assert.equal(i.sampleHash, '#/pairsample'); assert.match(i.afterSample, /^水瀬さんとの相性/); assert.equal(i.confirmHash, '#/pair/SLUG'); assert.match(i.confirm, /税込総額 1,000円/); assert.match(i.afterConfirm, /^水瀬さんとの相性/);
@@ -63,11 +82,22 @@ test('画面2：仲間になる前・送信の確定・失敗時に戻る・上�
   assert.match(i.s05, /お互いにスターを送ると旅の仲間になります。ほかの利用条件も満たすと購入できます/); assert.doesNotMatch(i.s05, /円/);
   assert.equal(i.starOps.filter((o) => o.startsWith('apply')).length, 1, '二重に押しても1回'); assert.equal(i.pending, '送信中…'); assert.equal(i.toastBefore, false); assert.equal(i.sent, 'スター送信済み'); assert.equal(i.starToast, true);
   assert.equal(i.failBack, '共感する'); assert.equal(i.failOff, false); assert.match(i.quoteFail, /確認できませんでした/); assert.doesNotMatch(i.quoteFail, /円/); assert.match(i.quoteRetry, /スター送信済み/);
-  assert.equal(i.mutual, true); assert.match(i.matesAfter, /4/); assert.equal(i.withdrawn, 0); assert.equal(i.unpub, 0); assert.match(i.unpubPager, /2人/); assert.match(i.bootFail, /再読み込み/);
+  assert.equal(i.mutual, true); assert.match(i.matesAfter, /4/); assert.equal(i.withdrawn, 0); assert.equal(i.unpub, 0); assert.match(i.unpubPager, /2 \/ 2/); assert.match(i.bootFail, /再読み込み/);
   assert.match(i.empty2, /今日の紹介を見る/); assert.match(i.empty3, /お互いにスターを送ると、ここに旅の仲間が並びます 届いた反応を見る/);
-  assert.deepEqual(i.limit, ['共感する:false', '仲良くしたい:true'], '上限の操作だけ止める'); assert.match(i.limitNote, /1日3人まで/); assert.match(i.undiagSheet, /元素診断をする/); assert.doesNotMatch(i.undiagSheet, /円/);
+  assert.deepEqual(i.limit, ['共感する:false', '仲良くしたい:true'], '上限の操作だけ止める'); assert.match(i.limitNote, /1日3人まで/); assert.match(i.undiagSheet, /あなたは、何元素？.*無料で元素診断をする/); assert.doesNotMatch(i.undiagSheet, /円/);
 });
 test('画面3：320・390・430・1280px で横にはみ出さず、押せる部分は44px以上', { timeout: 200000 }, async () => {
   const i = await run('c'); assert.equal(i.crash, undefined); assert.deepEqual(i.errs, []);
   for (const [w, o] of Object.entries(i.width)) { for (const k of ['intro', 'react', 'mates', 'sheet']) assert.deepEqual(o[k], [{ x: 0, bad: [] }, []], w + ' ' + k); assert.ok(o.bottom > 0, w + ' 下のタブに隠れない'); }
+});
+
+// 指示書 v3.0：見本と同じ状態（相互スターの初回・未診断）。開くだけでは決済もスターも起きない
+test('画面：相互スターの初回だけ旅の仲間のシート → 相性の確認。未診断の人は無料の診断へ（価格を出さない）', { timeout: 120000 }, async () => {
+  buildDist();
+  const i = await new Promise((ok, no) => execFile('node', ['scripts/starconnect-connect-shot.mjs'], { cwd: ROOT, env: { ...process.env, SCENARIO: 'starconnect-v3-scenario.mjs', SCALE: '1' }, timeout: 100000, maxBuffer: 1e7 }, (e, out) => { try { ok(JSON.parse(out.trim().split('\n').pop())); } catch { no(e); } }));
+  assert.equal(i.crash, undefined, i.crash); assert.deepEqual(i.errs, []);
+  assert.match(i.mu, /旅の仲間になりました 澪さんとあなたが大切にしていることや、心地よい距離感を知ってみませんか。 二人の相性を確かめる 相性レポート · 有料 澪さんのプロフィールを見る/); assert.doesNotMatch(i.mu, /円/);
+  assert.deepEqual(i.muPay, ['pair-quote']); assert.match(i.muPair, /購入前に見本を読む 相性レポートを購入する（税込1,000円）/);
+  assert.match(i.und, /あなたは、何元素？.*無料で元素診断をする/); assert.doesNotMatch(i.und, /円|購入/); assert.deepEqual(i.undOps, []);
+  for (const v of Object.values(i.over)) assert.deepEqual(v, { x: 0, bad: [] }); for (const v of Object.values(i.small)) assert.deepEqual(v, []);
 });

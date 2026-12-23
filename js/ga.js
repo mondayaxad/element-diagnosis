@@ -132,7 +132,7 @@
   function contentGroup(path) {
     var p = String(path || '/');
     if (/^\/jagan(\/|\.html$|$)/.test(p) || /^\/j\//.test(p)) return 'jagan';
-    if (/^\/(mypage|privacy|terms|tokushoho)(\.html)?\/?$/.test(p)) return 'shared';
+    if (/^\/(mypage|seien|privacy|terms|tokushoho)(\.html)?\/?$/.test(p)) return 'shared';
     if (/^\/(portal|starconnect|diagnosis|archive|service|about|contact)(\/|$)/.test(p)) return 'portal';
     return 'eti';
   }
