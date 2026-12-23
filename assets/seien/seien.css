@@ -3089,17 +3089,16 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .p4.r52 .r5-multi { display: grid; gap: 10px; margin: 8px 0; }
 .p4.r52 .r5-multi .mr { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
 .p4.r52 .r5-multi svg { width: 26px; height: 26px; fill: none; stroke: #9aa6b1; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.p4.r52 .r5-multi .mr.pub svg, .p4.r52 .r5-multi .mr.pub1 svg { stroke: #e0c890; }
-.p4.r52 .r5-multi .mr.diag svg { stroke: #b9a8ec; }
 .p4.r52 .r5-multi .t { margin: 0; color: #f2ecdc; font-size: 13px; font-weight: 700; }
-.p4.r52 .r5-multi .t em { font-style: normal; font-size: 10px; font-weight: 400; margin-left: 8px; padding: 1px 7px; border-radius: 9px; border: 1px solid currentColor; color: #9aa6b1; }
-.p4.r52 .r5-multi .pub .t em, .p4.r52 .r5-multi .pub1 .t em { color: #e0c890; }
-.p4.r52 .r5-multi .diag .t em { color: #b9a8ec; }
+.p4.r52 .r5-multi .t { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.p4.r52 .r5-multi .t em { flex: none; display: inline-flex; align-items: center; gap: 7px; font-style: normal; font-size: 12px; font-weight: 700; color: #9aa6b1; }
+.p4.r52 .r5-multi .lv { display: inline-flex; gap: 3px; }
+.p4.r52 .r5-multi .lv b { width: 14px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); }
+.p4.r52 .r5-multi .lv b.on { background: currentColor; }
+.p4.r52 .r5-multi .high svg { stroke: #e0c890; } .p4.r52 .r5-multi .high .t em { color: #e0c890; }
+.p4.r52 .r5-multi .mid svg { stroke: #9fc3dd; } .p4.r52 .r5-multi .mid .t em { color: #9fc3dd; }
 .p4.r52 .r5-multi .d { margin: 2px 0 0; color: #c3ccd5; font-size: 12px; }
 .p4.r52 .r5-multi .n { margin: 1px 0 0; color: #9aa6b1; font-size: 10.5px; }
-.p4.r52 .r5-mleg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 10.5px; color: #9aa6b1; margin: 10px 0 0; }
-.p4.r52 .r5-mleg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #9aa6b1; }
-.p4.r52 .r5-mleg .pub i { background: #e0c890; } .p4.r52 .r5-mleg .diag i { background: #b9a8ec; }
 .p4.r52 .r5-lists { display: grid; gap: 10px; margin: 14px 0 0; }
 .p4.r52 .r5-lists .ls { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.03); border-left: 3px solid #e0c890; }
 .p4.r52 .r5-lists .ls.each { border-left-color: #b9a8ec; } .p4.r52 .r5-lists .ls.unk { border-left-color: #6d7884; }
@@ -3602,3 +3601,28 @@ html.sheet-lock { overflow: hidden; }
 .px-s { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; color: color-mix(in srgb, var(--ac) 62%, var(--text)); text-decoration: none; font-size: 14px; } .px-s svg { width: 16px; height: 16px; }
 .px .btn { margin-top: 8px; height: auto; min-height: 50px; padding-top: 8px; padding-bottom: 8px; line-height: 1.4; } .px .px-buy { background: var(--cxa); border-color: var(--cxa); color: var(--on); } .px-n { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--sub); }
 @media (max-width: 359px) { .cx-r3 { flex-wrap: wrap; } .cx-r3 .cxb.star { flex: 1 0 100%; } .cx-tabs2 button { font-size: 12.5px; gap: 4px; } .cx-chips button { font-size: 12px; padding: 0 5px; gap: 3px; } .cx-seg button { font-size: 13px; } .cx-r2 .cxb { padding: 0 6px; font-size: 13px; } }
+
+/* 未診断の本人への元素診断の案内（私のページの「私らしさ」。見本 docs/starconnect/cta） */
+.eti-cta { margin: 6px 0 10px; padding: 14px 15px 20px; border: 1px solid #43526a; border-radius: 14px; background: #101620; color: #f3f6fa; text-align: center; }
+.eti-cta img { display: block; width: 158px; height: 158px; margin: 0 auto; object-fit: contain; }
+.eti-cta .en { margin: 4px 0 0; font-family: var(--f-body, "Noto Sans JP", sans-serif); font-size: 11.5px; letter-spacing: .17em; text-indent: .17em; color: #9aa9bd; }
+.eti-cta h3 { margin: 12px 0 0; padding: 0; border: 0; font-family: "Noto Sans JP", sans-serif; font-size: 26px; line-height: 1.4; font-weight: 700; letter-spacing: .02em; color: #fff; word-break: keep-all; }
+.eti-cta .lead { margin: 10px 0 0; font-size: 14px; line-height: 1.7; color: #e3e9f0; }
+.eti-cta ul { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 0; padding: 0; list-style: none; }
+.eti-cta li { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 3px 2px; font-size: 12.5px; line-height: 1.5; color: #f3f6fa; word-break: keep-all; }
+.eti-cta li + li { border-left: 1px solid #3a4759; }
+.eti-cta .go { position: relative; display: flex; align-items: center; justify-content: center; min-height: 54px; margin: 24px 0 0; padding: 10px 40px; border-radius: 10px; background: linear-gradient(90deg, #afcde9, #b3e5d5); color: #0e1822; font-size: 17px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.eti-cta .go svg { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: #0e1822; }
+.eti-cta .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.eti-cta .nt { margin: 14px 0 0; font-size: 12.5px; line-height: 1.6; color: #aab4c0; }
+@media (max-width: 359px) { .eti-cta h3 { font-size: 24px; } .eti-cta li { font-size: 12px; } .eti-cta .go { font-size: 16px; padding: 10px 34px; } }
+@media (max-width: 279px) { .eti-cta { padding-left: 10px; padding-right: 10px; } .eti-cta ul { grid-template-columns: 1fr; } .eti-cta li + li { border-left: 0; } .eti-cta .go { padding: 10px 28px 10px 12px; } .eti-cta .go svg { right: 8px; } }   /* 200% に拡大した時 */
+.eti-note { margin: 6px 0 10px; padding: 16px 15px; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 14px; }
+.eti-note p { margin: 0; } .eti-note .t { font-size: 14.5px; font-weight: 700; } .eti-note .d { margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--sub); }
+.eti-note .btn { margin-top: 12px; } .eti-note .row { flex-wrap: wrap; }
+.eti-jg { margin: 0 0 10px; text-align: center; } .eti-jg a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; color: var(--sub); } .eti-jg svg { width: 14px; height: 14px; }
+/* つながり：プレイヤー情報と、X を載せていない人 */
+.cx-ag { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+.cx-info { display: flex; flex-wrap: wrap; gap: 5px 6px; margin: 9px 0 0; padding: 0; list-style: none; }
+.cx-info li { padding: 3px 8px; border: 1px solid var(--cxl); border-radius: 6px; font-size: 12.5px; line-height: 1.5; color: var(--text); }
+.cxb.x.off { color: var(--sub); background: transparent; border-style: dashed; font-weight: 400; font-size: 12.5px; }

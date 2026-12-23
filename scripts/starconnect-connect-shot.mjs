@@ -104,6 +104,6 @@ async function open(w = 390, h = 844, scale = 1) {
   return g;
 }
 const since = async (fn) => { const n = ops.length; await fn(); return ops.slice(n); };
-const { default: scenario } = await import(pathToFileURL(path.join(REPO, 'scripts/starconnect-connect-scenario.mjs')).href);
-try { await scenario({ open, info, ops, fail, ID, db, stripe, star, heart, row, since, call, ORIGIN, base, as: (t) => { AS = t; }, setHold: (h) => { hold = h; } }); } catch (e) { info.crash = String(e.stack || e).slice(0, 900); info.ops = ops.slice(-12); }
+const { default: scenario } = await import(pathToFileURL(path.join(REPO, 'scripts', path.basename(process.env.SCENARIO || 'starconnect-connect-scenario.mjs'))).href);
+try { await scenario({ member, open, info, ops, fail, ID, db, stripe, star, heart, row, since, call, ORIGIN, base, as: (t) => { AS = t; }, setHold: (h) => { hold = h; } }); } catch (e) { info.crash = String(e.stack || e).slice(0, 900); info.ops = ops.slice(-12); }
 console.log(JSON.stringify(info)); await browser.close(); srv.close(); process.exit(0);
