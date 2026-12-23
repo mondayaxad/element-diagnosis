@@ -12,10 +12,13 @@ const UNIQUE = {
   sc_pair_orders: [['pair_key', { status: 'paid' }], ['buyer_profile', 'subject_profile', { status: 'pending' }], ['stripe_checkout_session_id']],
   sc_pair_copies: [['order_id', 'viewer_profile']],
   sc_payment_events: [['event_id']],
+  sc_report_consents: [['owner_profile']],
+  sc_report_orders: [['buyer_profile', 'subject_profile', { status: 'paid' }], ['buyer_profile', 'subject_profile', { status: 'pending' }], ['stripe_checkout_session_id']],
 };
 const DEFAULTS = {
   sc_profiles: () => ({ id: crypto.randomUUID(), body: {}, x_url: null, published: false, listed: false, pair_visibility: 'private', pair_consent_at: null, public_version: 0, card_image_path: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
   sc_pair_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null, facts: {}, snapshot: null }),
+  sc_report_orders: () => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), paid_at: null, stripe_checkout_session_id: null }),
   sc_pair_copies: () => ({ refused_at: null, content: null, fixed_at: null, created_at: new Date().toISOString() }),
 };
 

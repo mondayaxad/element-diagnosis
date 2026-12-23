@@ -11,8 +11,8 @@ export default async function ({ open, info, ops, fail, ID, db, stripe, star, ro
     await p.reload(); await p.waitForSelector('.conn2'); await p.waitForTimeout(600); info.id2reload = await p.locator('#cxPanel .cx-card').getAttribute('id');
     info.dot = await p.locator('#cxt-react .cx-un').count(); await g.tab('react'); info.rowTab = await p.locator('[role=tab][aria-selected=true]').innerText(); info.merged = await p.locator(`#cx-${ID.s1} .cx-rx`).allInnerTexts();
     await p.evaluate(() => window.scrollTo(0, 0)); await g.shot('02', false); info.t2 = await g.text();
-    await p.selectOption('#cxKind', 'heart'); info.kindHeart = await p.locator('.cx-row').count();
-    await p.click('[data-act="cx-dir"][data-v="out"]'); await p.selectOption('#cxKind', 'all'); info.out = await g.text();
+    await p.click('[data-act="cx-kind"][data-v="heart"]'); info.kindHeart = await p.locator('.cx-row').count();
+    await p.click('[data-act="cx-dir"][data-v="out"]'); await p.click('[data-act="cx-kind"][data-v="all"]'); info.out = await g.text();
     info.search = await p.locator('.cx-head button').count(); await g.tab('mates'); await p.fill('#cxq', ' ソ'.trim()); info.none = await g.text('#cxMates'); await p.fill('#cxq', '伊'); info.hit = await p.locator('#cxMates .cx-name').allInnerTexts();
     await p.click('.cx-clear'); info.cleared = await p.locator('#cxMates .cx-row').count(); await g.shot('03', false); info.t3 = await g.text();
     // 04 購入できる（仲間以外・全会員受付）→ 見本 → 戻る → 確認 → 戻る

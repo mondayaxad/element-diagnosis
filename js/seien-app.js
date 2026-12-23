@@ -280,13 +280,13 @@
     return st;
   }
   // 共有 URL などから他の人のページ（#/p・#/pair・#/compat）を開いた時は、その人の slug も渡す（紹介に載っていない・つながりのない公開ページも開けるように）
-  function liveSlug() { var m = /^#\/(?:p|pair|compat)\/([a-z0-9][a-z0-9-]{0,62})$/i.exec(location.hash || ''); return m ? m[1] : ''; }
+  function liveSlug() { var m = /^#\/(?:p|pair|compat|theirreport)\/([a-z0-9][a-z0-9-]{0,62})$/i.exec(location.hash || ''); return m ? m[1] : ''; }
   function liveLoad() {
     var sl = liveSlug();
     return liveApi('state', sl ? { slug: sl } : {}).then(function (x) {
       if (!x.j || !x.j.ok) throw new Error(x.j && x.j.error || 'state');
       LIVE.account = x.j.account; LIVE.pairSalesOpen = !!x.j.pairSalesOpen; LIVE.fresh = x.j.fresh || []; LIVE.loadedAt = Date.now(); LIVE.stale = false;
-      LIVE.accept = {}; x.j.people.forEach(function (p) { if (p.pairAccept) LIVE.accept[p.id] = p.pairAccept; });   // 相性解析を受け付けている人
+      LIVE.reportSalesOpen = !!x.j.reportSalesOpen; LIVE.repAccept = {}; LIVE.accept = {}; x.j.people.forEach(function (p) { if (p.pairAccept) LIVE.accept[p.id] = p.pairAccept; if (p.reportAccept) LIVE.repAccept[p.id] = true; });   // 相性解析を受け付けている人
       S = liveState(x.j);
     });
   }
@@ -2069,6 +2069,70 @@
     return { title: '二人の相性解析', back: '#/compat/' + slug, body: h + '</div>' };
   };
   V.realpair = function (id) { if (SC_ON && /^[0-9a-f-]{36}$/.test(id)) { realPairView(id); return null; } return V.me(''); };
+  // LIVE：この人の解析レポート（買う前の確認・読む）。買えるか・金額・本文はサーバーが決める
+  var REP_WHY = { not_accepting: 'この方の解析レポートは、いまは購入できません。', sales_closed: 'この方の解析レポートは、いまは販売していません。', blocked: 'この方のレポートは表示できません。', not_found: 'この方のページは、いまは公開されていません。', profile_required: '先にページを作ってください。', attempt_conflict: '処理中です。少し待ってから、もう一度お試しください。' };
+  V.theirreport = function (slug) {
+    if (!LIVE.on) return V.me('');
+    if (liveFetchPerson(slug)) return liveLoading('解析レポート');
+    var p = C.personBySlug(S, slug), back = '#/p/' + slug;
+    if (!p) return { title: '解析レポート', back: '#/connect', body: '<div class="page">' + emptyState(I.info, REP_WHY.not_found) + '</div>' };
+    var own = ((LIVE.account || {}).reportOwned || []).indexOf(p.id) >= 0;
+    setTimeout(function () { own ? repRead(slug) : repQuote(slug, 0); }, 0);
+    var d = p.diagnosis || {}, head = '<div class="page orp"><p class="kicker">ANALYSIS REPORT</p><h1 class="ttl">' + esc(p.name) + 'さんの解析レポート</h1><div class="orp-who">' + av(p, 'md') + '<span><b>' + esc(d.label || '') + '</b><small>' + esc([d.element ? d.element + '元素' : '', d.weapon || ''].filter(Boolean).join('・')) + '</small></span></div>';
+    return { title: '解析レポート', back: back, body: head + '<div id="sc-rep" data-slug="' + esc(slug) + '" aria-live="polite"><div class="skeleton" style="height:120px"></div></div></div>' };
+  };
+  function repBox(slug) { var b = document.getElementById('sc-rep'); return b && b.getAttribute('data-slug') === slug ? b : null; }
+  function repFail(slug) { var b = repBox(slug); if (b) b.innerHTML = '<div class="notice">' + I.info + '<span>読み込めませんでした。</span></div><button class="btn line block" data-act="rep-retry" data-slug="' + esc(slug) + '">もう一度確認する</button>'; }
+  function repQuote(slug, was) {
+    return liveApi('report-quote', { slug: slug }).then(function (x) {
+      var j = x.j || {}, b = repBox(slug); if (!b) return;
+      if (!j.ok) throw new Error('quote');
+      if (j.reason === 'owned') return repRead(slug);
+      if (!j.canBuy) { b.innerHTML = '<div class="notice">' + I.info + '<span>' + esc(REP_WHY[j.reason] || errText(j.reason)) + '</span></div><a class="btn line block" href="#/p/' + esc(slug) + '">ページに戻る</a>'; return; }
+      b.innerHTML = (was && was !== j.amount ? '<div class="notice" role="alert">' + I.info + '<span>価格が変わりました（' + yen(was) + ' → ' + yen(j.amount) + '）。もう一度ご確認ください。</span></div>' : '') +
+        '<p class="orp-lead">この人の元素診断から、人柄や大切にしていること、心地よい距離感を文章で読み解きます。</p><ul class="orp-ch">' + j.chapters.map(function (c) { return '<li>' + I.book + '<span>' + esc(c) + '</span></li>'; }).join('') + '</ul>' +
+        (j.sample ? '<div class="orp-smp"><small>「' + esc(j.sample.title) + '」から</small><p>' + esc(j.sample.line) + '</p></div>' : '') +
+        '<ul class="orp-note"><li>回答・点数・連絡先・非公開の項目は含みません。</li><li>購入した時の診断の内容です。相手が受付を止めても読めます。</li><li>ブロック・相手のページの非公開・返金の時は読めなくなります。</li></ul>' +
+        '<div class="px-sum"><span>買い切り · 自動更新なし</span><b>税込 ' + (j.amount | 0).toLocaleString('ja-JP') + '円</b></div><button class="btn block" data-act="rep-buy" data-slug="' + esc(slug) + '" data-amt="' + (j.amount | 0) + '">支払いに進む</button><p class="faint">お支払いは Stripe の画面で行います。</p>';
+      track('product_preview', { product: 'member_report', source: 'p' });
+    }).catch(function () { repFail(slug); });
+  }
+  function repRead(slug) {
+    return liveApi('report-view', { slug: slug }).then(function (x) {
+      var j = x.j || {}, b = repBox(slug); if (!b) return;
+      if (!j.ok && REP_WHY[j.error]) { b.innerHTML = '<div class="notice">' + I.info + '<span>' + esc(REP_WHY[j.error]) + '</span></div>'; return; }
+      if (!j.ok || !j.report) throw new Error('view');
+      b.innerHTML = '<p class="faint">' + esc((j.report.date ? j.report.date.replace(/-/g, '.') + ' の診断から' : '')) + '</p>' + (j.report.chapters || []).map(function (c, i) { return '<section class="orp-sec"><small>' + ('0' + (i + 1)).slice(-2) + '</small><h2>' + esc(c.title) + '</h2>' + c.lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</section>'; }).join('') +
+        '<p class="faint">診断の結果から書いた文章です。本人の言葉や希望が優先です。</p><a class="btn line block" href="#/p/' + esc(slug) + '">ページに戻る</a>';
+    }).catch(function () { repFail(slug); });
+  }
+  // 押した時にもう一度見積りを取り、見せていた金額と同じ時だけ決済の画面を作る（連打しても1回）
+  function repBuy(el) {
+    if (UI.paying) return; UI.paying = true; el.disabled = true;
+    var slug = el.getAttribute('data-slug'), amt = +el.getAttribute('data-amt'), done = function () { UI.paying = false; el.disabled = false; };
+    liveApi('report-quote', { slug: slug }).then(function (q) {
+      var k = q.j || {}; if (!k.ok) throw new Error('quote');
+      if (!k.canBuy || k.amount !== amt) { done(); return repQuote(slug, amt); }
+      return liveApi('report-buy', { slug: slug }).then(function (x) {
+        var j = x.j || {};
+        if (j.checkoutUrl && /^https:\/\/checkout\.stripe\.com\//.test(j.checkoutUrl)) { track('checkout_started', { product: 'member_report', value_jpy: amt }); setTimeout(done, 4000); location.href = j.checkoutUrl; return; }
+        done(); if (j.error === 'owned') return liveLoad().then(rerenderKeep);
+        toast(REP_WHY[j.error] || errText(j.error));
+      });
+    }).catch(function () { done(); toast('通信できませんでした。もう一度お試しください。'); });
+  }
+  function repReturn(orderId) {
+    root.innerHTML = '<div class="page"><div class="notice">' + I.clock + '<span>お支払いを確かめています…</span></div></div>';
+    var n = 0;
+    (function again() {
+      liveApi('report-confirm', { orderId: orderId }).then(function (x) {
+        var j = x.j || {};
+        if (j.ok && j.state === 'paid' && j.slug) { track('purchase_confirmed', { product: 'member_report' }); history.replaceState(null, '', '/seien#/theirreport/' + j.slug); return liveLoad().then(render); }
+        if (++n < 8 && (j.state === 'pending' || x.status >= 500 || !x.status)) { setTimeout(again, 1500); return; }
+        root.innerHTML = '<div class="page"><div class="notice">' + I.info + '<span>' + (j.state === 'duplicate' ? 'このレポートは、すでに購入されています（今回のお支払いは返金の対象です。運営が確認します）。' : 'お支払いの確定を待っています。確定すると、相手のページから読めます。') + '</span></div><a class="btn line block" href="/seien#/connect">つながりへ戻る</a></div>';
+      });
+    })();
+  }
   // LIVE：設定（公開・X・相性解析の公開範囲・診断タイプの表示・ブロック）。公開範囲と同意はサーバーの列（op=save）
   var LIVE_PV = [['members', 'ログインしている会員（初期）', 'あなたのページを見られる会員が購入できます。'], ['companions', '旅の仲間だけ', 'お互いにスターを送り合った人だけが購入できます。'], ['private', '受け付けない', 'あなたとの相性解析は、誰も購入できません。']];
   function liveSettings() {
@@ -2092,6 +2156,10 @@
       LIVE_PV.map(function (v) { return '<label class="setting"><span class="t"><b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></span><input type="radio" name="pv" value="' + v[0] + '"' + (A.pairVisibility === v[0] ? ' checked' : '') + '></label>'; }).join('') +
       '<p class="faint">「ログインしている会員」「旅の仲間だけ」を選ぶと、購入した相手が、あなたの診断の結果をもとにした二人のレポートを読めます。</p>' +
       '<button class="btn line block" type="submit">保存する</button></form>';
+    // 12/23 運営者の決定：受付の初期値は「受け付ける」。止められるのはこの設定の画面だけ
+    if (A.reportMine) h += '<h2 class="sec-title">あなたの解析レポート</h2><div class="panel" id="repPanel"><div class="setting"><span class="t"><b>会員が購入できるようにする</b><span>' + (A.reportMine === 'minor' ? '18歳未満の方のレポートは販売しません。' : 'あなたのページを見た会員が、あなたの元素診断から作る解析レポート（税込1,000円）を購入して読めます。') + '</span></span>' +
+      (A.reportMine === 'minor' ? '' : '<button type="button" class="pub-tg" data-act="rep-accept" aria-pressed="' + (A.reportMine === 'on') + '"><i></i>' + (A.reportMine === 'on' ? 'オン' : 'オフ') + '</button>') + '</div>' +
+      '<p class="faint">読める内容は、人物像・性格傾向・意思決定・価値観・コミュニケーション・心地よい交流の文章です。回答・点数・UID・連絡先・非公開の項目は含みません。あなたへの還元はありません。オフにすると新しい購入が止まります。購入済みの人は、購入した時の内容を読めます。</p></div>';
     // 12/22：私らしさ（ETI）はいつも表示する。ON/OFF は置かない（サーバーも隠す操作を受け付けない）
     var bl = S.blocks.filter(function (b) { return b.by === m.id && person(b.target); });
     h += '<h2 class="sec-title">安全</h2><div class="panel">' + (bl.length ? bl.map(function (b) { return '<div class="setting"><span class="t"><b>' + esc(person(b.target).name) + '</b><span>ブロック中</span></span><button class="btn line small" data-act="block" data-to="' + esc(b.target) + '">解除</button></div>'; }).join('') : '<div class="setting"><span class="t"><b>ブロックしている人</b><span>いません。相手のページの「…」からブロック・通報ができます。</span></span></div>') + '</div>';
@@ -3312,8 +3380,8 @@
     return '<div class="eti1-links"><a class="eti1-read" href="' + esc(u) + '">' + esc(label || '') + 'のタイプ解説を読む<span aria-hidden="true">›</span></a>' + (cta || '') + '</div>';
   }
   // 最終指示（12/22）：見る人の状態でレポートの入口を変える。商品は取り違えない
-  //   未会員・他の会員 → タイプ別レポート（35タイプ共通・¥1,000・/type/xxxx#report）。本人 → この記録の解析レポート（¥1,000。私の記録の申込・閲覧をそのまま使う）
-  //   「この人の解析レポート」（他の人の個人の解析を買う・読む）は、今の決済と権限が本人専用のため作らない（docs/starconnect/OTHERS_REPORT_GAP.md）
+  //   未会員 → タイプ別レポート（35タイプ共通・¥1,000・/type/xxxx#report）。会員 → 相手の解析レポート（12/23 運営者の決定。受付を止めている相手はタイプ別）。本人 → この記録の解析レポート（¥1,000。私の記録の申込・閲覧をそのまま使う）
+  //   相手の解析レポートは、本人の購入権とは別の商品・別の権限（docs/starconnect/OTHERS_REPORT_GAP.md）。買っても相手の証・段階は変わらない
   // 本人だけ：この記録で持っている商品 { a, b }。確かめられない時は null（段階は「どちらか片方で 2/3」なので、段階から商品は決められない）
   function mmOwned() { var w = LIVE.on ? (LIVE.account || {}).owned : null; return w && typeof w === 'object' ? { a: w.a === true, b: w.b === true } : null; }
   function reportCtaOf(p, o, code) {
@@ -3325,6 +3393,11 @@
     }
     if (!/^[A-Z]{4}$/.test(code || '')) return null;
     var tk = guest() || UI.previewAs ? 'type_guest' : 'type_member';
+    // 会員 → 相手の解析レポート（買っていれば読む）。相手が受付を止めている・販売していない時は、タイプ別レポート
+    if (tk === 'type_member' && LIVE.on) {
+      if ((A.reportOwned || []).indexOf(p.id) >= 0) return { kind: 'other_read', label: '解析レポートを読む', href: '#/theirreport/' + p.slug, price: '' };
+      if (LIVE.reportSalesOpen && (LIVE.repAccept || {})[p.id]) return { kind: 'other_buy', label: p.name + 'さんの解析レポートを購入', href: '#/theirreport/' + p.slug, price: '税込 ¥1,000' };
+    }
     return { kind: tk, label: 'タイプ別レポートを購入', href: '/type/' + code.toLowerCase() + '?src=sc_' + tk + '#report', price: '税込 ¥1,000' };
   }
   function reportCta(p, o, code) {
@@ -4713,11 +4786,12 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
   function cxReactTab() {
     var u = cxUi(), r = C.reactionCards(S, S.me, u.dir, u.kind), out = u.dir === 'out', un = cxUnread();
     var seg = function (v, label) { return '<button role="radio" data-act="cx-dir" data-v="' + v + '" aria-checked="' + (u.dir === v) + '">' + label + '</button>'; };
-    var opt = function (v, label) { return '<option value="' + v + '"' + (u.kind === v ? ' selected' : '') + '>' + label + '</option>'; };
-    var h = '<div class="cx-bar"><div class="cx-seg" role="radiogroup" aria-label="届いた・送った">' + seg('in', '届いた') + seg('out', '送った') + '</div><label class="cx-kind"><span class="vh">反応の種類</span><select id="cxKind">' + opt('all', 'すべて') + opt('star', '仲良くしたい') + opt('heart', '共感') + '</select>' + I.chev + '</label></div><section class="cx-sec cx-rows" aria-label="' + (out ? '送った反応' : '届いた反応') + '">';
+    // 端末のメニュー（select）は iPhone で一覧に重なって見えにくいので、選択肢をそのまま並べる
+    var opt = function (v, label, ic) { return '<button role="radio" class="' + v + '" data-act="cx-kind" data-v="' + v + '" aria-checked="' + (u.kind === v) + '">' + (ic || '') + label + '</button>'; };
+    var h = '<div class="cx-bar"><div class="cx-seg" role="radiogroup" aria-label="届いた・送った">' + seg('in', '届いた') + seg('out', '送った') + '</div></div><div class="cx-kinds" role="radiogroup" aria-label="反応の種類">' + opt('all', 'すべて') + opt('star', '仲良くしたい', I.star) + opt('heart', '共感', I.heart) + '</div><section class="cx-sec cx-rows" aria-label="' + (out ? '送った反応' : '届いた反応') + '">';
     if (!r.list.length) {
       if (LIVE.stale) return h + '</section>';
-      return h + '<div class="cx-none">' + (out ? '<p>気になる人に「共感」「仲良くしたい」を送ると、ここに並びます。</p>' : '<p>' + (r.counts.all ? 'この種類の反応は、まだ届いていません。' : 'まだ反応は届いていません。') + '</p><button class="cxb" data-act="cx-tab" data-tab="intro">今日の紹介を見る</button>') + '</div></section>';
+      return h + '<div class="cx-none">' + (out ? '<p>' + (r.counts.all ? 'この種類の反応は、まだ送っていません。' : '気になる人に「共感」「仲良くしたい」を送ると、ここに並びます。') + '</p>' : '<p>' + (r.counts.all ? 'この種類の反応は、まだ届いていません。' : 'まだ反応は届いていません。') + '</p><button class="cxb" data-act="cx-tab" data-tab="intro">今日の紹介を見る</button>') + '</div></section>';
     }
     // 未読を先に。同じ人からのスターと共感は1枚（reactionCards がまとめる）
     var list = out ? r.list : r.list.filter(function (c) { return un[c.id]; }).concat(r.list.filter(function (c) { return !un[c.id]; }));
@@ -4786,13 +4860,10 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     track('talk_copy', {}); if (!navigator.clipboard) { pick(); return; }
     navigator.clipboard.writeText(t).then(function () { toast('コピーしました。自分の言葉に直して使えます。'); }, pick);
   }
-  document.addEventListener('change', function (e) {
-    if (!e.target || e.target.id !== 'cxKind') return;
-    var u = cxUi(); u.kind = e.target.value; u.n = CX_PAGE; cxSave(); rerenderKeep(); var k = document.getElementById('cxKind'); if (k) k.focus({ preventScroll: true });
-  });
   function cxAct(a, el, to) {
     var u = cxUi(), top = function () { u.y = 0; u.n = CX_PAGE; cxSave(); render.keep = true; render(); window.scrollTo(0, 0); };
     if (a === 'cx-tab') { u.tab = el.getAttribute('data-tab'); if (u.tab === 'react') UI.cxNew = null; top(); var tb = document.getElementById('cxt-' + u.tab); if (tb) tb.focus({ preventScroll: true }); return true; }
+    if (a === 'cx-kind') { u.kind = el.getAttribute('data-v'); u.n = CX_PAGE; cxSave(); rerenderKeep(); var kb = document.querySelector('.cx-kinds [data-v="' + u.kind + '"]'); if (kb) kb.focus({ preventScroll: true }); return true; }
     if (a === 'cx-in') { u.tab = 'react'; u.dir = 'in'; u.kind = 'all'; top(); return true; }
     if (a === 'cx-dir') { u.dir = el.getAttribute('data-v'); u.n = CX_PAGE; cxSave(); rerenderKeep(); var nb = root.querySelector('[data-act="' + a + '"][data-v="' + el.getAttribute('data-v') + '"]'); if (nb) nb.focus({ preventScroll: true }); return true; }
     if (a === 'cx-step') { var n = cxIntros().length, d = +el.getAttribute('data-d'); u.i = Math.max(0, Math.min(n - 1, u.i + d)); cxSave(); rerenderKeep(); var sb = root.querySelector('[data-act="cx-step"][data-d="' + d + '"]:not(:disabled)') || root.querySelector('.cx-card .cx-name'); if (sb) sb.focus({ preventScroll: true }); var cd = root.querySelector('.cx-sec'); if (cd && cd.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, cd.getBoundingClientRect().top + window.scrollY - 72)); return true; }
@@ -5301,7 +5372,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     openSheet('<div class="pub-confirm"><p class="kicker">公開確認</p><h2 class="sheet-t">ページを公開する</h2><p class="faint">登録したプロフィールは、公開すると誰でも見られます。</p>' +
       '<div class="pc-me">' + av(m, 'md') + '<div><b>' + esc(m.name) + '</b>' + (m.headline ? '<span>' + esc(m.headline) + '</span>' : '') + '</div></div>' +
       '<div class="pc-box"><p class="mini">公開する内容</p><p>' + (items.length ? esc(items.join('・')) : '名前') + '</p><button class="btn line block" data-act="preview-public">' + I.eye + '公開ページを確認</button></div>' +
-      '<div class="pc-box"><p class="mini">つながりの設定</p>' + row('紹介・おすすめへの掲載', listedOn) + row('相性解析の受付', pairOn, '受付できる条件を満たした場合のみ') + row('私らしさ', !!dg, dg ? '証と5つの傾向をいつも表示します' : '診断すると表示されます') +
+      '<div class="pc-box"><p class="mini">つながりの設定</p>' + row('紹介・おすすめへの掲載', listedOn) + row('相性解析の受付', pairOn, '受付できる条件を満たした場合のみ') + (LIVE.on && A.reportMine && A.reportMine !== 'minor' ? row('解析レポートの販売', A.reportMine === 'on', '会員があなたの解析レポート（文章だけ）を購入できます') : '') + row('私らしさ', !!dg, dg ? '証と5つの傾向をいつも表示します' : '診断すると表示されます') +
       '<p class="faint">あとから設定で変更できます。反応した人の表示名は公開されます。</p></div>' +
       '<p class="pc-private">公開対象として登録していない情報、診断の生回答・購入レポート・閲覧数は公開されません。</p>' +
       '<a class="pc-set" href="#/settings" data-act="close-sheet-go">公開設定を変更する ›</a>' +
@@ -5991,6 +6062,11 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       var on15 = el.getAttribute('data-on') === '1';
       r = commit(function (s) { return C.setPairAllow(s, s.me, to, on15); });
       toast(r.ok ? (on15 ? '詳細比較を許可しました。いつでも取り消せます。' : '許可を取り消しました') : errText(r.error)); rerenderKeep(); return;
+    } else if (a === 'rep-buy') { repBuy(el); return;
+    } else if (a === 'rep-retry') { rerenderKeep(); return;
+    } else if (a === 'rep-accept') {
+      var rOn = el.getAttribute('aria-pressed') !== 'true'; el.disabled = true;
+      liveApi('report-accept', { on: rOn }).then(function (x) { if (!x.j || !x.j.ok) throw new Error('accept'); toast(rOn ? '会員が購入できるようにしました' : '新しい購入を止めました'); return liveLoad().then(rerenderKeep); }).catch(function () { el.disabled = false; toast('保存できませんでした。もう一度お試しください。'); }); return;
     } else if (a === 'pair-buy-live') { livePairBuy(el); return;
     } else if (a === 'pair-buy') {
       var op15 = opId(); r = commit(function (s) { return C.pairStart(s, PAIR, s.me, to, op15); });
@@ -6912,6 +6988,8 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       if (!REAL.user) { try { sessionStorage.setItem('seien_return', '1'); sessionStorage.setItem('seien_return_hash', location.hash || '#/me'); } catch (e) { /* 続ける */ } location.replace('/mypage.html'); return; }
       var ret = /[?&]sc_pair=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(location.search);
       if (ret) { gaLoad(); return livePairReturn(ret[1]); }
+      var rep = /[?&]sc_report=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(location.search);
+      if (rep) { gaLoad(); return repReturn(rep[1]); }
       gaLoad();
       return liveLoad().then(function () { if (!location.hash) history.replaceState(null, '', '#/me'); render(); takeShareRequest(); liveMarks(); });
     }).catch(function () { root.innerHTML = '<div class="closed"><p>読み込めませんでした。通信を確かめて、もう一度お試しください。</p><button class="btn line" id="scReload">再読み込み</button></div>'; document.getElementById('scReload').addEventListener('click', function () { location.reload(); }); });

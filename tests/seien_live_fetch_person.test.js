@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'seien-app.js'), 'utf8');
 
-test('liveLoad は今のページの slug（#/p・#/pair・#/compat の時だけ）を state に渡す', () => {
-  assert.match(app, /function liveSlug\(\) \{ var m = \/\^#\\\/\(\?:p\|pair\|compat\)\\\//);
+test('liveLoad は今のページの slug（#/p・#/pair・#/compat・#/theirreport の時だけ）を state に渡す', () => {
+  assert.match(app, /function liveSlug\(\) \{ var m = \/\^#\\\/\(\?:p\|pair\|compat\|theirreport\)\\\//);
   const f = app.slice(app.indexOf('function liveLoad()'), app.indexOf('function liveLoad()') + 300);
   assert.match(f, /liveApi\('state', sl \? \{ slug: sl \} : \{\}\)/);
 });
