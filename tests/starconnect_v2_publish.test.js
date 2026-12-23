@@ -35,11 +35,11 @@ test('PB-03 公開は確認を経てから（確認して公開する→公開�
   const pc = app.slice(app.indexOf('function publishConfirm('), app.indexOf('// 共有はワンタップのメニュー'));
   for (const t of ['公開確認', '公開ページを確認', '紹介・おすすめへの掲載', '相性解析の受付', '私らしさ', 'あとから設定で変更できます。反応した人の表示名は公開されます。', '公開設定を変更する', 'この内容で公開する', '今は公開しない']) assert.ok(pc.includes(t), t);
   assert.doesNotMatch(pc, /type="checkbox"/);
-  assert.match(app, /else if \(a === 'publish-go'\) \{\n      if \(needAuth\('#\/me'\)\) return;\n      r = commit\(function \(s\) \{ return C\.completeSetup\(s, s\.me, s\.me\); \}\);/);
+  assert.match(app, /else if \(a === 'publish-go'\) \{\n      if \(needAuth\('#\/me'\)\) return;\n      [\s\S]{0,500}?var a0 = xApply\(s, pxd\); return a0\.ok \? C\.completeSetup\(a0\.state, s\.me, s\.me\) : a0;/);
 });
 
 test('PB-04 反応の公開範囲の選択（公開／件数のみ／非公開）を設定から外し、以前の設定のページだけに本人の切り替えボタンを出す', () => {
-  const st = app.slice(app.indexOf("// 追補v2 §2：反応した人の表示名・人数・旅の仲間は"), app.indexOf("h += '<h2 class=\"sec-title\">X・SNS のリンク</h2>"));
+  const st = app.slice(app.indexOf("// 追補v2 §2：反応した人の表示名・人数・旅の仲間は"), app.indexOf("h += '<h2 class=\"sec-title\">外部リンク</h2>"));
   assert.doesNotMatch(st, /type="radio"/);
   assert.match(st, /rvLegacy \?/);
   assert.match(st, /公開ページに表示する/);

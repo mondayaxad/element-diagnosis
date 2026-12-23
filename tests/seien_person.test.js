@@ -63,7 +63,7 @@ test('PE-05 上部は人物が主役：旅人カード・証・傾向・購入�
   const hero = app.slice(app.indexOf('function heroHtml('), app.indexOf('function cardFigure('));
   assert.doesNotMatch(hero, /cardSrc|proofsStrip|selfProofs|paramsHtml|typeReportBlock|eti-buy|tr-buy/);
   // v6.2 S6：名前の欄は顔と声（名前・ひとこと・SNS・本人の商品1件）。紹介文は「私について」（aboutHtml）へ
-  assert.match(hero, /heroLinks\(p, has\.links \|\| LIVE\.on\) \+ heroJumps\(p, o\)/); assert.doesNotMatch(hero, /hero-chips|basicProfile|hero-about|ptagsHtml/);
+  assert.match(hero, /xOwnLine\(me\(\)\)[^\n]* heroLinks\([^\n]* : p, has\.links \|\| LIVE\.on\) \+ heroJumps\(p, o\)/); assert.doesNotMatch(hero, /hero-chips|basicProfile|hero-about|ptagsHtml/);
   const ab = app.slice(app.indexOf('function aboutHtml('), app.indexOf('function introSheet('));
   assert.match(ab, /hero-about/); assert.match(ab, /ptagsHtml\(p, o\)/); assert.match(ab, /自己紹介を編集/);
   const rs = app.slice(app.indexOf('function reactStrip('), app.indexOf('// スターに添える理由'));

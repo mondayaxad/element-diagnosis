@@ -61,7 +61,7 @@ test('公開ページ：声のかけ方・リンク（決まったサイトの h
   // v6.1 §7：邪眼を飾っていない人に「公開されていません」と推定させる文を出さない（邪眼の入口は飾った人のページだけ）
   assert.doesNotMatch(h, /公開されていません/); assert.doesNotMatch(h, /href="\/jagan\/"/);
   // 追補v2 §3：5つの傾向を1枚に全部出す（旧：2軸＋もっと見る）
-  assert.equal((h.split('<ul class="pm">')[1].split('</ul>')[0].match(/<li><span>/g) || []).length, 5);
+  assert.equal((h.split('<ul class="pm"')[1].split('</ul>')[0].match(/<li><span>/g) || []).length, 5);
   assert.equal(snsUrl('x', 'javascript:alert(1)'), ''); assert.equal(snsUrl('blog', 'http://a.test'), '');
 });
 
