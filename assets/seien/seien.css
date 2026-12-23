@@ -3636,3 +3636,5 @@ button.chip[aria-pressed="true"], label.chip.on, .chip.on { border-color: var(--
  input[type="radio"], input[type="checkbox"] { accent-color: var(--silver); }
 /* 白銀：未診断の星章は淡い光の絵なので、夜色の丸い台に載せて見えるようにする */
 html[style*="color-scheme: light"] .eti-cta img { border-radius: 50%; background: radial-gradient(circle, #17242e 0 62%, #17242e00 70%); }
+/* 入力欄の高さは文字の種類に左右されないよう、下限を決める（指で押せる 44px 以上） */
+input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="number"], input[type="email"], input[type="date"], input[type="time"], select, textarea { min-height: 46px; box-sizing: border-box; }
