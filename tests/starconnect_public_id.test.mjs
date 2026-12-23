@@ -25,6 +25,7 @@ function setup(extra = {}) {
   return { db, env, call, member, setX, seenBy, clock };
 }
 
+import fs from 'node:fs';
 import { handleShare } from '../api/seien-share.mjs';
 const ID6 = /^[a-hjkmnp-z2-9]{6}$/;
 async function page(e, slug, card) {
@@ -65,4 +66,15 @@ test('発行に失敗した時：保存と公開は続き、今までの URL が
   const st = (await e.call('state', {}, 'ta')); assert.equal(st.statusCode, 200); assert.equal(st.body.people[0].pid, '');
   const r = await page(e, a.slug); assert.equal(r.statusCode, 200); assert.ok(r.body.includes(`href="${ORIGIN}/t/${a.slug}"`));
   e.db.faults.publicId = 0; await e.call('state', {}, 'ta'); assert.match(pidOf(e, a.id), ID6);
+});
+test('カードに載っている推しの名前：画像と一緒に残し、本人にだけ返す。名前なしで保存し直したら消える', async () => {
+  const e = setup(), a = await e.member('ta', 'あかり'); await e.member('tb', '凪');
+  const data = 'data:image/jpeg;base64,' + fs.readFileSync(new URL('../portal/src/seien/card-sample.jpg', import.meta.url)).toString('base64');
+  const put = (x) => e.call('media-put', { kind: 'card', data, ...x }, 'ta'), row = () => e.db.T.sc_profiles.find((r) => r.id === a.id);
+  const r = await put({ names: ['カーヴェ', ' ローエン '] }); assert.equal(r.statusCode, 200, JSON.stringify(r.body)); assert.deepEqual(row().body.cardOshi, ['カーヴェ', 'ローエン']);
+  const mine = (await e.call('state', {}, 'ta')).body; assert.deepEqual(mine.people.find((p) => p.id === a.id).cardOshi, ['カーヴェ', 'ローエン']);
+  await e.call('save', { shared: { headline: '変えました' } }, 'ta'); assert.deepEqual(row().body.cardOshi, ['カーヴェ', 'ローエン'], 'ほかの保存では変わらない');
+  assert.doesNotMatch(await e.seenBy('tb', a.slug), /カーヴェ|cardOshi/); assert.doesNotMatch((await page(e, a.slug)).body, /カーヴェ/);
+  for (const bad of ['x', [1], Array(9).fill('a'), ['あ'.repeat(41)]]) assert.equal((await put({ names: bad })).statusCode, 400);
+  assert.equal((await put({})).statusCode, 200); assert.equal(row().body.cardOshi, undefined);
 });
