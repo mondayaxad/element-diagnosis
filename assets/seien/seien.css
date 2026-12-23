@@ -3664,3 +3664,4 @@ input:not([type]), input[type="text"], input[type="search"], input[type="url"], 
 .orp-sec { padding: 22px 0; border-top: 1px solid var(--line); } .orp-sec small { color: var(--gold); letter-spacing: .12em; } .orp-sec h2 { margin: 4px 0 10px; font-size: 19px; } .orp-sec p { margin: 0 0 10px; line-height: 2; }
 .eti1-links .eti1-buy { min-height: 44px; }
 #repPanel .pub-tg { min-height: 44px; flex: none; }
+.cx-card .cxb.heart:disabled { flex: 1 0 auto; white-space: nowrap; }
