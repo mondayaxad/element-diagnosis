@@ -3414,20 +3414,18 @@ html.p4-printing .p4.ser .p4-pg[data-pn]::after, html.p4-printing .p4.ser > .s-c
 .x-ed .chk input { width: 22px; height: 22px; margin: 0; }
 .x-ed .btn[type="submit"] { min-height: 52px; font-size: 16px; margin-top: 6px; }
 
-/* v6.5 好きなキャラ（A案）：丸の中に元素の紋、右に名前と理由、行の間に細い線 */
+/* 12/23 決定版 好きなキャラ（A案）：モチーフだけを左に。名前は元素の色。区切りは文字の列だけ */
 .fav63.favA { gap: 0; }
-.fav63 li.favA-i { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 2px; border-bottom: 1px solid var(--line); }
-.fav63 li.favA-i:last-child { border-bottom: 0; }
-.favA-ic { position: relative; width: 52px; height: 52px; margin: 3px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid color-mix(in srgb, var(--c, #b8bfd0) 55%, transparent);
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c, #b8bfd0) 16%, transparent), transparent 70%);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--c, #b8bfd0) 22%, transparent); }
-.favA-ic::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px dotted color-mix(in srgb, var(--c, #b8bfd0) 45%, transparent); }
-.favA-ic img { width: 36px; height: 36px; object-fit: contain; }
-li.favA-i.plain .favA-ic img { filter: brightness(1.6); }
-.favA-t { min-width: 0; }
-.favA-n { display: block; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--text); }
-.fav63 li.favA-i p { margin: 4px 0 0; padding: 0; color: var(--sub); font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fav63 li.favA-i { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; justify-self: stretch; width: 100%; }
+.favA-ic { width: 56px; height: 56px; margin-top: 17px; object-fit: contain; }
+li.favA-i.plain .favA-ic { filter: brightness(1.6); }
+:root[data-art="silver"] li.favA-i.plain .favA-ic { filter: brightness(.6); }
+.fav63 .favA-t { justify-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; min-height: 91px; padding: 16px 0; display: grid; align-content: center; gap: 7px; border-bottom: 1px solid var(--line); }
+.fav63 li.favA-i:last-child .favA-t { border-bottom: 0; }
+.favA-n { display: block; font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 19px; font-weight: 700; line-height: 1.4; letter-spacing: .03em; overflow-wrap: anywhere; color: var(--fn, var(--text)); }
+.fav63 li.favA-i p { margin: 0; padding: 0; color: var(--sub); font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-fe="pyro"] { --fn: #FFA58F; } [data-fe="hydro"] { --fn: #93C4FF; } [data-fe="cryo"] { --fn: #96DBFF; } [data-fe="electro"] { --fn: #CCB0FF; } [data-fe="anemo"] { --fn: #87E0CF; } [data-fe="geo"] { --fn: #EFCC87; } [data-fe="dendro"] { --fn: #94E2AD; }
+:root[data-art="silver"] [data-fe="pyro"] { --fn: #A33C25; } :root[data-art="silver"] [data-fe="hydro"] { --fn: #225D9C; } :root[data-art="silver"] [data-fe="cryo"] { --fn: #16617A; } :root[data-art="silver"] [data-fe="electro"] { --fn: #68419C; } :root[data-art="silver"] [data-fe="anemo"] { --fn: #10665F; } :root[data-art="silver"] [data-fe="geo"] { --fn: #795113; } :root[data-art="silver"] [data-fe="dendro"] { --fn: #23643F; }
 
 /* 交流A案：4つのまとまり（気軽にどうぞ／条件・希望あり／控えてほしいこと／配慮してほしいこと）。色だけに頼らず、見出しとアイコンで分ける */
 .ig { --ig-open: #9DD5BF; --ig-cond: #B1C7CF; --ig-avoid: #D9B3A2; margin: 8px 0 4px; }
@@ -3698,3 +3696,28 @@ input:not([type]), input[type="text"], input[type="search"], input[type="url"], 
 .rp-err { color: var(--heart); font-size: 14px; } .rp-no { margin: 0 0 12px; font-size: 24px; font-weight: 700; letter-spacing: .06em; user-select: all; } .pre { white-space: pre-wrap; overflow-wrap: anywhere; } .mod-h { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
 .x-own a, .x-own button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; } .x-own a { margin-right: 8px; }
 .rxm.x { grid-template-columns: auto auto; align-content: start; column-gap: 2px; text-decoration: none; } .rxm.x svg:first-child { grid-column: 1 / -1; } .rxm.x span { white-space: nowrap; } .rxm.x svg:last-child { width: 14px; height: 14px; align-self: center; }
+
+/* 12/23 決定版 私の旅：カードのすぐ下の共有と公開 URL */
+.cs { margin-top: 12px; }
+.pf.v6 .card-wrap .cover-card { margin-bottom: 0; }
+.cs-row { display: flex; gap: 10px; }
+.cs-row .cs-x { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; font-size: 16px; }
+.cs-row .cs-x svg { width: 20px; height: 20px; }
+.cs-row .cs-dl { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.cs-row .cs-dl svg { width: 23px; height: 23px; }
+.cs-url { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 8px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.cs-u { flex: 1 1 200px; min-width: 0; font-size: 13.5px; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere; }
+.cs-u b { display: inline-block; font-size: 15px; font-weight: 700; color: var(--text); }
+.cs-cp { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.cs-cp svg { width: 19px; height: 19px; flex: none; }
+.cs-note .cs-cp { text-decoration: underline; text-underline-offset: 3px; }
+.cs-full { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface2); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; resize: none; }
+.cs-sheet { display: grid; gap: 12px; }
+.cs-hd { display: flex; align-items: center; justify-content: space-between; } .cs-hd .sheet-t { margin: 0; }
+.cs-close { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--sub); font: inherit; font-size: 15px; cursor: pointer; }
+.cs-img { display: block; width: 78%; margin: 0 auto; border-radius: 10px; border: 1px solid var(--line2); }
+.cs-lb { font-size: 16px; font-weight: 700; }
+#csPost { width: 100%; box-sizing: border-box; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--surface2); color: var(--text); font: inherit; font-size: 16px; line-height: 1.6; resize: vertical; }
+.cs-acts { display: grid; gap: 10px; }
+.cs-acts .btn { min-height: 48px; } .cs-acts .btn svg { width: 18px; height: 18px; }
+.cs-note { margin: 0; font-size: 14px; line-height: 1.6; color: var(--sub); } .cs-note.err { color: var(--text); }

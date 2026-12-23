@@ -112,8 +112,10 @@
   // LIVE：カードの画像はまだ作らない（無地の札にする。壊れた画像を出さない）
   var LIVE_CARD = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a36"/><stop offset="1" stop-color="#0d151c"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>');
   function cardSrc(p) { if (LIVE.on) return p.cardImage || LIVE_CARD; var b = '/assets/seien/card-' + p.slug + '.jpg'; return window.__SEIEN_ASSETS__ ? asset(b) : b + '?v=' + p.publicVersion; }
-  function publicUrl(p) { return STANDALONE ? location.href.split('#')[0] + '#/p/' + p.slug : location.origin + '/t/' + p.slug; }
-  function publicHost(p) { return STANDALONE ? 'このファイル内 #/p/' + p.slug : location.host + '/t/' + p.slug; }
+  // 公開 URL の後ろ：短い ID（6文字・変わらない）。まだ無い間だけ、今までの ID
+  function urlId(p) { return p.pid || p.slug; }
+  function publicUrl(p) { return STANDALONE ? location.href.split('#')[0] + '#/p/' + p.slug : location.origin + '/t/' + urlId(p); }
+  function publicHost(p) { return STANDALONE ? 'このファイル内 #/p/' + p.slug : location.host + '/t/' + urlId(p); }
   function go(hash) { closeSheet(true); if (location.hash === hash) render(); else location.hash = hash; }
   function typeName(code) { return TD && TD.TYPES && TD.TYPES[code] ? TD.TYPES[code].name : ''; }
   function weaponOf(code) { var w = TD && TD.WEAPONS ? TD.WEAPONS.filter(function (x) { return x.code === String(code).slice(2); })[0] : null; return w ? w.ja : ''; }
@@ -256,6 +258,7 @@
         return liveLoad().then(social ? rerenderKeep : render, function () { rerenderKeep(); });
       }
       if (social || parts.length > 1) return liveLoad().then(null, function () { LIVE.stale = true; }).then(function () { end(); rerenderKeep(); if (job.done) job.done(); });
+      if (x.j.pid && S && S.people[S.me]) { S.people[S.me].pid = x.j.pid; rerenderKeep(); }   // はじめて公開した時の短い URL
       end(); if (job.done) job.done();
     }).catch(function () {
       end(); if (social && S === after) S = prev;
@@ -420,6 +423,7 @@
     if (!host) { host = document.createElement('div'); host.id = 'sheet'; document.body.appendChild(host); }
     host.innerHTML = UI.sheet ? '<div class="sheet-back" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + UI.sheet + '</div>' : '';
     if (S) syncInert();
+    if (CS && csAlive()) { document.getElementById('csPost').value = (UI.csText || {}).text || ''; csFit(); csPaint(); }   // 読み直しで描き直しても、書き換えた文と進み具合を残す
     if (UI.sheet && S && cxOn()) { var sb = host.querySelector('.sheet'), st = sb.querySelector('.sheet-t'); if (st) { st.id = 'sheetT'; sb.setAttribute('aria-labelledby', 'sheetT'); } sb.tabIndex = -1; sb.focus({ preventScroll: true }); }
   }
   function demoRoles() {
@@ -483,14 +487,12 @@
     var m = me();
     if (!m.published) return { title: '共有', back: '#/card', body: '<div class="page">' + emptyState(I.lock, '公開していません。設定の「URL で公開する」をオンにしてください。') + '<a class="btn line block" href="#/settings">設定へ</a></div>' };
     var url = publicUrl(m);
-    var text = '旅人カードを作りました。' + m.featured + 'が好きな人、一緒に旅しませんか？';
     var h = '<div class="page"><p class="kicker">SHARE</p><h1 class="ttl">カードとページを共有</h1>' +
       '<figure class="hero-card mine"' + pac(m) + '><img src="' + esc(cardSrc(m)) + '" alt=""></figure>' +
       '<div class="urlbox">' + I.globe + '<span id="pubUrl">' + esc(url) + '</span><button class="btn line small" data-act="copy">コピー</button></div>' +
-      '<label class="field"><span>投稿文 <em>編集できます</em></span><textarea id="postText" rows="3" maxlength="120">' + esc(text) + '</textarea></label>' +
-      '<button class="btn block" data-act="x">' + I.xMark + 'X の投稿画面を開く</button>' +
-      '<div class="row"><button class="btn line" data-act="png">' + I.download + '画像を保存</button><a class="btn line" href="' + esc(STANDALONE ? '#/p/' + m.slug : '/t/' + m.slug) + '"' + (STANDALONE ? '' : ' target="_blank" rel="noopener"') + '>' + I.eye + (STANDALONE ? 'ページを確認' : '共有ページを開く') + '</a></div>' +
-      '<p class="faint">画像を添えたい時は「画像を保存」→ X の投稿画面で添付してください。' + (hasCard(m) ? 'URL だけでもカード画像付きで表示されます。' : 'カードを保存すると、URL にカードの画像が付きます。') + '公開ページと画像には、年齢・性別など公開を許可していない情報は入りません。</p></div>';
+      '<button class="btn block" data-act="share-x">' + IX + 'でカードをシェア</button>' +
+      '<div class="row"><button class="btn line" data-act="png">' + I.download + '画像を保存</button><a class="btn line" href="' + esc(STANDALONE ? '#/p/' + m.slug : '/t/' + urlId(m)) + '"' + (STANDALONE ? '' : ' target="_blank" rel="noopener"') + '>' + I.eye + (STANDALONE ? 'ページを確認' : '共有ページを開く') + '</a></div>' +
+      '<p class="faint">' + (hasCard(m) ? 'URL だけでもカード画像付きで表示されます。' : 'カードを保存すると、URL にカードの画像が付きます。') + '公開ページと画像には、年齢・性別など公開を許可していない情報は入りません。</p></div>';
     return { title: '共有', back: '#/card', body: h };
   };
 
@@ -873,8 +875,19 @@
   function cardFigure(p, o) {
     var owner = o.own && !UI.previewAs, img = LIVE.on && o.own ? liveOwnCardHtml(p) : hasCard(p) ? '<figure class="cover-card"><img src="' + esc(cardSrc(p)) + '" alt="' + esc(p.name) + 'の旅人カード" loading="lazy"></figure>' : (o.own ? ownCardHtml(p) : '');
     if (!img) return '';
-    var acts = owner && o.home && o.edit ? '<div class="card-acts"><button class="chip-btn" data-act="png">' + I.download + '画像を保存</button>' + (LIVE.on ? '' : makerLink(I.card + 'カードを編集', 'chip-btn')) + '</div>' : '';
+    var acts = owner && o.home ? cardShareRow(p) : '';
+    var st = img.indexOf('<p class="card-stale">'); if (acts && st > 0) { acts += img.slice(st); img = img.slice(0, st); }   // 共有はカードのすぐ下。保存の案内はその後
     return '<div class="card-wrap">' + img + acts + '</div>';
+  }
+  // 私の旅：カードのすぐ下の共有と公開 URL（本人のページだけ。公開確認・ほかの人のページには出さない）
+  function cardShareRow(p) {
+    p = me();   // 公開の状態と短い ID は、本人の行から読む（公開用に絞った値には入っていない）
+    var u = p.published ? publicUrl(p) : '', cut = u.indexOf('/t/');
+    var top = cardForShare(p) ? '<div class="cs-row"><button class="btn cs-x" data-act="share-x" aria-label="Xでカードをシェア">' + IX + '<span>でカードをシェア</span></button><button class="btn line cs-dl" data-act="png" aria-label="カード画像を保存">' + I.download + '</button></div>'
+      : '<div class="cs-row">' + makerLink(I.card + '<span>カードを作る</span>', 'btn cs-x') + '</div>';
+    return '<div class="cs">' + top + (u
+      ? '<div class="cs-url"><span class="cs-u">' + (cut > 0 ? esc(u.slice(0, cut).replace(/^https?:\/\//, '')) + '<wbr><b>' + esc(u.slice(cut)) + '</b>' : '<b>' + esc(publicHost(p)) + '</b>') + '</span><button class="cs-cp" data-act="copy">' + ICOPY + '<span>URLをコピー</span></button></div>'
+      : '<div class="cs-url"><span class="cs-u">ページを公開するとリンクを共有できます</span><button class="cs-cp" data-act="publish-now"><span>公開の確認へ</span></button></div>') + '</div>';
   }
   // v6.2 S6：領域の見出し（公開 URL と同じ名前）
   var S6_AREA = { welcome: '交流', journey: '私の旅', self: '私らしさ', about: '好きなもの・価値観', world: '私の世界' };
@@ -951,9 +964,9 @@
     var list = (p.oshi || []).slice(0, FAV_CHAR_MAX), notes = p.oshiNotes || {};
     if (!list.length) return v63Own(o) ? v63Head('', '好きなキャラ', 'fav-edit', o, true) + v63Empty('fav-edit', '好きなキャラと理由を書く', o) : '';
     return v63Head('', '好きなキャラ', 'fav-edit', o, true) + '<ul class="fav63 favA">' + list.map(function (n) {
-      // v6.5（A案）：元素の紋を丸の中に、右に名前と理由。行の間に細い線。プレイアブルでないキャラはカードの未診断と同じ「未明の星」
-      var ch = C.charOf(n), col = ch && EL_BY[ch.el] ? EL_BY[ch.el].color : '';
-      return '<li class="favA-i' + (col ? '' : ' plain') + '"' + (col ? ' style="--c:' + col + '"' : '') + '><span class="favA-ic" aria-hidden="true"><img src="' + favIconSrc(n) + '" alt="" width="30" height="30" loading="lazy"></span><div class="favA-t"><b class="favA-n">' + esc(n) + '</b>' + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</div></li>';
+      // 12/23 決定版（A案）：モチーフだけを左に置き、名前はそのキャラの元素の色。元素が決まらない名前は本文の色
+      var ch = C.charOf(n), el = ch && EL_BY[ch.el] ? ch.el : '';
+      return '<li class="favA-i' + (el ? '' : ' plain') + '"' + (el ? ' data-fe="' + el + '"' : '') + '><img class="favA-ic" src="' + favIconSrc(n) + '" alt="" width="56" height="56" loading="lazy"><div class="favA-t"><b class="favA-n">' + esc(n) + '</b>' + (notes[n] ? '<p>' + esc(notes[n]) + '</p>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function elbV63(p, o) {
@@ -1129,7 +1142,7 @@
         var pvDiff = JSON.stringify(C.publicProfile(S, m.id, m.id, 'public')) !== JSON.stringify(C.publicProfile(S, m.id, m.id, 'connected'));
         h += '<div class="pf-bar prev"><span class="tag">' + I.eye + VJ[UI.previewAs] + '</span><span class="mp-status' + (m.published ? ' on' : '') + '">' + (m.published ? '公開中' : '下書き（未公開）') + '</span><span class="sp"></span>' +
           (pvDiff ? '<button class="mode" data-act="preview-cycle">切り替え</button>' : '') + '<button class="btn small" data-act="preview-end">戻る</button></div>' +
-          (m.published && p.slug ? '<p class="pv-url faint">公開 URL：/t/' + esc(p.slug) + '</p>' : '<p class="pv-url faint">公開すると、この内容が公開 URL に出ます。</p>');
+          (m.published && p.slug ? '<p class="pv-url faint">公開 URL：/t/' + esc(urlId(p)) + '</p>' : '<p class="pv-url faint">公開すると、この内容が公開 URL に出ます。</p>');
       }
       else if (o.edit) h += '<div class="pf-bar edit-bar"><b>編集中</b><span class="sp"></span><button class="tool" data-act="design-open">' + PALETTE + '<span>見た目</span></button><button class="tool" data-act="edit-menu">' + I.layers + '<span>項目</span></button><button class="btn small" data-act="edit-mode">完了</button></div>';
       else h += '<div class="pf-bar own-top"><span class="mp-status' + (m.published ? ' on' : '') + '">' + (m.published ? '公開中' : '未公開') + '</span><span class="sp"></span><button class="icon-btn" data-act="preview-public" aria-label="公開ページを確認" title="公開ページを確認">' + I.eye + '</button><button class="icon-btn" data-act="share" data-slug="' + esc(p.slug) + '" aria-label="ページの URL を共有" title="共有">' + I.share + '</button><button class="mode edit-go" data-act="edit-mode" aria-pressed="false">' + I.edit + '編集</button></div>';
@@ -5343,48 +5356,119 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       return liveLoad().then(function () { rerenderKeep(); });
     }).catch(function () { if (el) el.disabled = false; toast('通信できませんでした。'); });
   }
-  // X でシェア：X のプレビュー（OGP）に、作ったプロフィールカードが出るようにする。
-  //   ①この端末で作り直したカードがまだ保存されていなければ、先に保存する（公開ページ /t/:slug の og:image になる）
-  //   ②共有する URL に版（?v=）を付ける：X は同じ URL のプレビューを長く覚えているため、カードを変えたら新しい URL で読み直させる
-  //   ポップアップを止められないよう、押した直後に窓を開き、保存が済んでから投稿画面へ進める
-  function shareUrlX(p) { return publicUrl(p) + (STANDALONE ? '' : '?v=' + ((p.publicVersion | 0) || 1)); }
-  function shareToX(text) {
-    var intent = function (p) { return 'https://x.com/intent/post?text=' + encodeURIComponent(text || '') + '&url=' + encodeURIComponent(shareUrlX(p)); };
-    var m = me();
-    if (!LIVE.on || !m) { window.open(intent(m), '_blank', 'noopener'); return; }
-    // v6.1 S1・S4：リンクを添えるのは公開済みの本人ページだけ。未公開なら公開の確認へ（勝手に公開しない・存在しない URL を投稿させない）
-    if (!m.published || !m.slug) { shareMenu(); return; }
-    var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
-    if (!pv || cardSig(pv) === up) { window.open(intent(m), '_blank', 'noopener'); return; }
-    if (UI.xBusy) return;   // 連打で二重に保存しない
-    UI.xBusy = true;
-    var win = window.open('about:blank', '_blank');
-    toast('カードを保存してから、X の投稿画面を開きます…');
-    var fail = function () {
-      // 保存できなかった時は X を開かない（古いプレビューのまま黙って共有しない）。入力とカードは端末に残っている
-      UI.xBusy = false; if (win) try { win.close(); } catch (e) { /* 閉じられなくても続ける */ }
-      openSheet('<div class="share-menu"><h2 class="sheet-t">更新できませんでした</h2><p class="muted">入力内容は残っています。もう一度お試しいただくか、画像だけで共有してください。</p>' +
-        '<button class="btn block" data-act="share-x" data-text="' + esc(text || '') + '">' + I.share + '再試行</button>' +
-        '<button class="btn line block" data-act="png">' + I.download + '画像だけを保存</button><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
-    };
-    liveApi('media-put', cardBody(pv)).then(function (x) {
-      if (!(x.j && x.j.ok)) { fail(); return; }
-      try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 次も保存し直すだけ */ }
-      return liveLoad().then(function () {
-        UI.xBusy = false;
-        var u = intent(me() || m);
-        if (win) win.location.href = u; else location.href = u;
-        rerenderKeep();
-      });
-    }).catch(fail);
+  // ---------- カードをシェア（12/23 決定版） ----------
+  //   ・投稿は本人が X で確定する。画像は本人が添付する（添付されること・投稿されたことは、こちらでは分からない）
+  //   ・本文の推しは、共有するカードに載っている名前だけ。公開していない人は URL の行を入れない
+  //   ・本文・URL・名前は計測に送らない
+  var CS = null;   // 開いている共有：{ blob, err, saved, up }
+  function upSig() { try { return localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { return ''; } }
+  // 共有するカード：この端末で作り直したものがあればそれ、無ければ保存済みの画像
+  function cardForShare(m) {
+    if (!m) return null;
+    if (!LIVE.on) return hasCard(m) ? { src: cardSrc(m), names: m.oshi || [] } : null;
+    var pv = localCardPreview(), c = null; if (pv) try { c = JSON.parse(pv.sig); } catch (e) { c = null; }
+    if (c && (!m.cardImage || c.name === m.name)) return { src: pv.src, names: c.oshi || [], fresh: cardSig(pv) !== upSig() };
+    if (!m.cardImage) return null;
+    return { src: m.cardImage, names: (C.publicProfile(S, m.id, null, 'public') || {}).oshi || [] };
   }
+  function shareTextX(m) {
+    var c = cardForShare(m), n = ((c && c.names) || []).filter(Boolean).slice(0, 3), t = ['原神のプロフィールカードを作りました！', ''];
+    if (n.length) t.push('推しは' + n.join('、') + 'です。');
+    t.push('気軽に仲良くしてください！', '');
+    if (m.published && urlId(m)) t.push('私のプロフィールはこちら', publicUrl(m), '');
+    return t.concat('#原神自己紹介カード', '#原神好きと繋がりたい', '#スターコネクト').join('\n');
+  }
+  function imgBlob(src, cors) {
+    return new Promise(function (ok, ng) {
+      var im = new Image(); if (cors) im.crossOrigin = 'anonymous';
+      im.onerror = function () { ng(new Error('image')); };
+      im.onload = function () {
+        try { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); c.toBlob(function (b) { if (b && b.size) ok(b); else ng(new Error('image')); }, 'image/png'); } catch (e) { ng(e); }
+      };
+      im.src = src;
+    });
+  }
+  function cardFile(m) {
+    var c = cardForShare(m); if (!c) return Promise.reject(new Error('no card'));
+    var d = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(c.src);
+    if (d) { try { var b = atob(d[2]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return Promise.resolve(new Blob([u], { type: d[1] })); } catch (e) { return Promise.reject(e); } }
+    // 保存済みの画像：読み込むだけ（こちらから値は送らない）。別の置き場所から読めない時は、公開ページのカード画像で作る
+    return imgBlob(c.src, true).catch(function (e) { if (!m.published || !m.cardImage) throw e; return imgBlob('/t/' + urlId(m) + '/card', false); });
+  }
+  function cardName(b) { return 'starconnect-card.' + ({ 'image/png': 'png', 'image/webp': 'webp' }[b.type] || 'jpg'); }
+  function downloadCard(b) {
+    var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = cardName(b);
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+  }
+  function cardShare() {
+    var m = me(), c = cardForShare(m);
+    if (!c) { openSheet('<div class="share-menu"><h2 class="sheet-t">カードをシェア</h2><p class="muted">プロフィールカードがまだありません。</p>' + makerLink('カードを作る', 'btn block') + '<button class="btn quiet block" data-act="close-sheet">閉じる</button></div>'); return; }
+    track('share_open', { source: 'card' });
+    var base = shareTextX(m); if (!UI.csText || UI.csText.base !== base) UI.csText = { base: base, text: base };   // 閉じても、書き換えた文は残す
+    CS = { m: m.id };
+    openSheet('<div class="cs-sheet"><div class="cs-hd"><h2 class="sheet-t">カードをシェア</h2><button class="cs-close" data-act="close-sheet">閉じる</button></div>' +
+      '<img class="cs-img" src="' + esc(c.src) + '" alt="' + esc(m.name) + 'のプロフィールカード">' +
+      '<label class="cs-lb" for="csPost">投稿文を編集</label><textarea id="csPost" rows="11">' + esc(UI.csText.text) + '</textarea>' +
+      (m.published ? '' : '<p class="cs-note">ページを公開するとリンクを共有できます。<button class="cs-cp" data-act="publish-now"><span>公開の確認へ</span></button></p>') +
+      '<div id="csAct" aria-live="polite"></div></div>');
+    csFit(); csPrepare();
+  }
+  function csFit() { var t = document.getElementById('csPost'); if (t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; } }   // 投稿文の全体が見える高さにする
+  function csAlive() { return CS && document.getElementById('csAct'); }
+  function csPaint() {
+    var h = csAlive(); if (!h) return;
+    var can = false; try { can = !!(CS.blob && navigator.canShare && window.File && navigator.canShare({ files: [new File([CS.blob], cardName(CS.blob), { type: CS.blob.type })] })); } catch (e) { can = false; }
+    var cp = '<button class="btn quiet block cs-t" data-act="cs-text">投稿文をコピー</button>';
+    h.innerHTML = '<div class="cs-acts">' + (CS.err
+      ? '<p class="cs-note err">カードの画像を用意できませんでした。投稿文は残っています。</p><button class="btn block" data-act="cs-retry">再試行</button><button class="btn line block" data-act="cs-save">画像だけを保存</button>' + cp
+      : CS.saved
+        ? '<p class="cs-note">画像のダウンロードを始めました。Xの投稿画面で、保存した画像を添付してください。</p><button class="btn block" data-act="cs-open">Xを開く' + IOUT + '</button><button class="btn line block" data-act="cs-save">画像をもう一度保存</button>' + cp
+        : '<p class="cs-note">保存したカード画像をXで添付してください。</p><button class="btn block" data-act="cs-go"' + (CS.blob ? '' : ' disabled') + '>' + (CS.blob ? '画像を保存してXを開く' + IOUT : '画像を用意しています…') + '</button>' + cp) +
+      (can ? '<button class="btn quiet block cs-t" data-act="cs-native">ほかのアプリで共有</button>' : '') +
+      (CS.up === 'err' ? '<p class="cs-note err">公開ページのカードを更新できませんでした。<button class="cs-cp" data-act="cs-up"><span>もう一度更新</span></button></p>' : '') + '</div>';
+  }
+  function csPrepare() {
+    var my = CS; if (!my) return; my.err = false; my.blob = null; csPaint();
+    cardFile(me()).then(function (b) { my.blob = b; }, function () { my.err = true; }).then(function () { if (CS === my) csPaint(); });
+  }
+  function csText() { var t = document.getElementById('csPost'); return t ? t.value : (UI.csText || {}).text || ''; }
+  // 外の画面を開く。開けなかった時は「Xを開く」が残る（画像は保存し直さない）
+  function csOpenX() {
+    var w = window.open('https://x.com/intent/post?text=' + encodeURIComponent(csText()), '_blank');
+    if (w) { try { w.opener = null; } catch (e) { /* 続ける */ } track('card_shared', { source: 'x' }); } else toast('Xを開けませんでした。「Xを開く」を押してください');
+  }
+  function csGo() {
+    if (!CS || !CS.blob || CS.saved) return;   // 二重に保存しない
+    CS.saved = true; downloadCard(CS.blob); csOpenX(); csPaint(); csUpload();
+  }
+  function csSave() {
+    var my = CS; if (!my) return;
+    (my.blob ? Promise.resolve(my.blob) : cardFile(me())).then(function (b) { my.blob = b; downloadCard(b); toast('画像のダウンロードを始めました'); }).catch(function () { toast('画像を用意できませんでした'); });
+  }
+  function csNative() {
+    if (!CS || !CS.blob) return;
+    try { navigator.share({ files: [new File([CS.blob], cardName(CS.blob), { type: CS.blob.type })], text: csText() }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。画像を保存してお使いください'); }); } catch (e) { toast('共有できませんでした。画像を保存してお使いください'); }
+    csUpload();
+  }
+  // 公開している人：作り直したカードを公開ページにも保存する（URL のプレビューの画像と揃える）
+  function csUpload() {
+    var m = me(), pv = localCardPreview(), c = cardForShare(m), my = CS;
+    if (!LIVE.on || !m.published || !pv || !c || !c.fresh || UI.xBusy) return;
+    UI.xBusy = true; if (my) my.up = '';
+    liveApi('media-put', cardBody(pv)).then(function (x) {
+      if (!(x.j && x.j.ok)) throw new Error('up');
+      try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 次も保存し直すだけ */ }
+      UI.xBusy = false; return liveLoad().then(function () { rerenderKeep(); }, function () { /* 次に開いた時に読み直す */ });
+    }).catch(function () { UI.xBusy = false; if (my) my.up = 'err'; if (CS === my) csPaint(); });
+  }
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'csPost' && UI.csText) { UI.csText.text = e.target.value; csFit(); } });
   // カード作成画面の「X でシェア」から来た時：カードを保存して、共有の画面を開く（投稿は本人がボタンを押して行う）
   var SHARE_X_KEY = 'ed_traveler_share_x_v1';
   function takeShareRequest() {
     var t = ''; try { t = localStorage.getItem(SHARE_X_KEY) || ''; localStorage.removeItem(SHARE_X_KEY); } catch (e) { t = ''; }
     if (!t || !LIVE.on || !me()) return;
     var pv = localCardPreview(), up = ''; try { up = localStorage.getItem(CARD_UP_KEY) || ''; } catch (e) { up = ''; }
-    var open = function () { if (route().name !== 'me') go('#/me'); setTimeout(shareMenu, 60); };
+    var open = function () { if (route().name !== 'me') go('#/me'); setTimeout(cardShare, 60); };
     if (!pv || cardSig(pv) === up || !me().published) { open(); return; }
     liveApi('media-put', cardBody(pv)).then(function (x) {
       if (x.j && x.j.ok) { try { localStorage.setItem(CARD_UP_KEY, cardSig(pv)); } catch (e) { /* 続ける */ } toast('カードを保存しました。X のプレビューに使われます'); }
@@ -5476,12 +5560,11 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       openSheet('<div class="share-menu"><h2 class="sheet-t">共有</h2><p class="muted">まだ公開していません。公開すると、URL とカード画像で共有できます。</p><button class="btn block" data-act="publish-now">' + I.globe + '確認して公開する</button><button class="btn line block" data-act="png">' + I.download + 'カードの画像だけ保存する</button><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
       return;
     }
-    var text = '旅人カードとページを作りました。' + (m.featured ? m.featured + 'が好きな人、' : '') + '気軽に話しかけてください！';
     openSheet('<div class="share-menu"><div class="sm-head">' + (hasCard(m) ? '<img src="' + esc(cardSrc(m)) + '" alt="">' : '<span class="sm-ph">' + I.card + '</span>') + '<div><b>' + esc(m.name) + 'のページ</b><span>' + esc(publicHost(m)) + '</span></div></div>' +
-      '<div class="sm-grid"><button data-act="share-x" data-text="' + esc(text) + '">' + ICHAT + '<b>X でシェア</b></button><button data-act="copy">' + ILINK + '<b>URL をコピー</b></button>' +
+      '<div class="sm-grid"><button data-act="share-x">' + IX + '<b>でカードをシェア</b></button><button data-act="copy">' + ILINK + '<b>URL をコピー</b></button>' +
       '<button data-act="png">' + I.download + '<b>画像を保存</b></button><button data-act="preview-public">' + I.eye + '<b>見え方を確認</b></button>' +
-      (!STANDALONE && m.slug ? '<a href="/t/' + esc(m.slug) + '" target="_blank" rel="noopener">' + I.globe + '<b>共有ページを開く</b></a>' : '') + (navigator.share ? '<button data-act="share-native">' + I.share + '<b>ほかのアプリで共有</b></button>' : '') + '</div>' +
-      '<p class="faint">X の投稿画面は、文と URL が入った状態で開きます。' + (hasCard(m) ? 'URL だけでも、保存したプロフィールカードの画像付きで表示されます。' : 'プロフィールカードを保存すると、URL にカードの画像が付きます。今は共通の画像で表示されます。') + '</p><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
+      (!STANDALONE && m.slug ? '<a href="/t/' + esc(urlId(m)) + '" target="_blank" rel="noopener">' + I.globe + '<b>共有ページを開く</b></a>' : '') + (navigator.share ? '<button data-act="share-native">' + I.share + '<b>ほかのアプリで共有</b></button>' : '') + '</div>' +
+      '<p class="faint">' + (hasCard(m) ? 'URL だけでも、保存したプロフィールカードの画像付きで表示されます。' : 'プロフィールカードを保存すると、URL にカードの画像が付きます。今は共通の画像で表示されます。') + '</p><button class="btn quiet block" data-act="close-sheet">閉じる</button></div>');
   }
   // 名前・ひとことのすぐ下：訪れた人がまず目にする交流の入口
   function reactStrip(p, preview) {
@@ -6433,15 +6516,21 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
       if (sp && sp.id === S.me && !guest()) { if (!F('interaction')) shareMenu(); else go('#/published'); return; }
       copyText(publicUrl(sp), 'ページの URL をコピーしました'); return;
     }
-    else if (a === 'x') { track('card_shared', { source: 'x' }); shareToX(document.getElementById('postText').value); return; }
-    else if (a === 'copy') { copyText(publicUrl(me()), 'URL をコピーしました'); return; }
+    else if (a === 'copy') { copyText(publicUrl(me()), 'コピーしました', el); return; }
     else if (a === 'share-native') { var mn = me(); try { navigator.share({ title: mn.name + 'のページ', url: publicUrl(mn) }).catch(function () {}); } catch (e2) { copyText(publicUrl(mn), 'URL をコピーしました'); } return; }
     else if (a === 'fc-add') { favAdd(); return; }
     else if (a === 'open-shared') { go('#/me'); setTimeout(sharedEditor, 60); return; }
     else if (a === 'fc-del') { var it = el.closest('.fc-item'); if (it) it.remove(); return; }
     else if (a === 'copy-text') { copyText(el.getAttribute('data-text'), 'コピーしました'); return; }
     else if (a === 'png') { savePng(me()); return; }
-    else if (a === 'share-x') { track('card_shared', { source: 'x' }); shareToX(el.getAttribute('data-text')); return; }
+    else if (a === 'share-x') { if (needAuth('#/me')) return; cardShare(); return; }
+    else if (a === 'cs-go') { csGo(); return; }
+    else if (a === 'cs-open') { csOpenX(); return; }
+    else if (a === 'cs-save') { csSave(); return; }
+    else if (a === 'cs-retry') { csPrepare(); return; }
+    else if (a === 'cs-up') { csUpload(); return; }
+    else if (a === 'cs-text') { copyText(csText(), 'コピーしました', el); return; }
+    else if (a === 'cs-native') { csNative(); return; }
     else if (a === 'preview-public') { closeSheet(true); UI.edit = false; UI.previewAs = 'public'; if (route().name !== 'me') { go('#/me'); return; } rerenderKeep(); return; }
     else if (a === 'preview-end') { UI.previewAs = ''; rerenderKeep(); return; }
     else if (a === 'preview-noop') { toast('見え方の確認中です（自分には送れません）'); return; }
@@ -6721,7 +6810,16 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     else if (a === 'block-hide') toast(bl + 'を隠しました（ブロックを追加から戻せます）');
     if (r.ok) rerenderKeep();
   }
-  function copyText(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(msg); }, function () { prompt('コピーしてください', t); }); }
+  // コピー：できた時だけ msg を出す。できない時は、押したボタンの下に全文を選べる形で出す
+  function copyText(t, msg, el) {
+    var ng = function () {
+      if (!el || !el.parentNode) { prompt('コピーしてください', t); return; }
+      var box = el.parentNode.parentNode.querySelector('.cs-full');
+      if (!box) { box = document.createElement('textarea'); box.className = 'cs-full'; box.readOnly = true; box.setAttribute('aria-label', 'コピーする文'); el.parentNode.insertAdjacentElement('afterend', box); }
+      box.value = t; box.rows = Math.min(8, t.split('\n').length + 1); box.focus(); box.select(); toast('コピーできませんでした。下の文を選んでコピーしてください');
+    };
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(msg); }, ng);
+  }
   function deliver(pid, evt) {
     var p = S.purchases.filter(function (x) { return x.id === pid; })[0];
     var r = commit(function (s) { return C.confirmPayment(s, pid, evt, p ? p.amountJPY : 0); });
@@ -6730,14 +6828,8 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     render();
   }
   function savePng(m) {
-    if (!hasCard(m)) { toast(LIVE.on ? 'プロフィールカードがまだありません。カードを作って保存すると、画像を保存できます。' : 'デモではカード画像を同梱していません（本番では作ったカードを保存します）'); return; }
-    var img = new Image();
-    img.onload = function () {
-      var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      c.getContext('2d').drawImage(img, 0, 0);
-      c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'tabibito-' + m.slug + '-v' + m.publicVersion + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, 'image/png');
-    };
-    img.src = cardSrc(m);
+    if (!cardForShare(m)) { toast(LIVE.on ? 'プロフィールカードがまだありません。カードを作ると、画像を保存できます。' : 'デモではカード画像を同梱していません（本番では作ったカードを保存します）'); return; }
+    cardFile(m).then(function (b) { downloadCard(b); toast('画像のダウンロードを始めました'); }).catch(function () { toast('画像を用意できませんでした。もう一度お試しください'); });
   }
   document.addEventListener('click', function (e) {
     var t = e.target;
