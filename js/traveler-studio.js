@@ -53,8 +53,8 @@
   try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth) && C.themeSalePhase() === 'during') setTry(qth); } } catch (e) { /* 続ける */ }
   if (tryTheme && tryTheme === state.cardTheme) setTry('');
   function shownTheme() { return tryTheme || state.cardTheme || ''; }
-  function baseState() { if (fromEti && fromEti.trial && fromEti.showNew) return fromEti.trial; return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
-  function viewState() { var state = baseState(); var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
+  function baseState() { return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
+  function viewState() { var state = fromEti && fromEti.trial && fromEti.showNew ? fromEti.trial : baseState(); var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
   function exportState() { return themeOwned(state.cardTheme) ? state : Object.assign({}, state, { cardTheme: '' }); }
   function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
   // 診断の結果から来た人（?eti=1）。結果ページがこのタブに置いた4文字のタイプだけを受け取る（回答・復元の値は受け取らない）
@@ -264,7 +264,8 @@
       if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
       var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
       sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
-      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: resultDiag() ? resultDiag().code + ':3' : unlock && unlock.code ? unlock.code + ':' + ownStage() : '', src: sm.toDataURL('image/jpeg', 0.82) }));
+      var rd = resultDiag();
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: unlock && unlock.code ? unlock.code + ':' + ownStage() : rd ? rd.code + ':3' : '', src: sm.toDataURL('image/jpeg', 0.82) }));
       return true;
     } catch (e) { /* 置けなくても作成は続けられる */ }
   }
