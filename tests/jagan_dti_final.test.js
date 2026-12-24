@@ -338,3 +338,20 @@ test('入口の「結果の見本」：架空の回答の結果を、無料の�
     await done(p);
   }
 });
+
+test('説明の章を押すと見本のその章が開き、戻ると元の章へ。見本を読むボタンは価格より前にある', opt, async () => {
+  for (const n of [1, 5, 6]) {
+    const p = await result(); await settled(p);
+    await p.click('[data-lock="fatui"]');
+    assert.equal(await p.locator('#jrPanel .jr-toc a').count(), 6);
+    const box = (s) => p.locator(s).boundingBox();
+    assert.ok((await box('#jrPanel .jr-smp')).y < (await box('#jrPanel .jr-pay')).y);
+    await p.locator('#jrPanel .jr-toc a').nth(n - 1).click();
+    await p.waitForURL(new RegExp(`/jagan/sample#ch${n}$`)); await p.waitForTimeout(500);
+    const r = await p.locator(`#ch${n}`).evaluate((e) => ({ top: e.getBoundingClientRect().top, end: innerHeight + scrollY >= document.documentElement.scrollHeight - 2, t: e.querySelector('.rp-h2').textContent }));
+    assert.ok(Math.abs(r.top) < 90 || r.end, `章${n} の位置 ${r.top}`);
+    assert.match(await p.locator('#sampleBuy').innerText(), /この診断結果/, 'この結果で申し込める');
+    await p.goBack(); await p.waitForSelector('#jrTitle'); assert.equal(await p.locator('#jrTitle').isVisible(), true);
+    await done(p);
+  }
+});

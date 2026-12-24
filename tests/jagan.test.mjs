@@ -646,7 +646,7 @@ test('鍵の行：押した章の番号と名前は解析レポートの実際�
   assert.ok(!/rx-mosaic|rp-bar|rp-radar/.test(html));
   for (const k of Object.keys(CHAPTERS)) {
     const p = offerHtml('report', r, k);
-    assert.ok(p.includes(`<li class="is-on">${REPORT_CHAPTERS[CHAPTERS[k].report - 1]}`), k);
+    assert.ok(p.includes(`<li class="is-on"><a href="/jagan/sample#ch${CHAPTERS[k].report}"><span>${REPORT_CHAPTERS[CHAPTERS[k].report - 1]}`), k);
     assert.ok(p.includes('この章だけの料金ではありません') && p.includes('全6章') && p.includes('1,000円') && p.includes('完全解析（DIPPER）は含みません'));
   }
   const c = offerHtml('complete', r);

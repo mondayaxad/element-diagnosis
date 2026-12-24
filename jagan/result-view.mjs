@@ -138,10 +138,10 @@ function productCard(k) {
 export function offerHtml(k, result, chapterKey) {
   const x = PRODUCTS[k], at = chapterKey ? CHAPTERS[chapterKey].report : 0;
   const body = k === 'report'
-    ? `${p('どの章から開いても、この1冊で全6章を読めます。')}<ol class="jr-toc">${REPORT_CHAPTERS.map((t, n) => `<li${n + 1 === at ? ' class="is-on"' : ''}>${t}${n + 1 === at ? '<small>今読んでいた内容の続き</small>' : ''}</li>`).join('')}</ol>${at ? '<p class="jr-note">この章だけの料金ではありません。全6章で1,000円です。</p>' : ''}`
+    ? `${p('この1冊で全6章を読めます。章を押すと、その章の見本が開きます。')}<ol class="jr-toc">${REPORT_CHAPTERS.map((t, n) => `<li${n + 1 === at ? ' class="is-on"' : ''}><a href="${x.sample}#ch${n + 1}"><span>${t}${n + 1 === at ? '<small>今読んでいた内容の続き</small>' : ''}</span><i aria-hidden="true">見本 ›</i></a></li>`).join('')}</ol>${at ? '<p class="jr-note">この章だけの料金ではありません。全6章で1,000円です。</p>' : ''}`
     : `<dl class="jr-lens"><div><dt>SHADOW</dt><dd>影の章。反応がどの順番で動くか</dd></div><div><dt>FATUI</dt><dd>人物の章。上位3名との重なり</dd></div><div><dt>NEXT</dt><dd>次の章。似た場面で試せることと、7日間の記録</dd></div></dl>${more('収録内容を見る', dipperLensListHtml() + dipperContentsHtml())}`;
-  return `<div class="jr-row jr-panel-top"><p class="jr-en">${x.kind}</p><button type="button" class="jr-x" data-close>閉じる ×</button></div><h2 id="jrPanelT" tabindex="-1">${x.name}</h2><p class="jr-note">対象：${esc(result.dti.name)}　${esc(result.dti.code)}</p>${body}
-      <div class="jr-row jr-pay"><b>税込・買い切り</b><p class="jr-price">${x.price}</p></div><p class="jr-note">${x.not}</p><a class="jr-link" href="${x.sample}">${x.sampleText} ›</a>
+  return `<div class="jr-row jr-panel-top"><p class="jr-en">${x.kind}</p><button type="button" class="jr-x" data-close>閉じる ×</button></div><h2 id="jrPanelT" tabindex="-1">${x.name}</h2><p class="jr-note">対象：${esc(result.dti.name)}　${esc(result.dti.code)}</p>${body}<a class="jr-sub jr-smp" href="${x.sample}">${x.sampleText} ›</a>
+      <div class="jr-row jr-pay"><b>税込・買い切り</b><p class="jr-price">${x.price}</p></div><p class="jr-note">${x.not}</p>
       <p class="jr-msg" data-panel-msg role="alert"></p><button type="button" class="jr-go" data-buy="${k}">購入手続きへ</button><button type="button" class="jr-plain" data-close>元の位置に戻る</button>`;
 }
 

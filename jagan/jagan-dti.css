@@ -203,6 +203,14 @@ h1:focus,h2:focus{outline:none}
 .jr-x{min-height:44px;padding:0 2px;border:0;background:none;color:var(--jp);font-size:14.5px}
 .jr-toc{margin:8px 0;padding:0;list-style:none;counter-reset:c}
 .jr-toc li{counter-increment:c;padding:8px 10px;border-radius:9px;font-size:15px;line-height:1.6}
+.jr-panel .jr-toc li{padding:0}
+.jr-panel .jr-toc li::before{content:none}
+.jr-panel .jr-toc a{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 10px;color:var(--jt);text-decoration:none}
+.jr-panel .jr-toc a::before{content:counter(c);align-self:flex-start;line-height:36px;color:var(--jp)}
+.jr-panel .jr-toc a span{flex:1;min-width:0}
+.jr-panel .jr-toc a i{flex:none;font-style:normal;font-size:13px;color:var(--jp)}
+.jr-panel .jr-toc small{padding-left:0}
+.jr-panel a.jr-smp{display:grid;place-items:center;margin:10px 0 4px;text-decoration:none}
 .jr-toc li::before{content:counter(c) '　';color:var(--jp)}
 .jr-toc li.is-on{background:#3a1c29;box-shadow:inset 0 0 0 1px #b46077}
 .jr-toc small{display:block;padding-left:1.6em;font-size:13px;color:#f3c9d1}
