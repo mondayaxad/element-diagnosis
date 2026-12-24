@@ -447,6 +447,8 @@ function paintTop() {
   $('lastResultBtn').hidden = !lastRecord();
 }
 function openLast() { const l = lastRecord(); if (!l || !showResult(l, { mode: 'fresh' })) return false; try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ } return true; }
+// 画像が届かない時は、壊れた印を出さない（すぐ隣に必ず名称がある）
+document.addEventListener('error', (e) => { const i = e.target; if (i && i.classList && i.classList.contains('jr-mk')) i.style.visibility = 'hidden'; }, true);
 function wire() {
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-start],[data-track],[data-save],[data-see],[data-lock],[data-offer]'); if (!t) return;

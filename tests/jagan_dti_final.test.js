@@ -239,7 +239,7 @@ test('以前の共有リンク：要約のページへ移す。読めないリ�
 test('幅320〜1363：入口・回答・結果（保留・同率・すべて開いた状態）・説明で横にはみ出さず、押す所は44px以上', opt, async () => {
   const measure = (p) => p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth,
     small: [...document.querySelectorAll('main button, main summary, main .qz-dot, dialog[open] button, main .jt-line-link')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.height < 43.5 || b.width < 43.5) && !e.closest('.jf'); }).map((e) => e.className + e.textContent.trim().slice(0, 12)) }));
-  await Promise.all([320, 390, 430, 1363].map(async (width) => {
+  await Promise.all([320, 375, 390, 430, 1363].map(async (width) => {
     for (const answers of [VARIED(), by(() => 3)]) {
       const p = await result({ width, answers }); await settled(p);
       await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
@@ -266,5 +266,22 @@ test('見本：直接開いた人には診断だけを案内・目次から章�
   assert.equal(await p.locator('.dp-page').count(), 6);
   const t = await p.locator('body').innerText();
   assert.ok(/全23ページ/.test(t) && /本編に収録/.test(t) && /通常の解析レポートは含みません/.test(t) && /架空/.test(t));
+  await done(p);
+});
+
+test('通信不調・端末に残せない時・文字200%：画像が届かなくても名称で読め、保存できない端末でも最後まで答えられる', opt, async () => {
+  let p = await S.open('/jagan/', { init: `localStorage.setItem('jagan_last_v1', ${JSON.stringify(JSON.stringify(rowsOf(VARIED())))});`, route: (c) => c.route('**/assets/jagan/**', (r) => r.abort()) });
+  await p.click('#lastResultBtn'); await p.waitForSelector('#jrTitle'); await p.waitForTimeout(300);
+  assert.equal(await p.locator('img.jr-mk').evaluateAll((e) => e.filter((i) => getComputedStyle(i).visibility !== 'hidden' && !i.closest('details:not([open])')).length), 0);
+  assert.ok((await p.innerText('#resultBody')).includes(run(VARIED()).character.name));
+  await done(p);
+  p = await S.open('/jagan/', { init: "Storage.prototype.setItem = function () { throw new Error('quota'); };" });
+  await p.click('#startBtn');
+  for (let g = 0; g < 10; g += 1) { for (let i = 0; i < 5; i += 1) await pick(p, i, 4); if (!g) assert.equal(await p.locator('#qStore').isVisible(), true); if (g < 9) await p.click('#qNext'); }
+  await p.click('#qResult'); await p.waitForSelector('#jrTitle'); await done(p);
+  p = await S.open('/jagan/', { width: 375, text: 2, init: `localStorage.setItem('jagan_last_v1', ${JSON.stringify(JSON.stringify(rowsOf(VARIED())))});` });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+  await p.click('#lastResultBtn'); await p.waitForSelector('#jrTitle');
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
   await done(p);
 });
