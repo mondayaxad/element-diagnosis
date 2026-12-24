@@ -134,6 +134,8 @@
     if (/^\/(portal|starconnect|diagnosis|archive|service|about|contact)(\/|$)/.test(p)) return 'portal';
     return 'eti';
   }
+  // 共有ページ（/j/<値>・/jagan/s/<値>）：URL と題名に個別の結果が入るため、分析へは決まった1つのページとして送る
+  function sharePage(path) { return /^\/(j|jagan\/s)\/./.test(String(path || '')) || /^\/jagan\/share\/?$/.test(String(path || '')); }
   window.__edContentGroup = contentGroup;
   window.__edGaClean = clean;
 
@@ -291,7 +293,9 @@
   if (ignoreRef) m = null;
   push('js', new Date());
   var utm = utmValues(location.search);
-  var config = { page_location: location.origin + location.pathname + campaignQuery(utm), page_referrer: m ? m[1] + '/' : '', content_group: contentGroup(location.pathname) };
+  var shared = sharePage(location.pathname);
+  var config = { page_location: location.origin + (shared ? '/j/shared' : location.pathname) + campaignQuery(utm), page_referrer: m ? m[1] + '/' : '', content_group: contentGroup(location.pathname) };
+  if (shared) config.page_title = '共有された結果｜邪眼診断';
   if (internal) config.traffic_type = 'internal';
   if (ignoreRef) config.ignore_referrer = 'true';
   var up = userProps();
