@@ -285,3 +285,56 @@ test('通信不調・端末に残せない時・文字200%：画像が届かな�
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
   await done(p);
 });
+
+test('購入の状態（完全解析だけ・両方）と、別のタブ：買った商品だけ「読む」。別タブで診断し直しても、このタブの結果で申し込む', opt, async () => {
+  let p = await result({ signedIn: true, ent: ['jagan_complete_v1'] }); await settled(p); await settled(p, 'complete');
+  assert.match(await p.locator('#jr-prod-complete [data-offer]').innerText(), /読む/);
+  assert.equal(await p.locator('#jr-prod-report [data-offer]').innerText(), '内容と購入方法を見る');
+  assert.ok(!/購入済み/.test(await p.locator('[data-lock="inner"]').innerText()), '完全解析だけでは解析レポートの章は開かない');
+  await done(p);
+  p = await result({ signedIn: true, ent: ['jagan_report_v1', 'jagan_complete_v1'] }); await settled(p); await settled(p, 'complete');
+  for (const k of ['report', 'complete']) { assert.match(await p.locator(`#jr-prod-${k} [data-offer]`).innerText(), /読む/); }
+  await p.click('#jr-prod-complete [data-offer]'); await p.waitForURL(/\/jagan\//); await p.waitForTimeout(100);
+  assert.equal(p.__j.buy.filter((c) => c.op === 'buy').length, 0, '買った後は申込を始めない');
+  await done(p);
+  p = await result(); await settled(p);
+  const other = '9a2b8c1e-7a4d-4e9b-9c2f-1a2b3c4d5e6f';
+  await p.evaluate((x) => localStorage.setItem('jagan_last_v1', x), JSON.stringify(rowsOf(by(() => 5), other)));
+  await p.click('#jr-prod-report [data-offer]'); await p.click('#jrPanel [data-buy="report"]'); await p.waitForURL(/checkout\.stripe/);
+  assert.equal(p.__j.buy[0].body.resultId, RID); assert.deepEqual(p.__j.buy[0].body.answers, VARIED());
+  await done(p);
+});
+
+test('演出の途中でほかの画面へ切り替えたら、戻った時は結果を読める', opt, async () => {
+  const p = await result({ reducedMotion: 'no-preference' });
+  await p.click('#replayBtn'); await p.waitForSelector('.jv');
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.equal(await p.locator('.jv').count(), 0);
+  assert.equal(await p.locator('#jrTitle').isVisible(), true);
+  await done(p);
+});
+
+test('入口の「結果の見本」：架空の回答の結果を、無料の範囲だけ見せる。操作は閉じるだけで、本人の記録・申込・途中の回答に触れない', opt, async () => {
+  const { sampleResult } = await import('../jagan/sample.mjs');
+  const r = sampleResult();
+  for (const width of [320, 390, 1363]) {
+    const p = await open('/jagan/', { width });
+    assert.equal((await p.locator('#entrySample b').innerText()).trim(), `${r.dti.name} × ${r.character.name}`, '札と中身が同じ');
+    assert.ok((await p.locator('#entrySample img').getAttribute('src')).endsWith(`/crystal/${r.character.id}.webp`));
+    await p.click('#entrySample');
+    const d = p.locator('#jrSample');
+    await d.locator('summary').evaluateAll((e) => e.forEach((x) => x.click()));
+    const t = await d.innerText();
+    for (const w of ['結果の見本', '架空の回答', r.dti.name, r.dti.code, r.character.name, `${r.character.match}`]) assert.ok(t.includes(w), w);
+    assert.ok(!/円|購入|記録に残す|シェア/.test(t));
+    assert.equal(await d.locator('button:not([data-close])').count(), 0);
+    assert.ok(await d.evaluate((e) => e.scrollWidth - e.clientWidth) <= 1);
+    if (width === 390) { await p.goBack(); } else await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('jrSample').open);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'entrySample');
+    assert.equal(await p.evaluate(() => localStorage.getItem('jagan_last_v1') || localStorage.getItem('jagan_progress_v1')), null);
+    assert.equal(await p.evaluate(() => new Set([...document.querySelectorAll('[id]')].map((x) => x.id)).size === document.querySelectorAll('[id]').length), true, 'id が重ならない');
+    assert.equal(p.__j.buy.length + p.__j.save.length, 0);
+    await done(p);
+  }
+});
