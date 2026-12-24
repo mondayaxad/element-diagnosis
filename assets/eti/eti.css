@@ -199,14 +199,15 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 /* ---- 入口（図01） ---- */
 /* 入口の書体（運営者の指示 2026-12-24）：旧版と同じ明朝体。英字の飾りは IM Fell English の斜体。大きさと明るさは今の読みやすさを保つ */
 .tp.en{font-family:var(--e-serif);--e-fell:'IM Fell English',var(--e-serif)}
-.en-hero{max-width:720px;margin:0 auto;padding:max(0px,env(safe-area-inset-top)) 0 0;background:var(--eb)}
-.en-head{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-bottom:1px solid var(--el2)}
-.en-head h1{margin:0;font-family:var(--e-serif);font-size:19px;font-weight:400;letter-spacing:.08em}
+.en-hero{position:relative;max-width:720px;margin:0 auto;padding:max(0px,env(safe-area-inset-top)) 0 0;background:var(--eb)}
+.en-head{position:absolute;z-index:3;top:max(6px,env(safe-area-inset-top));right:12px}
+.en-title{position:relative;margin:0;font-family:var(--e-serif);font-size:clamp(36px,10.4vw,64px);font-weight:700;line-height:1.35;letter-spacing:.05em;text-indent:.05em;color:#f1eeff;text-shadow:0 0 30px rgba(140,130,240,.24),0 2px 18px rgba(7,7,15,.8)}
 .en-head a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#a9cdf2;font-size:14.5px;text-decoration:none}
 .en-lake{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:min(56svh,470px);padding:120px 16px 26px;text-align:center;background:linear-gradient(180deg,rgba(8,10,20,.15) 0,rgba(8,10,20,.35) 55%,var(--eb) 100%),#0a1428 url(/assets/eti/night-lake.webp) center 30%/cover no-repeat}
 .tp .en-lake .gems{inset:0 0 45% 0}
-.en-eti{position:relative;margin:0 0 14px;color:#a9cdf2;font-family:var(--e-fell);font-style:italic;font-size:15px;letter-spacing:.2em}
-.en-copy{position:relative;margin:0;font-family:var(--e-serif);font-size:clamp(24px,7.8vw,38px);font-weight:700;line-height:1.55;color:#f4f7ff;text-shadow:0 2px 16px rgba(4,8,18,.7)}
+.en-eti{position:relative;margin:0 0 12px;color:#8fb6e4;font-family:var(--e-fell);font-style:italic;font-size:clamp(12.5px,3.3vw,16px);line-height:1.7;letter-spacing:.13em}
+.en-eti span,.en-copy span{display:inline-block}
+.en-copy{position:relative;margin:8px 0 0;font-family:var(--e-fell);font-style:italic;font-size:clamp(17px,4.6vw,26px);line-height:1.7;letter-spacing:.06em;color:#9dc0ea;text-shadow:0 2px 14px rgba(4,8,18,.8)}
 .en-sub{text-wrap:balance;position:relative;margin:14px 0 0;color:#dbe4f1;font-size:15.5px;line-height:2}
 .en-body{padding:6px 16px 24px}
 .en-body .er-go-btn+.er-go-btn,.en-end .er-go-btn+.er-go-btn{margin-top:10px}
