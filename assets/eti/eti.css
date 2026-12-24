@@ -1,13 +1,13 @@
 /* 元素診断：設問・結果・説明パネル（ETI 最終仕様 2026-12-24）。採点・購入の判定には関わらない見た目だけ */
 :root{--eb:#080a14;--ep:#0e1a2a;--ep2:#0b1422;--et:#f0f3ff;--es:#a9b9d0;--ea:#a0e3d4;--eat:#071621;--eg:#e3c98c;--el2:#24364c;
-  --e-serif:'Noto Serif JP','Hiragino Mincho ProN',serif;--e-sans:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP',system-ui,sans-serif}
+  --e-serif:'Noto Serif JP','Hiragino Mincho ProN',serif}
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 [hidden]{display:none!important}
 /* 設問・結果の間は、入口の案内を出さない */
 body[data-phase="quiz"] main.tp,body[data-phase="result"] main.tp,body[data-phase="basis"] main.tp{display:none}
 body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{background:var(--eb)}
 /* ---- 設問 ---- */
-.qz{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--et);font-family:var(--e-sans)}
+.qz{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--et);font-family:var(--e-serif)}
 .qz button{font-family:inherit;cursor:pointer}
 .qz :focus-visible,.qz-dialog :focus-visible{outline:2px solid #fff;outline-offset:3px}
 .qz-top{display:flex;align-items:center;justify-content:space-between;min-height:56px;border-bottom:1px solid var(--el2)}
@@ -47,7 +47,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .qz-go{width:100%;border:0;background:var(--ea);color:var(--eat);font-weight:700}
 .qz-prev{flex:1;border:1px solid #3c5068;background:none;color:var(--et)}
 .qz-prev[disabled]{opacity:.4;cursor:default}
-.qz-dialog{margin:auto;width:min(440px,calc(100% - 32px));padding:22px 20px;border:1px solid #33475f;border-radius:16px;background:var(--ep);color:var(--et);font-family:var(--e-sans)}
+.qz-dialog{margin:auto;width:min(440px,calc(100% - 32px));padding:22px 20px;border:1px solid #33475f;border-radius:16px;background:var(--ep);color:var(--et);font-family:var(--e-serif)}
 .qz-dialog::backdrop{background:rgba(2,4,10,.75)}
 .qz-dialog h2{margin:0 0 10px;font-family:var(--e-serif);font-size:19px}
 .qz-dialog p{margin:0 0 18px;color:#d3ddec;font-size:15px;line-height:1.75}
@@ -57,7 +57,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .tp .cta.is-sub{background:none;border:1px solid currentColor;box-shadow:none;opacity:.85}
 @media (prefers-reduced-motion:reduce){.qz-bar i{transition:none}}
 /* ---- 結果（図04〜08） ---- */
-.er{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--et);font-family:var(--e-sans);text-align:left}
+.er{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--et);font-family:var(--e-serif);text-align:left}
 .er button,.er-sheet button,.er-full button{font-family:inherit;cursor:pointer}
 .er :focus-visible,.er-sheet :focus-visible,.er-full :focus-visible,.en :focus-visible{outline:2px solid #fff;outline-offset:3px}
 .er h1:focus,.er-sheet h3:focus{outline:none}
@@ -72,7 +72,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-mk.is-light{border-radius:28%;background:radial-gradient(closest-side,rgba(22,34,58,.34),rgba(22,34,58,0))}
 .er-crystal{position:absolute;top:16px;right:14px}
 .er-base h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:52px;padding-right:92px;font-size:32px;line-height:1.35}
-.er-base h1 small{font-family:var(--e-sans);font-size:15px;font-weight:400;letter-spacing:.06em;color:#a9cdf2;white-space:nowrap}
+.er-base h1 small{font-family:var(--e-serif);font-size:15px;font-weight:400;letter-spacing:.06em;color:#a9cdf2;white-space:nowrap}
 .er-attrs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:14px 0 4px;font-family:var(--e-serif);font-size:19px}
 .er-at{display:inline-flex;align-items:center;gap:4px}
 .er-nat{margin-left:auto;font-size:16px;color:#d8e2f0}
@@ -137,7 +137,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-target small{font-size:13.5px}
 .er-prod{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .er-prod h2,.er-prod h3{font-size:23px}
-.er-price{margin:0;font-family:var(--e-serif);font-size:23px;text-align:right}.er-price small{display:block;color:var(--es);font-family:var(--e-sans);font-size:12.5px}
+.er-price{margin:0;font-family:var(--e-serif);font-size:23px;text-align:right}.er-price small{display:block;color:var(--es);font-family:var(--e-serif);font-size:12.5px}
 .er-prodcard{margin-top:14px;padding:20px 16px}
 .er-prodcard.is-gold{border-color:#6d5c38;background:linear-gradient(150deg,#1b1a1c,#0f1520 70%)}
 .is-gold .er-prod h3,.is-gold .er-price{color:#f0d79c}
@@ -148,7 +148,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-small{margin:10px 0 0;color:var(--es);font-size:13.5px;line-height:1.7}.er-small a{display:inline-flex;align-items:center;min-height:44px;color:#a9cdf2}
 /* ---- 07 説明パネル ---- */
 .er-noscroll,.er-noscroll body{overflow:hidden}
-.er-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height:92dvh;margin:0 auto;padding:0;overflow:auto;border:1px solid #33475f;border-bottom:0;border-radius:20px 20px 0 0;background:#0d1828;color:var(--et);font-family:var(--e-sans);text-align:left;overscroll-behavior:contain}
+.er-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height:92dvh;margin:0 auto;padding:0;overflow:auto;border:1px solid #33475f;border-bottom:0;border-radius:20px 20px 0 0;background:#0d1828;color:var(--et);font-family:var(--e-serif);text-align:left;overscroll-behavior:contain}
 .er-sheet::backdrop{background:rgba(2,4,10,.72)}
 .er-sheet-in{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .er-sheet-top{display:flex;align-items:center;justify-content:space-between}.er-sheet-top .er-label{margin:0;color:var(--eg)}
@@ -163,7 +163,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-items .is-on,.er-items .is-on span::before{color:var(--eg)}
 .er-back{display:block;width:100%;min-height:48px;margin-top:4px;border:0;background:none;color:#a9cdf2;font-size:15px}
 /* ---- 16 星図・15 見本（全画面） ---- */
-.er-full{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:var(--eb);color:var(--et);font-family:var(--e-sans);text-align:left;overflow:auto}
+.er-full{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:var(--eb);color:var(--et);font-family:var(--e-serif);text-align:left;overflow:auto}
 .er-page{max-width:720px;margin:0 auto;padding:0 14px 40px}
 .er-chart{position:relative;width:min(100%,340px);margin:44px auto 30px}
 .er-chart svg{display:block;width:100%;fill:none;stroke:#4a668c}.er-chart svg .is-thin{stroke:#2b405c}.er-chart circle{fill:var(--eg);stroke:none}
@@ -189,7 +189,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-flat{display:block;width:24px;height:24px}.er-flat svg{display:block;width:100%;height:100%}.er-flat path{fill:var(--c)}
 .er-lockrow small span{display:inline-block}
 /* 結果ページの中の記録カード（処理は従来のまま、読みやすい大きさに） */
-.er .rs-card{padding:20px 16px;border:1px solid #29405a;border-radius:16px;background:linear-gradient(145deg,#101f33,#0c1625 70%);font-family:var(--e-sans)}
+.er .rs-card{padding:20px 16px;border:1px solid #29405a;border-radius:16px;background:linear-gradient(145deg,#101f33,#0c1625 70%);font-family:var(--e-serif)}
 .er .rs-label{color:var(--es);font-size:14px;letter-spacing:.1em}.er .rs-text{color:#dbe4f1;font-size:15px;line-height:1.8}
 .er .rs-btn{min-height:50px;border:0;border-radius:12px;background:var(--ea);color:var(--eat);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:0;box-shadow:none;text-shadow:none}
 .er .rs-sub,.er .rs-err,.er .rs-pending{color:var(--es);font-size:13.5px}.er .rs-err{color:#ffc4d0}
