@@ -741,9 +741,19 @@
     location.replace(SEIEN + h);
     return true;
   }
+  function takeJaganRec() {
+    try {
+      var v = JSON.parse(sessionStorage.getItem('jagan_rec_v1') || 'null'); if (!v) return null;
+      var hit = CTX.H.recs.some(function (y) { return y.id === v.id && y.kind === 'jagan'; }), old = !(Date.now() - Number(v.at) < 600000);
+      if (hit || old) sessionStorage.removeItem('jagan_rec_v1');
+      return hit && !old ? v.id : null;
+    } catch (e) { return null; }
+  }
   // ショップの「購入へ」「読む」から：その診断回の証の詳細を開き、該当の行を見せる（購入・閲覧は今のボタンのまま）
   function openFromHash(root) {
     var m = /^#sc-rec=([A-Za-z0-9_-]{1,80})(?:&p=(a|b))?(&go=1)?(?:&src=(sc_[a-z_]{1,29}))?$/.exec(location.hash || '');
+    // 邪眼診断の結果から：今回残した記録を開く（このタブだけの印。URL には出さない。10分で無効・1回だけ）
+    if (!m && CTX.H) { var jr = takeJaganRec(); if (jr) m = [0, jr]; }
     if (!m || !CTX.H) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 続ける */ }
     var x = null; CTX.H.recs.forEach(function (y) { if (y.id === m[1]) x = y; });

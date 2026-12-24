@@ -114,7 +114,7 @@
 ### 日次の比較
 
 1. 診断開始・完了：ETIは `quiz_start`／`quiz_complete`、DTIは `jagan_start`／`jagan_complete` をそれぞれ集計する。
-2. 結果の傾向：ETIは `diagnosis_profile`、DTIは `jagan_profile`。診断完了イベントから特性値を取得しない。
+2. 結果の傾向：ETIは `diagnosis_profile`。DTIは2026-12-24から送らない（`jagan_profile` を廃止。邪眼・異相・ファトゥス・12特性の集計は、この日以降増えない）。診断完了イベントから特性値を取得しない。
 3. 申込：`checkout_start`／`begin_checkout`／`checkout_session_created`／`checkout_redirect`／`checkout_failed` を `diagnosis_type` と `product_id`、必要に応じて `source` 別に集計する。
 4. 購入：`purchase` を診断・商品別に集計。実売上の正はStripeと注文DB。GA4の購入欠落を「売上ゼロ」と扱わない。
 5. 完了率はユーザー基準かイベント回数基準かを明記する。購入・申込は別日に発生し得るため、単純な日次イベント比率を厳密なファネル到達率と呼ばない。
