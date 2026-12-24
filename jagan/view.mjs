@@ -3,24 +3,14 @@
 //   ・人物の物語（作品の描写）と、利用者の数値が参照に近い項目（explainCharacter）を分けて書く。
 //   ・無料の結果では 12 特性の数値を出さない（傾向の言葉だけ）。数値・項目別の読み解きはレポート（ロックの先）。
 import { explainCharacter, shareTextFromSummary } from './engine/runtime.mjs';
-import {
-  ELEMENT_COLOR, NEUTRAL_COLOR, ELEMENT_NAME, ISOU_COLOR, ELEMENT_TEXT, ISOU_TEXT, ISOU_SHORT, ELEMENT_STORY, TRAIT_COPY, GROUPS, GROUP_OF,
-  CHARACTER_ELEMENTS, CHARACTER_COPY, METHOD, METHOD_KEYS, BALANCE_NOTE, CHARACTER_GLOBAL_NOTICE, CHARACTER_NO_ALIGNED, CHARACTER_NO_DIFFERENT, traitBandText, TRAIT_BAND, bandOf, FATUI_PORTRAIT,
-} from './site-copy.mjs';
+import { ELEMENT_COLOR, ELEMENT_NAME, ELEMENT_TEXT, ISOU_TEXT, TRAIT_COPY, GROUPS, GROUP_OF, CHARACTER_ELEMENTS, CHARACTER_COPY, METHOD, METHOD_KEYS, traitBandText, FATUI_PORTRAIT } from './site-copy.mjs';
 
 export { shareTextFromSummary };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jaList = (xs) => xs.join('・');
-const PRICE_LABEL = '¥1,000';
 const traitLabel = (bundle, id) => (bundle.items.traits.find((t) => t.id === id) || {}).label || id;
 const level = (s) => (s >= 60 ? '高め' : s <= 40 ? '控えめ' : '中程度');
-const lockSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="10" width="14" height="11" rx="2.5" fill="currentColor"/></svg>';
-const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export function elementStyle(id) {
-  const c = ELEMENT_COLOR[id] || NEUTRAL_COLOR;
-  return `--ec:${c.main};--ed:${c.dark};--eg:${c.glow}`;
-}
 export function characterGradient(id) {
   const els = CHARACTER_ELEMENTS[id] || [];
   const stops = els.length >= 2 ? [ELEMENT_COLOR[els[0]].main, ELEMENT_COLOR[els[1]].main]
@@ -47,14 +37,6 @@ export function topContribution(result, bundle) {
   return { axis, label: traitLabel(bundle, axis), score: result.traits[axis].displayScore };
 }
 
-// 鍵マークの言葉：特性の名前（単語一語）。50点から遠い順。数値は出さない。色は土台のカテゴリ別。groupId を渡すとその土台の特性だけ
-export function tendencyWords(result, bundle, groupId, n) {
-  const ids = groupId ? GROUPS.find((g) => g.id === groupId).traits : bundle.items.traits.map((t) => t.id);
-  return ids.map((id) => ({ id, s: result.traits[id].score }))
-    .sort((a, b) => Math.abs(b.s - 50) - Math.abs(a.s - 50) || a.id.localeCompare(b.id))
-    .slice(0, n)
-    .map((x) => ({ word: traitLabel(bundle, x.id), color: traitShade(x.id) }));
-}
 // 鍵マークの色：領域の色を基に、4つの特性で色相と明るさを少しずつずらした同系色（同じ領域の4つが同じ色にならないように）
 const SHADE_STEPS = [[-16, 4], [-5, 12], [6, -4], [17, 8]]; // [色相のずれ（度）, 明るさのずれ（%）]
 function hexToHsl(hex) {
@@ -71,76 +53,6 @@ export function traitShade(id) {
   return `hsl(${Math.round((h + dh + 360) % 360)} ${Math.round(Math.min(90, s + 6))}% ${Math.round(Math.max(38, Math.min(76, l + dl)))}%)`;
 }
 
-function locks(words) {
-  return `<div class="rx-locks">${words.map((w) => `<div class="rx-lock" style="--lc:${w.color}"><span class="rx-lock-ring">${lockSvg}</span><span class="rx-lock-word">${esc(w.word)}</span></div>`).join('')}</div>`;
-}
-// 各領域の鍵：領域の4特性を全員同じに並べるのではなく、あなたの回答で目立つ特性だけを並べる。
-//   目立つ＝高め（60以上）。上位2つが同じくらいなら2位も含める。高めが無い時は中ほど（41〜59）の上位2つ、それも無い時は最も高い1つ。
-//   4つに満たない時は、目立つ特性に連なる漢字2〜3字の言葉を、強い特性から順に足して4つにする（特性と同じ色・同じ見た目）
-const RELATED_WORDS = {
-  ANX: ['憂慮', '予兆', '緊張'], SEP: ['愛着', '渇望', '寂寥'], SUS: ['警戒', '洞察', '防壁'], WDR: ['孤高', '内省', '静寂'],
-  IMP: ['即断', '瞬発', '奔流'], RSK: ['挑戦', '冒険', '昂揚'], PSV: ['執念', '信念', '継続'], PRF: ['美学', '精緻', '規律'],
-  HOS: ['反骨', '闘志', '憤怒'], ATT: ['光彩', '主張', '演出'], MAN: ['策略', '掌握', '誘導'], CAL: ['冷静', '合理', '達観'],
-};
-// 4つとも控えめな領域：控えめな側を表す漢字の言葉
-const CALM_WORDS = { ANX: '平静', SEP: '自立', SUS: '信頼', WDR: '社交', IMP: '熟慮', RSK: '慎重', PSV: '柔軟', PRF: '寛容', HOS: '温和', ATT: '謙虚', MAN: '率直', CAL: '共感' };
-export function prominentTraits(result, g) {
-  const ts = g.traits.map((id) => ({ id, s: result.traits[id].score })).sort((a, b) => b.s - a.s || a.id.localeCompare(b.id));
-  const hi = ts.filter((x) => x.s >= 60);
-  // 上位2つが同じくらい（差が10以内・2位も中ほど以上）の時は、2位も目立つ特性に含める（2つ＋それぞれに1語ずつ）
-  if (hi.length === 1 && ts[1].s > 40 && ts[0].s - ts[1].s <= 10) return ts.slice(0, 2);
-  if (hi.length) return hi;
-  const mid = ts.filter((x) => x.s > 40);
-  return mid.length ? mid.slice(0, 2) : ts.slice(0, 1);
-}
-export function groupLockWords(result, bundle, g, n = 4) {
-  const top = prominentTraits(result, g).slice(0, n);
-  // 領域の4つがすべて控えめ：控えめな側の言葉（穏やかな見通し など）を、控えめな順に並べる
-  if (top.length === 1 && top[0].s <= 40) {
-    return g.traits.map((id) => ({ id, s: result.traits[id].score })).sort((a, b) => a.s - b.s || a.id.localeCompare(b.id)).slice(0, n)
-      .map((x) => ({ word: CALM_WORDS[x.id], color: traitShade(x.id) }));
-  }
-  const words = top.map((x) => ({ word: traitLabel(bundle, x.id), color: traitShade(x.id) }));
-  // 足す言葉の色：同じ領域でまだ使っていない特性の色（同系色で、4つが同じ色にならないように）
-  const spare = g.traits.filter((id) => !top.some((x) => x.id === id)).map(traitShade);
-  for (let i = 0; words.length < n && i < 3; i++) {
-    for (const x of top) { if (words.length < n) words.push({ word: RELATED_WORDS[x.id][i], color: spare.shift() || traitShade(x.id), related: true }); }
-  }
-  return words;
-}
-// ロック解除の案内。背景には、その人の実際のレポートの該当部分をモザイク（ぼかし）で敷く（元素診断と同じ見せ方）。
-//   ぼかした部分は読み上げ・操作の対象から外す（aria-hidden・inert）。2位以下の人物名は伏せる。
-//   chapter＝解析レポートの実際の章の見出し（renderReport の 01〜05）。one（各テーマの入口を1つにする・図13）の時は、章の名前を付けたボタン1つだけにする
-function unlockCard(text, previewTitle, previewHtml, color = '#C8405C', chapter = '', one = false) {
-  if (one) {
-    return `<div class="rx-chap" style="--pc:${color}" data-jagan-chapter="${esc(chapter)}">
-      <p class="rx-chap-k">邪眼解析レポート（通常版）で読める章</p>
-      <p class="rx-chap-h">${lockSvg}<b>${esc(chapter)}</b></p>
-      <p class="rx-chap-t">${esc(text)}</p>
-      <button type="button" class="rx-buy" data-buy disabled aria-disabled="true">通常レポートで続きを読む<small>準備中</small></button>
-      <p class="rx-chap-p">${PRICE_LABEL}・買い切り。この章だけでなく、全6章を読めます。</p>
-    </div>`;
-  }
-  return `<div class="rx-unlock">
-      <span class="rx-unlock-icon">${lockSvg}</span>
-      <p class="rx-unlock-title">今すぐロックを解除</p>
-      <p class="rx-unlock-text">${esc(text)}</p>
-      <p class="rx-unlock-price">${PRICE_LABEL}</p>
-      <button type="button" class="rx-buy" data-buy disabled aria-disabled="true">全てのロックを解除する<small>準備中</small></button>
-      <div class="rx-preview" style="--pc:${color}">
-        <p class="rx-preview-head" aria-hidden="true">レポートより — <b>${esc(previewTitle)}</b></p>
-        <div class="rx-mosaic" aria-hidden="true" inert>${previewHtml}</div>
-        <button type="button" class="rx-preview-btn" data-buy disabled aria-disabled="true">${lockSvg}今すぐロックを解除</button>
-      </div>
-    </div>`;
-}
-// ぼかし背景に敷く値は、その人の実際の得点ではなく固定の見本値（HTML から本人の結果を読み取れないように）。
-//   文章（特性の説明・人物の物語）は誰にでも同じ公開の文言。人物の一致度も固定値。
-export const PREVIEW_SCORES = Object.freeze({ ANX: 68, SEP: 74, SUS: 57, WDR: 46, IMP: 38, PSV: 61, PRF: 66, HOS: 33, ATT: 42, MAN: 49, RSK: 27, CAL: 35 });
-export const PREVIEW_MATCH = 72;
-function previewResult(bundle) {
-  return { traits: Object.fromEntries(bundle.items.traits.map((t) => [t.id, { id: t.id, label: t.label, score: PREVIEW_SCORES[t.id], displayScore: PREVIEW_SCORES[t.id] }])) };
-}
 // 4〜6特性のレーダー（レポートのぼかし背景用）
 function radar(result, bundle, ids, color) {
   const n = ids.length, R = 70, cx = 100, cy = 100;
@@ -167,18 +79,6 @@ function fatuiOverlapHtml(result, bundle, id, name) {
   }
   return lines.map((t) => `<p class="rp-text sm">${t}</p>`).join('');
 }
-function groupPreview(_result, bundle, g) {
-  const p = previewResult(bundle);
-  return radar(p, bundle, g.traits, g.color) + g.traits.map((id) => traitBar(p, id, g.color)).join('');
-}
-function characterPreview(result, bundle) {
-  const ch = { id: result.character.id, name: result.character.name, match: PREVIEW_MATCH };
-  const copy = CHARACTER_COPY[ch.id];
-  return `<div class="rp-match"><p class="rp-match-h"><b>${esc(ch.name)}</b><em>${ch.match}%</em></p>
-      <p class="rp-text sm">${esc(copy.story_context)}</p>
-      ${fatuiOverlapHtml(previewResult(bundle), bundle, ch.id, ch.name)}
-      <p class="rp-q">${esc(copy.reflection)}</p></div>`;
-}
 function constellation(color, label) {
   const pts = [[100, 22], [168, 62], [160, 140], [100, 176], [40, 140], [32, 62]];
   return `<div class="rx-figure" aria-hidden="true"><svg viewBox="0 0 200 200">
@@ -189,232 +89,6 @@ function constellation(color, label) {
       ${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${color}"/>`).join('')}
       <circle cx="100" cy="100" r="7" fill="#FFE3EA"/><circle cx="100" cy="100" r="16" fill="none" stroke="rgba(255,200,215,.35)"/>
     </svg><span>${esc(label)}</span></div>`;
-}
-
-// 元素診断と同じカット入りの宝石（姉妹サイトとしての共通モチーフ）。色は邪眼の元素カラー
-export function gemSvg(color, seed, ringAngle = null) {
-  return `<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-      <defs><linearGradient id="jgm-${seed}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="45%" stop-color="${color}"/><stop offset="100%" stop-color="${color}" stop-opacity="0.55"/></linearGradient></defs>
-      ${ringAngle === null ? '' : `<ellipse cx="28" cy="28" rx="26" ry="8" fill="none" stroke="${color}" stroke-width="1.3" opacity="0.55" transform="rotate(${ringAngle} 28 28)"/><ellipse cx="28" cy="28" rx="26" ry="8" fill="none" stroke="${color}" stroke-width="0.6" stroke-dasharray="1 3" opacity="0.35" transform="rotate(${ringAngle} 28 28)"/>`}
-      <g stroke="#ffffffa0" stroke-width="0.6" stroke-linejoin="round">
-        <polygon points="28,10 36,20 28,24 20,20" fill="url(#jgm-${seed})"/>
-        <polygon points="20,20 28,24 26,40 15,30" fill="${color}" opacity="0.88"/>
-        <polygon points="36,20 28,24 30,40 41,30" fill="${color}" opacity="0.72"/>
-        <polygon points="26,40 30,40 28,46" fill="${color}" opacity="0.6"/>
-        <polygon points="28,10 36,20 32,17" fill="#ffffff" opacity="0.4"/>
-      </g></svg>`;
-}
-export function heroGemsHtml() {
-  const pos = [
-    { top: '8%', left: '10%', size: 26, op: 0.40 }, { top: '14%', left: '82%', size: 20, op: 0.32 }, { top: '40%', left: '4%', size: 16, op: 0.26 },
-    { top: '58%', left: '88%', size: 22, op: 0.34 }, { top: '78%', left: '14%', size: 18, op: 0.28 }, { top: '85%', left: '70%', size: 15, op: 0.26 },
-    { top: '28%', left: '92%', size: 14, op: 0.22 },
-  ];
-  return Object.keys(ELEMENT_COLOR).map((id, i) => {
-    const p = pos[i];
-    return `<div class="jt-gem" style="top:${p.top};left:${p.left};opacity:${p.op};transform:scale(${(p.size / 56).toFixed(2)});--gc:${ELEMENT_COLOR[id].main}80">${gemSvg(ELEMENT_COLOR[id].main, 'hero' + i)}</div>`;
-  }).join('');
-}
-
-// =====================================================================
-// 結果ページ（元素診断の結果ページと同じ構成：土台カード→最も近しい人物→渇望する邪眼→保存・共有→
-//   今見えているもの→なぜ似ているか→土台ごとの解説と鍵→全てのロックを解除）
-// =====================================================================
-function mainCard(result, bundle) {
-  // 元素診断の「あなたの土台」と同じ並び：見出し（DTI）→ コードと名前 → 邪眼×異相 → 一行の要約 → 「もっと詳しく見る」（コードの意味・邪眼・異相の説明）
-  const el = result.element, isou = result.isou, d = result.dti;
-  const color = ISOU_COLOR[isou.id];
-  const et = ELEMENT_TEXT[el.id], it = ISOU_TEXT[isou.id];
-  const elCode = String(d.code).slice(0, 2), isCode = String(d.code).slice(2);
-  const summary = `つまり<b style="color:var(--ec)">${esc(d.name)}（${esc(d.code)}）</b>は、「${esc(et.essence)}」邪眼の力が、「${esc(it.essence)}」かたちで表に現れている姿です。今回の回答に表れた姿であり、固定的な性格ではありません。`;
-  return `<section class="rx-card rx-main" style="${elementStyle(el.id)}">
-      <div class="rx-eye">${gemSvg(ELEMENT_COLOR[el.id].main, 'main', 20)}</div>
-      <div class="rx-main-head"><span class="rx-abyss">あなたの深淵</span><span class="rx-badge">DTI</span></div>
-      <p class="rx-dti"><b>${esc(d.code)}</b><span class="rx-dti-name">${esc(d.name)}</span></p>
-      <h2 class="rx-title"><span class="rx-el">${esc(el.label)}</span><span class="rx-x">×</span><span class="rx-type" style="--tc:${color}">${esc(isou.label)}</span></h2>
-      <p class="rx-sub">${esc(ELEMENT_NAME[el.id])} ／ ${esc(it.axis)}</p>
-      <details class="rx-more-main">
-        <summary>もっと詳しく見る ▾</summary>
-        <div class="rx-more-body">
-          <p class="rx-more-h">${esc(d.code)}（${esc(d.name)}）とは</p>
-          <p class="rx-more-lead">このタイプコードは、あなたの邪眼（いくつかの特性が組み合わさった反応のまとまり）と、異相（最も目立った一つの特性）をもとに組み立てられています。二つが重なることで、あなたの深淵の輪郭が立ち上がります。</p>
-          <div class="rx-codes">
-            <div class="rx-code" style="--cc:var(--ec)"><b>${esc(elCode)}</b><span>${esc(el.label)}——邪眼の軸</span></div>
-            <div class="rx-code" style="--cc:${color}"><b>${esc(isCode)}</b><span>${esc(isou.label)}——異相の軸</span></div>
-          </div>
-          <p class="rx-more-k" style="color:var(--ec)">邪眼｜${esc(el.label)}（${esc(ELEMENT_NAME[el.id])}）</p>
-          <p class="rx-more-t">${esc(et.body)}</p>
-          <p class="rx-more-k" style="color:${color}">異相｜${esc(isou.label)}</p>
-          <p class="rx-more-t">${esc(ISOU_SHORT[isou.id])}${esc(it.body)}</p>
-          <p class="rx-more-t rx-more-join">この二つが重なる時、「<b style="color:var(--ec)">${esc(d.name)}</b>」という深淵の輪郭が立ち上がります。</p>
-          <blockquote class="rx-summary">${summary}</blockquote>
-        </div>
-      </details>
-    </section>`;
-}
-
-function fatuiCard(result, one = false) {
-  const ch = result.character;
-  if (ch.status !== 'available') {
-    return `<section class="rx-card rx-fatui"><p class="rx-kicker">あなたのファトゥス</p>
-      <p class="jg-pending-block">今回の回答では、人物の比較に使える特性の差が小さく、特定の人物を示せませんでした。無理に誰かへ当てはめることはしません。</p></section>`;
-  }
-  return `<section class="rx-card rx-fatui">
-      <p class="rx-kicker">あなたのファトゥス</p>
-      <div class="rx-fatui-row">
-        <div>
-          <p class="rx-fatui-name${ch.name.length >= 6 ? ' is-long' : ''}" style="background-image:${characterGradient(ch.id)}">${esc(ch.name)}</p>
-          <div class="rx-tags">${ch.tags.map((t) => `<span class="rx-tag rx-tag-type">${esc(t)}</span>`).join('')}<span class="rx-tag">${esc(ch.region)}</span></div>
-        </div>
-        <div class="rx-pct"><b>${esc(ch.match)}<small>%</small></b><span>一致度</span></div>
-      </div>${one ? `
-      <p class="rx-near">一致度は、あなたの回答と、作品に描かれた${esc(ch.name)}の姿との近さです。人の良し悪しや危うさを示す数値ではありません。</p>` : ''}
-    </section>`;
-}
-
-// 4. 欲求が導くあなたの影（邪眼元素の説明。専門用語を使わず、欲求・力・代償で）と、あなたの欲求特性（単語一語・カテゴリ別の色）
-function desireCard(result, bundle, one = false) {
-  const el = result.element;
-  const top4 = result.traitRanking.slice(0, 4).map((t) => ({ word: t.label, color: GROUPS.find((g) => g.id === GROUP_OF[t.id]).color }));
-  return `<section class="rx-card rx-desire" style="${elementStyle(el.id)}">
-      <p class="rx-sec-h" style="--dot:var(--ec)"><i></i>欲求が導くあなたの影</p>
-      <p class="rx-text">${esc(ELEMENT_STORY[el.id])}</p>
-      <hr class="rx-hr">
-      <p class="rx-h4">あなたの欲求特性</p>
-      <p class="rx-lead">今回の回答で強く表れた4つ。読み解きはロックの先にあります。</p>
-      ${locks(top4)}
-      <div class="rx-legend">${GROUPS.map((g) => `<span style="--lc:${g.color}">${esc(g.short)}</span>`).join('')}</div>
-      ${one ? unlockCard('あなたの邪眼を形作る特性と、12特性の中で高く表れた3つ・控えめな3つを、数値とあわせて読み解きます。', '', '', 'var(--ec)', 'あなたの深淵', true) : ''}
-    </section>`;
-}
-
-function cravingCard(result) {
-  const r = result.element.ranking;
-  const top = r.slice(0, 3);
-  const max = Math.max(1, r[0].score);
-  const lastRank = top[top.length - 1].rank;
-  const more = r.slice(3).some((x) => x.rank === lastRank);
-  return `<section class="rx-card">
-      <p class="rx-h3">あなたの渇望する邪眼</p>
-      <p class="rx-lead">強い順に並ぶ、あなたの深淵に灯る邪眼の傾向。</p>
-      ${top.map((e, i) => {
-        const tied = r.filter((x) => x.rank === e.rank).length > 1;
-        return `<div class="rx-crave" style="${elementStyle(e.id)}">
-          <p class="rx-crave-name"><span class="rx-crave-mark">${i === 0 ? '◆' : ['①', '②', '③'][i]}</span><b>${esc(e.label)}</b><span>${esc(ELEMENT_NAME[e.id])}</span>${tied ? '<em>同率</em>' : ''}</p>
-          <span class="rx-crave-bar"><i style="width:${Math.max(6, (e.score / max) * 100).toFixed(1)}%"></i></span>
-        </div>`;
-      }).join('')}
-      ${more ? '<p class="jg-note">他にも同率候補があります。</p>' : ''}
-    </section>`;
-}
-
-// 元素診断と同じく、画像の保存・X シェアは人物と邪眼の順位の直後、診断記録への保存はページの最後
-function shareRow() {
-  return `<div class="rx-share-row">
-      <button type="button" class="rx-share rx-share-img" id="imageBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>画像を保存</button>
-      <button type="button" class="rx-share rx-share-x" id="shareBtn"><b>𝕏</b>でシェア</button>
-    </div>`;
-}
-function saveCard() {
-  return `<section class="rx-card rx-save">
-      <p class="rx-save-k">診断記録</p>
-      <p class="rx-save-text">この結果を、今のあなたの深淵として残しませんか。<br>私の記録に保存すると、いつでも見返せます。</p>
-      <button type="button" class="rx-save-btn" id="saveBtn">私の記録に保存する</button>
-      <p class="jg-status rx-status" id="actionStatus" role="status" aria-live="polite"></p>
-      <p class="jg-small jg-center" id="pendingFix" hidden><button type="button" class="jg-linkbtn" id="fixAnswersBtn">回答を見直す</button></p>
-    </section>`;
-}
-
-function seeingCard() {
-  const open = ['邪眼元素と異相（DTIコード・呼び名）', 'あなたのファトゥス1名', '欲求が導くあなたの影'];
-  const locked = ['12特性のスコアと、それぞれの読み解き', ...GROUPS.map((g) => `${g.short}（4特性）の詳細`), '近しいファトゥス3名との共通点・相違点', '判定根拠（なぜその組み合わせになったか）'];
-  return `<section class="rx-card rx-seeing">
-      <p class="rx-seeing-k">今、あなたが見ているもの</p>
-      <ul>${open.map((t) => `<li class="on"><span>${checkSvg}</span>${esc(t)}</li>`).join('')}${locked.map((t) => `<li><span class="lk">${lockSvg}</span>${esc(t)}</li>`).join('')}</ul>
-      <p class="rx-seeing-foot">ここで見えているのは、あなたの一部分に過ぎません。</p>
-    </section>`;
-}
-
-
-// 「なぜあなたは似ているか」：一致度の計算の説明ではなく、あなたの回答と人物の描写が、どの特性で、どちら向きに重なるかを具体的に言う。
-//   得点（数値）は解析レポートで読む内容のため、ここでは「高め・中ほど・控えめ」の言葉で示す
-const BAND_WORD = { hi: '高め', mid: '中ほど', lo: '控えめ' };
-function whyText(result, bundle, ch, ex) {
-  // 本人のパーソナリティを軸に、人物の物語を重ねる。人物の特性の高低を言い切らない・「重ならない」などの否定は書かない
-  const name = esc(ch.name);
-  const nameHtml = `<b class="rx-grad" style="background-image:${characterGradient(ch.id)}">${name}</b>`;
-  const tb = (id) => `<b style="color:${traitShade(id)}">「${esc(traitLabel(bundle, id))}」</b>`;
-  const pick = (ex.aligned.length ? ex.aligned : ex.rows.slice().sort((a, b) => a.difference - b.difference)).slice(0, 3);
-  // 本人の回答で目立つ順（高い特性を先に）
-  const rows = pick.slice().sort((a, b) => b.userScore - a.userScore);
-  const strong = rows.filter((x) => bandOf(x.userScore) !== 'lo');
-  const story = CHARACTER_COPY[ch.id] && CHARACTER_COPY[ch.id].story_context;
-  const head = strong.length
-    ? `あなたと${nameHtml}の一致度は<b>${esc(ch.match)}%</b>。あなたの回答に表れた${strong.map((x) => tb(x.axis)).join('')}が、${name}の姿と響き合っています。`
-    : `あなたと${nameHtml}の一致度は<b>${esc(ch.match)}%</b>。あなたの回答の落ち着いた向きが、${name}の姿と響き合っています。`;
-  const items = rows.map((x) => {
-    const band = bandOf(x.userScore), c = traitShade(x.axis);
-    const word = TRAIT_COPY[x.axis][band === 'lo' ? 'lo' : 'hi'];
-    const body = band === 'hi' ? `${TRAIT_COPY[x.axis].meaning}に当てはまる回答が多く、<b style="color:${c}">${esc(word)}</b>がはっきり表れています。`
-      : band === 'mid' ? `${TRAIT_COPY[x.axis].meaning}が、場面によって表に出る回答です。必要なときに<b style="color:${c}">${esc(word)}</b>が働きます。`
-        : `${TRAIT_COPY[x.axis].meaning}に引きずられにくく、<b style="color:${c}">${esc(word)}</b>があなたの持ち味として表れています。`;
-    return `<li style="--wc:${c}"><b style="color:${c}">${esc(traitLabel(bundle, x.axis))}<small>あなた：${BAND_WORD[band]}</small></b><span>${body}</span></li>`;
-  }).join('');
-  const tail = story ? `<p class="rx-text">${esc(story)}${strong.length ? `あなたの${strong.slice(0, 2).map((x) => tb(x.axis)).join('と')}は、この物語のどこと重なるのか。` : 'あなたの回答の向きは、この物語のどこと重なるのか。'}レポートでは、あなたの回答と${name}の物語を照らし合わせて読み解きます。</p>` : '';
-  return `<p class="rx-text">${head}</p>
-      <ul class="rx-why-list">${items}</ul>
-      ${tail}`;
-}
-
-// 各領域の解説：特性の一般的な説明ではなく、あなたの回答で突出している特性と、控えめな特性を、具体的な場面とともに言う
-function foundationText(result, bundle, g) {
-  const ts = g.traits.map((id) => ({ id, s: result.traits[id].score })).sort((a, b) => b.s - a.s || a.id.localeCompare(b.id));
-  const top = ts[0], second = ts[1], low = ts[ts.length - 1];
-  const lab = (id) => `<b style="color:${traitShade(id)}">「${esc(traitLabel(bundle, id))}」</b>`;
-  const band = (x) => TRAIT_BAND[x.id][bandOf(x.s)];
-  const out = [];
-  if (bandOf(top.s) === 'lo') {
-    out.push(`あなたの回答では、${esc(g.traits.map((id) => traitLabel(bundle, id)).join('・'))}の4つはいずれも控えめです。中でも比較的高い${lab(top.id)}も、${esc(band(top)[0])}${esc(band(top)[1])}`);
-    out.push('この領域で心が大きく揺れる場面は、今回の回答には多く見られません。');
-  } else {
-    out.push(`あなたの回答で、この4つのうち最も強く出ているのは${lab(top.id)}です。${esc(band(top)[0])}${esc(band(top)[1])}`);
-    if (bandOf(second.s) !== 'lo' && second.s >= top.s - 15) out.push(`次いで${lab(second.id)}も${BAND_WORD[bandOf(second.s)]}で、${esc(band(second)[0])}二つが同じ場面で重なると、反応がより表に出やすくなります。`);
-    if (bandOf(low.s) === 'lo' && low.id !== top.id) out.push(`反対に${lab(low.id)}は控えめで、${esc(TRAIT_BAND[low.id].lo[1])}`);
-  }
-  return out.map((t) => `<p class="rx-text">${t}</p>`).join('');
-}
-
-function whyCard(result, bundle, one = false) {
-  const ch = result.character;
-  if (ch.status !== 'available') return '';
-  const ex = explainCharacter(result, bundle, ch.id);
-  const text = whyText(result, bundle, ch, ex);
-  const bars = [[one ? `${ch.name}の参照特性との近さ` : '参照した特性との近さ', ch.agreement, '#C98A5A'], [one ? `あなたの目立つ特性と、${ch.name}との重なり` : 'あなたの目立つ特性との重なり', ch.coverage * 100, '#8E7CD0']];
-  return `<section class="rx-card rx-why">
-      <p class="rx-sec-h"><i></i>なぜあなたは似ているか</p>
-      ${constellation('#E2C08C', 'CONSTELLATION OF SHADOWS')}
-      ${text}
-      ${bars.map(([label, v, c]) => `<div class="rx-sim" style="--sc:${c}"><p><span>${label}</span><b>${Math.round(v)}<small>%</small></b></p><span class="rx-sim-bar"><i style="width:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></span></div>`).join('')}
-      <hr class="rx-hr">
-      <p class="rx-h4">あなたの影の特性</p>
-      ${locks(tendencyWords(result, bundle, null, 4))}
-      ${unlockCard('あなたのファトゥスとあなたの、重なる特性と離れている特性を、物語とあわせて読み解きます。', `${ch.name}との共通点と相違点`, characterPreview(result, bundle), '#E2C08C', '近しいファトゥス', one)}
-    </section>`;
-}
-
-function foundationCard(result, bundle, g, one = false) {
-  // 札：目立つ特性の言葉（高めなら強みの言葉、控えめなら穏やかな側の言葉）
-  const tags = prominentTraits(result, g).slice(0, 3).map((x) => `<span class="rx-tag" style="color:${traitShade(x.id)}">${esc(TRAIT_COPY[x.id][x.s > 40 ? 'hi' : 'lo'])}</span>`).join('');
-  return `<section class="rx-card rx-found">
-      <p class="rx-sec-h" style="--dot:${g.color}"><i></i>${esc(g.title)}</p>
-      ${constellation(g.color, g.en)}
-      ${foundationText(result, bundle, g)}
-      <div class="rx-tags">${tags}</div>
-      <hr class="rx-hr">
-      <p class="rx-h4">${esc(g.lockTitle)}</p>
-      ${locks(groupLockWords(result, bundle, g))}
-      ${unlockCard(g.unlock, g.preview, groupPreview(result, bundle, g), g.color, g.short, one)}
-    </section>`;
 }
 
 // ---- 完全解析「DIPPER」（¥3,000）の案内（元素診断の「BEYOND THE RESULT｜この先にあるもの」と同じ組み立て・2026-11-10）
@@ -491,35 +165,6 @@ export function dipperFoldHtml({ where = 'result' } = {}) {
         </div>
       </details>
     </div>`;
-}
-
-function unlockAll(one = false) {
-  const items = [
-    ['12特性のスコアと読み解き', '三つの土台の全特性を、数値と、今回の得点に応じた傾向・振り返りの問いとともに解説'],
-    ...GROUPS.map((g) => [g.short, `${g.traits.length}つの特性が、どんな場面で表れ、どんな負担につながるか`]),
-    ['邪眼元素と異相の判定根拠', 'なぜその組み合わせに至ったか、形づくる特性から解説'],
-    ['近しいファトゥス3名', '参照した特性との共通点・相違点と、物語からの振り返りの問い'],
-  ];
-  return `<section class="rx-card rx-all">
-      <p class="rx-all-en">UNLOCK EVERYTHING</p>
-      <p class="rx-all-h">あなたの邪眼と異相とファトゥスについての<br>全てを解放</p>
-      <p class="rx-lead jg-center">ここまでは、あなたの深淵の輪郭だけです。その先にあるものを、12特性のデータから解き明かします。</p>
-      <div class="rx-all-list"><p class="rx-all-k">ご利用いただける内容</p>${items.map(([h, d]) => `<p><b>✓ ${esc(h)}</b><span>${esc(d)}</span></p>`).join('')}</div>
-      <p class="rx-all-price">${PRICE_LABEL}<small>買い切り</small></p>
-      <button type="button" class="rx-buy rx-buy-all" data-buy disabled aria-disabled="true">全てのロックを解除する<small>準備中</small></button>
-      <p class="jg-small jg-center rx-sales-note">販売開始の準備中です。現在は購入できません。</p>
-      <p class="jg-center"><a class="rx-link" href="/jagan/sample">内容のサンプルを見る</a></p>
-      ${one ? '<p class="rx-two">ここから先は、解析レポートとは別の商品です。どちらか一方だけでもお読みいただけます。</p>' : ''}
-      ${dipperFoldHtml({ where: 'result' })}
-    </section>`;
-}
-
-// opts.chapters：各テーマの無料の発見の後の入口を、実際の章の名前つき1つにする（ETI 最終仕様 §8・図13）。外すと以前の見た目に戻る
-export function renderResultPage(result, bundle, { chapters: one = false } = {}) {
-  // 元素診断の完了ページと同じ並び：あなたの深淵（土台）→ あなたのファトゥス（最も近しいキャラクター）→ 渇望する邪眼（あなたに響く元素）→
-  //   画像を保存・X シェア → ロックの欄（人物像 → 邪眼 → 三つの土台）→ 今あなたが見ているもの → 全てを解放（¥1,000・その先 ¥3,000）→ 診断記録への保存
-  return [mainCard(result, bundle), fatuiCard(result, one), cravingCard(result), shareRow(), whyCard(result, bundle, one), desireCard(result, bundle, one),
-    ...GROUPS.map((g) => foundationCard(result, bundle, g, one)), seeingCard(), unlockAll(one), saveCard()].join('\n');
 }
 
 // =====================================================================

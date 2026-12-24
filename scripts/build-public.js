@@ -74,6 +74,7 @@ const PUBLIC_FILES = [
   'js/eti_v2_prototypes.js',
   'js/eti_v2_save.js',
   'js/registration-onboarding.js',
+  'js/jagan-flags.js',                                        // 邪眼診断の表示の切り替え
   'js/jagan-mypage.js',                                       // マイページの「邪眼診断の記録」
   'assets/backgrounds/quiet-starry-lake.jpg',
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
@@ -151,6 +152,11 @@ const PUBLIC_DIRS = [
   { dir: 'assets/ogp/backgrounds', ext: '.jpg' },              // api/og-image が自サイトから取得する背景（下地が無い時の描き方）
   { dir: 'assets/ogp/bases', ext: '.jpg' },                    // api/og-image の下地（タイプ別35枚。scripts/build-ogp-bases.mjs）
   { dir: 'assets/ogp/bases', ext: '.png' },                    // api/og-image の MIRROR 欄の札（元素別7枚）
+  { dir: 'assets/jagan/elements', ext: '.webp' }, // 邪眼診断の紋（邪眼7・異相12・ファトゥス平面11・結晶11）
+  { dir: 'assets/jagan/aspects', ext: '.webp' },
+  { dir: 'assets/jagan/fatui', ext: '.webp' },
+  { dir: 'assets/jagan/crystal', ext: '.webp' },
+  { dir: 'assets/jagan', ext: '.webp' },                        // 入口・演出の背景
   { dir: 'jagan', ext: '.html' },                              // 邪眼診断（/jagan/・/jagan/about・/jagan/sample・/jagan/report・/jagan/dipper・/jagan/complete-sample）
   { dir: 'jagan', ext: '.mjs' },
   { dir: 'jagan', ext: '.css' },

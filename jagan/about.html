@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/jagan/jagan.css">
+<link rel="stylesheet" href="/jagan/jagan-dti.css">
 <script src="/js/ga.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="邪眼診断">
@@ -65,7 +66,7 @@
 <body>
 <div class="night" aria-hidden="true"><div class="photo"></div><div class="tint"></div></div>
 <main class="jg-wrap" id="app">
-  <p class="jg-center"><a href="/jagan/" data-back-result>‹ 邪眼診断のトップへ</a></p>
+  <p class="jg-center"><a href="/jagan/" data-back-result>‹ 診断をはじめる</a></p>
   <section class="jg-card jg-about">
     <h1 class="jg-h3">邪眼診断の理論</h1>
     <h2 class="jg-about-h">基にした理論</h2>
@@ -79,13 +80,20 @@
     <h2 class="jg-about-h">異相とは</h2>
     <p>異相は、12特性のうち、あなたの回答で最も強く表れた一つの特性です。邪眼が「反応のまとまり」なら、異相は、その影がどんな形で表に出やすいかを示す、最も際立った一点です。</p>
     <p>邪眼と異相の組み合わせ（7×12＝84通り）を、DTI（Delusion Type Indicator／邪眼タイプ指標）の4文字のコードと、漢字三文字の呼び名で表します。例：HYDP｜縋望者（水×依存）。</p>
+    <p>最も高い特性が同じ強さで並んだ時は、答え方の平均、強く当てはまると答えた割合の順に比べます。それでも並んだ時は、同じ回答なら必ず同じ結果になる決まった手順で、一つを選びます。</p>
+    <h2 class="jg-about-h">ファトゥスとは</h2>
+    <p>ファトゥスは、11人の執行官のうち、あなたの回答に最も近い一人です。邪眼や異相から選ぶのではなく、別に比べています。</p>
+    <p>人物ごとに、物語で描かれた言葉や振る舞いから読み取れる特性を1〜3つだけ選び、その高さや低さと、あなたの回答の近さを見ます。物語から読み取れない特性は、比べません。人物の心を測ったものではなく、作品の描写をもとにした独自の解釈です。</p>
+    <p>比べる特性の少ない人物だけが選ばれやすくならないように、人物どうしの出やすさを整えています。そのため一致度は、似ている度合いの目安です。人柄の良し悪しや、危うさを示す数字ではありません。</p>
+    <p>比べるための差が回答に小さい時は、一人に決めずにおきます。無理に誰かへ当てはめることはしません。</p>
   </section>
   <section class="jg-card jg-about">
     <h2 class="jg-about-h">保存・共有について</h2>
-    <p>回答は、診断中と結果の再表示のために、この端末（ブラウザ）に一時的に残ります。マイページ保存は、ログインしたあなたが押したときだけ行い、回答と、保存時の版での結果を保存します。</p>
-    <p>X共有・共有ページには、邪眼元素・異相・DTIコードと呼び名・あなたのファトゥスと一致度だけを載せます（人物の判定を保留した結果は人物を載せません）。回答と12特性のスコアは載せません。共有のURLには結果の表示に必要な値だけが入っているため、URLを知っている人は誰でも同じ共有ページを開けます（取り消しはできません）。</p>
+    <p>回答は、診断中と結果の再表示のために、この端末（ブラウザ）に一時的に残ります。「私の記録に残す」は、ログインしたあなたが押したときだけ行い、回答と、その時の結果を、あなただけが見られる記録として残します。記録に残しても、スターコネクトのプロフィールには載りません。</p>
+    <p>X共有・共有ページには、邪眼元素・異相・DTIコードと呼び名・あなたのファトゥスと一致度だけを載せます（人物の判定を保留した結果は人物を載せません）。回答と12特性の得点は、共有のURLにも、ページにも、画像にも入れません。URLを知っている人は、誰でもこの要約を開けます（取り消しはできません）。</p>
+    <p>以前の共有のURLには、回答をもとに結果を開く形のものがありました。今は、そのURLを開いても要約だけを表示します。すでに投稿したURLの文字列そのものは、投稿を消すまで残ります。気になる方は、以前の投稿を削除してください。</p>
   </section>
-  <div class="jg-btn-row jg-center"><a class="jg-btn jg-btn-primary" href="/jagan/" data-back-result>邪眼診断のトップへ</a></div>
+  <div class="jg-btn-row jg-center"><a class="jg-btn jg-btn-primary" href="/jagan/" data-back-result>診断をはじめる</a></div>
 </main>
 <footer class="jf">
   <p class="jf-copy">邪眼診断 — An original self-understanding framework inspired by Genshin Impact. Not a medical diagnosis. For entertainment purposes. © マンデーアクスト / @mondayaxad</p>
@@ -98,11 +106,12 @@
   document.getElementById('elementCores').innerHTML = renderElementCores(BUNDLE);
   // 診断結果（完了ページ）から来た時は、その結果へ戻る（この端末に残っている直近の結果）
   let hasResult = false;
-  try { const l = JSON.parse(localStorage.getItem('jagan_last_v1') || 'null'); hasResult = !!(l && l.resultId); } catch { hasResult = false; }
+  try { const l = JSON.parse(localStorage.getItem('jagan_last_v1') || 'null'); hasResult = !!(l && l.resultId && l.answers); } catch { hasResult = false; }
   let fromResult = false;
   const ref = String(document.referrer || '').split('#')[0].split('?')[0];
   fromResult = ref === location.origin + '/jagan/' || ref === location.origin + '/jagan';
-  if (hasResult || fromResult) document.querySelectorAll('[data-back-result]').forEach((a) => {
+  // 戻る先の結果がこの端末に無い時は「診断をはじめる」のまま
+  if (hasResult) document.querySelectorAll('[data-back-result]').forEach((a) => {
     a.textContent = a.classList.contains('jg-btn') ? '診断結果に戻る' : '‹ 診断結果に戻る';
     a.addEventListener('click', (e) => { if (fromResult && history.length > 1) { e.preventDefault(); history.back(); } else a.href = '/jagan/#result'; });
     a.href = '/jagan/#result';

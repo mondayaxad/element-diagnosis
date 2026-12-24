@@ -15,6 +15,12 @@ export function sampleResult() {
 
 if (typeof document !== 'undefined' && document.getElementById('sampleBody')) {
   document.getElementById('sampleBody').innerHTML = renderReport(sampleResult(), BUNDLE);
+  // 目次：実際の章の見出しから作る
+  const heads = [...document.querySelectorAll('#sampleBody .rp-no')].filter((n) => /^\d\d$/.test(n.textContent.trim()));
+  document.getElementById('sampleToc').innerHTML = heads.map((n, i) => {
+    n.closest('section').id = `ch${i + 1}`;
+    return `<li><a href="#ch${i + 1}">${n.closest('section').querySelector('.rp-h2').firstChild.textContent.replace(/\s*—.*$/, '').trim()}</a></li>`;
+  }).join('');
   const dp = document.getElementById('sampleDipper');
   if (dp) dp.innerHTML = dipperFoldHtml({ where: 'report' });
   // 下部の申込（結果ページ・マイページから開いた時だけ、その記録で）。完全解析の欄のボタンも同じ記録で申し込む

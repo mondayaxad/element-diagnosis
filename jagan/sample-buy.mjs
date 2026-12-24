@@ -70,7 +70,7 @@ export function mountSampleBuy(box, { page, extra = [] }) {
     box.innerHTML = `<p class="rp-cta-h">あなた自身の診断結果で読む</p>
       <p class="rp-text">お申し込みには、あなたの診断結果が必要です。まず邪眼診断を受けてください。診断が終わると、結果のページからこのサンプルへ進み、その結果でお申し込みいただけます。</p>
       <a class="rx-buy rp-cta-btn" href="/jagan/">まず邪眼診断を受ける</a>
-      <p class="jg-small">マイページに保存した記録から申し込む方：<a href="/mypage#jagan">マイページで記録を選ぶ</a></p>`;
+      <p class="jg-small">私の記録に残した結果から申し込む方：<a href="/mypage#jagan">私の記録で選ぶ</a></p>`;
     extra.forEach(({ button }) => { if (button) button.outerHTML = '<p class="jg-small dp-fold-note">お申し込みには、あなた自身の診断結果が必要です。邪眼診断を受けると、結果のページから、その結果で完全解析をお申し込みいただけます。</p>'; });
     return;
   }
@@ -79,6 +79,7 @@ export function mountSampleBuy(box, { page, extra = [] }) {
     ? `<button type="button" class="dp-buy" data-sample-buy="complete"><span class="dp-buy-main">まだ見えていない深淵を読む</span><span class="dp-buy-sub">${subject}の完全解析「DIPPER」　全23ページ　¥3,000${pend}</span></button>`
     : `<button type="button" class="rx-buy rp-cta-btn" data-sample-buy="report">${subject}で、解析レポートを読む<small>¥1,000${pend}</small></button>`;
   box.innerHTML = `<p class="rp-cta-h">${subject}で読む</p>
+    <p class="jg-small">税込・買い切り。${isC ? '別売です。通常の解析レポートは含みません。' : '完全解析（DIPPER）は含みません。'}</p>
     ${btn}
     <p class="jg-small rx-buy-error" data-sample-msg role="status"></p>
     <p class="jg-small"><a href="${backHref(ctx.from)}" data-sample-back>元の画面に戻る</a></p>`;
