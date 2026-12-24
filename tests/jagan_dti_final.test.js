@@ -313,3 +313,28 @@ test('演出の途中でほかの画面へ切り替えたら、戻った時は�
   assert.equal(await p.locator('#jrTitle').isVisible(), true);
   await done(p);
 });
+
+test('入口の「結果の見本」：架空の回答の結果を、無料の範囲だけ見せる。操作は閉じるだけで、本人の記録・申込・途中の回答に触れない', opt, async () => {
+  const { sampleResult } = await import('../jagan/sample.mjs');
+  const r = sampleResult();
+  for (const width of [320, 390, 1363]) {
+    const p = await open('/jagan/', { width });
+    assert.equal((await p.locator('#entrySample b').innerText()).trim(), `${r.dti.name} × ${r.character.name}`, '札と中身が同じ');
+    assert.ok((await p.locator('#entrySample img').getAttribute('src')).endsWith(`/crystal/${r.character.id}.webp`));
+    await p.click('#entrySample');
+    const d = p.locator('#jrSample');
+    await d.locator('summary').evaluateAll((e) => e.forEach((x) => x.click()));
+    const t = await d.innerText();
+    for (const w of ['結果の見本', '架空の回答', r.dti.name, r.dti.code, r.character.name, `${r.character.match}`]) assert.ok(t.includes(w), w);
+    assert.ok(!/円|購入|記録に残す|シェア/.test(t));
+    assert.equal(await d.locator('button:not([data-close])').count(), 0);
+    assert.ok(await d.evaluate((e) => e.scrollWidth - e.clientWidth) <= 1);
+    if (width === 390) { await p.goBack(); } else await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('jrSample').open);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'entrySample');
+    assert.equal(await p.evaluate(() => localStorage.getItem('jagan_last_v1') || localStorage.getItem('jagan_progress_v1')), null);
+    assert.equal(await p.evaluate(() => new Set([...document.querySelectorAll('[id]')].map((x) => x.id)).size === document.querySelectorAll('[id]').length), true, 'id が重ならない');
+    assert.equal(p.__j.buy.length + p.__j.save.length, 0);
+    await done(p);
+  }
+});

@@ -42,11 +42,18 @@ h1:focus,h2:focus{outline:none}
 .jt-scene{margin:10px 0 0;font-size:15px;line-height:2;color:var(--jw);text-shadow:0 1px 10px #140411}
 .jt .jt-cta-wrap{display:block;margin:20px 0 0;animation:none;opacity:1}
 .jt-hint{margin:10px 0 4px;font-size:13.5px;color:#d9c8d2}
-.jt-safe{margin:8px 0 0;font-size:12.5px;line-height:1.8;color:var(--js)}
-.jt-keys{display:flex;margin:22px 0 6px;padding:0;list-style:none}
-.jt-keys li{flex:1;min-width:0;display:grid;justify-items:center;gap:3px;font-size:16px}
-.jt-keys li+li{border-left:1px solid #c793ac36}
-.jt-keys small{font-size:12.5px;color:var(--js)}
+.jt-safe{text-wrap:balance;margin:8px 0 0;font-size:12.5px;line-height:1.8;color:var(--js)}
+.jt .jt-sample{display:flex;align-items:center;gap:14px;width:100%;min-height:78px;margin:16px 0 4px;padding:12px 16px;border:1px solid #7b5262;border-radius:16px;background:linear-gradient(145deg,#2b1823,#150e16 72%);color:var(--jt);text-align:left}
+.jt-sample img{flex:none}
+.jt-sample span{flex:1;min-width:0}
+.jt-sample small{display:block;font-size:13.5px;color:var(--js)}
+.jt-sample b span{display:inline-block}
+.jt-sample b{font-size:18px;font-weight:400;line-height:1.5}
+.jt-sample>i{flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--jp);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.jr-sample{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:#0e090f;color:var(--jt);font-family:var(--serif);text-align:left;overflow:auto;overscroll-behavior:contain}
+.jr-samplein{max-width:560px;margin:0 auto;padding:0 16px max(28px,env(safe-area-inset-bottom))}
+.jr-sample .jr-head h2{font-size:18px;outline:0}
+.jr .jr-samplebar{margin:0 0 14px;padding:10px 12px;border-left:2px solid var(--jp);background:#1a1019;font-size:14px;line-height:1.7}
 .jt-deep{padding:0;background:none}
 .jt-folds .jr-more{margin:0}
 .jt-folds .jr-more:last-of-type{border-bottom:1px solid var(--jl)}
@@ -228,5 +235,6 @@ h1:focus,h2:focus{outline:none}
 @media print{.jr-guide{display:none}}
 .jt h1,.jt .jt-sub{overflow-wrap:anywhere}
 .jt .jt-en-note,.jt .jt-folds small{font-size:12.5px;color:#b9a5b1}
-.jt .jt-hero{overflow-x:clip}
+main#app{overflow-x:clip}
+.jt-ph{display:inline-block}
 .jv-orb{max-width:100%}

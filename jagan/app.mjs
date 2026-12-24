@@ -7,8 +7,9 @@
 import { computeDiagnosis, publicSummary, makeShareText, shareUrl, RESULT_SCHEMA_VERSION } from './engine/runtime.mjs';
 import { BUNDLE } from './engine/data.mjs';
 import { esc } from './view.mjs';
-import { renderResultPage, offerHtml, mark, CHAPTERS } from './result-view.mjs';
+import { renderResultPage, renderSample, offerHtml, mark, CHAPTERS } from './result-view.mjs';
 import { ELEMENT_COLOR, ISOU_COLOR } from './site-copy.mjs';
+import { sampleResult } from './sample.mjs';
 import { wireSampleLinks } from './sample-buy.mjs';
 import { cardDataUrl } from './card.mjs';
 import { supabaseClient, accessToken, publicConfig, salesOpen, buy, buyErrorText } from './client.mjs';
@@ -449,7 +450,20 @@ function paintTop() {
 function openLast() { const l = lastRecord(); if (!l || !showResult(l, { mode: 'fresh' })) return false; try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ } return true; }
 // 画像が届かない時は、壊れた印を出さない（すぐ隣に必ず名称がある）
 document.addEventListener('error', (e) => { const i = e.target; if (i && i.classList && i.classList.contains('jr-mk')) i.style.visibility = 'hidden'; }, true);
+document.querySelectorAll('img.jr-mk').forEach((i) => { if (i.complete && !i.naturalWidth) i.style.visibility = 'hidden'; }); // この処理より先に失敗していた分
+// 入口の「結果の見本」：解析レポートの見本と同じ架空の回答から作る
+function openSample(from) {
+  let d = $('jrSample');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'jrSample'; d.className = 'jr jr-sample'; d.setAttribute('aria-labelledby', 'jrSampleT');
+    d.innerHTML = renderSample(sampleResult(), BUNDLE); document.body.appendChild(d); wireLayer(d);
+  }
+  d.querySelectorAll('details[open]').forEach((x) => { x.open = false; });
+  openLayer(d, from); d.querySelector('#jrSampleT').focus({ preventScroll: true });
+  track('result_sample_open', {});
+}
 function wire() {
+  $('entrySample').addEventListener('click', (e) => openSample(e.currentTarget));
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-start],[data-track],[data-save],[data-see],[data-lock],[data-offer]'); if (!t) return;
     if (t.dataset.track) track(t.dataset.track, {});

@@ -145,6 +145,17 @@ export function offerHtml(k, result, chapterKey) {
       <p class="jr-msg" data-panel-msg role="alert"></p><button type="button" class="jr-go" data-buy="${k}">購入手続きへ</button><button type="button" class="jr-plain" data-close>元の位置に戻る</button>`;
 }
 
+// 入口の「結果の見本」：無料で読める範囲だけを、結果ページと同じ部品で見せる（記録・共有・画像・購入の操作は置かない）
+export function renderSample(result, bundle) {
+  let n = 0; const no = () => (n += 1);
+  const body = abyssCard(result) + fatuiCard(result, bundle) + cravingCard(result)
+    + (result.character.status === 'available' ? fatuiChapter(result, bundle, no()) : '') + abyssChapter(result, bundle, no()) + GROUPS.map((g) => groupChapter(result, bundle, g, no())).join('');
+  return `<div class="jr-samplein"><div class="jr-head"><h2 id="jrSampleT" tabindex="-1">結果の見本</h2><button type="button" class="jr-x" data-close>閉じる ×</button></div>
+    <p class="jr-samplebar">これは見本です（架空の回答の例）。あなたの結果ではありません。</p>
+    ${body.replace(/<button type="button" class="jr-lock"[\s\S]*?<\/button>/g, '').replace(/ id="[^"]*"/g, '')}
+    <button type="button" class="jr-go" data-close>入口に戻る</button></div>`;
+}
+
 export function renderResultPage(result, bundle) {
   const held = result.character.status !== 'available';
   let n = 0; const no = () => (n += 1);
