@@ -24,6 +24,7 @@
 <script src="complete-analysis.js"></script>
 <script src="js/nav-busy.js"></script>
 <script src="js/guest-purchase.js"></script>
+<script src="/js/eti-share.js"></script>
 <script src="js/report-purchase.js"></script>
 <!-- eti_v2_save.jsは保存自体は行わないが（mypage.htmlは閲覧専用）、
      v2結果画面からGoogleログイン経由で戻ってきた際のpending保存
@@ -1423,6 +1424,7 @@ document.addEventListener('click', async (e) => {
   };
   if (msg) msg.textContent = '';
   try {
+    if (product === 'complete') EdBuy.goalScope('rec:' + id);
     const goal = product === 'complete' ? await EdBuy.goalDialog() : null;
     if (product === 'complete' && !goal) return;
     EdNavBusy.hold(btn, '決済画面へ移動しています…');
@@ -2665,28 +2667,25 @@ function mpPackShare(el, w, nat, charIdx, match) {
 }
 function mpShareUrl(r) {
   const s = r.session;
-  if (!s || !s.encodedAnswers || !r.mirror) return null;
+  if (!s || !r.mirror) return null;
   if (typeof ETI_V2_CHARACTERS === 'undefined' || !Array.isArray(ETI_V2_CHARACTERS)) return null;
   const charIdx = ETI_V2_CHARACTERS.findIndex(c => c && c.name === r.mirror.rawName);
   const p = mpPackShare(r.el, r.w, r.nation, charIdx, r.mirror.match);
   if (!p) return null;
-  const q = new URLSearchParams();
-  if (!r.isLegacy) q.set('dv', 'ETI-2.0');
-  q.set('code', s.encodedAnswers);
-  q.set('p', p);
-  return location.origin + '/api/share?' + q.toString();
+  // 公開用の要約だけ（回答の符号・復元用の秘密値は入れない）
+  return location.origin + '/api/share?p=' + p;
 }
 function mpShare(idx) {
   const r = (window.__mpRecords || [])[idx];
   if (!r) return;
   if (r.kind === 'jagan') { if (window.JaganMypage) window.JaganMypage.share(r.jg); return; }
   const apiUrl = mpShareUrl(r);
-  const url = apiUrl || (r.resultUrl ? location.origin + r.resultUrl : location.origin + '/');
-  trackEvent('mypage_share_click', { diagnosis_type: r.kind, share_mode: apiUrl ? 'api_share' : 'result_url_fallback' });
+  const url = apiUrl || location.origin + '/';
+  trackEvent('mypage_share_click', { diagnosis_type: r.kind, share_mode: apiUrl ? 'api_share' : 'top_fallback' });
   const tag4 = (MP_ELEMENT_CODE[r.el] || '') + (MP_WEAPON_CODE[r.w] || '');
   const mirrorLine = r.mirror ? `\n最も近しいキャラクター：${r.mirror.rawName}（${r.mirror.match}%一致）` : '';
   const text = `元素診断をやってみました。\n\n私の結果は【${mpComboText(r)}】${mirrorLine}\n\n${url}\n\n#元素診断${tag4 ? ' #' + tag4 : ''}${r.mirror ? ' #' + r.mirror.rawName : ''}`;
-  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  EdShare.open(text);
 }
 
 /* ============================================================

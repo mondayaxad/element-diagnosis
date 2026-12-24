@@ -1,0 +1,58 @@
+/* 元素診断：設問・結果・説明パネル（ETI 最終仕様 2026-12-24）。採点・購入の判定には関わらない見た目だけ */
+:root{--eb:#080a14;--ep:#0e1a2a;--ep2:#0b1422;--et:#f0f3ff;--es:#a9b9d0;--ea:#a0e3d4;--eat:#071621;--eg:#e3c98c;--el2:#24364c;
+  --e-serif:'Noto Serif JP','Hiragino Mincho ProN',serif;--e-sans:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP',system-ui,sans-serif}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+[hidden]{display:none!important}
+/* 設問・結果の間は、入口の案内を出さない */
+body[data-phase="quiz"] main.tp,body[data-phase="result"] main.tp,body[data-phase="basis"] main.tp{display:none}
+body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{background:var(--eb)}
+/* ---- 設問 ---- */
+.qz{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--et);font-family:var(--e-sans)}
+.qz button{font-family:inherit;cursor:pointer}
+.qz :focus-visible,.qz-dialog :focus-visible{outline:2px solid #fff;outline-offset:3px}
+.qz-top{display:flex;align-items:center;justify-content:space-between;min-height:56px;border-bottom:1px solid var(--el2)}
+.qz-brand{font-family:var(--e-serif);font-size:18px;letter-spacing:.06em}
+.qz-pause{min-height:44px;padding:0 4px;border:0;background:none;color:var(--es);font-size:14px}
+.qz-prog{position:sticky;top:0;z-index:5;margin:0 -14px 14px;padding:14px 14px 16px;background:var(--eb)}
+.qz-prog-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin-bottom:12px}
+.qz-ch{margin:0;font-family:var(--e-serif);font-size:18px;font-weight:700;outline:none}
+.qz-ch b{margin-right:4px;color:var(--eg);font-weight:400}
+.qz-count{color:var(--ea);font-size:14px;font-variant-numeric:tabular-nums}
+.qz-bar{position:relative;height:5px;margin:0 7px;border-radius:3px;background:#1c2a3d}
+.qz-bar i{display:block;height:100%;border-radius:3px;background:var(--ea);transition:width .2s}
+.qz-star{position:absolute;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:#3a4a60;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.qz-star.is-lit{background:var(--eg)}
+.qz-lead{margin:0 0 14px;padding:12px 14px;border-left:2px solid var(--eg);background:var(--ep2);font-size:15px;line-height:1.7}
+.qz-card{margin:0 0 14px;padding:16px;border:1px solid var(--el2);border-radius:14px;background:var(--ep);scroll-margin:110px 0 20px}
+.qz-card.is-done{border-color:#355a63}
+.qz-card.is-gap{border-color:var(--eg);box-shadow:0 0 0 1px var(--eg)}
+.qz-no{display:flex;justify-content:space-between;gap:12px;min-height:20px;color:var(--es);font-size:13px}
+.qz-picked{color:var(--ea)}
+.qz-text{margin:8px 0 16px;font-family:var(--e-serif);font-size:17px;line-height:1.75;overflow-wrap:anywhere;word-break:auto-phrase}
+.qz-scale{display:flex;align-items:center;justify-content:space-between;max-width:420px;margin:0 auto}
+.qz-dot{display:grid;place-items:center;flex:0 1 52px;min-width:44px;height:52px;padding:0;border:0;background:none;color:#cfc6ee}
+.qz-dot span{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #8f80c4;border-radius:50%;font-size:15px;font-variant-numeric:tabular-nums}
+.qz-dot:nth-child(2) span,.qz-dot:nth-child(4) span{width:40px;height:40px}
+.qz-dot:nth-child(3){color:#c3cede}.qz-dot:nth-child(3) span{width:36px;height:36px;border-color:#7c8ba1}
+.qz-dot:nth-child(n+4){color:var(--ea)}.qz-dot:nth-child(n+4) span{border-color:#6faea2}
+.qz-dot.is-on span{border-color:transparent;font-weight:700;color:#12091f;background:#c5b6f2;box-shadow:0 0 0 3px rgba(255,255,255,.16)}
+.qz-dot.is-on:nth-child(3) span{background:#d5deea;color:#0b1422}
+.qz-dot.is-on:nth-child(n+4) span{background:var(--ea);color:var(--eat)}
+.qz-labels{display:flex;justify-content:space-between;gap:16px;max-width:420px;margin:6px auto 0;color:var(--es);font-size:12.5px;line-height:1.5}
+.qz-labels span:last-child{text-align:right}
+.qz-err{margin:0 0 12px;padding:12px 14px;border:1px solid #c98a9a;border-radius:10px;color:#ffd5dd;font-size:14px;line-height:1.7}
+.qz-pager{display:flex;gap:10px;align-items:stretch}
+.qz-main{flex:1.7;display:flex}
+.qz-go,.qz-prev{min-height:52px;padding:8px 14px;border-radius:12px;font-size:15px;line-height:1.4}
+.qz-go{width:100%;border:0;background:var(--ea);color:var(--eat);font-weight:700}
+.qz-prev{flex:1;border:1px solid #3c5068;background:none;color:var(--et)}
+.qz-prev[disabled]{opacity:.4;cursor:default}
+.qz-dialog{margin:auto;width:min(440px,calc(100% - 32px));padding:22px 20px;border:1px solid #33475f;border-radius:16px;background:var(--ep);color:var(--et);font-family:var(--e-sans)}
+.qz-dialog::backdrop{background:rgba(2,4,10,.75)}
+.qz-dialog h2{margin:0 0 10px;font-family:var(--e-serif);font-size:19px}
+.qz-dialog p{margin:0 0 18px;color:#d3ddec;font-size:15px;line-height:1.75}
+.qz-dialog button{display:block;width:100%;margin-top:10px;font-family:inherit;cursor:pointer}
+@media (max-width:340px){.qz-pager{flex-wrap:wrap}.qz-main{flex:1 0 100%;order:-1}.qz-prev{flex:1 0 100%}}
+/* 入口：途中の回答がある時の「続きから」 */
+.tp .cta.is-sub{background:none;border:1px solid currentColor;box-shadow:none;opacity:.85}
+@media (prefers-reduced-motion:reduce){.qz-bar i{transition:none}}

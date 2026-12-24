@@ -155,7 +155,7 @@ function fakeRes() {
   r.end = (b) => { r.body = String(b || ''); return r; };
   return r;
 }
-test('/api/share：p 形式・dv/mv 付き・旧 el/w/nat 形式・値の欠け・壊れた値のすべてで X-Robots-Tag: noindex（nofollow は付けない）。OGP・転送は従来どおり', async () => {
+test('/api/share：p 形式・dv/mv 付き・旧 el/w/nat 形式・値の欠け・壊れた値のすべてで X-Robots-Tag: noindex（nofollow は付けない）。OGP は従来どおり。転送は回答付きの旧 URL だけ（要約の URL は、その場で要約を見せる）', async () => {
   const handler = require('../api/share.js');
   const cases = [
     '/api/share?code=AUDITDUMMY&p=6dfgg',
@@ -172,8 +172,14 @@ test('/api/share：p 形式・dv/mv 付き・旧 el/w/nat 形式・値の欠け�
     assert.equal(res.code, 200, u);
     assert.match(res.body, /<meta property="og:image" content="https:\/\/element-diagnosis-five\.vercel\.app\/api\/og-image\?/, `${u} の og:image`);
     assert.match(res.body, /<meta name="twitter:card" content="summary_large_image">/, `${u} の X のカード`);
-    assert.match(res.body, /<meta http-equiv="refresh" content="0;url=https:\/\/element-diagnosis-five\.vercel\.app\/\?/, `${u} の転送`);
-    assert.match(res.body, /window\.location\.replace\(/, `${u} の転送（JS）`);
+    if (/code=AUDITDUMMY/.test(u)) {
+      assert.match(res.body, /<meta http-equiv="refresh" content="0;url=https:\/\/element-diagnosis-five\.vercel\.app\/\?/, `${u} の転送`);
+      assert.match(res.body, /window\.location\.replace\(/, `${u} の転送（JS）`);
+    } else {
+      assert.doesNotMatch(res.body, /http-equiv="refresh"|location\.replace/, `${u} は転送しない`);
+      assert.match(res.body, /自分も無料で診断する/, u);
+      assert.doesNotMatch(res.body, /保存|購入|コード/, `${u} に、本人だけの操作を置かない`);
+    }
   }
   // 結果の復元に使う値（dv・code・mv）は、転送先にそのまま残る
   const res = fakeRes();

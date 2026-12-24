@@ -19,18 +19,16 @@
     /^reports\//,                                                      // Storage のパス
     /^[0-9a-z]{40,}$/,                                                 // 診断コード（回答の符号）・長い識別子
   ];
-  // 設問の回答（quiz_answers）：50問ずつの数字の列（各桁＝その設問の回答 1〜5、0＝未回答）。個人を特定する情報は含まない
-  var ANSWER_KEY = /^ans_\d{3}_\d{3}$/;
-  var ANSWER_VALUE = /^[0-5]{1,100}$/;
+  // 設問ごとの回答は送らない（2026-12-24：分析へは、回答数・進み具合・結果の傾向だけを送る）
+  var ANSWER_KEY = /^ans_/;
   function clean(params) {
     var out = {};
     if (!params || typeof params !== 'object') return out;
     Object.keys(params).forEach(function (k) {
       var v = params[k];
       if (DROP_KEYS.test(k)) return;
-      if (typeof v === 'string' && ANSWER_KEY.test(k)) {
-        if (ANSWER_VALUE.test(v)) out[k] = v;
-      } else if (typeof v === 'string') {
+      if (ANSWER_KEY.test(k)) return;
+      if (typeof v === 'string') {
         if (v.length > 100 || BAD_VALUE.some(function (re) { return re.test(v); })) return;
         out[k] = v;
       } else if (typeof v === 'number' || typeof v === 'boolean') {
@@ -142,12 +140,10 @@
   // ---- 分析用の共通の計測（window.EdAnalytics）。元素診断（eti）・邪眼診断（jagan）で同じ形 ----
   //   ・quiz_progress：回答が10%ごとの区切りを初めて越えた時（どこで離脱するか）
   //   ・完了時の所要時間（duration_min・duration_band）
-  //   ・quiz_answers：全設問の回答（2026-11-17 0:00 JST 以降。プライバシーポリシー第8条の改定の施行日）
   //   ・purchase_cta_view：申込ボタンが画面に入った時（1ページ1回）
   //   ・report_section_view：有料レポートの各章が画面に入った時（1回）
   //   ・result_feedback：結果の納得度（1〜5）
   //   ・ユーザー単位の属性（diagnoses_done・is_member・is_purchaser）と、運営者の端末の印（traffic_type=internal）
-  var ANSWERS_FROM = Date.parse('2026-11-17T00:00:00+09:00');
   function store(kind, fn) { try { return fn(window[kind]); } catch (e) { return null; } }
   function send(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (e) { /* 計測だけ */ } }
   var progressKey = function (d) { return 'ed_ga_quiz_' + d; };
@@ -172,20 +168,6 @@
       var min = Math.round((Date.now() - st.at) / 60000);
       if (!(min >= 0) || min > 240) return {};
       return { duration_min: min, duration_band: min < 5 ? 'under5' : min < 10 ? '5to10' : min < 20 ? '10to20' : 'over20' };
-    },
-    // 回答：order（設問 ID の並び。版ごとに固定）・answers（ID → 値）・toDigit（値 → 1〜5）
-    answers: function (diagnosis, itemSet, order, answers, toDigit) {
-      if (Date.now() < ANSWERS_FROM || !order || !order.length) return;
-      var digits = order.map(function (id) {
-        var d = answers && answers[id] !== undefined ? toDigit(answers[id]) : 0;
-        return d >= 1 && d <= 5 ? String(d) : '0';
-      }).join('');
-      var p = { diagnosis_type: diagnosis, answer_set: String(itemSet || '').slice(0, 60), answer_count: order.length };
-      for (var i = 0; i < digits.length; i += 50) {
-        var a = i + 1, b = Math.min(i + 50, digits.length);
-        p['ans_' + ('00' + a).slice(-3) + '_' + ('00' + b).slice(-3)] = digits.slice(i, b);
-      }
-      send('quiz_answers', p);
     },
     observeOnce: function (elements, name, paramsOf) {
       var els = Array.prototype.slice.call(elements || []).filter(Boolean);

@@ -96,10 +96,13 @@
   function contextOk(c) { return typeof c === 'string' && CONTEXT_RE.test(c); }
 
   // サンプルへ（購入対象トークンはフラグメントで渡す。from は戻り先の種類）
-  function sampleHref(product, context, from) {
+  // at：開く場所（解析レポートは章 1〜6、完全解析は見本のページ 1〜8）
+  function sampleHref(product, context, from, at) {
     var page = product === 'complete' ? '/complete-sample.html' : '/report_sample.html';
     var f = /^[a-z_]{1,20}$/.test(String(from || '')) ? from : 'result';
-    return contextOk(context) ? page + '#c=' + context + '&from=' + f : page + '#from=' + f;
+    var n = Number(at);
+    var to = n >= 1 && n <= (product === 'complete' ? 8 : 6) ? '&at=' + n : '';
+    return (contextOk(context) ? page + '#c=' + context + '&from=' + f : page + '#from=' + f) + to;
   }
   function readFragment(name) {
     var m = new RegExp('(?:^#|&)' + name + '=([^&]*)').exec(global.location.hash || '');
@@ -137,37 +140,62 @@
   function closeDialog(el) { if (el && el.parentNode) el.parentNode.removeChild(el); try { global.document.body.style.overflow = ''; } catch (e) { /* noop */ } }
   // 目標の選択は同時に1つだけ（二度押し・Enter の連打で重ねて開かない。開いている間の呼び出しは同じ結果を待つ）
   var openDialog = null;
-  function goalDialog() {
+  // 選んだ目標は、同じ診断結果の間だけこのタブに残す（見本を読んで戻った時・決済を中止した時に、選び直さない）。
+  //   画面が別の結果に変わったら goalScope() が消す（別の記録の目標で申し込まない）。初めての結果では未選択
+  var GOAL_KEY = 'ed_goal_v1';
+  function goalScope(scope) {
+    session(function (st) {
+      var v = null; try { v = JSON.parse(st.getItem(GOAL_KEY) || 'null'); } catch (e) { v = null; }
+      if (!v || v.s !== String(scope || '')) st.setItem(GOAL_KEY, JSON.stringify({ s: String(scope || ''), g: null }));
+    });
+  }
+  function keptGoal() { return session(function (st) { var v = JSON.parse(st.getItem(GOAL_KEY) || 'null'); return (v && v.g) || null; }); }
+  function keepGoal(g) { session(function (st) { var v = JSON.parse(st.getItem(GOAL_KEY) || 'null') || { s: '' }; v.g = g; st.setItem(GOAL_KEY, JSON.stringify(v)); }); }
+  // opts：who（対象の結果の名前）・onSample（見本の目標の章へ。無い時はリンクを出さない）・back（閉じるボタンの文言）
+  function goalDialog(opts) {
     if (openDialog) return openDialog;
+    var o = opts || {};
     var trigger = global.document.activeElement;
+    var price = String(PRODUCTS.complete.price).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '円';
     openDialog = new Promise(function (resolveRaw) {
       // ダイアログの外（背景）は操作・読み上げの対象から外す（Tab で背景へ出ない）
       var inerted = [];
+      var d = global.document;
+      var overflow = d.body.style.overflow;
       function resolve(v) {
         openDialog = null;
         inerted.forEach(function (el) { el.removeAttribute('inert'); });
-        global.document.removeEventListener('keydown', onKey, true);
+        d.removeEventListener('keydown', onKey, true);
+        d.body.style.overflow = overflow;
         try { if (trigger && trigger.focus) trigger.focus(); } catch (e) { /* noop */ }
         resolveRaw(v);
       }
       // Escape：読み込み中・読み込めなかった時も、ダイアログの外にフォーカスがある時も閉じる
       function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeDialog(wrap); resolve(null); } }
-      var d = global.document;
       var wrap = d.createElement('div');
       wrap.className = 'edb-dialog';
       wrap.setAttribute('role', 'dialog');
       wrap.setAttribute('aria-modal', 'true');
       wrap.setAttribute('aria-labelledby', 'edbGoalTitle');
-      wrap.innerHTML = '<div class="edb-panel"><h2 id="edbGoalTitle" class="edb-title">完全解析 ' + yen(PRODUCTS.complete.price) + '</h2>'
+      wrap.innerHTML = '<div class="edb-panel"><div class="edb-top"><span>完全解析</span><button type="button" class="edb-x" data-edb-cancel aria-label="閉じる">閉じる</button></div>'
+        + (o.who ? '<p class="edb-who">対象　' + esc(o.who) + '</p>' : '')
+        + '<h2 id="edbGoalTitle" class="edb-title">目標をひとつ選ぶ</h2>'
+        + '<p class="edb-note">選んだ目標に合わせて、いまのあなたが力を借りられる人物を読み解きます。支払い後は目標を変更できません。</p>'
         + '<div data-edb-goals><p class="edb-note">目標の一覧を読み込んでいます…</p></div>'
+        + (o.onSample ? '<button type="button" class="edb-link" data-edb-sample>見本で目標の章を読む ›</button>' : '')
+        + '<div class="edb-foot"><p class="edb-echo" data-edb-echo role="status">目標はまだ選ばれていません</p><p class="edb-price">' + price + '<small>（税込）</small></p></div>'
+        + '<p class="edb-note edb-warn">支払い後は目標を変更できません。</p>'
         + '<p class="edb-msg" role="alert"></p>'
-        + '<div class="edb-actions"><button type="button" class="edb-btn" data-edb-go disabled>目標を選んで決済へ（' + yen(PRODUCTS.complete.price) + '）</button>'
-        + '<button type="button" class="edb-link" data-edb-cancel>やめる</button></div></div>';
+        + '<button type="button" class="edb-btn" data-edb-go disabled>' + price + 'で購入手続きへ</button>'
+        + '<button type="button" class="edb-link edb-back" data-edb-cancel>' + esc(o.back || 'やめて元の画面に戻る') + '</button></div>';
       d.body.appendChild(wrap);
-      try { d.body.style.overflow = 'hidden'; } catch (e) { /* noop */ }
+      d.body.style.overflow = 'hidden';
       var go = wrap.querySelector('[data-edb-go]');
       var msg = wrap.querySelector('.edb-msg');
-      wrap.querySelector('[data-edb-cancel]').onclick = function () { closeDialog(wrap); resolve(null); };
+      var echo = wrap.querySelector('[data-edb-echo]');
+      wrap.querySelectorAll('[data-edb-cancel]').forEach(function (b) { b.onclick = function () { closeDialog(wrap); resolve(null); }; });
+      var sm = wrap.querySelector('[data-edb-sample]');
+      if (sm) sm.onclick = function () { closeDialog(wrap); resolve(null); o.onSample(); };
       d.addEventListener('keydown', onKey, true);
       Array.prototype.forEach.call(d.body.children, function (el) { if (el !== wrap && !el.hasAttribute('inert')) { el.setAttribute('inert', ''); inerted.push(el); } });
       wrap.setAttribute('tabindex', '-1');
@@ -176,18 +204,23 @@
         var goals = (r.ok && r.body && r.body.catalog && r.body.catalog.goals) || [];
         var box = wrap.querySelector('[data-edb-goals]');
         if (!goals.length) { box.innerHTML = ''; msg.textContent = '目標の一覧を読み込めませんでした。時間をおいて、もう一度お試しください。'; return; }
-        box.innerHTML = '<fieldset class="edb-goals"><legend>MENTOR の目標を1つ選んでください（お支払いの後は変えられません）</legend>'
+        box.innerHTML = '<fieldset class="edb-goals"><legend class="edb-sr">目標（1つだけ）</legend>'
           + goals.map(function (g) {
             return '<label class="edb-goal"><input type="radio" name="edb-goal" value="' + esc(g.goalId) + '"><span><b>' + esc(g.label) + '</b><span>' + esc(g.description || '') + '</span></span></label>';
           }).join('') + '</fieldset>';
-        box.querySelectorAll('input[name="edb-goal"]').forEach(function (i) { i.onchange = function () { go.disabled = false; msg.textContent = ''; }; });
-        var first = box.querySelector('input'); if (first) first.focus();
+        function picked(i) { go.disabled = false; msg.textContent = ''; echo.textContent = '選んだ目標　' + i.parentNode.querySelector('b').textContent; keepGoal(i.value); }
+        var kept = keptGoal(), first = null;
+        box.querySelectorAll('input[name="edb-goal"]').forEach(function (i) {
+          i.onchange = function () { picked(i); };
+          if (kept && i.value === kept) { i.checked = true; picked(i); first = i; }
+        });
+        first = first || box.querySelector('input'); if (first) first.focus();
       });
       go.onclick = function () {
-        var picked = wrap.querySelector('input[name="edb-goal"]:checked');
-        if (!picked) { msg.textContent = errorText('mentor_goal_required'); return; }
+        var p = wrap.querySelector('input[name="edb-goal"]:checked');
+        if (!p) { msg.textContent = errorText('mentor_goal_required'); return; }
         closeDialog(wrap);
-        resolve(picked.value);
+        resolve(p.value);
       };
     });
     return openDialog;
@@ -211,7 +244,7 @@
     if (!salesOpen()) return { ok: false, error: 'sales_closed' };
     var goal = null;
     if (o.product === 'complete') {
-      goal = o.goal || await goalDialog();
+      goal = o.goal || await goalDialog(o.dialog);
       if (!goal) return { ok: false, error: 'cancelled', silent: true };
     }
     track('checkout_start', { product: o.product, value: info.price, currency: 'JPY', source: o.source });
@@ -336,19 +369,29 @@
     var s = d.createElement('style');
     s.id = 'edb-style';
     s.textContent = [
-      '.edb-dialog{position:fixed;inset:0;z-index:2000;background:rgba(4,6,14,.78);display:flex;align-items:flex-end;justify-content:center;padding:16px;box-sizing:border-box}',
-      '@media (min-width:640px){.edb-dialog{align-items:center}}',
-      '.edb-panel{width:100%;max-width:520px;max-height:calc(100vh - 32px);overflow:auto;background:#0f1424;border:1px solid rgba(150,180,240,.22);border-radius:12px;padding:18px 16px;color:#dfe8f8;box-sizing:border-box}',
-      '.edb-title{margin:0 0 8px;font-size:16px;letter-spacing:.06em}',
-      '.edb-note{margin:0 0 12px;font-size:12.5px;line-height:1.8;color:#b9c4dc}',
-      '.edb-goals{border:0;margin:0 0 8px;padding:0}.edb-goals legend{font-size:12.5px;margin:0 0 8px;color:#dfe8f8;line-height:1.7}',
-      '.edb-goal{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid rgba(150,180,240,.18);border-radius:8px;margin:0 0 8px;font-size:12.5px;line-height:1.7;cursor:pointer}',
-      '.edb-goal span span{display:block;color:#9aa8c6;font-size:11.5px}',
-      '.edb-msg{min-height:0;margin:0 0 8px;font-size:12px;color:#e3b0c0}.edb-msg:empty{display:none}',
-      '.edb-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}',
-      '.edb-btn{min-height:44px;padding:0 18px;border-radius:8px;border:0;color:#fff;font:inherit;font-size:13px;letter-spacing:.04em;cursor:pointer;background:linear-gradient(120deg,#5b78c8 0%,#8a5fc0 50%,#c9a860 100%)}',
-      '.edb-btn[disabled]{opacity:.55;cursor:default}',
-      '.edb-link{background:none;border:0;color:#8aa3c8;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:8px;min-height:44px}',
+      '.edb-dialog{position:fixed;inset:0;z-index:2000;background:rgba(2,4,10,.8);display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;overscroll-behavior:contain}',
+      '@media (min-width:640px){.edb-dialog{align-items:center;padding:24px}}',
+      '.edb-panel{width:100%;max-width:560px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;background:#0e1a2a;border:1px solid #2b3d55;border-radius:18px 18px 0 0;padding:6px 18px calc(18px + env(safe-area-inset-bottom));color:#f0f3ff;box-sizing:border-box;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-wrap:anywhere}',
+      '@media (min-width:640px){.edb-panel{border-radius:18px}}',
+      '.edb-top{display:flex;align-items:center;justify-content:space-between;color:#a9b9d0;font-size:14px;border-bottom:1px solid #24364c;margin-bottom:14px}',
+      '.edb-x{min-width:44px;min-height:48px;border:0;background:none;color:#a9b9d0;font:inherit;cursor:pointer}',
+      '.edb-who{margin:0 0 4px;font-size:14px;color:#a9b9d0}',
+      '.edb-title{margin:0 0 8px;font-family:"Noto Serif JP","Hiragino Mincho ProN",serif;font-size:23px;letter-spacing:.04em}',
+      '.edb-note{margin:0 0 14px;font-size:14px;line-height:1.7;color:#a9b9d0}',
+      '.edb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}',
+      '.edb-goals{border:0;margin:0 0 6px;padding:0;min-width:0}',
+      '.edb-goal{display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:12px;border:1px solid #2b3d55;border-radius:12px;margin:0 0 8px;font-size:15px;line-height:1.6;cursor:pointer;box-sizing:border-box}',
+      '.edb-goal:has(input:checked){border-color:#a0e3d4;background:#12283a}',
+      '.edb-goal input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#a0e3d4}',
+      '.edb-goal span span{display:block;color:#a9b9d0;font-size:13px}',
+      '.edb-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin-top:8px;padding-top:12px;border-top:1px solid #24364c}',
+      '.edb-echo,.edb-price{margin:0;font-size:15px}.edb-price{font-size:20px;font-variant-numeric:tabular-nums}.edb-price small{font-size:13px;color:#a9b9d0}',
+      '.edb-warn{margin:4px 0 12px;color:#e3c98c}',
+      '.edb-msg{margin:0 0 8px;font-size:14px;color:#ffc4cf}.edb-msg:empty{display:none}',
+      '.edb-btn{display:block;width:100%;min-height:52px;padding:8px 18px;border-radius:12px;border:0;color:#071621;font:inherit;font-size:16px;font-weight:700;cursor:pointer;background:#a0e3d4}',
+      '.edb-btn[disabled]{opacity:.45;cursor:default}',
+      '.edb-link{background:none;border:0;color:#a0e3d4;font:inherit;font-size:14px;cursor:pointer;padding:8px 0;min-height:44px;text-align:left}.edb-back{display:block;width:100%;color:#a9b9d0;text-align:center}',
+      '.edb-dialog :focus-visible{outline:2px solid #fff;outline-offset:2px}',
       '.ed-legal-links{margin:10px 0 0;font-size:11.5px;line-height:1.9;text-align:center;color:inherit;opacity:.8;overflow-wrap:anywhere}',
       '.ed-legal-links a{color:inherit;text-decoration:underline;display:inline-block;padding:2px 4px}.ed-legal-links span[aria-hidden]{margin:0 2px;opacity:.6}',
       '.ed-legal-lead{display:block}',
@@ -364,7 +407,7 @@
     PRODUCTS: PRODUCTS, COMPLETE_NOTICE: COMPLETE_NOTICE, SHARE_NOTICE: SHARE_NOTICE, PDF_NOTICE: PDF_NOTICE,
     yen: yen, esc: esc, salesOpen: salesOpen, track: track, call: call, errorText: errorText,
     contextFromResume: contextFromResume, contextFromRecord: contextFromRecord, summary: summary, contextOk: contextOk,
-    legalLinksHtml: legalLinksHtml, sampleHref: sampleHref, readFragment: readFragment, start: start, returnPath: returnPath, goalDialog: goalDialog,
+    legalLinksHtml: legalLinksHtml, sampleHref: sampleHref, readFragment: readFragment, start: start, returnPath: returnPath, goalDialog: goalDialog, goalScope: goalScope,
     linkUrl: linkUrl, rememberLink: rememberLink, rememberedLink: rememberedLink, openLink: openLink,
     startRegister: startRegister, takeRegisterIntent: takeRegisterIntent, peekRegisterIntent: peekRegisterIntent, peekRegisterToken: peekRegisterToken, registerIntentAt: registerIntentAt, markBuyFromMypage: markBuyFromMypage, clearBuyFromMypage: clearBuyFromMypage, takeBuyFromMypage: takeBuyFromMypage, register: register,
     copyText: copyText, myReports: myReports, myOpen: myOpen, myRegenerate: myRegenerate, accountToken: accountToken,

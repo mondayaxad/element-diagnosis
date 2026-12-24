@@ -20,33 +20,16 @@ function ga({ search = '', now = Date.parse('2026-11-17T10:00:00+09:00'), local 
   return { w: window, events, local };
 }
 
-test('quiz_answers：全設問の回答を50問ずつの数字の列で送る（個人を特定しない）。消毒の規則で消えない', () => {
+// 2026-12-24 ETI 最終仕様（T08・T38）：設問ごとの回答は分析へ送らない
+test('設問ごとの回答は送らない（送る関数を持たず、回答の列を渡しても落とす）', () => {
   const { w, events } = ga();
-  const order = Array.from({ length: 100 }, (_, i) => `Q${i + 1}`);
-  const answers = Object.fromEntries(order.map((id, i) => [id, (i % 5) - 2]));
-  delete answers.Q7; // 未回答は 0
-  w.EdAnalytics.answers('eti', 'ETI-ITEM-2.0.0', order, answers, (v) => v + 3);
-  const [name, p] = events().at(-1);
-  assert.equal(name, 'quiz_answers');
-  assert.equal(p.diagnosis_type, 'eti'); assert.equal(p.answer_set, 'ETI-ITEM-2.0.0'); assert.equal(p.answer_count, 100);
-  assert.equal(p.ans_001_050.length, 50); assert.equal(p.ans_051_100.length, 50);
-  assert.equal(p.ans_001_050.slice(0, 7), '123451' + '0');
-  assert.equal(Object.keys(p).filter((k) => k.startsWith('ans_')).length, 2);
-  // 邪眼（50問）は1列
-  const order50 = Array.from({ length: 50 }, (_, i) => `J${i}`);
-  w.EdAnalytics.answers('jagan', 'jagan-items', order50, Object.fromEntries(order50.map((id) => [id, 4])), Number);
-  const [, q] = events().at(-1);
-  assert.equal(q.ans_001_050, '4'.repeat(50)); assert.equal(q.ans_051_100, undefined);
-  // 回答の列以外の長い英数字（診断コードなど）は、これまでどおり落とす
-  w.gtag('event', 'diagnosis_result', { code: 'x', note: 'q8tfdsyv0j9w30o6ezwid4nhcl7zm2wsros01rod63eq6', ans_001_050: '9'.repeat(50) });
-  const [, r] = events().at(-1);
-  assert.equal(r.note, undefined); assert.equal(r.ans_001_050, undefined, '0〜5 以外の数字の列は送らない');
-});
-
-test('quiz_answers は施行日（2026-11-17 0:00 JST）より前は送らない', () => {
-  const { w, events } = ga({ now: Date.parse('2026-11-16T23:59:00+09:00') });
-  w.EdAnalytics.answers('eti', 'v', ['a', 'b'], { a: 1, b: 2 }, (v) => v + 3);
-  assert.equal(events().filter(([n]) => n === 'quiz_answers').length, 0);
+  assert.equal(w.EdAnalytics.answers, undefined);
+  w.gtag('event', 'quiz_answers', { diagnosis_type: 'eti', ans_001_050: '1'.repeat(50), ans_051_100: 3 });
+  const [, p] = events().at(-1);
+  assert.equal(p.ans_001_050, undefined); assert.equal(p.ans_051_100, undefined);
+  w.gtag('event', 'diagnosis_result', { note: 'q8tfdsyv0j9w30o6ezwid4nhcl7zm2wsros01rod63eq6' });
+  assert.equal(events().at(-1)[1].note, undefined);
+  for (const f of ['index.html', 'jagan/app.mjs', 'js/ga.js']) assert.doesNotMatch(read(f), /EdAnalytics\.answers\(|send\('quiz_answers'/, f);
 });
 
 test('quiz_progress：10%の区切りを初めて越えた時だけ（戻って答え直しても重ねない）。完了時に所要時間', () => {
@@ -78,16 +61,15 @@ test('納得度・ユーザー属性・内部トラフィックの印', () => {
   assert.equal(w.dataLayer.find((a) => a[0] === 'config')[2].traffic_type, undefined);
 });
 
-test('呼び出し元：元素診断（開始・進み具合・完了・回答・申込ボタン・納得度・解析レポートの章）と邪眼（同じ＋完全解析のページ）', () => {
+test('呼び出し元：元素診断（開始・進み具合・完了・申込ボタン・納得度・解析レポートの章）と邪眼（同じ＋完全解析のページ）', () => {
   const idx = read('index.html');
   assert.match(idx, /EdAnalytics\.start\('eti'\)/);
   assert.match(idx, /EdAnalytics\.progress\('eti'/);
-  assert.match(idx, /EdAnalytics\.answers\('eti'/);
   assert.match(idx, /EdAnalytics\.ctaView\(aBtns, \{ diagnosis_type: 'eti', product_id: 'eti_analysis_v1'/);
   assert.match(idx, /EdAnalytics\.mountFeedback\(root\.querySelector\('#edFitBox'\), 'eti'\)/);
   assert.match(read('report.html'), /EdAnalytics\.sections\(root\.querySelectorAll\('\.sec'\)/);
   const app = read('jagan/app.mjs');
-  for (const re of [/EdAnalytics\.start\('jagan'\)/, /EdAnalytics\.progress\('jagan'/, /EdAnalytics\.answers\('jagan', VERSION, ORDER, answers/, /EdAnalytics\.durationParams\('jagan'\)/, /mountFeedback\(box, 'jagan'\)/, /product_id: 'jagan_complete_v1', state: 'open'/]) assert.match(app, re);
+  for (const re of [/EdAnalytics\.start\('jagan'\)/, /EdAnalytics\.progress\('jagan'/, /EdAnalytics\.durationParams\('jagan'\)/, /mountFeedback\(box, 'jagan'\)/, /product_id: 'jagan_complete_v1', state: 'open'/]) assert.match(app, re);
   assert.match(read('jagan/report.mjs'), /EdAnalytics\.sections\(\$\('rpBody'\)/);
   assert.match(read('jagan/dipper.mjs'), /EdAnalytics\.sections\(\$\('dpBook'\)\.querySelectorAll\('\.dp-page'\)/);
 });

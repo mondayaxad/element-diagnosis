@@ -48,6 +48,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/eti/eti.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -211,55 +212,7 @@
     .tp .final .copy { margin-top: 24px; font-size: 14px; line-height: 1.8; letter-spacing: .1em; color: var(--t-body); }
     .tp .final .cta-wrap { margin-top: 20px; }
     @media (prefers-reduced-motion: reduce) { .tp .link .arw, .tp .hero-record-link .arw { transition: none; } }
-    /* ===== 診断中UI（確定版：diagnosis-ui-demo。表示のみ。renderQuizV2 の .qz 配下だけに効かせる） ===== */
-    .qz { margin-top: 32px; --qz-line: #172238; --qz-line-on: #3a5a92; --qz-dot: #2c3d5e; --qz-dot-on: #8fb4ea; --qz-dim: #5a6886; --qz-sub: #7f93b5; }
-    .qz-prog { margin-bottom: 20px; }
-    .qz-prog-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
-    .qz-range { font-size: 12.5px; letter-spacing: .12em; color: #8aa3c8; font-variant-numeric: tabular-nums; }
-    .qz-range .of { color: var(--qz-dim); letter-spacing: .08em; }
-    .qz-count { font-size: 11.5px; letter-spacing: .08em; color: var(--qz-sub); font-variant-numeric: tabular-nums; }
-    .qz-count b { font-weight: 500; color: #a9c2e6; }
-    .qz-bar { height: 2px; border-radius: 1px; background: #121a2e; overflow: hidden; }
-    .qz-bar i { display: block; height: 100%; border-radius: 1px; background: linear-gradient(90deg, #2a3f78, #6f9fd8 70%, #a8d8f0); transition: width .3s ease; }
-    .qz-card { position: relative; background: #090d18; border: 1px solid var(--qz-line); border-radius: 12px; padding: 17px 18px 15px; margin-bottom: 10px; cursor: pointer;
-      transition: opacity .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease; }
-    .qz-no { font-size: 11px; letter-spacing: .14em; color: var(--qz-dim); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-    .qz-text { font-size: 14.5px; line-height: 1.65; font-weight: 500; color: var(--qz-sub); margin: 0 0 14px; word-break: auto-phrase; }
-    .qz-card.is-active { opacity: 1; border-color: var(--qz-line-on); background: linear-gradient(170deg, #0f1a31 0%, #0c1425 55%, #0b1122 100%);
-      box-shadow: inset 0 0 22px rgba(90,120,210,.07), 0 0 0 1px rgba(110,140,230,.04); }
-    .qz-card.is-active .qz-no { color: #9ccbee; }
-    .qz-card.is-active .qz-text { color: #e4e2f6; }
-    .qz-card.is-done { opacity: .76; border-color: #131c2e; }
-    .qz-card.is-done .qz-text { color: #8391ad; }
-    .qz-card.is-next { opacity: .56; }
-    /* 回答した瞬間：次の設問が灯り、直前の設問が静かに沈む（180ms） */
-    .qz-card.is-arriving { animation: qz-arrive .18s ease both; }
-    .qz-card.is-settling { animation: qz-settle .18s ease both; }
-    @keyframes qz-arrive { from { opacity: .56; } to { opacity: 1; } }
-    @keyframes qz-settle { from { opacity: 1; } to { opacity: .76; } }
-    .qz-scale { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
-    .qz-dot { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; cursor: pointer; padding: 0; background: transparent;
-      border: 1.5px solid var(--qz-dot); color: #5c6f93; font-family: inherit; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums;
-      display: grid; place-items: center; transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease; }
-    .qz-card.is-active .qz-dot { border-color: #3a5078; color: #7d93bb; }
-    .qz-dot:hover { border-color: #56709e; color: #a6bbe0; }
-    .qz-dot:focus-visible { outline: 1px solid var(--qz-dot-on); outline-offset: 3px; }
-    .qz-dot.is-on, .qz-card.is-active .qz-dot.is-on { background: radial-gradient(circle at 40% 35%, rgba(150,170,245,.42), rgba(80,90,190,.34) 70%);
-      border-color: var(--qz-dot-on); color: #eef2ff; box-shadow: 0 0 0 1px rgba(160,190,250,.22), 0 0 8px rgba(120,150,240,.22); }
-    .qz-labels { display: flex; justify-content: space-between; margin-top: 8px; }
-    .qz-labels span { font-size: 10px; letter-spacing: .04em; color: var(--qz-dim); }
-    .qz-card.is-active .qz-labels span { color: var(--qz-sub); }
-    .qz-pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
-    .qz-pager button { background: transparent; border: 1px solid #1c2a44; color: #7f93b5; border-radius: 6px; padding: 8px 18px; font-size: 12px; letter-spacing: .04em; cursor: pointer; font-family: inherit; }
-    .qz-pager button:disabled { color: #2a3350; cursor: default; }
-    .qz-result { width: 100%; margin-top: 12px; border: none; color: #eef4ff; border-radius: 6px; padding: 12px; font-size: 13px; letter-spacing: .12em; cursor: pointer; font-family: inherit;
-      background: linear-gradient(135deg, #1b4c86 0%, #2556a0 52%, #3c4a9e 100%); }
-    .qz-jump { width: 100%; margin-top: 8px; background: transparent; border: 1px dashed #2a3c60; color: #7f93b5; border-radius: 6px; padding: 9px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
-    @media (prefers-reduced-motion: reduce) {
-      .qz-card, .qz-dot, .qz-bar i { transition: none; }
-      .qz-card.is-arriving, .qz-card.is-settling { animation: none; }
-    }
-
+    /* 設問・結果・説明パネルの見た目は assets/eti/eti.css（ETI 最終仕様 2026-12-24） */
     /* ===== 診断記録カード（確定版：result-save-demo。完了ページの保存カードだけに効かせる） ===== */
     .rs-card { position: relative; overflow: hidden; text-align: center; border-radius: 12px; padding: 22px 20px 20px; margin-bottom: 16px;
       border: 1px solid #243353; color: #e2e4f6;
@@ -516,6 +469,7 @@
 <script src="complete-analysis.js"></script>
 <script src="js/nav-busy.js"></script>
 <script src="js/guest-purchase.js"></script>
+<script src="js/eti-share.js"></script>
 <script src="js/report-purchase.js"></script>
 <script src="js/lens-constellation.js"></script>
 <script src="js/ETI_v2_QUESTIONS_100.js"></script>
@@ -554,7 +508,8 @@
         <span class="en">Seven elements flow within. 100 questions to reveal your nature, strength, and values — a self-understanding diagnosis informed by the Big Five, interpersonal style, and Schwartz's Values Theory.</span>
       </p>
       <div class="cta-wrap">
-        <a href="javascript:void(0)" class="cta" onclick="startNewDiagnosisV2()">診断をはじめる <span class="en">— Start</span></a>
+        <button type="button" class="cta" data-entry-resume onclick="resumeQuizV2()" hidden></button>
+        <button type="button" class="cta" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
         <a href="/mypage.html" class="hero-record-link" onclick="trackEvent('mypage_entry_click',{entry_point:'top'})">診断記録を見る <span class="arw">→</span></a>
       </div>
       <!-- 邪眼診断のリリース告知（2026-11-12）。内部リンクには UTM を付けない（付けると検索などの本来の流入元が「eti / banner」に上書きされる）。
@@ -649,7 +604,8 @@
       <div class="spark" aria-hidden="true"></div>
       <p class="copy">まだ見ぬ、自分を知る。</p>
       <div class="cta-wrap">
-        <a href="javascript:void(0)" class="cta" onclick="startNewDiagnosisV2()">診断をはじめる <span class="en">— Start</span></a>
+        <button type="button" class="cta" data-entry-resume onclick="resumeQuizV2()" hidden></button>
+        <button type="button" class="cta" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
       </div>
     </section>
   </div>
@@ -1748,7 +1704,8 @@ function render() {
   const root = document.getElementById('diagnosis-root');
   if (!root) return;
   const isV2 = window.__diagnosisVersion === 'ETI-2.0';
-  if (phase === 'intro') renderIntro(root);
+  document.body.setAttribute('data-phase', phase);
+  if (phase === 'intro') { renderIntro(root); paintEntryV2(); }
   else if (phase === 'quiz') { if (isV2) renderQuizV2(root); else renderQuiz(root); }
   else if (phase === 'result') renderResult(root);
   else if (phase === 'basis') renderBasis(root);
@@ -1759,9 +1716,19 @@ function render() {
 // （window.__diagnosisVersionが直前の状態のまま残ることで、legacyのままquizへ進んでしまう
 // 事故を防ぐ）。旧URLの結果表示そのものは、このrouteとは別の経路（DOMContentLoaded時の
 // ?code=復元処理）で行われ、ここでは一切変更しない。
+// 入口：途中の回答がある時は「続きから」を主に、「最初から」を控えめに（上・末尾とも同じ）
+function paintEntryV2() {
+  var v = peekQuizProgressV2();
+  document.querySelectorAll('[data-entry-resume]').forEach(function (b) { b.hidden = !v; if (v) b.textContent = '続きから（回答済み ' + v.count + ' / 100）'; });
+  document.querySelectorAll('[data-entry-start]').forEach(function (b) {
+    b.classList.toggle('is-sub', !!v);
+    b.querySelector('[data-entry-label]').textContent = v ? '最初からはじめる' : '無料で診断をはじめる';
+  });
+}
 function startNewDiagnosisV2() {
   answersV2 = {}; currentIdxV2 = 0; quizFocusIdxV2 = null;
   clearQuizProgressV2();
+  quizFinishingV2 = false; window.__resultRetry = false;
   // 前の結果の固有リンクは使わない（新しい診断には新しいリンクを作る）。/result から始めた時は TOP の URL へ戻す
   window.__edResumeToken = null;
   window.__resumeFresh = false;
@@ -1911,7 +1878,7 @@ function renderIntro(root) {
     </section>`;
   var startBtn = root.querySelector('#start-btn');
   if (startBtn) {
-    startBtn.addEventListener('click', startNewDiagnosisV2);
+    startBtn.addEventListener('click', beginDiagnosisV2);
   }
   initTypeList(root);
 }
@@ -2132,216 +2099,263 @@ function getV2QuestionsById() {
 let currentIdxV2 = 0; // ページ先頭のcanonical order内インデックス（0,5,10,...）
 let quizFocusIdxV2 = null; // フォーカス中のitem_id
 
-// 診断の途中経過（このタブだけ）：再読み込み・戻る操作で回答を失わない。結果を出したら消す
+// 診断の途中経過（このタブだけ・6時間）：再読み込み・戻る操作・「中断する」で回答を失わない。結果を出したら消す
+//   保存先は sessionStorage なので、タブを閉じると消える（画面の説明もこの条件に合わせる）
 var QUIZ_PROGRESS_KEY = 'ed_quiz_progress_v2';
-function saveQuizProgressV2() {
-  try { sessionStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify({ a: answersV2, i: currentIdxV2, at: Date.now() })); } catch (e) { /* 保存できなくても続ける */ }
+var QUIZ_PROGRESS_HOURS = 6;
+function saveQuizProgressV2(paused) {
+  try { sessionStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify({ a: answersV2, i: currentIdxV2, at: Date.now(), p: paused ? 1 : 0 })); return true; } catch (e) { return false; }
 }
 function clearQuizProgressV2() { try { sessionStorage.removeItem(QUIZ_PROGRESS_KEY); } catch (e) { /* noop */ } }
-function restoreQuizProgressV2() {
+// 途中経過を読むだけ（画面は変えない）。設問 ID と値（-2〜2）が正しいものだけを数える
+function peekQuizProgressV2() {
   try {
     var v = JSON.parse(sessionStorage.getItem(QUIZ_PROGRESS_KEY) || 'null');
-    if (!v || typeof v.a !== 'object' || !v.a || Date.now() - Number(v.at) > 6 * 3600 * 1000) return false;
-    var n = Object.keys(v.a).length;
-    if (!n) return false;
-    answersV2 = v.a; currentIdxV2 = Number(v.i) || 0; quizFocusIdxV2 = null;
-    return true;
-  } catch (e) { return false; }
+    if (!v || typeof v.a !== 'object' || !v.a || Date.now() - Number(v.at) > QUIZ_PROGRESS_HOURS * 3600 * 1000) return null;
+    var out = {}, n = 0;
+    getV2CanonicalOrder().forEach(function (id) { var x = v.a[id]; if (typeof x === 'number' && x >= -2 && x <= 2 && x % 1 === 0) { out[id] = x; n++; } });
+    return n ? { answers: out, idx: Number(v.i) || 0, count: n, paused: v.p === 1 } : null;
+  } catch (e) { return null; }
 }
+// 戻す位置：最初の欠けがある組。全問回答済みなら最後に開いていた組
+function restoreQuizProgressV2() {
+  var v = peekQuizProgressV2();
+  if (!v) return false;
+  answersV2 = v.answers; quizFocusIdxV2 = null;
+  var order = getV2CanonicalOrder();
+  var gap = getFirstUnansweredItemIdV2(order);
+  var at = gap !== null ? order.indexOf(gap) : Math.max(0, Math.min(order.length - 1, v.idx));
+  currentIdxV2 = Math.floor(at / PAGE_SIZE) * PAGE_SIZE;
+  return true;
+}
+
+// 章（設問の並びは正規順のまま。表示の区切りだけ）
+var QUIZ_CHAPTERS_V2 = [{ from: 0, to: 40, name: '気質' }, { from: 40, to: 70, name: '関わり方' }, { from: 70, to: 100, name: '価値観' }];
+function quizChapterV2(idx) { for (var i = 0; i < QUIZ_CHAPTERS_V2.length; i++) if (idx < QUIZ_CHAPTERS_V2[i].to) return i; return QUIZ_CHAPTERS_V2.length - 1; }
+
+// 主操作は常に1つ：全問完了＝結果を見る／今の組に欠け＝未回答のn問へ／組が完了＝次の5問／最後の組で前に欠け＝全体の未回答へ
+function quizActionV2() {
+  var order = getV2CanonicalOrder();
+  if (isCompleteV2(order)) return { kind: 'result', label: '結果を見る' };
+  var inPage = order.slice(currentIdxV2, currentIdxV2 + PAGE_SIZE).filter(function (id) { return answersV2[id] === undefined; });
+  if (inPage.length) return { kind: 'gap', id: inPage[0], label: '未回答の' + inPage.length + '問へ' };
+  if (currentIdxV2 + PAGE_SIZE < order.length) return { kind: 'next', label: '次の5問' };
+  var rest = order.filter(function (id) { return answersV2[id] === undefined; });
+  return { kind: 'gap', id: rest[0], label: '未回答の' + rest.length + '問へ' };
+}
+
 function renderQuizV2(root) {
   saveQuizProgressV2();
   var order = getV2CanonicalOrder();
   var byId = getV2QuestionsById();
   var pageStart = currentIdxV2;
   var pageIds = order.slice(pageStart, pageStart + PAGE_SIZE);
-  var answeredCount = getAnsweredCountV2();
-  var pct = Math.round((answeredCount / order.length) * 100);
-  var allAnswered = isCompleteV2(order);
-  var firstUnansweredId = getFirstUnansweredItemIdV2(order);
-  var isLastPage = pageStart + PAGE_SIZE >= order.length;
-
-  if (quizFocusIdxV2 === null || pageIds.indexOf(quizFocusIdxV2) === -1) {
-    var firstUnansweredInPage = null;
-    for (var k = 0; k < pageIds.length; k++) {
-      if (answersV2[pageIds[k]] === undefined) { firstUnansweredInPage = pageIds[k]; break; }
-    }
-    quizFocusIdxV2 = firstUnansweredInPage !== null ? firstUnansweredInPage : pageIds[0];
-  }
-
-  // 表示だけの状態：直前に回答した設問を静かに沈め、次の設問を灯す（回答・遷移の処理には関与しない）
-  var prevFocusV2 = window.__qzPrevFocusV2;
-  var focusMovedV2 = prevFocusV2 !== undefined && prevFocusV2 !== quizFocusIdxV2 && pageIds.indexOf(prevFocusV2) !== -1;
-  window.__qzPrevFocusV2 = quizFocusIdxV2;
-  var pad2 = function(n) { return String(n).padStart(2, '0'); };
-
+  var ch = quizChapterV2(pageStart);
   root.innerHTML = `
-    <section class="qz">
+    <section class="qz" aria-labelledby="qzTitle">
+      <header class="qz-top"><span class="qz-brand">元素診断</span><button type="button" class="qz-pause" id="pause-btn-v2">中断する</button></header>
       <div class="qz-prog">
         <div class="qz-prog-top">
-          <span class="qz-range">Q${pad2(pageStart+1)}—${pad2(Math.min(pageStart+PAGE_SIZE, order.length))} <span class="of">/ ${order.length}</span></span>
-          <span class="qz-count">回答済 <b>${answeredCount}</b></span>
+          <h2 class="qz-ch" id="qzTitle" tabindex="-1"><b>0${ch + 1} / 03</b> ${QUIZ_CHAPTERS_V2[ch].name}<span class="sr-only">　Q${pageStart + 1}から${Math.min(pageStart + PAGE_SIZE, order.length)}</span></h2>
+          <span class="qz-count">回答済み <b></b> / ${order.length}</span>
         </div>
-        <div class="qz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${order.length}" aria-valuenow="${answeredCount}"><i style="width:${pct}%"></i></div>
+        <div class="qz-bar" role="progressbar" aria-label="回答済み" aria-valuemin="0" aria-valuemax="${order.length}"><i></i>${[0, 40, 70, 100].map((n) => `<span class="qz-star" data-star="${n}" style="left:${n}%" aria-hidden="true"></span>`).join('')}</div>
       </div>
-
+      ${pageStart >= 70 ? '<p class="qz-lead">ここからは、文中の「この人」があなたにどのくらい近いかを選んでください。</p>' : ''}
       ${pageIds.map((id, i) => {
         const q = byId[id];
-        const qIdx = pageStart + i;
-        const cur = answersV2[id];
-        const isFocused = id === quizFocusIdxV2;
+        const n = pageStart + i + 1;
         const scale = ETI_V2_META.responseScales[q.responseMode];
-        const state = isFocused ? 'is-active' : (cur !== undefined ? 'is-done' : 'is-next');
-        const motion = focusMovedV2 ? (isFocused ? ' is-arriving' : (id === prevFocusV2 && cur !== undefined ? ' is-settling' : '')) : '';
         return `
-        <div class="q-card-v2 qz-card ${state}${motion}" data-qid="${id}">
-          <div class="qz-no">Q${qIdx+1}</div>
-          <p class="qz-text">${q.text}</p>
-          <div class="scale-dots-v2 qz-scale" data-qid="${id}" role="radiogroup" aria-label="Q${qIdx+1}の回答">
-            ${scale.map((s, j) => `
-              <button data-v="${s.value}" aria-label="${s.label}" role="radio" aria-checked="${cur===s.value}" class="qz-dot${cur===s.value?' is-on':''}">${j+1}</button>
-            `).join('')}
+        <div class="q-card-v2 qz-card" data-qid="${id}">
+          <div class="qz-no"><span>Q ${n}</span><span class="qz-picked"></span></div>
+          <p class="qz-text" id="qzt-${id}">${q.text}</p>
+          <div class="scale-dots-v2 qz-scale" data-qid="${id}" role="radiogroup" aria-labelledby="qzt-${id}">
+            ${scale.map((s, j) => `<button type="button" data-v="${s.value}" data-n="${j + 1}" aria-label="${j + 1}　${s.label}" role="radio" aria-checked="false" tabindex="-1" class="qz-dot"><span>${j + 1}</span></button>`).join('')}
           </div>
-          <div class="qz-labels">
-            <span>${scale[0].label}</span>
-            <span>${scale[scale.length-1].label}</span>
-          </div>
+          <div class="qz-labels" aria-hidden="true"><span>${scale[0].label}</span><span>${scale[scale.length - 1].label}</span></div>
         </div>`;
       }).join('')}
-
+      <p class="qz-err" id="qzErr" role="alert" hidden></p>
       <div class="qz-pager">
-        <button id="prev-btn-v2" ${pageStart===0?'disabled':''}>← 前の5問</button>
-        ${!isLastPage
-          ? `<button id="next-btn-v2">次の5問 →</button>`
-          : `<span></span>`}
+        <button type="button" id="prev-btn-v2" class="qz-prev" ${pageStart === 0 ? 'disabled' : ''}>前の5問</button>
+        <span class="qz-main"></span>
       </div>
-
-      ${allAnswered
-        ? `<button id="result-btn-inline-v2" class="qz-result">結果を見る →</button>` : ''}
-
-      ${!allAnswered && firstUnansweredId !== null && isLastPage
-        ? `<button id="jump-unanswered-btn-v2" class="qz-jump">未回答の設問へ →</button>` : ''}
     </section>`;
 
-  // 次の設問が画面外に隠れたときだけ、上部が見える程度に短く寄せる（ページ送り時は既存のscrollQuizTopが優先）
-  if (focusMovedV2) {
-    var activeCard = root.querySelector('.qz-card.is-active');
-    if (activeCard) requestAnimationFrame(function() {
-      var r = activeCard.getBoundingClientRect(), vh = window.innerHeight;
-      if (r.top >= 12 && r.bottom <= vh - 12) return;
-      var dy = r.top < 12 ? r.top - 16 : Math.min(r.bottom - vh + 24, r.top - 72);
-      if (Math.abs(dy) < 8) return;
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollBy({ top: dy, behavior: reduce ? 'auto' : 'smooth' });
-    });
-  }
-
-  root.querySelectorAll('.q-card-v2').forEach(function(card) {
-    card.addEventListener('click', function(e) {
-      var id = card.getAttribute('data-qid');
-      if (id !== quizFocusIdxV2) {
-        quizFocusIdxV2 = id;
-        renderQuizV2(document.getElementById('diagnosis-root'));
-      }
-    });
-  });
-
-  root.querySelectorAll('.scale-dots-v2').forEach(function(div) {
+  root.querySelectorAll('.scale-dots-v2').forEach(function (div) {
     var id = div.getAttribute('data-qid');
-    div.querySelectorAll('button').forEach(function(btn) {
-      btn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        selectAnswerV2ForUI(id, Number(btn.getAttribute('data-v')));
+    var btns = Array.prototype.slice.call(div.querySelectorAll('button'));
+    btns.forEach(function (btn, k) {
+      btn.addEventListener('click', function () { selectAnswerV2ForUI(id, Number(btn.getAttribute('data-v'))); });
+      // ラジオグループ：矢印キーで値を選ぶ（未選択の時の Tab の入口は1つ）
+      btn.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        var to = btns[(k + d + btns.length) % btns.length];
+        to.focus();
+        selectAnswerV2ForUI(id, Number(to.getAttribute('data-v')));
       });
     });
   });
+  root.querySelector('#prev-btn-v2').addEventListener('click', prevQV2);
+  root.querySelector('#pause-btn-v2').addEventListener('click', pauseQuizV2);
+  paintQuizV2();
+}
 
-  var prevBtn = root.querySelector('#prev-btn-v2');
-  if (prevBtn) prevBtn.addEventListener('click', function() { prevQV2(); });
-  var nextBtn = root.querySelector('#next-btn-v2');
-  if (nextBtn) nextBtn.addEventListener('click', function() { nextQV2(); });
-  var resultBtnInline = root.querySelector('#result-btn-inline-v2');
-  if (resultBtnInline) resultBtnInline.addEventListener('click', function() { showResultV2(); });
-  var jumpBtn = root.querySelector('#jump-unanswered-btn-v2');
-  if (jumpBtn) jumpBtn.addEventListener('click', function() {
-    var id = getFirstUnansweredItemIdV2(order);
-    if (id !== null) {
-      var idx = order.indexOf(id);
-      currentIdxV2 = Math.floor(idx / PAGE_SIZE) * PAGE_SIZE;
-      quizFocusIdxV2 = id;
-      renderQuizV2(document.getElementById('diagnosis-root'));
-      scrollQuizTop();
-    }
+// 選択の状態だけを塗り替える（設問の枠は作り直さない：高さ・スクロール・フォーカスを動かさない）
+function paintQuizV2() {
+  var root = document.getElementById('diagnosis-root');
+  if (!root || !root.querySelector('.qz')) return;
+  var order = getV2CanonicalOrder();
+  var count = order.filter(function (id) { return answersV2[id] !== undefined; }).length;
+  root.querySelector('.qz-count b').textContent = count;
+  var bar = root.querySelector('.qz-bar');
+  bar.setAttribute('aria-valuenow', count);
+  bar.querySelector('i').style.width = Math.round(count / order.length * 100) + '%';
+  bar.querySelectorAll('.qz-star').forEach(function (st) {
+    var n = Number(st.getAttribute('data-star'));
+    st.classList.toggle('is-lit', order.slice(0, n).every(function (id) { return answersV2[id] !== undefined; }) && (n > 0 || count > 0));
+  });
+  root.querySelectorAll('.q-card-v2').forEach(function (card) {
+    var v = answersV2[card.getAttribute('data-qid')];
+    var picked = '';
+    card.classList.toggle('is-done', v !== undefined);
+    card.querySelectorAll('.qz-dot').forEach(function (b, k) {
+      var on = v !== undefined && Number(b.getAttribute('data-v')) === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on || (v === undefined && k === 0) ? 0 : -1;
+      if (on) picked = b.getAttribute('data-n') + ' を選択中';
+    });
+    card.querySelector('.qz-picked').textContent = picked;
+  });
+  var act = quizActionV2();
+  var slot = root.querySelector('.qz-main');
+  var ids = { result: 'result-btn-inline-v2', gap: 'jump-unanswered-btn-v2', next: 'next-btn-v2' };
+  var btn = slot.querySelector('button');
+  if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'qz-go'; btn.addEventListener('click', quizMainPressV2); slot.appendChild(btn); }
+  btn.id = ids[act.kind];
+  btn.textContent = act.label;
+}
+
+// 値を選ぶ。同じ値をもう一度押しても消えない（変更は別の値を押す）。次の組へは自分で進む
+function selectAnswerV2ForUI(itemId, v) {
+  var result = selectAnswerV2(itemId, v);
+  if (!result.changed) return;
+  if (window.EdAnalytics) EdAnalytics.progress('eti', getAnsweredCountV2(), getV2CanonicalOrder().length);
+  saveQuizProgressV2();
+  paintQuizV2();
+}
+
+// 組の移動は1回の操作で1組だけ（連打の2回目以降は、組が変わってから 400ms の間は受け付けない）
+var quizMovedAtV2 = 0;
+function quizMoveToV2(idx) {
+  var now = Date.now();
+  if (now - quizMovedAtV2 < 400) return false;
+  quizMovedAtV2 = now;
+  currentIdxV2 = idx;
+  renderQuizV2(document.getElementById('diagnosis-root'));
+  var h = document.getElementById('qzTitle');
+  if (h) { try { h.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+  scrollQuizTop();
+  return true;
+}
+function quizMainPressV2() {
+  if (Date.now() - quizMovedAtV2 < 400) return;
+  var act = quizActionV2();
+  if (act.kind === 'result') { showResultV2(); return; }
+  if (act.kind === 'next') { quizMoveToV2(currentIdxV2 + PAGE_SIZE); return; }
+  var page = Math.floor(getV2CanonicalOrder().indexOf(act.id) / PAGE_SIZE) * PAGE_SIZE;
+  if (page !== currentIdxV2 && !quizMoveToV2(page)) return;
+  quizShowGapV2(act.id);
+}
+function quizShowGapV2(id) {
+  var card = document.querySelector('.q-card-v2[data-qid="' + id + '"]');
+  if (!card) return;
+  document.querySelectorAll('.q-card-v2.is-gap').forEach(function (c) { c.classList.remove('is-gap'); });
+  card.classList.add('is-gap');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  var b = card.querySelector('.qz-dot');
+  if (b) b.focus({ preventScroll: true });
+}
+function nextQV2() { if (quizActionV2().kind === 'next') quizMoveToV2(currentIdxV2 + PAGE_SIZE); }
+function prevQV2() { if (currentIdxV2 - PAGE_SIZE >= 0) quizMoveToV2(currentIdxV2 - PAGE_SIZE); }
+
+// 確認の画面（中断・破棄）。閉じると押した位置へ戻る
+function quizDialogV2(opts) {
+  var from = document.activeElement;
+  var d = document.createElement('dialog');
+  d.className = 'qz-dialog';
+  d.setAttribute('aria-labelledby', 'qzDlgTitle');
+  d.innerHTML = '<h2 id="qzDlgTitle">' + opts.title + '</h2><p>' + opts.body + '</p><button type="button" class="qz-go" data-ok>' + opts.ok + '</button><button type="button" class="qz-prev" data-no>' + opts.no + '</button>';
+  document.body.appendChild(d);
+  function close() { if (d.open) d.close(); d.remove(); try { if (from && from.isConnected) from.focus(); } catch (e) { /* noop */ } }
+  d.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+  d.addEventListener('click', function (e) { if (e.target === d) close(); });
+  d.querySelector('[data-no]').onclick = close;
+  d.querySelector('[data-ok]').onclick = function () { close(); opts.onOk(); };
+  d.showModal();
+}
+function pauseQuizV2() {
+  var kept = saveQuizProgressV2();
+  quizDialogV2({
+    title: '診断を中断しますか？',
+    body: kept
+      ? '回答は、このタブを開いている間、最後の回答から' + QUIZ_PROGRESS_HOURS + '時間まで残ります。入口の「続きから」で再開できます。タブやブラウザを閉じると消えます。'
+      : 'このブラウザの設定では、途中の回答を残せません。入口へ戻ると、回答は消えます。',
+    ok: '入口に戻る', no: '回答を続ける',
+    onOk: function () { if (kept) saveQuizProgressV2(true); setPhase('intro'); window.scrollTo(0, 0); },
+  });
+}
+function resumeQuizV2() {
+  if (!restoreQuizProgressV2()) { startNewDiagnosisV2(); return; }
+  window.__diagnosisVersion = 'ETI-2.0';
+  window.__mirrorVersion = null;
+  setPhase('quiz');
+}
+// 入口の開始ボタン（上・末尾とも同じ処理）：途中の回答がある時は、捨てる前に確かめる
+function beginDiagnosisV2() {
+  var v = peekQuizProgressV2();
+  if (!v) { startNewDiagnosisV2(); return; }
+  quizDialogV2({
+    title: '最初からはじめますか？', body: '途中までの回答（' + v.count + ' / 100）は消えます。',
+    ok: '回答を消して最初から', no: 'やめる', onOk: startNewDiagnosisV2,
   });
 }
 
-// 回答→次の未回答へフォーカス移動。ページの5問が全て埋まったら、最終ページでなければ
-// 自動的に次ページへ進む（以前発生した「質問5から6へ進まない」問題の回帰防止。DOM E2Eで確認する）。
-function selectAnswerV2ForUI(itemId, v) {
-  var root = document.getElementById('diagnosis-root');
-  var order = getV2CanonicalOrder();
-  var wasFocused = (itemId === quizFocusIdxV2);
-  var result = selectAnswerV2(itemId, v);
-  quizFocusIdxV2 = itemId;
-  if (window.EdAnalytics && result.action === 'selected') EdAnalytics.progress('eti', order.filter(function (id) { return answersV2[id] !== undefined; }).length, order.length);
-
-  if (result.action === 'deselected') {
-    renderQuizV2(root);
-    return;
-  }
-
-  var idxInOrder = order.indexOf(itemId);
-  var pageStart = Math.floor(idxInOrder / PAGE_SIZE) * PAGE_SIZE;
-  var pageIds = order.slice(pageStart, pageStart + PAGE_SIZE);
-
-  if (wasFocused) {
-    var nextUnfocused = null;
-    for (var k = 0; k < pageIds.length; k++) {
-      if (order.indexOf(pageIds[k]) <= idxInOrder) continue;
-      if (answersV2[pageIds[k]] === undefined) { nextUnfocused = pageIds[k]; break; }
-    }
-    if (nextUnfocused !== null) quizFocusIdxV2 = nextUnfocused;
-  }
-
-  var pageComplete = pageIds.every(function(id) { return answersV2[id] !== undefined; });
-  var isLastPage = pageStart + PAGE_SIZE >= order.length;
-  if (pageComplete && !isLastPage && currentIdxV2 === pageStart) {
-    currentIdxV2 = pageStart + PAGE_SIZE;
-    quizFocusIdxV2 = null;
-    renderQuizV2(root);
-    scrollQuizTop();
-    return;
-  }
-  renderQuizV2(root);
-}
-
-function nextQV2() {
-  var order = getV2CanonicalOrder();
-  if (currentIdxV2 + PAGE_SIZE < order.length) {
-    currentIdxV2 += PAGE_SIZE; quizFocusIdxV2 = null;
-    renderQuizV2(document.getElementById('diagnosis-root')); scrollQuizTop();
-  }
-}
-function prevQV2() {
-  if (currentIdxV2 - PAGE_SIZE >= 0) {
-    currentIdxV2 -= PAGE_SIZE; quizFocusIdxV2 = null;
-    renderQuizV2(document.getElementById('diagnosis-root')); scrollQuizTop();
-  }
-}
+// 結果を見る：計算・履歴・完了の計測は、1回の診断につき1回だけ。失敗したら回答を残して、もう一度押せる
+var quizFinishingV2 = false;
 function showResultV2() {
   var order = getV2CanonicalOrder();
-  if (isCompleteV2(order)) {
-    var edDur = window.EdAnalytics ? EdAnalytics.durationParams('eti') : {};
-    if (typeof gtag === 'function') gtag('event','quiz_complete',Object.assign({event_category:'diagnosis',value:getAnsweredCountV2(),diagnosis_version:'ETI-2.0',diagnosis_type:'eti'}, edDur));
-    // 全設問の回答（並びは採点の正規順。回答 -2〜+2 を 1〜5 に）
-    if (window.EdAnalytics) EdAnalytics.answers('eti', (typeof ETI_V2_META !== 'undefined' && ETI_V2_META.itemSetVersion) || 'ETI-ITEM-2.0.0', order, answersV2, function (v) { return Number(v) + 3; });
-    // 診断を完了した直後の結果：表示の後に固有リンク（/result#r=）を作る（診断ごとに別のリンク）
-    window.__resultNonce = (window.__resultNonce || 0) + 1;
-    window.__freshResultNonce = window.__resultNonce; // GA4：この結果は、いま診断を完了したもの（result_origin=fresh）
-    window.__resumeFresh = true;
-    window.__edResumeToken = null;
-    clearQuizProgressV2();
-    setPhase('result');
+  if (quizFinishingV2 || !isCompleteV2(order)) return;
+  quizFinishingV2 = true;
+  saveQuizProgressV2();
+  // 診断を完了した直後の結果：表示の後に固有リンク（/result#r=）を作る（診断ごとに別のリンク）。再試行では同じ診断として扱う
+  if (!window.__resultRetry) window.__resultNonce = (window.__resultNonce || 0) + 1;
+  window.__freshResultNonce = window.__resultNonce; // GA4：この結果は、いま診断を完了したもの（result_origin=fresh）
+  window.__resumeFresh = true;
+  window.__edResumeToken = null;
+  try {
+    window.__phase = 'result';
+    render();
+  } catch (e) {
+    window.__resultRetry = true;
+    window.__phase = 'quiz';
+    render();
+    var err = document.getElementById('qzErr');
+    if (err) { err.hidden = false; err.textContent = '結果を表示できませんでした。回答は残っています。もう一度「結果を見る」を押してください。'; }
+    quizFinishingV2 = false;
+    return;
   }
+  window.__resultRetry = false;
+  var edDur = window.EdAnalytics ? EdAnalytics.durationParams('eti') : {};
+  if (typeof gtag === 'function') gtag('event','quiz_complete',Object.assign({event_category:'diagnosis',value:getAnsweredCountV2(),diagnosis_version:'ETI-2.0',diagnosis_type:'eti'}, edDur));
+  clearQuizProgressV2();
+  quizFinishingV2 = false;
+  setTimeout(function () { var r = document.getElementById('diagnosis-root'); if (r) r.scrollIntoView({ block: 'start' }); }, 0);
 }
 
 /* ===== RESULT ===== */
@@ -2405,7 +2419,7 @@ function renderResult(root) {
       top_character_match: top1.match
     });
     // 傾向分析用：新診断（ETI-2.0）を、いま完了した結果だけ、20軸の点を10点刻みにして1イベントで送る。
-    //   診断コード・記録 ID は送らない（設問ごとの回答は、完了時に quiz_answers で別に送る。js/ga.js の EdAnalytics.answers）。開き直した結果は数えない（二重計上を避ける）
+    //   診断コード・記録 ID は送らない・設問ごとの回答は送らない。開き直した結果は数えない（二重計上を避ける）
     if (diagnosisVersion === 'ETI-2.0' && resultIsFresh) {
       var band = function (v) { return Math.max(0, Math.min(100, Math.round(Number(v) / 10) * 10)); };
       // GA4 は1イベントのパラメータが25個まで。ページ単位で自動で付く content_group・traffic_type の分を空けて、22個に抑える
@@ -2856,7 +2870,7 @@ function renderResult(root) {
 
       <div style="text-align:center;margin:-4px 0 18px">
         <button id="copyUrlBtn" type="button"
-          style="background:none;border:none;color:#7098b8;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-family:inherit;padding:6px 8px">この結果のURLをコピー</button>
+          style="background:none;border:none;color:#7098b8;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-family:inherit;padding:6px 8px">結果のURLをコピー</button>
       </div>
 
       ${diagnosisVersion === 'ETI-2.0' ? '<p id="resumeNote" class="resume-note" role="note" hidden>この診断結果は、ブラウザの履歴からもう一度開けます。</p>' : ''}
@@ -2921,7 +2935,7 @@ function renderResult(root) {
     lockUnlockAllBtn.insertAdjacentElement('afterend', gm);
   }
   // 解析レポート ¥1,000・完全解析 ¥3,000（complete_13）：ログイン・この端末の購入の有無で、価格・導線を変えない
-  if (guestFlow) initReportPurchase(root, shortCode, { lockCtaBtns: lockCtaBtns, lockUnlockAllBtn: lockUnlockAllBtn });
+  if (guestFlow) initReportPurchase(root, shortCode, { lockCtaBtns: lockCtaBtns, lockUnlockAllBtn: lockUnlockAllBtn, who: typeName(topEl, topW) + ' / ' + typeCode(topEl, topW, topNat) });
   if (diagnosisVersion === 'ETI-2.0') setupResumeLink(root, shortCode);
   // シェアボタンのイベント設定（直接2択）
   var saveImgBtn = root.querySelector('#saveImgBtn');
@@ -2930,24 +2944,23 @@ function renderResult(root) {
       saveShareImage(topEl, topW, top1.name, top1.match);
     };
   }
+  function shareCharIdx() {
+    return (diagnosisVersion === 'ETI-2.0' ? getV2CharactersNormalized() : CHARACTERS).findIndex(function(c){return c.name===top1.name;});
+  }
   var tweetShareBtn = root.querySelector('#tweetShareBtn');
   if (tweetShareBtn) {
     tweetShareBtn.onclick = function() {
-      var charIdx = diagnosisVersion === 'ETI-2.0'
-        ? getV2CharactersNormalized().findIndex(function(c){return c.name===top1.name;})
-        : CHARACTERS.findIndex(function(c){return c.name===top1.name;});
-      tweetShareResult(topEl, topW, topNat, top1.name, top1.match, applyData, shortCode, charIdx, diagnosisVersion);
+      tweetShareResult(topEl, topW, topNat, top1.name, top1.match, shareCharIdx());
     };
   }
   var copyUrlBtn = root.querySelector('#copyUrlBtn');
   if (copyUrlBtn) {
     copyUrlBtn.onclick = function() {
-      // この結果の固有リンク（/result#r=）があればそれを。無ければ従来の形
-      var url = window.__edResumeToken && /^[A-Za-z0-9_-]{43}$/.test(window.__edResumeToken)
-        ? location.origin + '/result#r=' + window.__edResumeToken : buildResultUrl(shortCode, diagnosisVersion);
+      // 共有専用の URL（元素・武器・国家・人物・一致度の要約だけ）。回答・復元用の秘密値は入れない
+      var url = buildShareUrl(topEl, topW, topNat, shareCharIdx(), top1.match);
       var originalText = copyUrlBtn.innerHTML;
       function showCopied() {
-        copyUrlBtn.innerHTML = '✓ コピーしました（このURLで、いつでも同じ結果に戻れます）';
+        copyUrlBtn.innerHTML = '✓ 共有用のURLをコピーしました';
         setTimeout(function() { copyUrlBtn.innerHTML = originalText; }, 2500);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3485,11 +3498,14 @@ function edResultContext(root, code) {
     });
   });
 }
+function edShortHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function initReportPurchase(root, code, refs) {
   // 結果の納得度：いま診断を完了した結果だけ（共有リンク・保存した結果を開き直した時は出さない）
   if (window.EdAnalytics && window.__freshResultNonce && window.__freshResultNonce === window.__resultNonce) EdAnalytics.mountFeedback(root.querySelector('#edFitBox'), 'eti');
   if (typeof EdBuy === 'undefined') return;
   var B = EdBuy;
+  // 選んだ目標は、この結果の間だけ残す（保存するのは結果を見分けるための短い数字だけ）
+  B.goalScope('res:' + edShortHash(code));
   var open = B.salesOpen();
   // 購入の対象の取得（buy-context）は、押す前（指が触れた・ポインターが乗った時）に始めて、押した後の待ち時間を短くする。
   //   同時に何度呼ばれても通信は1回（取得中の Promise を共有）。取得後のキャッシュは edResultContext が持つ
@@ -3514,7 +3530,7 @@ function initReportPurchase(root, code, refs) {
   }
   function buy(product, btn, msgEl, source) {
     if (msgEl) msgEl.textContent = '';
-    var pickGoal = product === 'complete' ? B.goalDialog() : Promise.resolve(null);
+    var pickGoal = product === 'complete' ? B.goalDialog({ who: refs.who, back: 'やめて結果に戻る', onSample: function () { openSample('complete', 6); } }) : Promise.resolve(null);
     pickGoal.then(function (goal) {
       if (product === 'complete' && !goal) return;
       EdNavBusy.hold(btn, '決済画面へ移動しています…');
@@ -3559,6 +3575,10 @@ function initReportPurchase(root, code, refs) {
       B.track('complete_offer_click', { product: 'complete', state: 'open', source: 'result' });
       buy('complete', cb, root.querySelector('[data-buy-msg]'), 'result');
     }; }
+  }
+  // 見本へ：同じタブで開く（戻ると、この結果の同じ位置へ）。at は開く章・ページ
+  function openSample(product, at) {
+    edResultContext(root, code).then(function (c) { location.assign(B.sampleHref(product, c, 'result', at)); });
   }
   root.querySelectorAll('[data-buy-sample]').forEach(function (a) {
     a.addEventListener('click', function (e) {
@@ -4048,9 +4068,11 @@ window.addEventListener('DOMContentLoaded', function() {
   }
   window.__diagnosisVersion = 'ETI-2.0';
   // 診断の途中で再読み込み・戻った：このタブの途中経過から続ける
-  if (restoreQuizProgressV2()) { window.__mirrorVersion = null; setPhase('quiz'); return; }
+  //   「中断する」で入口へ戻った時は、入口のまま「続きから」を出す
+  var quizKept = peekQuizProgressV2();
+  if (quizKept && !quizKept.paused && restoreQuizProgressV2()) { window.__mirrorVersion = null; setPhase('quiz'); return; }
   // マイページの「もう一度、診断する」（?start=1）：すぐに診断を始める
-  if (params.get('start') === '1') { try { history.replaceState(null, '', '/'); } catch (e) { /* そのまま */ } startNewDiagnosisV2(); return; }
+  if (params.get('start') === '1' && !quizKept) { try { history.replaceState(null, '', '/'); } catch (e) { /* そのまま */ } startNewDiagnosisV2(); return; }
   window.__phase = 'intro';
   render();
 });
@@ -4207,26 +4229,20 @@ function buildResultUrl(shortCode, diagnosisVersion) {
   return window.location.origin + '/?' + params.toString();
 }
 
-function tweetShareResult(topEl, topW, topNat, charName, matchPct, applyData, shortCode, charIdx, diagnosisVersion) {
+// 公開用の共有 URL：元素・武器・国家・人物・一致度の要約（p）だけ。
+//   回答の符号・復元用の秘密値・申込の情報は入れない（受け取った人は、要約を見て自分の診断へ進む）
+function buildShareUrl(topEl, topW, topNat, charIdx, matchPct) {
+  return window.location.origin + '/api/share?p=' + packShareParams(topEl, topW, topNat, charIdx >= 0 ? charIdx : 0, matchPct);
+}
+
+function tweetShareResult(topEl, topW, topNat, charName, matchPct, charIdx) {
   gtag('event', 'result_tweet_click', { event_category: 'engagement' });
-  // 診断コードを自動コピー（あとでサイトに戻って申込できるように）
-  if (applyData && navigator.clipboard) {
-    navigator.clipboard.writeText(applyData).catch(function() {});
-  }
   var code = typeCode(topEl, topW); // ハッシュタグ用：国家サフィックスなしの4文字コード
 
-  // シェア専用URL（/api/share）：元素・武器・国家・キャラIndex・一致度の5つを、
-  // 個別パラメータではなく1つの短い符号（p）にまとめてURLを短縮する。
-  var packed = packShareParams(topEl, topW, topNat, charIdx >= 0 ? charIdx : 0, matchPct);
-  var shareParams = new URLSearchParams();
-  if (diagnosisVersion === 'ETI-2.0') shareParams.set('dv', 'ETI-2.0');
-  shareParams.set('code', shortCode || '');
-  if (diagnosisVersion === 'ETI-2.0') shareParams.set('mv', ETIv2MirrorResolver.urlParamFor(currentV2MirrorVersion()));
-  shareParams.set('p', packed);
-  var shareUrl = window.location.origin + '/api/share?' + shareParams.toString();
+  var shareUrl = buildShareUrl(topEl, topW, topNat, charIdx, matchPct);
 
-  var text = encodeURIComponent('元素診断をやってみました。\n\n私の結果は【' + topEl + ' × ' + topW + '× ' + topNat + '】\n最も近しいキャラクター：' + charName + '（' + matchPct + '%一致）\n\n' + shareUrl + '\n\n#元素診断 #' + code + ' #' + charName);
-  window.open('https://twitter.com/intent/tweet?text=' + text, '_blank');
+  var text = '元素診断をやってみました。\n\n私の結果は【' + topEl + ' × ' + topW + '× ' + topNat + '】\n最も近しいキャラクター：' + charName + '（' + matchPct + '%一致）\n\n' + shareUrl + '\n\n#元素診断 #' + code + ' #' + charName;
+  EdShare.open(text);
 }
 
 document.addEventListener('DOMContentLoaded', function() {

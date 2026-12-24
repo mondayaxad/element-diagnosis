@@ -145,7 +145,6 @@ function finish() {
   store.del(K.progress);
   track('jagan_complete', window.EdAnalytics ? window.EdAnalytics.durationParams('jagan') : {});
   // 全設問の回答（並びは設問の表示順。回答 1〜5）
-  if (window.EdAnalytics) window.EdAnalytics.answers('jagan', VERSION, ORDER, answers, (x) => Number(x));
   showResult(last, { mode: 'fresh' });
   // 診断の傾向（邪眼・異相・DTI・ファトゥス・12特性の10点刻み）。新しく終えた結果だけ
   try { const prof = profileParams(current && current.result); if (prof) track(PROFILE_EVENT, prof); } catch { /* 計測だけ */ }

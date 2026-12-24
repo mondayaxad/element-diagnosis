@@ -217,7 +217,7 @@ test('診断結果：サンプルへは同じタブ・購入対象トークン�
   assert.equal(u.search, '');
   assert.doesNotMatch(p.url(), UUID_RE);
   await p.__ctx.close();
-  // 解析レポートのサンプル：診断結果から開くと、この診断結果の申込（解析レポート）に変わる（「まず元素診断を受ける」のままにしない）
+  // 解析レポートのサンプル：診断結果から開くと、この診断結果の申込（解析レポート）に変わる（「無料で診断する」のままにしない）
   for (const product of ['analysis', 'complete']) {
     const r = await resultPage();
     const link = r.locator(`[data-buy-sample="${product}"]`);
@@ -225,7 +225,7 @@ test('診断結果：サンプルへは同じタブ・購入対象トークン�
     await link.click();
     await r.waitForURL(product === 'analysis' ? /report_sample/ : /complete-sample/);
     await r.waitForSelector(`[data-sample-buy] [data-buy="${product}"]`);
-    assert.doesNotMatch(await r.locator('[data-sample-buy]').innerText(), /まず元素診断を受ける/);
+    assert.doesNotMatch(await r.locator('[data-sample-buy]').innerText(), /無料で診断する/);
     await r.__ctx.close();
   }
   const q = await resultPage({ salesOpen: false });
@@ -235,12 +235,12 @@ test('診断結果：サンプルへは同じタブ・購入対象トークン�
 });
 
 // ================= サンプル
-test('サンプル：直接開くと「まず元素診断を受ける」だけ（申込なし）。購入対象トークン付きは記録の概要と、そのサンプルの商品の申込（解析レポートのサンプルは完全解析を折りたたみの中に）。トークンは URL から消す', { skip: skip() }, async () => {
+test('サンプル：直接開くと「無料で診断する」だけ（申込なし）。購入対象トークン付きは記録の概要と、そのサンプルの商品の申込（解析レポートのサンプルは完全解析を折りたたみの中に）。トークンは URL から消す', { skip: skip() }, async () => {
   for (const pg of ['/complete-sample.html', '/report_sample.html']) {
     const d = await open(pg, { api: RESULT_API() });
-    await d.waitForSelector('[data-sample-buy] a.sample-return');
+    await d.waitForSelector('[data-sample-buy] a.sample-return >> nth=0');
     const t = await d.locator('[data-sample-buy]').innerText();
-    assert.match(t, /まず元素診断を受ける/);
+    assert.match(t, /無料で診断する[\s\S]*私の記録から選ぶ/);
     assert.doesNotMatch(t, /作成する/);
     assert.equal(d.__calls.filter((c) => c.op === 'buy-summary' || c.op === 'buy').length, 0);
     await d.__ctx.close();
@@ -251,12 +251,11 @@ test('サンプル：直接開くと「まず元素診断を受ける」だけ�
     const text = await s.locator('[data-sample-buy]').innerText();
     if (isB) {
       assert.match(text, /元素 風/);
-      assert.match(text, /まだ見えていない輪郭を読む[\s\S]*この診断結果の完全解析　全46ページ　¥3,000/);
+      assert.match(text, /目標を選ぶ[\s\S]*この診断結果の完全解析　全46ページ　3,000円（税込）/);
       assert.equal(await s.locator('[data-buy="analysis"]').count(), 0, '完全解析のサンプルに解析レポートの申込を出さない');
     } else {
-      assert.match(text, /この診断結果で、解析レポートを読む/);
-      assert.match(text, /¥1,000/);
-      assert.doesNotMatch(text, /元素 風|完全解析/, '解析レポートの申込欄は最小限（ボタンと戻る）');
+      assert.match(text, /1,000円で購入手続きへ[\s\S]*この診断結果の解析レポート/);
+      assert.doesNotMatch(text, /元素 風|完全解析/, '解析レポートの申込欄は最小限（対象・ボタン・戻る）');
       // 申込欄は「この先にあるもの」（完全解析の案内）の上。完全解析のボタンは控えめな見た目
       assert.equal(await s.evaluate(() => !!(document.querySelector('[data-sample-buy]').compareDocumentPosition(document.querySelector('.beyond-sec')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
       assert.equal(await s.locator('.beyond-sec [data-buy="complete"].is-quiet').count(), 1);
@@ -264,7 +263,7 @@ test('サンプル：直接開くと「まず元素診断を受ける」だけ�
       // 完全解析は、本文の「この先にあるもの」（旧ナラティブレポートの紹介を置き換えた欄）で、図・説明・サンプルと一緒に案内する
       const beyond = s.locator('.beyond-sec');
       assert.equal(await s.getByText('NARRATIVE REPORT').count(), 0);
-      assert.match(await beyond.innerText(), /全46ページ[\s\S]*まだ見えていない輪郭を読む[\s\S]*完全解析　¥3,000/);
+      assert.match(await beyond.innerText(), /全46ページ[\s\S]*目標を選ぶ[\s\S]*完全解析　3,000円（税込）/);
       assert.equal(await beyond.locator('.edl-map img.edl-img').count(), 1);
       assert.equal(await beyond.locator('.edl-legend .edl-item').count(), 3);
       assert.equal(await beyond.locator('[data-buy="complete"]').count(), 1);
@@ -286,14 +285,14 @@ test('サンプル：直接開くと「まず元素診断を受ける」だけ�
 });
 
 // ================= 購入完了ページ
-test('サンプル：URL からトークンを消した後も、同じタブの再読み込み・決済画面からの「戻る」で同じ診断結果の申込のまま（「まず元素診断を受ける」に戻らない）', { skip: skip() }, async () => {
+test('サンプル：URL からトークンを消した後も、同じタブの再読み込み・決済画面からの「戻る」で同じ診断結果の申込のまま（「無料で診断する」に戻らない）', { skip: skip() }, async () => {
   for (const [pg, product] of [['/report_sample.html', 'analysis'], ['/complete-sample.html', 'complete']]) {
     const s = await open(`${pg}#c=${CTX}&from=result`, { api: RESULT_API({ 'buy-summary': [200, { summary: SUMMARY, eligible: { analysis: true, complete: true } }] }) });
     await s.waitForSelector(`[data-sample-buy] [data-buy="${product}"]`);
     assert.equal(new URL(s.url()).hash, '');
     await s.reload();
     await s.waitForSelector(`[data-sample-buy] [data-buy="${product}"]`);
-    assert.doesNotMatch(await s.locator('[data-sample-buy]').innerText(), /まず元素診断を受ける/);
+    assert.doesNotMatch(await s.locator('[data-sample-buy]').innerText(), /無料で診断する/);
     // 押した後（移動中の印）でも、bfcache からの復元で押せる状態へ戻る
     await s.evaluate((p) => { document.querySelector(`[data-sample-buy] [data-buy="${p}"]`).setAttribute('data-busy', 'away'); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }, product);
     assert.equal(await s.locator(`[data-sample-buy] [data-buy="${product}"][data-busy]`).count(), 0);
@@ -305,8 +304,8 @@ test('サンプル：URL にもタブにも購入の対象が無い時は、端�
   for (const pg of ['/report_sample.html', '/complete-sample.html']) {
     const s = await open(pg + '#from=result', { api: RESULT_API({ 'buy-summary': [200, { summary: SUMMARY, eligible: { analysis: true, complete: true } }] }),
       init: `try { localStorage.setItem('ed_last_result_v1', ${JSON.stringify(RESUME)}); } catch (e) {}` });
-    await s.waitForSelector('[data-sample-buy] a.sample-return');
-    assert.match(await s.locator('[data-sample-buy]').innerText(), /まず元素診断を受ける/);
+    await s.waitForSelector('[data-sample-buy] a.sample-return >> nth=0');
+    assert.match(await s.locator('[data-sample-buy]').innerText(), /無料で診断する/);
     assert.equal(s.__calls.filter((c) => c.op === 'buy-context' || c.op === 'buy-summary').length, 0);
     await s.__ctx.close();
   }

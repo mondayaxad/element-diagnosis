@@ -44,9 +44,27 @@
   @media print { .sample-cta { display:none; } }
   /* 申込を押した後（決済画面へ移動中）：押せないことが分かる見た目 */
   [data-buy][data-busy] { opacity:.6; pointer-events:none; }
+  .sample-cta a.sample-return.is-line { background:none; border:1px solid #3c5068; margin-top:10px; }
+  .smp-head { max-width:640px; margin:0 auto 20px; padding:0 16px; color:#f0f3ff; font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; box-sizing:border-box; }
+  .smp-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; min-height:60px; border-bottom:1px solid #24364c; }
+  .smp-top h2 { margin:0; font-family:"Noto Serif JP","Hiragino Mincho ProN",serif; font-size:19px; }
+  .smp-top a { display:inline-flex; align-items:center; min-height:44px; color:#a9b9d0; font-size:14px; text-decoration:none; }
+  .smp-who { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px 16px; margin:16px 0 22px; padding:16px; border:1px solid #2b3d55; border-radius:14px; background:#0e1a2a; }
+  .smp-who dt { font-size:13px; color:#a9b9d0; } .smp-who dd { margin:4px 0 0; font-size:16px; overflow-wrap:anywhere; } .smp-who small { display:block; font-size:12.5px; color:#a9b9d0; }
+  .smp-head h3 { margin:0 0 6px; font-family:"Noto Serif JP","Hiragino Mincho ProN",serif; font-size:20px; }
+  .smp-toc { list-style:none; margin:0 0 18px; padding:0; }
+  .smp-toc a { display:flex; align-items:center; gap:14px; min-height:50px; padding:4px 10px; border-bottom:1px solid #24364c; color:#f0f3ff; font-size:16px; text-decoration:none; }
+  .smp-toc a span { color:#e3c98c; font-variant-numeric:tabular-nums; }
+  .smp-toc a[aria-current] { border:1px solid #a0e3d4; border-radius:10px; background:#12283a; }
+  .smp-go { display:flex; align-items:center; justify-content:center; min-height:52px; padding:8px 16px; border-radius:12px; background:#a0e3d4; color:#071621; font-size:16px; font-weight:700; text-align:center; text-decoration:none; }
+  .smp-pdf { display:block; width:100%; min-height:48px; margin-top:6px; border:0; background:none; color:#a9b9d0; font:inherit; font-size:14px; cursor:pointer; }
+  .smp-head :focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .sec[id] { scroll-margin-top:16px; }
+  @media print { .smp-head { display:none; } }
 </style>
 <aside class="sample-cta" aria-label="お申し込み" data-sample-buy="analysis" data-pdf-skip>
   <h2>あなた自身の診断結果で読む</h2>
-  <p>お申し込みには、あなたの診断結果が必要です。<a href="/">まず元素診断を受ける</a></p>
+  <p>ご購入には、あなた自身の診断結果が必要です。<a href="/">無料で診断する</a></p>
 </aside>
+<script src="/js/sample-return.js"></script>
 <script src="/js/sample-buy.js"></script>
