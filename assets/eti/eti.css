@@ -208,7 +208,7 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .en-eti{position:relative;margin:0;color:#8fb6e4;font-family:var(--e-fell);font-style:italic;font-size:clamp(12.5px,3.3vw,16px);line-height:1.7;letter-spacing:.13em}
 .en-eti span,.en-copy span{display:inline-block}
 /* TOPのエンブレム（元素診断と邪眼診断で同じ規則。--hx は素材の中の図柄の寄りを、見た目の中心へ戻す分）。素材の透明な余白の分だけ上下を詰める */
-.hero-emblem{display:block;position:relative;width:clamp(184px,53vw,216px);height:auto;aspect-ratio:1/1;object-fit:contain;margin:-8px auto -10px;transform:translateX(var(--hx,0));pointer-events:none}
+.hero-emblem{display:block;position:relative;width:clamp(184px,53vw,216px);max-width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;margin:-8px auto -10px;transform:translateX(var(--hx,0));pointer-events:none}
 @media (min-width:768px){.hero-emblem{width:clamp(220px,25vw,248px)}}
 .en-lake .hero-emblem{--hx:-.7%}
 .en-copy{position:relative;margin:8px 0 0;font-family:var(--e-fell);font-style:italic;font-size:clamp(17px,4.6vw,26px);line-height:1.7;letter-spacing:.06em;color:#9dc0ea;text-shadow:0 2px 14px rgba(4,8,18,.8)}
