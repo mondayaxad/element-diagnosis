@@ -50,7 +50,11 @@ export default async function ({ member, star, heart, open, info, ID, row, as, d
     // 確認 → 価格が変わった → 知らせてもう一度確認 → 連打
     await g.pair('aoi'); await p.click('#sheet .px-buy'); await p.waitForSelector('[data-act="pair-buy-live"]'); info.confirm = await g.text('body');
     amount = 1200; await p.click('[data-act="pair-buy-live"]'); await p.waitForTimeout(500); info.changed = await g.text('#sc-pq'); info.buysBefore = buys;
-    await p.evaluate(() => { const b = document.querySelector('[data-act="pair-buy-live"]'); b.click(); b.click(); b.click(); }); await p.waitForTimeout(250); info.started = null; const pre = p.evaluate(() => new Promise((r) => { const t = setInterval(() => { const e = (window.__SEIEN_EVENTS__ || []).filter((x) => x.name === 'checkout_started').map((x) => x.params); if (e.length) { clearInterval(t); r(e); } }, 5); })).catch(() => null); info.started = await pre; await p.waitForTimeout(500); info.buys = buys;
+    // 計測は画面が移る直前に記録される。混雑していても見逃さないよう、押す前から記録の瞬間を console で受け取る
+    info.started = null; p.on('console', (m) => { const t = m.text(); if (t.startsWith('ev:checkout_started:')) (info.started = info.started || []).push(JSON.parse(t.slice(20))); });
+    await p.evaluate(() => { const ev = window.__SEIEN_EVENTS__ = window.__SEIEN_EVENTS__ || [], push = ev.push; ev.push = function (x) { if (x.name === 'checkout_started') console.log('ev:checkout_started:' + JSON.stringify(x.params)); return push.apply(this, arguments); };
+      const b = document.querySelector('[data-act="pair-buy-live"]'); b.click(); b.click(); b.click(); });
+    for (let k = 0; k < 100 && !info.started; k++) await p.waitForTimeout(50); await p.waitForTimeout(500); info.buys = buys;
     dead = true; await g.go('#/connect'); await p.goto(`${base}/seien.html#/pair/${row('aoi').slug}`); await p.waitForTimeout(900); info.quoteFail = await g.text('#sc-pq'); dead = false; amount = 1000;
     // 受付を止めた相手
     row('aoi').pair_visibility = 'off'; await g.go(); await g.tab('react'); info.closed = { pair: await p.locator(`#cx-${ID.aoi} .cx-pair`).count(), x: await p.locator(`#cx-${ID.aoi} .xo`).count(), prof: await p.locator(`#cx-${ID.aoi} .cx-prof`).count() }; row('aoi').pair_visibility = 'members';
