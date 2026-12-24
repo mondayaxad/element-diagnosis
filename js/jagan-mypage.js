@@ -279,6 +279,7 @@
     var url = shareUrlOf(s);
     if (!url) return false;
     track('mypage_share_click', { diagnosis_type: 'jagan', share_mode: 'jagan_share' });
+    if (window.EdShare) { window.EdShare.open(shareTextOf(s, url)); return true; }
     window.open('https://x.com/intent/post?text=' + encodeURIComponent(shareTextOf(s, url)), '_blank', 'noopener');
     return true;
   }

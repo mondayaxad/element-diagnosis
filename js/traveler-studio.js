@@ -53,10 +53,36 @@
   try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth) && C.themeSalePhase() === 'during') setTry(qth); } } catch (e) { /* 続ける */ }
   if (tryTheme && tryTheme === state.cardTheme) setTry('');
   function shownTheme() { return tryTheme || state.cardTheme || ''; }
-  function baseState() { return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
+  function baseState() { if (fromEti && fromEti.trial && fromEti.showNew) return fromEti.trial; return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
   function viewState() { var state = baseState(); var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
   function exportState() { return themeOwned(state.cardTheme) ? state : Object.assign({}, state, { cardTheme: '' }); }
   function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
+  // 診断の結果から来た人（?eti=1）。結果ページがこのタブに置いた4文字のタイプだけを受け取る（回答・復元の値は受け取らない）
+  var ETI_KEY = 'ed_traveler_eti_v1', fromEti = null;
+  try {
+    var e0 = new URLSearchParams(location.search).get('eti') === '1' ? JSON.parse(sessionStorage.getItem(ETI_KEY) || 'null') : null;
+    if (e0 && Object.prototype.hasOwnProperty.call(D.TYPES, e0.code)) fromEti = { code: e0.code, trial: null, showNew: true, back: /^\/mypage(#(records|reports))?$/.test(e0.back || '') ? e0.back : '' };
+  } catch (e) { fromEti = null; }
+  function signedIn() { try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || '')) return true; } catch (e) { /* 未ログインとして扱う */ } return false; }
+  function withEti(st) {
+    return C.normalizeState(Object.assign({}, st, { accent: D.TYPES[fromEti.code].element, sample: false, eti: { show: true, code: fromEti.code, keywords: st.eti.keywords, src: 'result', was: (unlock && unlock.code) || '' } }), D);
+  }
+  if (fromEti) {
+    if (!state.sample && state.name) fromEti.trial = withEti(state);   // 既にカードがある：決めるまで今のカードは変えない
+    else {
+      state = withEti(state.sample ? C.normalizeState(C.defaultState(), D) : state);
+      // ログイン中の本人は、登録名を候補にする（この端末の控えから。ここでは通信しない）
+      if (!state.name && unlock && unlock.name && signedIn()) state = withEti(Object.assign({}, state, { name: unlock.name }));
+    }   // 見本の値（Aster など）は持ち込まない
+  }
+  // 本人が結果から載せた印：無料の診断の段階（2/4）まで。レポートの段階は、アカウント側（unlock）で確かめたものだけ
+  function resultDiag() {
+    var e = (fromEti && fromEti.trial && fromEti.showNew ? fromEti.trial : state).eti;
+    if (e.src !== 'result' || !e.code) return null;
+    if (unlock && unlock.code && (unlock.code === e.code || unlock.code !== e.was)) return null;
+    var bg = {}; bg[D.TYPES[e.code].element] = 3;
+    return { code: e.code, tier: 3, bg: bg };
+  }
   function unlockDiag(extra) {
     var bg = Object.assign({}, unlock ? unlock.bg : {}), base = unlock || { code: '', ownTier: 0, want: {} };
     if (extra) bg[extra.el] = Math.max(bg[extra.el] | 0, extra.tier);
@@ -66,6 +92,7 @@
   function shownDiag() {
     if (tier > 0) return { code: typeOf(diagEl || cardKey()), tier: tier };
     if (tryOn) return unlockDiag(tryOn);
+    var rd = resultDiag(); if (rd) return rd;
     if (unlock) return unlockDiag(null);
     return null;
   }
@@ -77,6 +104,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できなくても作成は続けられる */ } }, 250);
   }
+  function persistNow() { if (fromEti && fromEti.trial) return; clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } }   // 画面を離れる直前
   // 入力で状態を変える。最初の編集で「見本」の印を外す
   function update(fn, keepSample) {
     // 見本を表示中に最初の入力：本人の空の入力（デザインと色だけ引き継ぐ）に、その入力だけを入れる
@@ -194,7 +222,7 @@
   function render() {
     needMark(currentMarkKey()); needMark('plain'); (state.oshi || []).forEach(needMotif);
     var dg = shownDiag();
-    var verified = !!dg && !tryOn && tier === 0 && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
+    var verified = !!dg && !tryOn && tier === 0 && (!!unlock || !!resultDiag());   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
     var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme)) || (tier > 0 && !unlock);   // 第55回：試着中は透かし。第56回：未ログインで見る 2/4〜4/4 も透かし（ログイン中は本人の段階で描く）
     lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wm } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wm });   // 画面上は試着も描く
     placeCrestTap();
@@ -232,10 +260,11 @@
   function writePreview() {
     try {
       if (tier > 0 || state.sample || !state.name || tryOn || tryTheme) return;   // 試着中の画面は星縁へ渡さない
+      if (fromEti && fromEti.trial) return;   // 結果の印を見比べている間も渡さない
       if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
       var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
       sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
-      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: unlock && unlock.code ? unlock.code + ':' + ownStage() : '', src: sm.toDataURL('image/jpeg', 0.82) }));
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: resultDiag() ? resultDiag().code + ':3' : unlock && unlock.code ? unlock.code + ':' + ownStage() : '', src: sm.toDataURL('image/jpeg', 0.82) }));
       return true;
     } catch (e) { /* 置けなくても作成は続けられる */ }
   }
@@ -923,7 +952,8 @@
       // 第36回：星縁 Preview の特典があれば、その権利で描く（試着・比較見本・テスト購入は使わない）
       // 第45回：有償テーマは所有しているものだけ（試着は使わない）
       var es = exportState(), pt = themeOwned(es.cardTheme);
-      if (unlock) C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, diag: unlockDiag(null), verified: true, paidTheme: pt });
+      var rd = resultDiag();
+      if (rd || unlock) C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, diag: rd || unlockDiag(null), verified: true, paidTheme: pt });
       else C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, tier: 0, paidTheme: pt });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
@@ -988,12 +1018,13 @@
       }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
       return;
     }
-    var win = window.open('about:blank', '_blank');   // ポップアップを止められないよう、押した直後に開く
+    var sim = window.EdShare && !window.EdShare.isProd();   // テスト環境：X へ送らず、投稿文を画面に出す
+    var win = sim ? null : window.open('about:blank', '_blank');   // ポップアップを止められないよう、押した直後に開く
     cardBlob().then(function (blob) {
       var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = fileName();
       document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       var intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
-      if (win) win.location.href = intent; else location.href = intent;
+      if (sim) window.EdShare.open(text); else if (win) win.location.href = intent; else location.href = intent;
       track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: ownStage() >= 5 ? 1 : 0 });
       toast('画像を保存しました。X の投稿画面で画像を添えてください');
     }).catch(function () { if (win) win.close(); toast('保存できませんでした。もう一度お試しください'); });
@@ -1080,6 +1111,47 @@
   })();
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
 
+  // ---------- 診断の結果から来た人（図11）----------
+  //   名前だけで保存できる短い画面。描画・保存・ページ作成は、この画面の今の処理をそのまま使う。通信はしない
+  (function () {
+    if (!fromEti) return;
+    var ty = D.TYPES[fromEti.code], box = $('etiStart'), trial = !!fromEti.trial;
+    document.body.classList.add('is-eti');
+    box.hidden = false;
+    $('etiTitle').hidden = false;
+    $('etiTitle').textContent = trial ? 'この結果を、カードで試す' : ty.name + 'の印を、あなたの名刺に。';
+    document.querySelector('.brand h1').textContent = '旅人カード';
+    $('etiName').value = state.name; setCount('etiCount', C.textLength(state.name), L.name);
+    function paint() {
+      var deciding = !!fromEti.trial;
+      $('etiTrial').hidden = !deciding; $('etiMake').hidden = deciding;
+      $('etiNow').setAttribute('aria-pressed', String(!fromEti.showNew)); $('etiNew').setAttribute('aria-pressed', String(fromEti.showNew));
+      $('etiSave').disabled = !state.name; $('etiPage').classList.toggle('is-off', !state.name); $('etiPage').setAttribute('aria-disabled', String(!state.name));
+      $('etiHint').hidden = !!state.name;
+    }
+    $('etiName').addEventListener('input', function (e) { setCount('etiCount', C.textLength(e.target.value), L.name); update(function (st) { st.name = e.target.value; }); paint(); });
+    $('etiName').addEventListener('blur', function () { $('etiName').value = state.name; });
+    [['etiNow', false], ['etiNew', true]].forEach(function (x) { $(x[0]).addEventListener('click', function () { fromEti.showNew = x[1]; paint(); sync(); schedule(); }); });
+    $('etiApply').addEventListener('click', function () { state = fromEti.trial; fromEti.trial = null; persistNow(); paint(); sync(); schedule(); $('etiTitle').textContent = ty.name + 'の印を、カードに載せました。'; toast('カードを更新しました'); track('traveler_eti_card', { action: 'update' }); });
+    $('etiCancel').addEventListener('click', back);
+    $('etiSave').addEventListener('click', function () { $('savePng').click(); });
+    $('etiMore').addEventListener('click', function () { document.body.classList.remove('is-eti'); box.hidden = true; $('etiTitle').hidden = true; sync(); schedule(); goStep(1); });
+    $('etiPage').addEventListener('click', function (e) { if (!state.name) { e.preventDefault(); $('etiName').focus(); return; } persistNow(); writePreview(); track('traveler_eti_card', { action: 'page' }); });
+    if (/^\/seien#\/me$/.test($('seienLink').getAttribute('href'))) { $('etiPage').textContent = '私のページを開く'; $('etiPage').setAttribute('href', '/seien#/me'); $('etiPageNote').textContent = '公開ページのカードは、私のページで「差し替える」を押した時だけ変わります。'; }
+    // 結果へ戻る：同じタブの結果ページ（固有リンク）へ。無ければブラウザの「戻る」
+    function back(e) {
+      if (e) e.preventDefault();
+      if (state.name) persistNow();
+      if (fromEti.back) { location.assign(fromEti.back); return; }
+      var u = ''; try { u = sessionStorage.getItem('ed_buy_return_v1') || ''; } catch (x) { u = ''; }
+      if (/^\/result#r=[A-Za-z0-9_-]{43}$/.test(u)) location.assign(u); else if (history.length > 1) history.back(); else location.assign('/');
+    }
+    $('backLink').addEventListener('click', back);
+    fromEti.start = function () { $('backText').textContent = fromEti.back ? '私の記録に戻る' : '結果に戻る'; };
+    paint();
+    track('traveler_eti_card', { action: trial ? 'open_existing' : 'open_new' });
+  })();
+
   // ---------- 開始 ----------
   // マイページから来た時は、戻る先をマイページに（入口の種類だけを見る。値は送らない）
   try {
@@ -1096,6 +1168,7 @@
       $('backText').textContent = 'マイページへ';
     }
   } catch (e) { /* 戻る先はトップのまま */ }
+  if (fromEti && fromEti.start) fromEti.start();
   // キャラクター名の候補（推しの入力。自由入力もできる）
   if (window.SeienCharacters && !$('charList')) {
     var dl = document.createElement('datalist'); dl.id = 'charList';

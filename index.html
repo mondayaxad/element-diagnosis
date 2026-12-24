@@ -1840,7 +1840,7 @@ function renderIntro(root) {
         </div>
         </details>
       </section>
-      <a class="en-card" href="/traveler?from=top" onclick="trackEvent('traveler_card_entry_click',{entry_point:'top'})"><b>診断結果で作れる旅人カード</b><small>元素やタイプ名を載せた自己紹介カード。診断しなくても作れます。</small><i class="er-go" aria-hidden="true"></i></a>
+      ${EtiUi.flag('card') ? `<a class="en-card" href="/traveler?from=top" onclick="trackEvent('traveler_card_entry_click',{entry_point:'top'})"><b>診断結果で作れる旅人カード</b><small>元素やタイプ名を載せた自己紹介カード。診断しなくても作れます。</small><i class="er-go" aria-hidden="true"></i></a>` : ''}
       <div class="en-end">
         <button type="button" class="er-go-btn" data-entry-resume onclick="resumeQuizV2()" hidden></button>
         <button type="button" class="er-go-btn" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>

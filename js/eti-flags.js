@@ -5,12 +5,13 @@
   var F = {
     reveal: true, // 結果を開く演出（図03）
     locks: true,  // 4章の「解析レポートで読める内容」の行（図05〜07）。外しても末尾の2商品の比較は残る
-    card: false,  // この結果で旅人カードを作る（図04・11）
+    card: true,   // この結果で旅人カードを作る（図04・11）。本番はカード作成画面を公開するまで出さない（下）
     marks: true,  // 結晶・武器・国家の新しい画像（第10節）。外すと名称だけになる
     jagan: true,  // 邪眼診断の各テーマの入口（図13）
   };
   try {
-    if (g.location.hostname !== 'element-diagnosis-five.vercel.app') {
+    if (g.location.hostname === 'element-diagnosis-five.vercel.app') F.card = false; // 本番の /traveler は「準備中」。押しても作れない入口を出さない
+    else {
       var q = new URLSearchParams(g.location.search).get('eti_off');
       if (q !== null) g.sessionStorage.setItem('eti_off_v1', q);
       String(g.sessionStorage.getItem('eti_off_v1') || '').split(',').forEach(function (k) { if (Object.prototype.hasOwnProperty.call(F, k)) F[k] = false; });

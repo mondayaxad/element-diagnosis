@@ -192,13 +192,15 @@
         + '<details class="er-more ca-reveal"><summary>3つの視点をもう少し読む</summary><div>' + c + '</div></details>'
         + '<button type="button" class="er-sub-btn" data-buy-complete>目標を選ぶ</button><p class="er-msg" data-buy-msg role="status"></p></article>' : '') + '</section>';
   }
+  // この端末に作ったカードがあるか（名前のあるものだけ。中身は読まない）
+  function hasCard() { try { var c = JSON.parse(localStorage.getItem('ed_traveler_card_v1') || 'null'); return !!(c && !c.sample && c.name); } catch (e) { return false; } }
   function resultHtml(o) {
     var X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.845L1.254 2.25H8.08l4.253 5.622 5.91-5.622z"/></svg>';
     var D = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>';
     return '<div class="er"><div class="er-head"><p>診断結果</p><a href="/mypage.html" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result_header\'})">私の記録</a></div>'
       + baseCard(o) + mirrorCard(o) + topThree(o)
       + '<div class="er-two"><button type="button" id="saveImgBtn" class="er-sub-btn">' + D + '画像を保存</button><button type="button" id="tweetShareBtn" class="er-x-share">' + X + 'Xでシェア</button></div><p class="er-msg" id="saveImgMsg" role="status"></p>'
-      + (flag('card') && o.v2 ? '<button type="button" class="er-go-btn" id="etiCardBtn">この結果で旅人カードを作る</button>' : '')
+      + (flag('card') && o.v2 ? '<button type="button" class="er-go-btn" id="etiCardBtn">この結果' + (hasCard() ? 'をカードで試す' : 'で旅人カードを作る') + '</button>' : '')
       + '<button type="button" class="er-quick" id="recordQuick" hidden></button><p class="er-msg" id="recordQuickMsg" role="status"></p>'
       + chaptersHtml(o) + '<div id="edFitBox"></div>' + compareHtml(o)
       + '<section id="recordCard" class="rs-card" style="--el:' + o.el[o.topEl].color + '" data-state="pending" aria-live="polite"><p class="rs-pending">私の記録の状態を確認しています</p></section>'
@@ -262,6 +264,13 @@
     }
     Array.prototype.forEach.call(root.querySelectorAll('[data-lock]'), function (b) { b.addEventListener('click', function () { openPanel(b.getAttribute('data-lock'), b); }); });
     var po = root.querySelector('[data-panel-open]'); if (po) po.addEventListener('click', function () { openPanel(null, po); });
+    // 図11へ：渡すのは4文字のタイプだけ（回答・固有リンクは渡さない）。戻り先はこのタブの結果
+    var cb = root.querySelector('#etiCardBtn');
+    if (cb) cb.addEventListener('click', function () {
+      try { sessionStorage.setItem('ed_traveler_eti_v1', JSON.stringify({ code: o.code.slice(0, 4) })); if (/^\/result$/.test(location.pathname) && /^#r=[A-Za-z0-9_-]{43}$/.test(location.hash)) sessionStorage.setItem('ed_buy_return_v1', location.pathname + location.hash); } catch (e) { /* カードは作れる */ }
+      if (g.gtag) g.gtag('event', 'result_card_open', { diagnosis_type: 'eti' });
+      location.assign('/traveler?eti=1');
+    });
     var sb = root.querySelector('[data-star]'); if (sb) sb.addEventListener('click', function () { openLayer(star, sb); });
     function paintOwn() {
       var a = own.analysis, c = own.complete;

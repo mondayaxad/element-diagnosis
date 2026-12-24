@@ -80,9 +80,10 @@ test('サンプルへのリンクは、診断結果の欄・解析レポート�
     // 元素診断の完全解析サンプル（/complete-sample.html）だけを対象にする。邪眼の完全解析サンプル（/jagan/complete-sample）は別の商品
     assert.doesNotMatch(read(p), /(?<!jagan\/)complete-sample/, `${p} がサンプルを参照しています`);
   }
-  const index = read('index.html');
-  assert.equal((index.match(/complete-sample/g) || []).length, 1, 'index は完全解析の欄の1か所だけ');
-  assert.match(index, /href="\/complete-sample\.html#from=result" data-ca-sample data-buy-sample="complete"/);
+  // 結果ページの部品は js/eti-ui.js（ETI 最終仕様）。index.html に直書きのリンクは無く、完全解析の欄の1か所だけ
+  const index = read('index.html') + read('js/eti-ui.js');
+  assert.equal((index.match(/complete-sample/g) || []).length, 1, '結果ページは完全解析の欄の1か所だけ');
+  assert.match(index, /href="\/complete-sample\.html#from=result" data-buy-sample="complete"/);
   const report = read('report.html');
   assert.equal((report.match(/complete-sample/g) || []).length, 1, 'report は以前の仕組みの閲覧の最下部の1か所だけ（固有リンクの最下部は EdBuy.sampleHref）');
   assert.match(read('js/report-purchase.js'), /'\/complete-sample\.html'/);

@@ -5160,7 +5160,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
     if (prev && prev.src === 'seien-preview' && prev.code === code && prev.bg && typeof prev.bg === 'object') old = prev.bg;   // 前の診断の元素の背景（私の記録が書いた分）
     Object.keys(old).forEach(function (k) { bg[k] = old[k]; });
     if (code) bg[T[code].element] = tier;
-    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'live', code: code, ownTier: tier, bg: bg, want: {}, themes: [], rid: /^[A-Za-z0-9_-]{1,80}$/.test(A.diagnosisRecordId || '') ? A.diagnosisRecordId : '', own: mmOwned() }));
+    localStorage.setItem('ed_traveler_unlock_v1', JSON.stringify({ src: 'seien-preview', me: 'live', code: code, ownTier: tier, bg: bg, want: {}, themes: [], rid: /^[A-Za-z0-9_-]{1,80}$/.test(A.diagnosisRecordId || '') ? A.diagnosisRecordId : '', own: mmOwned(), name: String(m.name || '').slice(0, 60) }));
   }
   function writeUnlock() {
     if (guest()) return;
@@ -5438,6 +5438,7 @@ var th = C.talkHint(S, S.me, p.id), lines = (th ? th.lines : []).concat(tt.rest 
   function csText() { var t = document.getElementById('csPost'); return t ? t.value : (UI.csText || {}).text || ''; }
   // 外の画面を開く。開けなかった時は「Xを開く」が残る（画像は保存し直さない）
   function csOpenX() {
+    if (window.EdShare && !window.EdShare.isProd()) { window.EdShare.open(csText()); return; }   // テスト環境：X へ送らない
     var w = window.open('https://x.com/intent/post?text=' + encodeURIComponent(csText()), '_blank');
     if (w) { try { w.opener = null; } catch (e) { /* 続ける */ } track('card_shared', { source: 'x' }); } else toast('Xを開けませんでした。「Xを開く」を押してください');
   }

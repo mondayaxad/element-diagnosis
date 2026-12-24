@@ -203,6 +203,8 @@
     // 購入済みレポートの本棚（スマホ1列・PC 2列）
     '.sc-covers{display:flex;gap:4px;flex:none}.sc-covers .sc-pcover{display:block;width:68px;height:102px;object-fit:contain;border-radius:4px;background:#0b1117}.sc-covers.two .sc-pcover{width:52px;height:78px}' +
     '.ca-pcover{float:right;width:64px;height:96px;object-fit:contain;margin:0 0 8px 12px;border-radius:4px;background:#0b1117}' +
+    '.sc-rtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:14px 0 4px;border:1px solid var(--ctl-line,var(--line));border-radius:12px}.sc-rtabs button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--sub);font:inherit;font-size:15px;cursor:pointer}.sc-rtabs button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:700}' +
+    '.sc-newest{margin-top:26px}.sc-newest-a{display:flex;align-items:center;min-height:44px;color:var(--sub);font-size:14px;text-underline-offset:4px}.sc-try{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:14px}.sc-try b{font-size:16px}.sc-try p{margin:6px 0 12px;font-size:14px;color:var(--sub)}.sc-try .mp-btn{display:flex;justify-content:center;width:100%}' +
     '.sc-shelf{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:720px){.sc-shelf{grid-template-columns:1fr 1fr}html.sc-theme .wrap{max-width:760px}}' +
     '.sc-book{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}' +
     '.sc-book.is-full{border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 9%,var(--surface)),var(--surface) 70%)}' +
@@ -366,14 +368,28 @@
   }
   function reportsHtml(H) {
     return '<a class="sc-back" href="#">‹ 私の記録</a><p class="sc-kicker">INSIGHTS</p><h1 class="sc-ttl">マイレポート</h1>' +
-      '<div class="sc-label"><span class="en">SELF</span><span class="ja">自己解析</span></div>' +
+      (enabled() ? '<div class="sc-rtabs" role="group" aria-label="レポートの種類"><button type="button" data-sc-rtab="self" aria-pressed="true">自分のレポート</button><button type="button" data-sc-rtab="pair" aria-pressed="false">相性レポート</button></div>' : '') +
+      '<div data-sc-rpane="self"><div class="sc-label"><span class="en">SELF</span><span class="ja">自己解析</span></div>' +
       (H.shelf.length ? '<div class="sc-shelf">' + H.shelf.map(function (i) {
         var x = H.recs[i];
         return '<div class="sc-book' + (x.hasB ? ' is-full' : '') + '" style="--c:' + esc(x.color) + '">' + coverHtml(x) + '<div class="t"><b>' + esc(x.product) + '</b><span>' + metaText(x) + '</span></div><div class="acts">' + x.main + x.sub + '</div>' +
           (x.known ? upsellHtml(x) : '') + '</div>';
       }).join('') + '</div>' : '<p class="sc-empty-note">購入済みレポートはまだありません。</p>') +
-      (H.unknown ? unknownHtml() : '') +
-      (enabled() ? '<div id="sc-pair-records"></div>' : '');
+      (H.unknown ? unknownHtml() : '') + newestHtml(H) + '</div>' +
+      (enabled() ? '<div data-sc-rpane="pair" hidden><div id="sc-pair-records"></div></div>' : '');
+  }
+  // 最新の診断（元素・邪眼それぞれ）：まだ読んでいない商品と、当時の結果・カードで試す・同じ診断をもう一度（図14）
+  function newestHtml(H) {
+    return ['element', 'jagan'].map(function (kind) {
+      var id = newestId(H, kind), i = indexOfRec(H, kind, id), x = i === null ? null : H.recs[i];
+      if (!x) return '';
+      var code = String(x.code || '').slice(0, 4), card = kind === 'element' && !x.legacy && /^[A-Z]{4}$/.test(code) && window.EtiFlags && window.EtiFlags.card;
+      return '<section class="sc-newest" data-sc-newest="' + kind + '"><div class="sc-label"><span class="en">LATEST</span><span class="ja">最新の' + KIND[kind].ja + '</span></div>' +
+        (x.known && H.shelf.indexOf(i) < 0 ? '<p class="sc-empty-note">' + metaText(x) + '</p>' + upsellHtml(x) : '') +
+        (x.view ? '<a class="sc-newest-a" href="' + esc(x.view) + '">当時の診断結果を見る</a>' : '') +
+        (card ? '<div class="sc-try"><b>この結果を、私のページに。</b><p>今のカードと見比べてから更新できます。</p><a class="mp-btn primary" href="/traveler?eti=1" data-sc-try="' + code + '" data-back="/mypage#reports">カードで試す</a></div>' : '') +
+        '<a class="sc-newest-a" href="' + (kind === 'jagan' ? '/jagan/' : '/?start=1') + '">' + KIND[kind].ja + 'をもう一度受ける</a></section>';
+    }).join('');
   }
 
   // 証の詳細：同じ証を得た全診断回。各回の詳しい内容（スコア・異相など）は、診断履歴の記録そのもの（details#mp-rec-N）をここへ移して見せ、閉じたら元へ戻す
@@ -641,6 +657,15 @@
       if (tg.closest('[data-sc-close]') || tg.id === 'sc-proof-sheet') { e.preventDefault(); closeGroup(); return; }
       var grp = tg.closest('[data-sc-group]');
       if (grp) { e.preventDefault(); openGroup(root, grp.getAttribute('data-sc-group')); return; }
+      var rt = tg.closest('[data-sc-rtab]');
+      if (rt) {
+        var rk = rt.getAttribute('data-sc-rtab');
+        root.querySelectorAll('[data-sc-rtab]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === rt)); });
+        root.querySelectorAll('[data-sc-rpane]').forEach(function (p) { p.hidden = p.getAttribute('data-sc-rpane') !== rk; });
+        return;
+      }
+      var tr = tg.closest('[data-sc-try]');   // カードで試す：4文字のタイプと戻り先だけをこのタブに置いて、リンクの通りに進む
+      if (tr) { try { sessionStorage.setItem('ed_traveler_eti_v1', JSON.stringify({ code: tr.getAttribute('data-sc-try'), back: tr.getAttribute('data-back') })); } catch (x) { /* 選び直せる */ } track('mypage_card_try'); return; }
       var flt = tg.closest('[data-sc-filter]');
       if (flt) { e.preventDefault(); filterColl(root, flt.getAttribute('data-sc-filter')); return; }
       var fin = tg.closest('[data-sc-finish]');
