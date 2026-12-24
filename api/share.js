@@ -41,6 +41,30 @@ function esc(s) {
   }[c]));
 }
 
+const SUMMARY_HEAD = `<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#080a14;color:#f0f3ff;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;line-height:1.7}
+main{max-width:520px;margin:0 auto;padding:32px 20px 48px}
+img{display:block;width:100%;height:auto;border-radius:10px}
+.k{margin:24px 0 4px;color:#a9b9d0;font-size:14px}
+h1,.c{margin:0;font-family:'Hiragino Mincho ProN','Noto Serif JP',serif;font-weight:500;font-size:24px}
+a.b{display:flex;align-items:center;justify-content:center;min-height:52px;margin:28px 0 12px;border-radius:10px;background:#a0e3d4;color:#071621;font-weight:700;text-decoration:none}
+a.t{display:flex;align-items:center;justify-content:center;min-height:44px;color:#a0e3d4}
+</style>`;
+// 共有された結果の要約：公開した内容だけ。保存・購入・本人のカードへの操作は置かない
+function summaryBody(o) {
+  const known = o.el && o.w;
+  return `<main>
+  <img src="${esc(o.ogImageUrl)}" alt="" width="1200" height="630">
+  ${known ? `<p class="k">共有された診断結果</p>
+  <h1>${esc(o.el)} × ${esc(o.w)}${o.nat ? ' × ' + esc(o.nat) : ''}</h1>${o.charName ? `
+  <p class="k">最も近いキャラクター</p>
+  <p class="c">${esc(o.charName)}${o.match ? '　' + esc(o.match) + '%' : ''}</p>` : ''}` : '<h1>元素診断</h1>'}
+  <a class="b" href="/">自分も無料で診断する</a>
+  ${o.typeSlug.length === 4 ? `<a class="t" href="/type/${esc(o.typeSlug)}">このタイプの解説を読む</a>` : ''}
+</main>`;
+}
+
 module.exports = async function handler(req, res) {
   // 共有ページは検索結果に出さない（結果ごとに URL・title が変わり、低品質な重複ページとして登録されるため）。
   //   ・応答ヘッダーで付ける：X などのクローラーは noindex に関係なく OGP を読むため、カード表示は変わらない。
@@ -83,7 +107,11 @@ module.exports = async function handler(req, res) {
   // ETI v2 の MIRROR 版（例 mv=2.1.0）をそのまま結果URLへ引き継ぐ。無い旧リンクは付けない（旧版として表示される）。
   const mirrorVersionParam = searchParams.get('mv');
   if (diagnosisVersion && mirrorVersionParam && /^\d+\.\d+\.\d+$/.test(mirrorVersionParam)) redirectParams.set('mv', mirrorVersionParam);
-  const redirectUrl = `${origin}/?${redirectParams.toString()}`;
+  // 今の共有 URL は要約（p）だけで、回答の符号（code）を持たない：要約のページを見せ、自分の診断へ案内する。
+  //   code の付いた以前のリンクは、これまでどおり結果画面へ進む（発行済みの URL を壊さない）
+  const summaryOnly = !code;
+  const redirectUrl = summaryOnly ? `${origin}/api/share${packed ? '?p=' + encodeURIComponent(packed) : ''}` : `${origin}/?${redirectParams.toString()}`;
+  const typeSlug = summaryOnly && el && w ? ((Object.keys(ELEMENT_NAME).find((k) => ELEMENT_NAME[k] === el) || '') + (Object.keys(WEAPON_NAME).find((k) => WEAPON_NAME[k] === w) || '')).toLowerCase() : '';
   const title = `元素診断 — 私の結果は【${el} × ${w} × ${nat}】`;
   const description = `最も近しいキャラクター：${charName}（${match}%一致）。あなたも元素診断で、自分だけの結果を見つけてみませんか。`;
 
@@ -102,11 +130,11 @@ module.exports = async function handler(req, res) {
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(ogImageUrl)}">
-<meta http-equiv="refresh" content="0;url=${esc(redirectUrl)}">
-<script>window.location.replace(${JSON.stringify(redirectUrl)});</script>
+${summaryOnly ? SUMMARY_HEAD : `<meta http-equiv="refresh" content="0;url=${esc(redirectUrl)}">
+<script>window.location.replace(${JSON.stringify(redirectUrl)});</script>`}
 </head>
 <body>
-  <p>結果ページへ移動しています… <a href="${esc(redirectUrl)}">移動しない場合はこちら</a></p>
+${summaryOnly ? summaryBody({ el, w, nat, charName, match, ogImageUrl, typeSlug }) : `  <p>結果ページへ移動しています… <a href="${esc(redirectUrl)}">移動しない場合はこちら</a></p>`}
 </body>
 </html>`;
 

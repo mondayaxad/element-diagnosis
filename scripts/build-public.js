@@ -41,6 +41,8 @@ const PUBLIC_FILES = [
   'purchase-complete.html',                                   // 購入完了ページ（Stripe の戻り先。noindex）
   'report-link.html',                                         // レポート固有リンクの入口（#t=。noindex・no-referrer）
   'type-report.html',                                         // タイプ別レポートの固有リンクの入口（#t=。noindex・no-referrer）
+  'js/eti-flags.js', 'js/eti-ui.js', 'assets/eti/night-lake.webp', // 結果ページの部品と切り替え・夜の湖（入口・結果を開く演出）
+  'js/eti-share.js', 'assets/eti/eti.css',                     // X の投稿画面（本番以外は模擬）／設問・結果の見た目
   'js/report-purchase.js',                                    // 申込・固有リンク・マイページへの登録（全入口で共通）
   'js/lens-constellation.js',                                 // 完全解析の三つの人物像の図（宝石の惑星と星の軌道）
   'js/sample-buy.js',                                         // サンプルページの申込欄
@@ -110,6 +112,7 @@ const PUBLIC_FILES = [
 const PUBLIC_DIRS = [
   { dir: 'type', ext: '.html' },                               // タイプ解説（sitemap・index からリンク）
   { dir: 'assets/ogp/types', ext: '.jpg' },                    // タイプ解説ページの OGP 画像（35枚。scripts/build-ogp-type-cards.mjs）
+  ...['elements', 'weapons/dark', 'weapons/light', 'regions/dark', 'regions/light'].map((d) => ({ dir: 'assets/eti/' + d, ext: '.webp' })), // 結晶・武器・国家の画像（ETI 最終仕様 第10節）
   { dir: 'assets/result', ext: '.webp' },                      // 結果画面の図（index が名前で組み立てる）
   { dir: 'assets/complete', ext: '.webp' },                    // 完全解析の三つの人物像の図（js/lens-constellation.js）
   { dir: 'assets/emblems/2026-autumn/record', ext: '.png' },   // マイページの記録エンブレム

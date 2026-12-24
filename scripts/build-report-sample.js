@@ -24,6 +24,18 @@ function replaceOnce(src, from, to) {
   return src.slice(0, i) + to + src.slice(i + from.length);
 }
 
+// 見本の先頭（図09）：購入の対象と見本の人物を分け、6章の目次・PDF を置く。対象は js/sample-buy.js が入れる
+const TOC = ['あなたの土台', '国家と価値観', '人との関わり方', '性格の5つの傾向', '近い4人', '総括'];
+const SAMPLE_HEAD = `<section class="smp-head" data-sample-head data-pdf-skip aria-label="見本について">
+  <div class="smp-top"><h2>解析レポートの見本</h2><a href="/" data-sample-return>元の画面に戻る</a></div>
+  <dl class="smp-who"><div><dt>購入対象</dt><dd data-sample-target></dd></div><div><dt>見本の人物</dt><dd>同調者 / HYSW-F<small>合成データの例</small></dd></div></dl>
+  <h3>どこから読みますか？</h3>
+  <ol class="smp-toc">${TOC.map((t, i) => `<li><a href="#ch-${i + 1}" data-sample-toc="${i + 1}"><span>${i + 1}</span>${t}</a></li>`).join('')}</ol>
+  <a class="smp-go" href="#" data-sample-go></a>
+  <button type="button" class="smp-pdf" onclick="savePdf()">見本のPDFを保存</button>
+</section>
+`;
+
 function build() {
   let html = fs.readFileSync(path.join(ROOT, 'report.html'), 'utf8');
 
@@ -33,7 +45,7 @@ function build() {
     '<title>元素診断 解析レポート（サンプル）</title>' + (/<meta name="robots" content="noindex/.test(html) ? '' : '\n<meta name="robots" content="noindex,nofollow">'));
   html = replaceOnce(html, '<body>\n<div id="root">',
     '<body>\n<div style="background:linear-gradient(90deg,#5a4490,#8a5fc0);color:#fff;text-align:center;padding:12px 16px;font-size:13px;font-weight:700;letter-spacing:1px">\n'
-    + '  📖 これはサンプルレポートです（実際にご購入いただくと、あなた自身の診断結果でこの内容が生成されます）\n</div>\n<div id="root">');
+    + '  これは見本です。あなたの結果ではありません\n</div>\n' + SAMPLE_HEAD + '<div id="root">');
   html = replaceOnce(html, 'お支払い状況を確認しています…', 'サンプルを表示しています…');
 
   // 完全解析の欄：サンプル用（三つの人物像の図・申込は js/sample-buy.js が描く）
@@ -54,6 +66,8 @@ function build() {
   const [a, b] = cut(html, '(async function init() {', '\n})();');
   html = html.slice(0, a) + `(function initSampleReport() {
   const root = document.getElementById('root');
+  // 見本も、いま販売している版のキャラクター一覧で描く（照合の人数を納品物と揃える）
+  window.__reportMirrorVersion = ETIv2MirrorResolver.CURRENT;
   const code = '${SAMPLE_CODE}';
   const answers = ETIv2.decodeAnswersV2(code, ETI_V2_QUESTIONS);
   renderFullReport(root, computeResultsV2ForUI(answers, code), code);

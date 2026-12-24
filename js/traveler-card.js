@@ -152,6 +152,8 @@
     s.eti.code = data && data.TYPES && Object.prototype.hasOwnProperty.call(data.TYPES, e.code) ? e.code : '';
     if (!s.eti.code) s.eti.show = false;
     s.eti.keywords = e.keywords !== false;
+    // 診断の結果から本人が載せた印（ETI 最終仕様 §7）。was＝載せた時にアカウント側で使っていた診断（後で変わったらアカウント側を優先）
+    if (s.eti.code && e.src === 'result') { s.eti.src = 'result'; s.eti.was = data.TYPES[e.was] ? e.was : ''; }
     // 2026-12-11：戦闘スタイル（任意・カードの画像には出さない。星縁の BATTLE_STYLES と同じ id）
     if (Array.isArray(i.battle)) s.battle = i.battle.filter(function (b, n) { return BATTLE_IDS.indexOf(b) >= 0 && i.battle.indexOf(b) === n; }).slice(0, BATTLE_KEEP);
     if (Array.isArray(i.favorites)) s.favorites = elKeys.filter(function (k) { return i.favorites.indexOf(k) >= 0; });

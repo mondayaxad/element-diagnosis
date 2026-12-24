@@ -24,6 +24,8 @@
 <script src="complete-analysis.js"></script>
 <script src="js/nav-busy.js"></script>
 <script src="js/guest-purchase.js"></script>
+<script src="/js/eti-share.js"></script>
+<script src="/js/eti-flags.js"></script>
 <script src="js/report-purchase.js"></script>
 <!-- eti_v2_save.jsは保存自体は行わないが（mypage.htmlは閲覧専用）、
      v2結果画面からGoogleログイン経由で戻ってきた際のpending保存
@@ -1423,6 +1425,7 @@ document.addEventListener('click', async (e) => {
   };
   if (msg) msg.textContent = '';
   try {
+    if (product === 'complete') EdBuy.goalScope('rec:' + id);
     const goal = product === 'complete' ? await EdBuy.goalDialog() : null;
     if (product === 'complete' && !goal) return;
     EdNavBusy.hold(btn, '決済画面へ移動しています…');
@@ -2665,28 +2668,25 @@ function mpPackShare(el, w, nat, charIdx, match) {
 }
 function mpShareUrl(r) {
   const s = r.session;
-  if (!s || !s.encodedAnswers || !r.mirror) return null;
+  if (!s || !r.mirror) return null;
   if (typeof ETI_V2_CHARACTERS === 'undefined' || !Array.isArray(ETI_V2_CHARACTERS)) return null;
   const charIdx = ETI_V2_CHARACTERS.findIndex(c => c && c.name === r.mirror.rawName);
   const p = mpPackShare(r.el, r.w, r.nation, charIdx, r.mirror.match);
   if (!p) return null;
-  const q = new URLSearchParams();
-  if (!r.isLegacy) q.set('dv', 'ETI-2.0');
-  q.set('code', s.encodedAnswers);
-  q.set('p', p);
-  return location.origin + '/api/share?' + q.toString();
+  // 公開用の要約だけ（回答の符号・復元用の秘密値は入れない）
+  return location.origin + '/api/share?p=' + p;
 }
 function mpShare(idx) {
   const r = (window.__mpRecords || [])[idx];
   if (!r) return;
   if (r.kind === 'jagan') { if (window.JaganMypage) window.JaganMypage.share(r.jg); return; }
   const apiUrl = mpShareUrl(r);
-  const url = apiUrl || (r.resultUrl ? location.origin + r.resultUrl : location.origin + '/');
-  trackEvent('mypage_share_click', { diagnosis_type: r.kind, share_mode: apiUrl ? 'api_share' : 'result_url_fallback' });
+  const url = apiUrl || location.origin + '/';
+  trackEvent('mypage_share_click', { diagnosis_type: r.kind, share_mode: apiUrl ? 'api_share' : 'top_fallback' });
   const tag4 = (MP_ELEMENT_CODE[r.el] || '') + (MP_WEAPON_CODE[r.w] || '');
   const mirrorLine = r.mirror ? `\n最も近しいキャラクター：${r.mirror.rawName}（${r.mirror.match}%一致）` : '';
   const text = `元素診断をやってみました。\n\n私の結果は【${mpComboText(r)}】${mirrorLine}\n\n${url}\n\n#元素診断${tag4 ? ' #' + tag4 : ''}${r.mirror ? ' #' + r.mirror.rawName : ''}`;
-  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  EdShare.open(text);
 }
 
 /* ============================================================
@@ -3023,9 +3023,15 @@ function mpRecordHtml(r, i) {
         </div>
         ${mpThenHtml(r)}
         ${body}
-        ${detailLink}
+        ${detailLink}${mpCardTryLink(r, '#records')}
       </div>
     </details>`;
+}
+// この記録の印をカードで試す（図12・14）。渡すのは4文字のタイプと戻り先だけ。旧版の記録・コードの無い記録には出さない
+function mpCardTryLink(r, back) {
+  const code = String(r.code || '').slice(0, 4);
+  if (r.isLegacy || !/^[A-Z]{4}$/.test(code) || !(window.EtiFlags && window.EtiFlags.card)) return '';
+  return ` <a href="/traveler?eti=1" class="mp-detail-link" data-sc-try="${code}" data-back="/mypage${back}">カードで試す →</a>`;
 }
 function mpRecordsHtml(records) {
   return `
@@ -3055,6 +3061,7 @@ function mpRediagHtml() {
       <div class="mp-sec-head" id="mp-rediag-h" style="justify-content:center"><span class="mp-sec-en">RE-DIAGNOSIS</span></div>
       <p class="mp-rediag-copy">今のあなたは、あの日と同じだろうか。</p>
       <a href="/?start=1" class="mp-btn full" onclick="trackEvent('mypage_rediagnosis_click',{})">↻ もう一度、診断する ›</a>
+      ${mpHasJagan ? '<a href="/jagan/" class="mp-detail-link">邪眼診断をもう一度受ける →</a>' : ''}
       <p class="mp-rediag-note">新しい診断は、今のあなたの新しい記録として別に保存されます。これまでの記録と、購入済みの解析レポートはそのまま残ります。</p>
     </section>`;
 }
@@ -4302,7 +4309,7 @@ function mpHubData(records) {
     const id = jg ? (r.jg && r.jg.id) || '' : (r.session && r.session.id) || '';
     return { i, id, kind, group, el: r.el || '', ek, color: r.color || '', tier, known, hasA, hasB,
       label: r.typeName || '', code: r.code || '', date: mpDate(r.date), t: new Date(r.date).getTime() || 0,
-      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy, buyA, buyB,
+      emblem: mpEmblemSrc(r), summary: mpComboText(r), main, sub, buy, buyA, buyB, legacy: r.isLegacy === true, view: jg ? r.resultUrl || '' : r.resultUrl ? mpResultHref(r) : '',
       product: !hasA && !hasB ? '' : jg ? (hasB ? '完全解析「DIPPER」' : '邪眼解析レポート') : (hasB ? '完全解析' : '解析レポート') };
   });
   // 代表：最高段階 → 同じ段階は診断日の新しい順 → 同じ日時は記録 ID で固定

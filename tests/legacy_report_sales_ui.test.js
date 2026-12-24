@@ -67,13 +67,15 @@ async function legacyCode(p) {
 }
 
 test('本番のドメインで販売中：旧版の結果から旧 Payment Link へ（client_reference_id＝診断コード）。完全解析は出さない', { skip: skip() }, async () => {
-  for (const sel of ['#lockUnlockAllBtn', '.lock-cta']) {
+  for (const sel of ['[data-panel-open]', '.lock-cta']) { // どちらも同じ説明パネルを開き、決済はパネルのボタンから
     const p = await prodPage();
     const code = await legacyCode(p);
     await p.goto(`${HOST}/?code=${code}`);
     await p.waitForSelector('#lockUnlockAllBtn', { state: 'attached' });
     assert.equal(await p.locator('[data-buy-complete]').count(), 0, '完全解析は販売しない');
-    const btn = p.locator(sel).first();
+    await p.locator(sel).first().click();
+    assert.equal(p.__hits.length, 0, 'パネルを開くだけでは決済へ進まない');
+    const btn = p.locator('#lockUnlockAllBtn');
     assert.equal(await btn.isDisabled(), false);
     assert.doesNotMatch(await p.locator('#lockUnlockAllBtn').innerText(), /準備中/);
     await btn.scrollIntoViewIfNeeded();

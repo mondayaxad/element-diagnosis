@@ -208,7 +208,7 @@ test('ログイン中・completed／legacy_exempt：「この結果を診断記�
     assert.match(await p.locator('#recordCard a[href="/mypage.html"]').innerText(), /マイページで確認する/);
     assert.equal(p.url(), url, 'マイページへ自動で移動しない');
     // 結果閲覧・画像保存・Xシェア・購入導線はそのまま続けられる
-    for (const sel of ['#saveImgBtn', '#tweetShareBtn', '#lockUnlockAllBtn']) assert.equal(await p.locator(sel).isVisible(), true, sel);
+    for (const sel of ['#saveImgBtn', '#tweetShareBtn', '[data-panel-open]']) assert.equal(await p.locator(sel).isVisible(), true, sel);
     assert.equal(await p.locator('.ro-dialog').count(), 0, 'モーダルを出さない');
     assert.ok(!(await log(p)).includes('rpc:complete_registration_onboarding'));
     assert.deepEqual(p.__errors, []);
@@ -467,10 +467,10 @@ test('マイページへの移動の待ち方（index.html の goMypageWhenSeen�
   assert.equal(run(null, { calls: 3 }).length, 1);
 });
 
-test('トップ右上の「マイページ」：ログインの有無に関わらず表示。未ログインは作成・ログイン（登録）の画面、ログイン中はマイページ', { skip: skip() }, async () => {
+test('トップ右上の「私の記録」：ログインの有無に関わらず表示。未ログインは作成・ログイン（登録）の画面、ログイン中はマイページ', { skip: skip() }, async () => {
   for (const signedIn of [false, true]) {
     const p = await openPage('/', { supa: { signedIn, rows: [] } });
-    const a = p.locator('#top .hero-mypage');
+    const a = p.locator('#top .en-head a');
     assert.equal(await a.isVisible(), true, 'visible signedIn=' + signedIn);
     await a.click();
     await p.waitForURL((u) => u.pathname === '/mypage.html');

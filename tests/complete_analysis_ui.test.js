@@ -335,64 +335,44 @@ async function indexResult(state, supa) {
   return p;
 }
 
-test('index：¥1,000主導線のあとに折りたたみ。閉じても¥1,000は使え、開くと説明と準備中ボタン（押せない）', { skip: skip() }, async () => {
+test('index：販売停止中（既定）は、解析レポートも完全解析も「準備中」で押せない。説明と3つの視点は読める', { skip: skip() }, async () => {
   const p = await indexResult('free');
   const fold = p.locator('details.ca-reveal');
   const wrap = p.locator('.ca-reveal-wrap');
   assert.equal(await fold.count(), 1);
   assert.equal(await fold.evaluate((d) => d.open), false);
-  // 負荷が高いと結果の描き直しと計測が重なるため、読み込みが落ち着いてから同じフレームで両方の位置を測る
-  await p.waitForLoadState('networkidle');
-  const pos = await p.evaluate(() => ({
-    btnY: document.querySelector('#lockUnlockAllBtn').getBoundingClientRect().top,
-    foldY: document.querySelector('details.ca-reveal').getBoundingClientRect().top,
-  }));
-  assert.ok(pos.foldY > pos.btnY, `¥1,000 より後（${pos.btnY} → ${pos.foldY}）`);
-  // 閉じた状態でも、完全解析・全46ページ・¥3,000・MIRROR/HIDDEN SHAPE/MENTOR・サンプルが見える（決済ボタンは出さない）
-  const teaser = await wrap.locator('.ca-reveal-teaser').innerText();
-  for (const t of ['BEYOND THE RESULT｜この先にあるもの', 'まだ、ここには現れていない輪郭があります。', '三つの人物像から、あなたをもう一段深く読む。', 'MIRROR・HIDDEN SHAPE・MENTOR', '完全解析｜全46ページ｜¥3,000', '完全解析のサンプルを読む']) assert.ok(teaser.includes(t), t);
-  assert.doesNotMatch(teaser, /¥2,000|完全解析との違い/);
-  assert.equal(await fold.locator('summary').innerText().then((t) => t.trim()), 'その先を見る');
-  assert.equal(await wrap.locator('[data-ca-sample]').isVisible(), true);
-  // サンプルのリンクは <details> の外（開閉の操作と干渉しない）
-  assert.equal(await fold.locator('[data-ca-sample]').count(), 0);
-  assert.equal(await fold.locator('button.is-pending, [data-buy-complete]').first().isVisible(), false, '決済ボタンは閉じている間は見えない');
-  // 販売停止中（既定）は ¥1,000 も「準備中」で押せない
-  assert.equal(await p.locator('#lockUnlockAllBtn').innerText().then((s) => s.trim()), '解析レポート ¥1,000（準備中）');
+  assert.match(await wrap.innerText(), /完全解析[\s\S]*3,000円[\s\S]*全46ページ/);
+  assert.doesNotMatch(await wrap.innerText(), /¥2,000|完全解析との違い/);
+  await p.locator('[data-panel-open]').click();
+  assert.equal(await p.locator('#lockUnlockAllBtn').innerText().then((x) => x.trim()), '解析レポート ¥1,000（準備中）');
   assert.equal(await p.locator('#lockUnlockAllBtn').isDisabled(), true);
+  await p.keyboard.press('Escape');
   await p.click('details.ca-reveal > summary');
-  const text = await fold.innerText();
-  for (const s of ['この結果が示すのは、あなたの核となる一面です。', 'あなたと重なる人物', 'まだ言葉になっていない内側の可能性', 'これから借りられる力を', '三つの視点からひとつの輪郭へ結びます。', 'いまのあなたに最も近い10名', '表に出にくい一面に近い10名', 'これから伸ばす方向に近い10名', '三つの視点、三十の人物像。', '全46ページの完全解析', '¥3,000', '準備中']) assert.ok(text.includes(s), s);
-  // 三つの人物像の図（同じサイトの画像・代替テキストあり）と、三つの視点の説明
+  for (const x of ['あなたと重なる人物', 'まだ言葉になっていない内側の可能性', 'これから借りられる力']) assert.ok((await fold.innerText()).includes(x), x);
   const img = fold.locator('.edl-map img.edl-img');
   assert.equal(await img.count(), 1);
   assert.match(await img.getAttribute('src'), /^\/assets\/complete\/lens-map-840\.webp$/);
   assert.match(await img.getAttribute('alt'), /MIRROR[\s\S]*HIDDEN SHAPE[\s\S]*MENTOR/);
   assert.equal(await fold.locator('.edl-legend .edl-item').count(), 3);
-  assert.equal(await wrap.locator('[data-ca-sample]').getAttribute('href'), '/complete-sample.html#from=result');
-  assert.equal(await fold.locator('.ca-reveal-stars i').count(), 3);
-  // 決済前のボタンに「見る」「開く」を使わない。押せない button（href なし）
-  const cta = fold.locator('button.is-pending');
+  // 押せない button（href なし）。「見る」「開く」を使わない
+  const cta = wrap.locator('[data-buy-complete]');
   const ctaText = (await cta.innerText()).trim();
-  assert.equal(ctaText, '完全解析 ¥3,000（準備中）');
+  assert.equal(ctaText, '完全解析 3,000円（準備中）');
   assert.ok(!/見る|開く/.test(ctaText));
   assert.equal(await cta.isDisabled(), true);
   assert.equal(await cta.getAttribute('href'), null);
-  assert.equal(await fold.locator('a[href*="buy.stripe"], [data-preview-dummy]').count(), 0);
-  // 料金概要に¥3,000・ナラティブを出さない
+  assert.equal(await wrap.locator('a[href*="buy.stripe"], [data-preview-dummy]').count(), 0);
   const html = await p.content();
   assert.ok(!html.includes('ナラティブ'));
   assert.ok(!/料金<\/dt><dd[^>]*>[^<]*¥3,000/.test(html));
   await p.__ctx.close();
 });
 
-test('index：購入状態を確かめられない時も申込の導線は出す（ログインなしの購入は買えることを優先）・旧 Payment Link は無い／JS無しでも details で到達できる', { skip: skip() }, async () => {
+test('index：旧 Payment Link は無い。3つの視点は JS が無くても開ける details', { skip: skip() }, async () => {
   const p = await indexResult(null);
-  await p.click('details.ca-reveal > summary');
   assert.equal(await p.locator('.ca-reveal-wrap a[href*="buy.stripe"]').count(), 0);
-  await p.waitForFunction(() => /まだ見えていない輪郭を読む/.test(document.querySelector('.ca-reveal-wrap').innerText));
   assert.doesNotMatch(await p.locator('.ca-reveal-wrap').innerText(), /購入状態を確認できないため/);
-  assert.equal(await p.locator('details.ca-reveal > summary').evaluate((s) => s.parentElement.tagName), 'DETAILS');
+  assert.equal(await p.locator('details.ca-reveal > summary').evaluate((x) => x.parentElement.tagName), 'DETAILS');
   await p.__ctx.close();
 });
 

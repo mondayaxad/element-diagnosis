@@ -321,6 +321,32 @@
   /* 第33回：紋章を押すと解放の状況（作成画面だけ。保存した PNG では押せない） */
   .crest-tap { position: absolute; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%); }
   .crest-tap:focus-visible { outline: 2px solid #e8eef2; outline-offset: 2px; }
+  /* 診断の結果から来た人の短い画面（図11） */
+  .is-eti .panel, .is-eti .dock, .is-eti .preview-meta, .is-eti .sample-note, .is-eti .crest-tap, .is-eti .mini-pv, .is-eti .try-bar, .is-eti .stage .hint, .is-eti .brand .en, .is-eti .chip-beta { display: none !important; }
+  .is-eti { background: #080a14; color: #f0f3ff; }
+  .is-eti .studio { display: block; max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  .is-eti .preview { position: static; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; }
+  .eti-t { margin: 4px 0 18px; font-size: 21px; font-weight: 700; line-height: 1.5; }
+  .eti-start { margin-top: 24px; font-size: 15.5px; line-height: 1.75; }
+  .eti-start p { margin: 14px 0; }
+  .eti-start .eti-n { margin: 8px 0 0; color: #a9b9d0; font-size: 14px; }
+  .eti-l { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
+  .eti-start input[type=text] { min-height: 52px; background: #0e1a2a; border-color: #29405a; border-radius: 12px; font-size: 18px; }
+  .eti-main, .eti-sub, .eti-quiet { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 14px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .eti-main { background: #a0e3d4; color: #071621; }
+  .eti-main.is-off { opacity: .55; }
+  .eti-sub { margin-top: 18px; border: 1px solid #365072; background: #13243b; color: #f0f3ff; }
+  .eti-sub:disabled { opacity: .5; }
+  .eti-quiet { margin-top: 8px; background: none; color: #a9cdf2; font-weight: 400; }
+  .eti-row { position: relative; width: 100%; min-height: 52px; margin-top: 12px; padding: 8px 28px 8px 2px; border: 0; border-bottom: 1px solid #1c2c42; background: none; color: #a9cdf2; font-size: 15.5px; text-align: left; cursor: pointer; }
+  .eti-row::after { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border: solid #a9cdf2; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+  .eti-sc { margin-top: 26px; padding: 18px 16px; border: 1px solid #2f6a5e; border-radius: 16px; background: linear-gradient(150deg, #12302f, #0c1a26 75%); }
+  .eti-sc h3 { margin: 0; color: #a0e3d4; font-size: 16px; }
+  .eti-sc .eti-n { text-align: center; }
+  .eti-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid #29405a; border-radius: 12px; }
+  .eti-seg button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: #a9b9d0; font-size: 15px; cursor: pointer; }
+  .eti-seg button[aria-pressed=true] { background: #a0e3d4; color: #071621; font-weight: 700; }
+
   .crest-sheet { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: #0f1a24; color: #e8eef2; }
   .crest-sheet::backdrop { background: rgba(4,8,12,.6); }
   .crest-sheet-in { padding: 20px 18px 16px; display: grid; gap: 14px; }
@@ -397,6 +423,7 @@
 <main id="studio" class="studio" hidden>
   <button type="button" class="mini-pv" id="miniPv" aria-label="カードのプレビューへ戻る" tabindex="-1"><canvas id="miniCanvas" width="640" height="360"></canvas></button>
   <section class="preview" aria-label="カードのプレビュー">
+    <h2 class="eti-t" id="etiTitle" hidden></h2>
     <div class="stage" id="stage">
       <canvas id="card" width="1600" height="900" role="img" aria-label="旅人の記録カードのプレビュー"></canvas>
       <div class="hint" id="dragHint">ドラッグで画像の位置を調整</div>
@@ -417,6 +444,30 @@
     <div class="preview-meta">
       <span class="status" id="statusText">無料版 · 自己選択</span>
       <span>1600×900 PNG · 画像は端末内でだけ処理されます</span>
+    </div>
+  </section>
+
+  <!-- 診断の結果から来た人だけ（?eti=1。ETI 最終仕様 図11） -->
+  <section class="eti-start" id="etiStart" aria-label="診断の結果でカードを作る" hidden>
+    <div id="etiTrial" hidden>
+      <div class="eti-seg" role="group" aria-label="カードを見比べる"><button type="button" id="etiNow">いまのカード</button><button type="button" id="etiNew">変更後</button></div>
+      <p>変わるのは、診断の印とカードの元素の色だけです。名前・画像・推し・活動時間・自己紹介は変わりません。公開中のページも、このままでは変わりません。</p>
+      <button type="button" class="eti-main" id="etiApply">この内容で更新</button>
+      <button type="button" class="eti-quiet" id="etiCancel">変更をやめる</button>
+    </div>
+    <div id="etiMake">
+      <label class="eti-l" for="etiName"><span>ニックネーム</span><span class="count" id="etiCount">0/24</span></label>
+      <input type="text" id="etiName" autocomplete="nickname" placeholder="カードに載せる名前" aria-describedby="etiHint">
+      <p class="eti-n" id="etiHint">名前を入れると、カードの画像を保存できます。</p>
+      <button type="button" class="eti-row" id="etiMore">写真や好きなキャラを追加する</button>
+      <button type="button" class="eti-sub" id="etiSave"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>カード画像を保存</button>
+      <p class="eti-n">この端末に保存します。会員登録や公開は行いません。</p>
+      <div class="eti-sc">
+        <h3>スターコネクト</h3>
+        <p>推しの理由や、一緒に遊べる時間も伝えられるプロフィールを作れます。</p>
+        <a class="eti-main" id="etiPage" href="/seien#/setup">無料で自分のページを作る</a>
+        <p class="eti-n" id="etiPageNote">公開前に内容を確認できます。</p>
+      </div>
     </div>
   </section>
 
@@ -622,6 +673,7 @@
 <script src="/js/traveler-card.js"></script>
 <script src="/js/seien-characters.js"></script>
 <script src="/js/sc-motifs.js"></script>
+<script src="/js/eti-share.js"></script>
 <script src="/js/traveler-studio.js"></script>
 </body>
 </html>

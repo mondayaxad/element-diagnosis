@@ -18,6 +18,8 @@
   var context = B.readFragment('c');
   var fromRaw = B.readFragment('from');
   var savedAt = Date.now();
+  // 開く場所（#at=。結果の章から来た時は、同じ話題の章から読み始める）
+  var at = Number(B.readFragment('at')) || 0;
   if (!B.contextOk(context)) {
     context = null;
     // このタブの控えは、URL に何も無い時（再読み込み・決済画面から戻った時）だけ使う。
@@ -34,7 +36,7 @@
   var page = box.getAttribute('data-sample-buy') === 'complete' ? 'complete' : 'analysis';
   var slot = document.querySelector('[data-sample-complete-slot]');
   // 戻る：この画面の URL からトークンを外す（共有・ブックマークで他の人に渡らないように。このタブの中では保持する）
-  if (B.readFragment('c')) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* そのまま */ } }
+  if (B.readFragment('c') || at) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* そのまま */ } }
 
   function backHref() {
     if (from === 'mypage') return '/mypage.html';
@@ -83,9 +85,10 @@
   function noContext() {
     fillSlot(null);
     box.innerHTML = '<h2>あなた自身の診断結果で読む</h2>'
-      + '<p>お申し込みには、あなたの診断結果が必要です。まず元素診断を受けてください。診断が終わると、結果のページからこのサンプルへ進み、その診断結果でお申し込みいただけます。</p>'
-      + '<a class="sample-return" href="/">まず元素診断を受ける</a>'
-      + '<p class="sample-mypage">マイページに保存した記録から申し込む方：<a href="/mypage.html">マイページで記録を選ぶ</a></p>';
+      + '<p>ご購入には、あなた自身の診断結果が必要です。見本の人物の結果では申し込めません。</p>'
+      + '<a class="sample-return" href="/">無料で診断する</a>'
+      + '<a class="sample-return is-line" href="/mypage.html">私の記録から選ぶ</a>';
+    head(null);
   }
 
   box.innerHTML = '<p>' + subject + 'を確かめています…</p>';
@@ -102,8 +105,36 @@
       render(r, !gone);
     });
   }
-  if (!context) noContext();
-  else { fillSlot(context); check(); }
+
+  function show(id) {
+    var el = document.getElementById(id);
+    if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  // 対象の結果の名前（見本の人物とは別。名前の対応表が無いページでは元素×武器）
+  function who(s) {
+    if (!s || !s.element) return '';
+    var name = '';
+    try { if (typeof typeName === 'function' && typeof typeCode === 'function') name = typeName(s.element, s.weapon) + ' / ' + typeCode(s.element, s.weapon, s.nation); } catch (e) { name = ''; }
+    return /undefined/.test(name) || !name ? s.element + ' × ' + s.weapon + (s.nation ? '・' + s.nation : '') : name;
+  }
+  // 見本の先頭：読んでいるのは見本の人物、購入の対象は自分の結果、と分けて示す
+  function head(s) {
+    var h = document.querySelector('[data-sample-head]');
+    if (!h) return;
+    var w = who(s);
+    h.querySelector('[data-sample-target]').textContent = w || (context ? '確かめています…' : 'まだ選ばれていません');
+    var go = h.querySelector('[data-sample-go]');
+    go.textContent = context ? (w ? w.split(' / ')[0] : 'この結果') + 'の解析内容・料金を確認' : '自分の結果で読むには';
+    go.onclick = function (e) { e.preventDefault(); box.scrollIntoView({ block: 'center' }); var b = box.querySelector('a,button'); if (b) b.focus({ preventScroll: true }); };
+  }
+  if (at) {
+    var target = page === 'complete' ? 'sample-0' + at : 'ch-' + at;
+    var mark = document.querySelector('[data-sample-toc="' + at + '"]');
+    if (mark) { mark.setAttribute('aria-current', 'true'); }
+    show(target);
+    window.addEventListener('load', function () { if (window.scrollY > 0) show(target); }, { once: true });
+  }
+  document.querySelectorAll('[data-sample-toc]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); show('ch-' + a.getAttribute('data-sample-toc')); }); });
 
   function render(r, canRetry) {
     if (!r.ok) {
@@ -115,6 +146,7 @@
       return;
     }
     var s = r.body.summary || {};
+    head(s);
     var el = r.body.eligible || {};
     var open = B.salesOpen();
     var pend = open ? '' : '（準備中）';
@@ -127,17 +159,18 @@
       ].filter(Boolean).map(B.esc).join('　');
       box.innerHTML = '<h2>' + subject + 'で読む</h2>'
         + (facts ? '<p data-sample-facts>' + facts + '</p>' : '')
-        + '<div class="ed-sky-wrap">' + skyBtn('complete', 'まだ見えていない輪郭を読む', subject + 'の完全解析　全46ページ　¥3,000' + pend, open && el.complete) + '</div>'
+        + '<div class="ed-sky-wrap">' + skyBtn('complete', '目標を選ぶ', subject + 'の完全解析　全46ページ　3,000円（税込）' + pend, open && el.complete) + '</div>'
         + '<p class="ca-guest-msg" data-buy-msg role="status"></p>'
         + '<p class="sample-mypage"><a href="' + B.esc(backHref()) + '" data-sample-back>元の画面に戻る</a></p>';
     } else {
       // 解析レポート（主）：情報は最小限（ボタンと戻る）。完全解析は、この下の「この先にあるもの」で控えめに
-      box.innerHTML = '<div class="ed-sky-wrap">' + skyBtn('analysis', subject + 'で、解析レポートを読む', '¥1,000' + pend, open && el.analysis) + '</div>'
+      box.innerHTML = (who(s) ? '<p data-sample-facts>対象　' + B.esc(who(s)) + '</p>' : '')
+        + '<div class="ed-sky-wrap">' + skyBtn('analysis', '1,000円で購入手続きへ', subject + 'の解析レポート　税込・買い切り' + pend, open && el.analysis) + '</div>'
         + '<p class="ca-guest-msg" data-buy-msg role="status"></p>'
         + '<p class="sample-mypage"><a href="' + B.esc(backHref()) + '" data-sample-back>元の画面に戻る</a></p>';
       offer = slot ? slot.querySelector('[data-complete-offer]') : null;
       if (offer) {
-        offer.innerHTML = '<div class="ed-sky-wrap">' + skyBtn('complete', 'まだ見えていない輪郭を読む', '完全解析　¥3,000' + pend, open && el.complete, true) + '</div>'
+        offer.innerHTML = '<div class="ed-sky-wrap">' + skyBtn('complete', '目標を選ぶ', '完全解析　3,000円（税込）・解析レポートとは別商品' + pend, open && el.complete, true) + '</div>'
           + '<p class="ca-guest-msg" data-buy-msg role="status"></p>';
       }
     }
@@ -152,7 +185,13 @@
           a.setAttribute('data-busy', '1');
           msg.textContent = '';
           // マイページの記録から：支払いの後、マイページに登録して戻る
-          B.start({ context: context, product: a.getAttribute('data-buy'), source: source, fromMypage: from === 'mypage' }).then(function (res) {
+          var o = { context: context, product: a.getAttribute('data-buy'), source: source, fromMypage: from === 'mypage' };
+          // 目標の選択から見本の目標の章へ：完全解析の見本ではその場所へ動くだけ、解析レポートの見本では完全解析の見本へ
+          o.dialog = { who: who(s), back: 'やめて見本に戻る', onSample: function () {
+            if (page === 'complete') { show('sample-06'); return; }
+            location.assign(B.sampleHref('complete', context, from, 6));
+          } };
+          B.start(o).then(function (res) {
             if (res.ok) { a.setAttribute('data-busy', 'away'); return; }
             a.removeAttribute('data-busy');
             if (!res.silent) msg.textContent = B.errorText(res.error);
@@ -169,4 +208,6 @@
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) releaseBusy(false); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') releaseBusy(true); });
+  if (!context) noContext();
+  else { fillSlot(context); head(null); check(); }
 })();

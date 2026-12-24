@@ -139,7 +139,7 @@
 |---|---|---|
 | `quiz_progress` | 回答が10%ごとの区切りを初めて越えた時 | `diagnosis_type`・`progress_pct`（10〜90） |
 | `quiz_complete`／`jagan_complete` | 完了（既存）に所要時間を追加 | `duration_min`・`duration_band`（under5・5to10・10to20・over20） |
-| `quiz_answers` | 完了時に全設問の回答（2026-11-17 0:00 JST 以降） | `diagnosis_type`・`answer_set`（設問の版）・`answer_count`・`ans_001_050`・`ans_051_100`（各桁＝その位置の設問の回答 1〜5、0＝未回答） |
+| `quiz_answers` | 2026-12-24 の版から送らない（設問ごとの回答は分析へ送らない） | — |
 | `purchase_cta_view` | 申込ボタンが画面に入った時（1ページ1回） | `diagnosis_type`・`product_id`・`state`・`source` |
 | `report_section_view` | 有料レポートの章（邪眼の完全解析はページ）が画面に入った時 | `diagnosis_type`・`product_id`・`section_index`・`section_total` |
 | `result_feedback` | 結果の納得度（任意・いま完了した結果だけ） | `diagnosis_type`・`fit`（1〜5） |

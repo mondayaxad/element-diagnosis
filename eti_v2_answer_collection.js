@@ -15,13 +15,9 @@
 // 既存の answers（v1、配列位置キー）とは別のオブジェクトとして独立させる。
 var answersV2 = {};
 
-// 既存の selectAnswer(qIdx, v) と同じ「もう一度押したら解除」の挙動を、
-// item_idキーで再現する。
+// 同じ値をもう一度押しても消さない（無言で回答が減らないように。変更は別の値を押す）。
 function selectAnswerV2(itemId, v) {
-  if (answersV2[itemId] === v) {
-    delete answersV2[itemId];
-    return { changed: true, action: 'deselected', itemId: itemId };
-  }
+  if (answersV2[itemId] === v) return { changed: false, action: 'unchanged', itemId: itemId, value: v };
   answersV2[itemId] = v;
   return { changed: true, action: 'selected', itemId: itemId, value: v };
 }

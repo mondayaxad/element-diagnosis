@@ -110,7 +110,17 @@ export function groupLockWords(result, bundle, g, n = 4) {
 }
 // ロック解除の案内。背景には、その人の実際のレポートの該当部分をモザイク（ぼかし）で敷く（元素診断と同じ見せ方）。
 //   ぼかした部分は読み上げ・操作の対象から外す（aria-hidden・inert）。2位以下の人物名は伏せる。
-function unlockCard(text, previewTitle, previewHtml, color = '#C8405C') {
+//   chapter＝解析レポートの実際の章の見出し（renderReport の 01〜05）。one（各テーマの入口を1つにする・図13）の時は、章の名前を付けたボタン1つだけにする
+function unlockCard(text, previewTitle, previewHtml, color = '#C8405C', chapter = '', one = false) {
+  if (one) {
+    return `<div class="rx-chap" style="--pc:${color}" data-jagan-chapter="${esc(chapter)}">
+      <p class="rx-chap-k">邪眼解析レポート（通常版）で読める章</p>
+      <p class="rx-chap-h">${lockSvg}<b>${esc(chapter)}</b></p>
+      <p class="rx-chap-t">${esc(text)}</p>
+      <button type="button" class="rx-buy" data-buy disabled aria-disabled="true">通常レポートで続きを読む<small>準備中</small></button>
+      <p class="rx-chap-p">${PRICE_LABEL}・買い切り。この章だけでなく、全6章を読めます。</p>
+    </div>`;
+  }
   return `<div class="rx-unlock">
       <span class="rx-unlock-icon">${lockSvg}</span>
       <p class="rx-unlock-title">今すぐロックを解除</p>
@@ -243,7 +253,7 @@ function mainCard(result, bundle) {
     </section>`;
 }
 
-function fatuiCard(result) {
+function fatuiCard(result, one = false) {
   const ch = result.character;
   if (ch.status !== 'available') {
     return `<section class="rx-card rx-fatui"><p class="rx-kicker">あなたのファトゥス</p>
@@ -257,12 +267,13 @@ function fatuiCard(result) {
           <div class="rx-tags">${ch.tags.map((t) => `<span class="rx-tag rx-tag-type">${esc(t)}</span>`).join('')}<span class="rx-tag">${esc(ch.region)}</span></div>
         </div>
         <div class="rx-pct"><b>${esc(ch.match)}<small>%</small></b><span>一致度</span></div>
-      </div>
+      </div>${one ? `
+      <p class="rx-near">一致度は、あなたの回答と、作品に描かれた${esc(ch.name)}の姿との近さです。人の良し悪しや危うさを示す数値ではありません。</p>` : ''}
     </section>`;
 }
 
 // 4. 欲求が導くあなたの影（邪眼元素の説明。専門用語を使わず、欲求・力・代償で）と、あなたの欲求特性（単語一語・カテゴリ別の色）
-function desireCard(result, bundle) {
+function desireCard(result, bundle, one = false) {
   const el = result.element;
   const top4 = result.traitRanking.slice(0, 4).map((t) => ({ word: t.label, color: GROUPS.find((g) => g.id === GROUP_OF[t.id]).color }));
   return `<section class="rx-card rx-desire" style="${elementStyle(el.id)}">
@@ -273,6 +284,7 @@ function desireCard(result, bundle) {
       <p class="rx-lead">今回の回答で強く表れた4つ。読み解きはロックの先にあります。</p>
       ${locks(top4)}
       <div class="rx-legend">${GROUPS.map((g) => `<span style="--lc:${g.color}">${esc(g.short)}</span>`).join('')}</div>
+      ${one ? unlockCard('あなたの邪眼を形作る特性と、12特性の中で高く表れた3つ・控えめな3つを、数値とあわせて読み解きます。', '', '', 'var(--ec)', 'あなたの深淵', true) : ''}
     </section>`;
 }
 
@@ -306,8 +318,8 @@ function shareRow() {
 function saveCard() {
   return `<section class="rx-card rx-save">
       <p class="rx-save-k">診断記録</p>
-      <p class="rx-save-text">この結果を、今のあなたの深淵として残しませんか。<br>マイページに保存すると、いつでも見返せます。</p>
-      <button type="button" class="rx-save-btn" id="saveBtn">マイページに保存する</button>
+      <p class="rx-save-text">この結果を、今のあなたの深淵として残しませんか。<br>私の記録に保存すると、いつでも見返せます。</p>
+      <button type="button" class="rx-save-btn" id="saveBtn">私の記録に保存する</button>
       <p class="jg-status rx-status" id="actionStatus" role="status" aria-live="polite"></p>
       <p class="jg-small jg-center" id="pendingFix" hidden><button type="button" class="jg-linkbtn" id="fixAnswersBtn">回答を見直す</button></p>
     </section>`;
@@ -372,12 +384,12 @@ function foundationText(result, bundle, g) {
   return out.map((t) => `<p class="rx-text">${t}</p>`).join('');
 }
 
-function whyCard(result, bundle) {
+function whyCard(result, bundle, one = false) {
   const ch = result.character;
   if (ch.status !== 'available') return '';
   const ex = explainCharacter(result, bundle, ch.id);
   const text = whyText(result, bundle, ch, ex);
-  const bars = [['参照した特性との近さ', ch.agreement, '#C98A5A'], ['あなたの目立つ特性との重なり', ch.coverage * 100, '#8E7CD0']];
+  const bars = [[one ? `${ch.name}の参照特性との近さ` : '参照した特性との近さ', ch.agreement, '#C98A5A'], [one ? `あなたの目立つ特性と、${ch.name}との重なり` : 'あなたの目立つ特性との重なり', ch.coverage * 100, '#8E7CD0']];
   return `<section class="rx-card rx-why">
       <p class="rx-sec-h"><i></i>なぜあなたは似ているか</p>
       ${constellation('#E2C08C', 'CONSTELLATION OF SHADOWS')}
@@ -386,11 +398,11 @@ function whyCard(result, bundle) {
       <hr class="rx-hr">
       <p class="rx-h4">あなたの影の特性</p>
       ${locks(tendencyWords(result, bundle, null, 4))}
-      ${unlockCard('あなたのファトゥスとあなたの、重なる特性と離れている特性を、物語とあわせて読み解きます。', `${ch.name}との共通点と相違点`, characterPreview(result, bundle), '#E2C08C')}
+      ${unlockCard('あなたのファトゥスとあなたの、重なる特性と離れている特性を、物語とあわせて読み解きます。', `${ch.name}との共通点と相違点`, characterPreview(result, bundle), '#E2C08C', '近しいファトゥス', one)}
     </section>`;
 }
 
-function foundationCard(result, bundle, g) {
+function foundationCard(result, bundle, g, one = false) {
   // 札：目立つ特性の言葉（高めなら強みの言葉、控えめなら穏やかな側の言葉）
   const tags = prominentTraits(result, g).slice(0, 3).map((x) => `<span class="rx-tag" style="color:${traitShade(x.id)}">${esc(TRAIT_COPY[x.id][x.s > 40 ? 'hi' : 'lo'])}</span>`).join('');
   return `<section class="rx-card rx-found">
@@ -401,7 +413,7 @@ function foundationCard(result, bundle, g) {
       <hr class="rx-hr">
       <p class="rx-h4">${esc(g.lockTitle)}</p>
       ${locks(groupLockWords(result, bundle, g))}
-      ${unlockCard(g.unlock, g.preview, groupPreview(result, bundle, g), g.color)}
+      ${unlockCard(g.unlock, g.preview, groupPreview(result, bundle, g), g.color, g.short, one)}
     </section>`;
 }
 
@@ -481,7 +493,7 @@ export function dipperFoldHtml({ where = 'result' } = {}) {
     </div>`;
 }
 
-function unlockAll() {
+function unlockAll(one = false) {
   const items = [
     ['12特性のスコアと読み解き', '三つの土台の全特性を、数値と、今回の得点に応じた傾向・振り返りの問いとともに解説'],
     ...GROUPS.map((g) => [g.short, `${g.traits.length}つの特性が、どんな場面で表れ、どんな負担につながるか`]),
@@ -497,15 +509,17 @@ function unlockAll() {
       <button type="button" class="rx-buy rx-buy-all" data-buy disabled aria-disabled="true">全てのロックを解除する<small>準備中</small></button>
       <p class="jg-small jg-center rx-sales-note">販売開始の準備中です。現在は購入できません。</p>
       <p class="jg-center"><a class="rx-link" href="/jagan/sample">内容のサンプルを見る</a></p>
+      ${one ? '<p class="rx-two">ここから先は、解析レポートとは別の商品です。どちらか一方だけでもお読みいただけます。</p>' : ''}
       ${dipperFoldHtml({ where: 'result' })}
     </section>`;
 }
 
-export function renderResultPage(result, bundle) {
+// opts.chapters：各テーマの無料の発見の後の入口を、実際の章の名前つき1つにする（ETI 最終仕様 §8・図13）。外すと以前の見た目に戻る
+export function renderResultPage(result, bundle, { chapters: one = false } = {}) {
   // 元素診断の完了ページと同じ並び：あなたの深淵（土台）→ あなたのファトゥス（最も近しいキャラクター）→ 渇望する邪眼（あなたに響く元素）→
   //   画像を保存・X シェア → ロックの欄（人物像 → 邪眼 → 三つの土台）→ 今あなたが見ているもの → 全てを解放（¥1,000・その先 ¥3,000）→ 診断記録への保存
-  return [mainCard(result, bundle), fatuiCard(result), cravingCard(result), shareRow(), whyCard(result, bundle), desireCard(result, bundle),
-    ...GROUPS.map((g) => foundationCard(result, bundle, g)), seeingCard(), unlockAll(), saveCard()].join('\n');
+  return [mainCard(result, bundle), fatuiCard(result, one), cravingCard(result), shareRow(), whyCard(result, bundle, one), desireCard(result, bundle, one),
+    ...GROUPS.map((g) => foundationCard(result, bundle, g, one)), seeingCard(), unlockAll(one), saveCard()].join('\n');
 }
 
 // =====================================================================

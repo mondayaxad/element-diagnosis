@@ -66,7 +66,7 @@
   var tries = 0;
   if (canceled) {
     try { sessionStorage.removeItem('ed_buy_from_mypage_v1'); } catch (e) { /* noop */ }
-    document.getElementById('pcTitle').textContent = 'お手続きを中止しました';
+    document.getElementById('pcTitle').textContent = '手続きを中止しました';
     document.getElementById('pcLead').textContent = 'お支払いは行われていません。もう一度お申し込みいただけます。';
     var back = document.getElementById('pcResultLink');
     // 戻り先：この端末で申込を始めた画面。分からない時は、この端末で最後に開いた診断結果の固有リンク（/result#r=）
@@ -74,7 +74,7 @@
     try { last = localStorage.getItem('ed_last_result_v1'); } catch (e) { last = null; }
     var rp = B.returnPath();
     back.href = rp !== '/' ? rp : (/^[A-Za-z0-9_-]{43}$/.test(String(last || '')) ? '/result#r=' + last : '/');
-    back.textContent = 'お申し込みの画面に戻る';
+    back.textContent = /^\/(?:result|\?|$)/.test(back.getAttribute('href')) ? '結果に戻る' : '元の画面に戻る';
     back.hidden = false;
     document.getElementById('pcResultSep').hidden = false;
   }
@@ -163,6 +163,7 @@
     });
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted && !canceled) { tries = 0; load(); } });
+  if (canceled) list.innerHTML = '';
   if (!canceled) load(); // 中止の画面では、ほかの購入を並べないので問い合わせない
 })();
 </script>

@@ -2021,7 +2021,7 @@ function renderFullReport(root, results, diagnosisCode) {
         <div class="combo" style="color:#9bb0a2">${topEl} × ${topW} × ${topNat}</div>
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-1" style="border-color:${pal.p}35">
         <div class="sec-no">01</div>
         <div class="sec-title" style="color:${pal.light}">あなたの土台 — ${topEl} × ${topW}
           <span style="font-size:9px;letter-spacing:1px;color:#6a5c88;border:1px solid ${pal.p}40;border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:middle;font-weight:400">ETI</span>
@@ -2044,7 +2044,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${factorRingsSection(tagsWeapon, PALETTE)}
       </div>
 
-      <div class="sec" style="border-color:#c9a86040">
+      <div class="sec" id="ch-2" style="border-color:#c9a86040">
         <div class="sec-no">02</div>
         <div class="sec-title" style="color:#e0c890">国家 — ${topNat}（価値観）</div>
         <p class="desc">${NATION_DESC[topNat]}</p>
@@ -2061,7 +2061,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${scoreScaleNote('強く大切にしている', 'ほどほどに大切にしている', 'あまり重視していない')}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-3" style="border-color:${pal.p}35">
         <div class="sec-no">03</div>
         <div class="sec-title" style="color:${pal.light}">${diagnosisVersion === 'ETI-2.0' ? '行動スタイルの深層 — STYLE' : '動機の深層 — Enneagram'}</div>
         ${diagnosisVersion === 'ETI-2.0' ? styleDeepDiveSection(results, pal) : `
@@ -2080,7 +2080,7 @@ function renderFullReport(root, results, diagnosisCode) {
         </div>`}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-4" style="border-color:${pal.p}35">
         <div class="sec-no">04</div>
         <div class="sec-title" style="color:${pal.light}">気質のデータ — Big Five 5因子</div>
         ${secIntro('Big Fiveは、性格を5つの基本的な側面から測る、心理学でもっとも広く使われている枠組みです。')}
@@ -2088,7 +2088,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${scoreScaleNote('その傾向がはっきり出ている', 'どちらにも偏らない', '反対側の傾向が出ている')}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-5" style="border-color:${pal.p}35">
         <div class="sec-no">05</div>
         <div class="sec-title" style="color:${pal.light}">近しい人物像 — Character Match</div>
         <p class="desc">${results.charMatches.length}名との照合結果です。</p>
@@ -2097,7 +2097,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${commonNotes.length ? `<div class="common-box" style="border-color:${pal.p}40">◆ 4人に共通するもの<br><strong>${commonNotes.join('・')}</strong>です。</div>` : ''}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-6" style="border-color:${pal.p}35">
         <div class="sec-no">06</div>
         <div class="sec-title" style="color:${pal.light}">総括 — 気質・動機・価値観の統合</div>
         <div class="eyebrow">${diagnosisVersion === 'ETI-2.0' ? 'PERSONALITY × STYLE × VALUES THEORY' : 'BIG FIVE × ENNEAGRAM × VALUES THEORY'}</div>
@@ -2284,6 +2284,13 @@ function typeReportFooter(tr) {
   return box;
 }
 
+// 結果の章の「解析レポートで読む」から来た時：同じ話題の章から読み始める（このタブで1回だけ。無い時は先頭）
+function openReportChapter() {
+  let n = 0;
+  try { n = Number(sessionStorage.getItem('ed_report_ch_v1')) || 0; sessionStorage.removeItem('ed_report_ch_v1'); } catch (e) { n = 0; }
+  const el = n >= 1 && n <= 6 ? document.getElementById('ch-' + n) : null;
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
 (async function init() {
   const root = document.getElementById('root');
   const params = new URLSearchParams(window.location.search);
@@ -2382,6 +2389,7 @@ function typeReportFooter(tr) {
 
     // data.diagnosis_versionに応じてlegacy-v1／ETI v2の復号・計算・描画を分岐する。
     // v2のコードをlegacy decoderへ渡すことは絶対にしない（誤ったもっともらしい別結果の表示を防ぐ）。
+    setTimeout(openReportChapter, 0);
     if (data.diagnosis_version === 'ETI-2.0') {
       let answersV2Obj;
       try {

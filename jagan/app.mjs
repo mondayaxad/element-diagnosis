@@ -145,7 +145,6 @@ function finish() {
   store.del(K.progress);
   track('jagan_complete', window.EdAnalytics ? window.EdAnalytics.durationParams('jagan') : {});
   // 全設問の回答（並びは設問の表示順。回答 1〜5）
-  if (window.EdAnalytics) window.EdAnalytics.answers('jagan', VERSION, ORDER, answers, (x) => Number(x));
   showResult(last, { mode: 'fresh' });
   // 診断の傾向（邪眼・異相・DTI・ファトゥス・12特性の10点刻み）。新しく終えた結果だけ
   try { const prof = profileParams(current && current.result); if (prof) track(PROFILE_EVENT, prof); } catch { /* 計測だけ */ }
@@ -162,7 +161,7 @@ function showResult(record, { mode, savedAt } = {}) {
     catch (e) { message('結果を表示できませんでした。もう一度診断してください。'); return; }
   }
   current = { result, answers: mode === 'saved' ? result.answers : record.answers, mode };
-  $('resultBody').innerHTML = renderResultPage(result, BUNDLE);
+  $('resultBody').innerHTML = renderResultPage(result, BUNDLE, { chapters: !!(window.EtiFlags && window.EtiFlags.jagan) });
   if (mode === 'shared') { showShared(); return; }
   bindResult();
   // 結果の納得度：いま診断を終えた結果だけ（保存した結果・共有リンクでは出さない）
@@ -172,7 +171,7 @@ function showResult(record, { mode, savedAt } = {}) {
   }
   const banner = $('savedBanner');
   banner.hidden = mode !== 'saved';
-  if (mode === 'saved') banner.textContent = `マイページに保存した結果です（${new Date(savedAt).toLocaleString('ja-JP')}・保存時の版 ${result.versions.interpretation}）。`;
+  if (mode === 'saved') banner.textContent = `私の記録に保存した結果です（${new Date(savedAt).toLocaleString('ja-JP')}・保存時の版 ${result.versions.interpretation}）。`;
   const shareable = summaryOf(result) !== null;
   $('imageBtn').disabled = !shareable;
   $('shareBtn').disabled = !shareable;
@@ -180,8 +179,8 @@ function showResult(record, { mode, savedAt } = {}) {
   setStatus(shareable ? '' : 'この結果は画像保存・共有できません。');
   const saveBtn = $('saveBtn');
   if (mode === 'saved') { saveBtn.textContent = '✓ 保存済み'; saveBtn.disabled = true; }
-  else if (store.get(K.pending) && store.get(K.pending).resultId === result.resultId) { saveBtn.textContent = 'マイページに保存する（ログイン待ち）'; saveBtn.disabled = false; }
-  else { saveBtn.textContent = 'マイページに保存する'; saveBtn.disabled = false; }
+  else if (store.get(K.pending) && store.get(K.pending).resultId === result.resultId) { saveBtn.textContent = '私の記録に保存する（ログイン待ち）'; saveBtn.disabled = false; }
+  else { saveBtn.textContent = '私の記録に保存する'; saveBtn.disabled = false; }
   show('result');
 }
 function summaryOf(result) { try { return publicSummary(result); } catch { return null; } }
@@ -253,22 +252,22 @@ async function save() {
     if (res.ok && out.ok) {
       store.del(K.pending);
       btn.textContent = '✓ 保存しました';
-      $('actionStatus').innerHTML = 'マイページに保存しました。<a href="/mypage#jagan">マイページで見る ›</a>';
+      $('actionStatus').innerHTML = '私の記録に保存しました。<a href="/mypage#jagan">私の記録で見る ›</a>';
       track('jagan_save_success', {});
       return;
     }
     if (res.status === 403 && out.error === 'registration_required') {
       store.set(K.pending, { ...payload, at: Date.now() });
       $('actionStatus').innerHTML = '保存の前に、マイページで登録（利用規約への同意）を完了してください。完了すると自動で保存します。<a href="/mypage?from=jagan">マイページへ ›</a>';
-      btn.disabled = false; btn.textContent = 'マイページに保存する';
+      btn.disabled = false; btn.textContent = '私の記録に保存する';
       return;
     }
     const why = res.status === 503 ? '保存は現在ご利用いただけません（準備中）。' : res.status === 409 ? 'この結果は保存できません（別のアカウントで保存済みです）。' : '保存に失敗しました。';
     setStatus(`${why}もう一度押すと再試行します。`, true);
-    btn.disabled = false; btn.textContent = 'マイページに保存する（再試行）';
+    btn.disabled = false; btn.textContent = '私の記録に保存する（再試行）';
   } catch {
     setStatus('通信に失敗しました。もう一度押すと再試行します。', true);
-    btn.disabled = false; btn.textContent = 'マイページに保存する（再試行）';
+    btn.disabled = false; btn.textContent = '私の記録に保存する（再試行）';
   } finally { saving = false; }
 }
 
@@ -315,6 +314,7 @@ function share() {
   let text;
   try { text = makeShareText(r, url, `${location.origin}/`); } catch { text = shareTextFromSummary(s, url); }
   track('jagan_share_open_x', {});
+  if (window.EdShare) { window.EdShare.open(text); return; }
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
