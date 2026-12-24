@@ -358,7 +358,7 @@ function openOffer(k, from, chapter) {
   if (!open) { b.disabled = true; b.textContent = '購入は準備中です'; }
   b.addEventListener('click', () => onBuy(b, k, chapter));
   wireSampleLinks(d, () => current && current.result, 'result');
-  d.querySelectorAll('a.jr-link').forEach((a) => a.addEventListener('click', () => rememberPlace(k, chapter)));
+  d.querySelectorAll('a[href^="/jagan/"]').forEach((a) => a.addEventListener('click', () => rememberPlace(k, chapter)));
   track('jagan_offer_open', { product_id: PID[k], section: chapter || 'compare', source: ctaSource() });
   if (window.EdAnalytics && open) window.EdAnalytics.ctaView([b], { diagnosis_type: 'jagan', product_id: PID[k], state: 'open', source: ctaSource() });
   openLayer(d, from);

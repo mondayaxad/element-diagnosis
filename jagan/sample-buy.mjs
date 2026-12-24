@@ -32,7 +32,7 @@ export function rememberForSample(result, from) {
 // サンプルへのリンク（a[href^="/jagan/sample"]・a[href^="/jagan/complete-sample"]）に付ける
 export function wireSampleLinks(root, getResult, from) {
   if (!root) return;
-  root.querySelectorAll('a[href="/jagan/sample"], a[href="/jagan/complete-sample"]').forEach((a) => {
+  root.querySelectorAll('a[href="/jagan/sample"], a[href^="/jagan/sample#"], a[href="/jagan/complete-sample"]').forEach((a) => {
     a.addEventListener('click', () => {
       rememberForSample(getResult(), from);
       // 元素診断の result_sample_click と同じ位置づけ（サンプルを開いた＝購入検討）
