@@ -38,7 +38,7 @@ h1:focus,h2:focus{outline:none}
 .jt-head b{font-size:16px;letter-spacing:.14em}
 .jt-head a{display:inline-flex;align-items:center;min-height:44px;color:var(--jp);font-size:14.5px;text-decoration:none}
 /* TOPのエンブレム（元素診断と邪眼診断で同じ規則。--hx は素材の中の図柄の寄りを、見た目の中心へ戻す分）。素材の透明な余白の分だけ上下を詰める */
-.hero-emblem{display:block;position:relative;width:clamp(184px,53vw,216px);height:auto;aspect-ratio:1/1;object-fit:contain;margin:-8px auto -10px;transform:translateX(var(--hx,0));pointer-events:none}
+.hero-emblem{display:block;position:relative;width:clamp(184px,53vw,216px);max-width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;margin:-8px auto -10px;transform:translateX(var(--hx,0));pointer-events:none}
 @media (min-width:768px){.hero-emblem{width:clamp(220px,25vw,248px)}}
 .jt-hero .hero-emblem{--hx:2.5%}
 .jt .jt-title{margin:2px 0 0;font-size:clamp(38px,11.5vw,46px);font-weight:700;letter-spacing:.17em;text-indent:.17em;line-height:1.5;color:#fff;text-shadow:0 2px 20px #140411;background:none;-webkit-text-fill-color:currentColor;animation:none;opacity:1}
