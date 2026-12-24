@@ -6,12 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { computeDiagnosis, publicSummary, makeShareText, shareTextFromSummary, shareUrl, explainCharacter, SHARE_CHAR_CODES, SHARE_VERSIONS, shareKey, parseShareKey, answerShareKey, answerShareUrl, parseAnswerShareKey, ANSWER_SHARE_VERSIONS } from '../jagan/engine/runtime.mjs';
+import { computeDiagnosis, publicSummary, makeShareText, shareTextFromSummary, shareUrl, explainCharacter, SHARE_CHAR_CODES, SHARE_VERSIONS, shareKey, parseShareKey } from '../jagan/engine/runtime.mjs';
 import { judge, characterRanking, scoreAnswers } from '../jagan/engine/judge.mjs';
 import { BUNDLE } from '../jagan/engine/data.mjs';
 import { judge as specJudge } from '../docs/jagan/spec_v0_3_balanced/runtime.mjs';
 import { recompute, headlineOf, ogParams, sharePagePath, renderSharePage, createSaveHandler, createShareHandler, createReportHandler, createSharePageHandler, jaganEnabled } from '../lib/jagan-api.mjs';
-import { renderResultPage, renderReport, renderMethod, PREVIEW_SCORES, PREVIEW_MATCH } from '../jagan/view.mjs';
+import { renderReport, renderMethod } from '../jagan/view.mjs';
+import { renderResultPage, offerHtml, CHAPTERS, REPORT_CHAPTERS, nearAxes } from '../jagan/result-view.mjs';
+import { legacySummary, LEGACY_VERSIONS } from '../lib/jagan-legacy-share.mjs';
 import { GROUPS, ISOU_TEXT, ISOU_SHORT, ELEMENT_TEXT, ELEMENT_STORY, TRAIT_COPY, CHARACTER_COPY, traitBandText, TRAIT_BAND, bandOf } from '../jagan/site-copy.mjs';
 import { fnv1a32, normalizedAnswers, selectIsou } from '../jagan/engine/dti.mjs';
 import { buildCardTree } from '../lib/jagan-og-card.mjs';
@@ -333,74 +335,58 @@ test('report access is closed while sales are closed, and requires a jagan entit
 });
 
 // ---- 表示 ----
-test('result page: deferred parts are not filled, no names leak, and the twelve scores are not shown for free', () => {
+test('結果ページ：保留では人物を出さない・2位以下の人物名と12特性の得点を無料で出さない・順番は 深淵→ファトゥス→渇望→画像/X→記録→読み物→商品', () => {
+  const text = (h) => h.replace(/<[^>]+>/g, ' ');
   const flat = renderResultPage(run(all(3)), BUNDLE);
-  assert.ok(flat.includes('特定の人物を示せませんでした') && !flat.includes('未分化') && !flat.includes('未顕') && !flat.includes('複合'));
-  for (const c of BUNDLE.characters.characters) assert.ok(!flat.includes(c.name), c.name);
-  assert.ok(!/\d+%\s*<\/b><span>一致度/.test(flat));
-  const r = run(VARIED());
-  const html = renderResultPage(r, BUNDLE);
-  const names = BUNDLE.characters.characters.filter((c) => html.includes(c.name)).map((c) => c.id);
-  assert.deepEqual(names, [r.character.id]);
-  // ロック解除の背景は実際のレポートのモザイク：読み上げ・操作の対象外にし、2位以下の人物名は伏せる
-  assert.ok(html.includes('class="rx-mosaic" aria-hidden="true" inert'));
-  assert.equal((html.match(/class="rx-mosaic"/g) || []).length, 4);
-  // ファトゥスのカードに参照特性の説明は出さない（方法説明への導線だけ）
-  assert.ok(!html.includes('参照した特性：'));
-  assert.ok((html.match(/data-buy disabled/g) || []).length >= 9);
-  assert.ok(!html.includes('邪眼解析レポート'));
-  assert.ok(html.includes('¥1,000') && html.includes('全てのロックを解除する'));
-  // 一致度・人物の選び方の説明（内部の計算・調整）は出さない。似ている理由は、あなたの回答と人物の描写で言う（2026-11-11）
-  assert.ok(!html.includes('一致度と人物の選び方について') && !html.includes('3対1') && !html.includes('小さな調整'));
-  assert.ok(html.includes('rx-why-list') && html.includes(`あなたと<b class="rx-grad"`));
-  // 人物の特性の高低を言い切らない・「重ならない」などの否定は書かない
-  assert.ok(!html.includes('重なりません') && !html.includes('人物として描かれています') && !html.includes('描写は'));
-  // 各領域は一般論ではなく、あなたの回答で最も強く出ている特性から
-  assert.ok(!html.includes('心理学では') && !html.includes('高いほど悪い'));
-  assert.equal((html.match(/あなたの回答で、この4つのうち最も強く出ているのは|あなたの回答では、[^<]*4つはいずれも控えめ/g) || []).length, 3);
-  // 元素診断の完了ページと同じ順（2026-11-10）：深淵（コード・呼び名）→ファトゥス→渇望する邪眼→画像・X→人物像→欲求が導くあなたの影→
-  //   一部分→全てを解放（金額）→診断記録への保存
-  const order = ['あなたの深淵', `${r.dti.code}</b>`, 'あなたのファトゥス', 'あなたの渇望する邪眼', 'imageBtn', 'shareBtn', 'なぜあなたは似ているか', '欲求が導くあなたの影', 'あなたの欲求特性', 'あなたの一部分に過ぎません', 'UNLOCK EVERYTHING', 'rx-all-price', 'saveBtn'];
+  assert.ok(flat.includes('今回は一人に決めずにおきました') && !/未分化|未顕|複合/.test(flat));
+  for (const c of BUNDLE.characters.characters) assert.ok(!flat.includes(c.name) && !flat.includes(`/${c.id}.webp`), c.name);
+  assert.ok(!flat.includes('jr-pct') && !flat.includes('id="jr-ch-fatui"'));
+  assert.deepEqual([...flat.matchAll(/<\/i> 0(\d)　/g)].map((m) => m[1]), ['1', '2', '3', '4'], '保留の時は章の番号を詰める');
+  const r = run(VARIED()), html = renderResultPage(r, BUNDLE);
+  assert.deepEqual(BUNDLE.characters.characters.filter((c) => html.includes(c.name)).map((c) => c.id), [r.character.id]);
+  assert.deepEqual([...html.matchAll(/<\/i> 0(\d)　/g)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
+  assert.ok(!html.includes(r.resultId) && !/(ANX|SEP|SUS)0\d/.test(html), '結果 ID・設問 ID を置かない');
+  assert.ok(!/\d点/.test(text(html)));
+  const order = ['あなたの深淵', '<h1', r.dti.code, 'あなたに近いファトゥス', 'あなたが渇望する邪眼', 'imageBtn', 'shareBtn', 'data-keep="top"', '影の輪郭をたどる', '今あなたが見ているもの', 'jrFit', 'もっと深く知りたい方へ', 'jr-prod-report', 'jr-prod-complete', 'data-keep="bottom"'];
   const pos = order.map((k) => html.indexOf(k));
-  assert.ok(pos.every((p) => p >= 0), JSON.stringify(order.filter((k, i) => pos[i] < 0)));
+  assert.ok(pos.every((x) => x >= 0), JSON.stringify(order.filter((k, i) => pos[i] < 0)));
   assert.deepEqual([...pos].sort((a, b) => a - b), pos);
-  assert.ok(html.includes(`<span class="rx-dti-name">${r.dti.name}</span>`));
-  // 近い候補・次点の行は出さない
-  assert.ok(!html.includes('近い候補') && !html.includes('次に近しい') && !html.includes('2位'));
-  // 鍵マークの言葉は単語一語（特性名、または各領域で足す類似語・控えめな側の言葉）
-  const words = [...html.matchAll(/class="rx-lock-word">([^<]+)</g)].map((m) => m[1]);
-  assert.ok(words.length > 0 && words.every((w) => w.length <= 8 && !/[、。]/.test(w)), words.join(','));
+  assert.ok(!html.includes('data-buy'), '結果ページからは直接決済へ進まない（説明を開いてから）');
+});
+
+// 無作為の回答で、説明が実際の判定と食い違わないこと
+const rnd400 = () => { let q = 11; const f = () => (q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 4294967296; return Array.from({ length: 400 }, (_, n) => Object.fromEntries(BUNDLE.items.items.map((i) => [i.id, n % 4 === 3 ? 1 + Math.floor(f() * 2) : 1 + Math.floor(f() * 5)]))); };
+test('結果ページ：共通点は本当に近い項目だけ・渇望の棒は1位との比・同率を書く・低い反応を「強い」と書かない（無作為400件）', () => {
+  let none = 0, tie = 0, low = 0;
+  for (const a of rnd400()) {
+    const r = run(a), html = renderResultPage(r, BUNDLE);
+    if (r.character.status === 'available') {
+      const ex = explainCharacter(r, BUNDLE, r.character.id), near = nearAxes(r, BUNDLE);
+      assert.ok(near.length <= 2 && near.every((x) => x.difference <= 15));
+      if (ex.aligned.length) assert.equal(near[0].difference, Math.min(...ex.aligned.map((x) => x.difference)));
+      else { none += 1; assert.ok(!html.includes('重なった反応') && html.includes('はっきりと重なるものはありませんでした')); }
+      // 人物の理由に、比べていない異相を書かない
+      const ch = html.slice(html.indexOf('id="jr-ch-fatui"'), html.indexOf('id="jr-ch-abyss"'));
+      const used = Object.keys(BUNDLE.characters.characters.find((c) => c.id === r.character.id).anchors);
+      for (const t of BUNDLE.items.traits) if (!used.includes(t.id)) assert.ok(!ch.includes(`「${t.label}」`) && !ch.includes(`<li><b>${t.label}<`), t.id);
+    }
+    const w = [...html.matchAll(/class="jr-bar"[^>]*><i style="width:([\d.]+)%/g)].map((m) => Number(m[1])), top = r.element.ranking[0].score;
+    r.element.ranking.slice(0, 3).forEach((x, i) => assert.ok(Math.abs(w[i] - (top > 0 ? (x.score / top) * 100 : 0)) < 0.06));
+    assert.equal((html.match(/<em>同率<\/em>/g) || []).length, r.element.ranking.slice(0, 3).filter((x) => x.tied).length);
+    if (r.traitRanking[0].rank === r.traitRanking[1].rank) { tie += 1; assert.ok(html.includes('決まった手順で一つを選んで')); }
+    if (bandOf(r.traits[r.isou.id].score) === 'lo') { low += 1; assert.ok(html.includes('強く表れた反応は多くありません')); }
+  }
+  assert.ok(none > 5 && tie > 20 && low > 5, `場合を通っている ${none}/${tie}/${low}`);
+  const zero = renderResultPage(run(all(1)), BUNDLE);
+  assert.equal((zero.match(/style="width:0\.0%"/g) || []).length, 3, 'すべて0なら棒は空');
 });
 
 const result4 = () => ({ ANX: 50, SEP: 50, SUS: 50, WDR: 50 });
-test('各領域の鍵：全員同じ4特性ではなく、回答で目立つ特性だけ。足りない分は類似語で4つに', async () => {
-  const { groupLockWords, prominentTraits } = await import('../jagan/view.mjs');
-  const inner = GROUPS.find((g) => g.id === 'inner');
-  // 撤退と依存だけが高い回答：撤退・依存の2つ＋類似語2つ（不安・猜疑は出さない）
-  const r = run(profile({ WDR: 5, SEP: 5, ANX: 2, SUS: 2 }));
-  const w = groupLockWords(r, BUNDLE, inner);
-  assert.equal(w.length, 4);
-  assert.deepEqual(w.filter((x) => !x.related).map((x) => x.word).sort(), ['依存', '撤退'].sort());
-  assert.ok(!w.some((x) => x.word === '不安' || x.word === '猜疑'));
-  assert.equal(w.filter((x) => x.related).length, 2);
-  // 回答が違えば並びも違う（全員が同じにならない）
-  const r2 = run(profile({ ANX: 5, SUS: 5, WDR: 1, SEP: 1 }));
-  assert.notDeepEqual(groupLockWords(r2, BUNDLE, inner).map((x) => x.word), w.map((x) => x.word));
-  // 上位2つが同じくらい（1位だけ高め・2位はわずかに下）：2つ＋それぞれの言葉を1つずつ
-  const near = { ...result4(), WDR: 64, SEP: 57, ANX: 30, SUS: 25 };
-  const pn = prominentTraits({ traits: Object.fromEntries(Object.entries(near).map(([k, v]) => [k, { score: v }])) }, inner).map((x) => x.id);
-  assert.deepEqual(pn, ['WDR', 'SEP']);
-  const wn = groupLockWords({ traits: Object.fromEntries(Object.entries(near).map(([k, v]) => [k, { score: v }])) }, BUNDLE, inner);
-  assert.deepEqual(wn.map((x) => x.word), ['撤退', '依存', '孤高', '愛着']);
-  // 差が大きい時は1つ＋その言葉
-  const far = { ...near, SEP: 45 };
-  assert.deepEqual(prominentTraits({ traits: Object.fromEntries(Object.entries(far).map(([k, v]) => [k, { score: v }])) }, inner).map((x) => x.id), ['WDR']);
-  // 4つとも控えめ：控えめな側の言葉
-  const r3 = run(profile({ ANX: 1, SUS: 1, WDR: 1, SEP: 1 }));
-  assert.equal(prominentTraits(r3, inner).length, 1);
-  assert.ok(groupLockWords(r3, BUNDLE, inner).every((x) => /^[\u4e00-\u9fff]{2,3}$/.test(x.word)), '控えめな側も漢字2〜3字');
-  // 足す言葉は漢字2〜3字（言い換えの長い言葉にしない）
-  assert.ok(w.filter((x) => x.related).every((x) => /^[\u4e00-\u9fff]{2,3}$/.test(x.word)));
+test('読み物の章：全員同じ特性ではなく、その人の回答で最も表れた反応から書く。すべて控えめな時は強いと書かない', () => {
+  const inner = (a) => { const h = renderResultPage(run(a), BUNDLE); return h.slice(h.indexOf('id="jr-ch-inner"'), h.indexOf('id="jr-ch-action"')); };
+  assert.match(inner(profile({ WDR: 5, SEP: 2, ANX: 2, SUS: 2 })), /最も表れていたのは「撤退」/);
+  assert.match(inner(profile({ ANX: 5, SUS: 2, WDR: 1, SEP: 1 })), /最も表れていたのは「不安」/);
+  assert.match(inner(profile({ ANX: 1, SUS: 1, WDR: 1, SEP: 1 })), /4つの反応はいずれも控えめでした/);
 });
 
 test('the report renders all twelve traits, three groups, the character section and the balance caveat; the sample is fictional', () => {
@@ -652,15 +638,19 @@ test('stateless share page (/jagan/share?…) needs no DB: summary from whitelis
   assert.ok(!flat.body.includes('あなたのファトゥス'));
 });
 
-test('unlock mosaics show fixed sample values, not the user\'s real scores', () => {
-  const mosaics = (html) => [...html.matchAll(/<div class="rx-mosaic"[^>]*>([\s\S]*?)<\/div>\s*<button type="button" class="rx-preview-btn"/g)].map((m) => m[1]);
-  const a = run(VARIED()), b = run(all(5));
-  const ma = mosaics(renderResultPage(a, BUNDLE)), mb = mosaics(renderResultPage(b, BUNDLE));
-  assert.equal(ma.length, 4);
-  // 人物の欄を除く 3 つの土台は、結果が違っても同じ見本の中身
-  assert.deepEqual(ma.slice(-3), mb.slice(-3));
-  for (const g of GROUPS) for (const id of g.traits) assert.ok(ma.join('').includes(`<b>${PREVIEW_SCORES[id]}</b>`), id);
-  assert.ok(ma[0].includes(`<em>${PREVIEW_MATCH}%</em>`) && !ma[0].includes(`<em>${a.character.match}%</em>`) || a.character.match === PREVIEW_MATCH);
+test('鍵の行：押した章の番号と名前は解析レポートの実際の章と同じ・有料の中身（得点・2位以下の人物）をHTMLに置かない', () => {
+  const r = run(VARIED()), report = renderReport(r, BUNDLE), html = renderResultPage(r, BUNDLE);
+  const heads = [...report.matchAll(/<p class="rp-no">(\d\d)<\/p>\s*<h2 class="rp-h2"[^>]*>([^<—]+)/g)].map((m) => [m[1], m[2].trim()]);
+  assert.deepEqual(heads, REPORT_CHAPTERS.map((t, i) => [`0${i + 1}`, t]));
+  assert.deepEqual([...html.matchAll(/data-lock="(\w+)"/g)].map((m) => m[1]), Object.keys(CHAPTERS));
+  assert.ok(!/rx-mosaic|rp-bar|rp-radar/.test(html));
+  for (const k of Object.keys(CHAPTERS)) {
+    const p = offerHtml('report', r, k);
+    assert.ok(p.includes(`<li class="is-on">${REPORT_CHAPTERS[CHAPTERS[k].report - 1]}`), k);
+    assert.ok(p.includes('この章だけの料金ではありません') && p.includes('全6章') && p.includes('1,000円') && p.includes('完全解析（DIPPER）は含みません'));
+  }
+  const c = offerHtml('complete', r);
+  assert.ok(c.includes('3,000円') && c.includes('23ページ') && c.includes('通常の解析レポートは含みません') && c.includes('税込・買い切り'));
 });
 
 test('mypage emblems (pre-awakening / awakened): every element has both images, named by the element label (mypage.html)', () => {
@@ -705,10 +695,10 @@ test('mypage (js/jagan-mypage.js)：権利が active の記録だけ購入済み
   assert.deepEqual(out.sessions[0].top3.map((t) => t.id), r1.traitRanking.slice(0, 3).map((t) => t.id));
   // 共有：結果ページ（runtime の shareUrl）と同じ URL・同じ文
   const s0 = out.sessions[0];
-  assert.equal(jm.shareUrlOf(s0), answerShareUrl('https://example.test', r1.answers, r1.versions.itemSet));
-  assert.match(jm.shareUrlOf(s0), /\/j\/[0-9A-Za-z]{20}3$/);
-  // 回答の無い記録は、結果だけの形（従来どおり）
-  assert.equal(jm.shareUrlOf({ ...s0, answers: null }), shareUrl('https://example.test', publicSummary(r1)));
+  // 公開要約だけの形（2026-12-24〜。回答を載せた形は作らない）
+  assert.equal(jm.shareUrlOf(s0), shareUrl('https://example.test', publicSummary(r1)));
+  assert.match(jm.shareUrlOf(s0), /\/j\/[0-9A-Za-z]{4}$/);
+  assert.ok(!('answers' in s0), '私の記録の画面へ回答を渡さない');
   assert.equal(jm.shareTextOf(s0, 'U'), shareTextFromSummary(publicSummary(r1), 'U'));
   jm = loadJaganMypage({ rows, ent: { data: null, error: { message: 'x' } } });
   out = await jm.load();
@@ -1079,10 +1069,10 @@ test('12特性の説明：高め・中程度・控えめで別の文。低い得
   }
 });
 
-test('理論のページ（/jagan/about）：基にした理論・邪眼とは・異相とは・各邪眼の中核だけ。判定の内部（重み・補正・同点の処理）は書かない', async () => {
+test('理論のページ（/jagan/about）：理論・邪眼・異相・ファトゥスの選び方・保留・同点を平易に書き、内部の数値は書かない', async () => {
   const fs = await import('node:fs');
   const html = fs.readFileSync(new URL('../jagan/about.html', import.meta.url), 'utf8');
-  for (const h of ['基にした理論', '邪眼とは', '異相とは', 'elementCores']) assert.ok(html.includes(h), h);
+  for (const h of ['基にした理論', '邪眼とは', '異相とは', 'elementCores', 'ファトゥスとは', '出やすさを整えています', '一人に決めずにおきます', '同じ強さで並んだ時', 'プロフィールには載りません']) assert.ok(html.includes(h), h);
   for (const w of ['補正', '小さな調整', '重みで', '固定の値', '中間の値', 'renderMethod']) assert.ok(!html.includes(w), w);
   const { renderElementCores } = await import('../jagan/view.mjs');
   const cores = renderElementCores(BUNDLE);
@@ -1095,18 +1085,12 @@ test('近しいファトゥス：11名の比較する特性すべてに、物語
   for (const c of BUNDLE.characters.characters) for (const axis of Object.keys(c.anchors)) assert.ok(FATUI_PORTRAIT[c.id] && FATUI_PORTRAIT[c.id][axis], `${c.id}.${axis}`);
 });
 
-test('GA4 の診断の傾向（jagan_profile）：邪眼・異相・DTI・ファトゥスと、12特性を10点刻みで。回答・結果 ID は送らない', async () => {
-  const { profileParams } = await import('../jagan/analytics.mjs');
-  const r = run(VARIED());
-  const p = profileParams(r);
-  assert.equal(p.jagan_element, r.element.label);
-  assert.equal(p.jagan_isou, r.isou.label);
-  assert.equal(p.jagan_dti, r.dti.code);
-  for (const t of BUNDLE.items.traits) { assert.ok(p[`jt_${t.id}`] % 10 === 0 && p[`jt_${t.id}`] >= 0 && p[`jt_${t.id}`] <= 100, t.id); }
-  assert.ok(Object.keys(p).length <= 25, 'GA4 のパラメータの上限（25）以内');
-  const s = JSON.stringify(p);
-  assert.ok(!s.includes(r.resultId) && !/ANX01|answers/.test(s));
-  assert.equal(profileParams(run(all(3))).jagan_fatui, '保留');
+test('計測：邪眼の結果の傾向（jagan_profile）は送らない。画面から送る値に、回答・得点・結果の中身・結果 ID が無い', () => {
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'jagan/analytics.mjs')));
+  const app = src('jagan/app.mjs');
+  assert.ok(!/'jagan_profile'|profileParams/.test(app));
+  for (const m of app.matchAll(/track\([^;]*;/g)) assert.ok(!/resultId|answers|score|dti|character|element|isou/.test(m[0]), m[0]);
 });
 
 test('mypage（本番）：邪眼を有効にした本番（公開設定の jaganEnabled）では、邪眼の記録・権利を読む。無効なら読まない（2026-11-12 の不具合の再発防止）', async () => {
@@ -1119,50 +1103,43 @@ test('mypage（本番）：邪眼を有効にした本番（公開設定の jaga
   assert.equal(out.sessions.length, 0, '本番で邪眼が無効なら読まない');
 });
 
-test('回答を載せた共有（/j/<20文字>3）：回答を往復でき、共有ページは同じ結果の OGP を出し、人はその完了ページ（/jagan/?s=）へ移る', async () => {
-  // 版3の並びは凍結：今の回答の版・表示の並びと同じ
-  assert.equal(ANSWER_SHARE_VERSIONS[3].itemSet, BUNDLE.items.item_set_version);
-  assert.deepEqual([...ANSWER_SHARE_VERSIONS[3].order], BUNDLE.items.display_order);
-  for (const r of [run(VARIED()), run(all(1)), run(all(5)), run(all(3))]) {
-    const k = answerShareKey(r.answers, r.versions.itemSet);
-    assert.match(k, /^[0-9A-Za-z]{20}3$/);
-    const back = parseAnswerShareKey(k);
-    assert.deepEqual(back.answers, r.answers);
-    // 回答だけから、同じ結果（邪眼・異相・人物・一致度）になる
-    const again = computeDiagnosis({ answers: back.answers, itemSetVersion: back.itemSetVersion, resultId: null }, BUNDLE);
-    assert.deepEqual(publicSummary(again), publicSummary(r));
-  }
-  assert.equal(answerShareKey({ ...run(VARIED()).answers, ANX01: 6 }, BUNDLE.items.item_set_version), null);
-  assert.equal(answerShareKey(run(VARIED()).answers, 'other-version'), null);
-  for (const bad of ['zzzzzzzzzzzzzzzzzzzz3', '00000000000000000000', '0000000000000000000013', '00000000000000000000x']) assert.equal(parseAnswerShareKey(bad), null, bad);
-
+// 以前に投稿された形のリンク（回答を戻せる）。作る処理は配信物に無いので、試験の中だけで作る
+const legacyKey = (answers) => {
+  const B = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'; let n = 0n, out = '';
+  for (const id of LEGACY_VERSIONS[3].order) n = n * 5n + BigInt(answers[id] - 1);
+  for (let i = 0; i < 20; i++) { out = B[Number(n % 62n)] + out; n /= 62n; }
+  return `${out}3`;
+};
+test('以前の共有リンク（回答を戻せる形）：要約だけのページへ移し、回答を応答に出さない。新しく作る処理は配信物に無い', async () => {
+  assert.equal(LEGACY_VERSIONS[3].itemSet, BUNDLE.items.item_set_version);
+  assert.deepEqual([...LEGACY_VERSIONS[3].order], BUNDLE.items.display_order);
   const page = createSharePageHandler({ env: {}, fetchImpl: async () => { throw new Error('no db'); } });
-  const r = run(VARIED()), s = publicSummary(r);
-  const k = answerShareKey(r.answers, r.versions.itemSet);
-  const res = await call(page, { method: 'GET', url: `/api/jagan-share-page?k=${k}` });
-  assert.equal(res.status, 200);
-  const meta = (n) => (res.body.match(new RegExp(`<meta (?:property|name)="${n}" content="([^"]*)"`)) || [])[1];
-  assert.equal(meta('og:image'), `https://element-diagnosis-git-jagan-preview.vercel.app/api/jagan-og?${ogParams(s).replace(/&/g, '&amp;')}`);
-  assert.equal(meta('og:url'), `https://element-diagnosis-git-jagan-preview.vercel.app/j/${k}`);
-  // X などのクローラーは JS を実行しないため、カードはこのページの OGP。meta refresh は使わない（クローラーが移動先へ進んでしまう）
-  assert.ok(!res.body.includes('http-equiv="refresh"'));
-  assert.ok(res.body.includes(`location.replace("https://element-diagnosis-git-jagan-preview.vercel.app/jagan/?s=${k}")`));
-  // 結果だけの形（以前の投稿）は、移さずにその場で表示する
-  const short = await call(page, { method: 'GET', url: `/api/jagan-share-page?k=${sharePagePath(s).split('/').pop()}` });
-  assert.ok(!short.body.includes('http-equiv="refresh"'));
-  // 結果ページの共有は回答の形
-  assert.equal(answerShareUrl('https://x.test', r.answers, r.versions.itemSet), `https://x.test/j/${k}`);
+  for (const r of [run(VARIED()), run(all(1)), run(all(5)), run(all(3))]) {
+    const k = legacyKey(r.answers), s = publicSummary(r);
+    assert.deepEqual(legacySummary(k), s, '同じ要約になる');
+    const res = await call(page, { method: 'GET', url: `/api/jagan-share-page?k=${k}` });
+    assert.equal(res.status, 302);
+    assert.ok(String(res.headers.Location || res.headers.location).endsWith(sharePagePath(s)));
+    assert.match(String(res.headers['Cache-Control'] || res.headers['cache-control']), /no-store/);
+    assert.ok(!JSON.stringify(res).includes(k), '以前の値を応答に残さない');
+    const short = await call(page, { method: 'GET', url: `/api/jagan-share-page?k=${sharePagePath(s).split('/').pop()}` });
+    assert.equal(short.status, 200);
+    assert.ok(short.body.includes('自分も診断する') && !/http-equiv="refresh"|location\.replace|\?s=/.test(short.body));
+  }
+  for (const bad of ['zzzzzzzzzzzzzzzzzzzz3', '00000000000000000000', '0000000000000000000013', '00000000000000000000x']) {
+    assert.equal(legacySummary(bad), null, bad);
+    assert.equal((await call(page, { method: 'GET', url: `/api/jagan-share-page?k=${bad}` })).status, 404, bad);
+  }
+  for (const f of ['jagan/app.mjs', 'jagan/engine/runtime.mjs', 'js/jagan-mypage.js', 'jagan/result-view.mjs', 'jagan/card.mjs', 'lib/jagan-legacy-share.mjs']) assert.ok(!/answerShare(Key|Url)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f);
+  assert.ok(!/lib\/jagan-legacy-share/.test(fs.readFileSync(path.join(ROOT, 'scripts/build-public.js'), 'utf8')), '読む処理は配信しない');
 });
 
-test('GA4：完了ページの「もっと詳しく見る」（jagan_detail_open）の対象が実際の要素と一致し、申込ボタンに source を付ける', () => {
-  const html = renderResultPage(run(VARIED()), BUNDLE);
-  const app = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../jagan/app.mjs'), 'utf8');
-  assert.ok(html.includes('<details class="rx-more-main">'));
-  const sels = [...app.matchAll(/querySelectorAll\('#resultBody (details\.[\w-]+)'\)[^\n]*jagan_detail_open/g)].map((m) => m[1]);
-  assert.deepEqual(sels, ['details.rx-more-main', 'details.rx-more-main']);
-  assert.ok(!/'#resultBody \.rx-more'/.test(app));
+test('GA4：結果ページの章の展開・説明・申込ボタンに、場所（section）と申込元（source）を付ける', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'jagan/app.mjs'), 'utf8'), html = renderResultPage(run(VARIED()), BUNDLE);
+  assert.ok(html.includes('<details class="jr-more">') && app.includes("querySelectorAll('details.jr-more')"));
+  assert.match(app, /'jagan_detail_open', \{ section:/);
+  assert.match(app, /'jagan_offer_open', \{ product_id: PID\[k\], section: chapter \|\| 'compare', source: ctaSource\(\) \}/);
   assert.match(app, /'jagan_report_cta', \{ state: 'open', source: ctaSource\(\) \}/);
-  assert.match(app, /state: 'closed', source: ctaSource\(\) \}/);
 });
 
 test('GA4 purchase：支払いから3時間以内なら、決済から戻ったタブでなくても送る（元素診断と同じ条件）', async () => {
@@ -1178,22 +1155,11 @@ test('GA4 purchase：支払いから3時間以内なら、決済から戻った�
   assert.match(src('jagan/dipper.mjs'), /if \(fresh \|\| recentlyPaid\(r\.body\.report\)\) trackPurchase\(token, 'complete'/);
 });
 
-// ETI 最終仕様（2026-12-24）図13：各テーマの無料の発見の後に、通常版の入口を1つだけ置く。章の名前は解析レポートの実際の見出し
-test('T47 邪眼：テーマごとの入口は1つ・章の名前は解析レポートに実在・無料の本文は残る・一致度は何との近さかを書く', () => {
-  const r = run(VARIED());
-  const before = renderResultPage(r, BUNDLE), html = renderResultPage(r, BUNDLE, { chapters: true }), report = renderReport(r, BUNDLE);
-  const chapters = [...html.matchAll(/data-jagan-chapter="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(chapters, ['近しいファトゥス', 'あなたの深淵', '不安と距離', '行動のくせ', '他者との向き合い']);
-  for (const c of chapters) assert.match(report, new RegExp(`<h2 class="rp-h2"[^>]*>${c} —`), c);
-  assert.equal((html.match(/data-buy disabled/g) || []).length, 6, '章5つ＋まとめ1つ');
-  assert.equal((html.match(/data-buy="complete"/g) || []).length, 1);
-  assert.equal((report.match(/class="rp-no"/g) || []).length, 6, '全6章');
-  // 無料の本文は1文字も減らさない（鍵の案内だけを差し替える）
-  const free = (s) => s.replace(/<div class="rx-unlock">[\s\S]*?<\/button>\s*<\/div>\s*<\/div>/g, '').replace(/<div class="rx-chap"[\s\S]*?<\/div>/g, '');
-  for (const m of free(before).matchAll(/<p class="rx-(?:text|why|lead|h4|sec-h)[^>]*>([\s\S]*?)<\/p>/g)) assert.ok(html.includes(m[1]), m[1].slice(0, 40));
-  assert.ok(html.includes('姿との近さです。人の良し悪しや危うさを示す数値ではありません。'));
-  assert.ok(html.includes('解析レポートとは別の商品です') && html.includes('全23ページ') && html.includes('6ページ'));
-  // 元素診断の目標5択・7日間の活用は持ち込まない
+test('T47 邪眼：章の入口は1つずつ・無料の読み物が残る・一致度の意味を書く・元素診断の目標5択を持ち込まない', () => {
+  const html = renderResultPage(run(VARIED()), BUNDLE);
+  assert.equal((html.match(/data-lock="/g) || []).length, 5);
+  assert.equal((html.match(/data-offer="/g) || []).length, 2);
+  for (const k of Object.keys(CHAPTERS)) { const c = html.slice(html.indexOf(`id="jr-ch-${k}"`)); assert.ok(c.slice(0, c.indexOf('data-lock')).replace(/<[^>]+>/g, '').length > 120, k); }
+  assert.ok(html.includes('人柄の良し悪しや危うさを示す数字ではありません') && html.includes('別の商品です'));
   assert.ok(!/目標を選ぶ|目標の選択/.test(html));
-  assert.equal((html.match(/7日間/g) || []).length, (before.match(/7日間/g) || []).length, '7日間の案内は DIPPER の実物の範囲だけ（増やさない）');
 });

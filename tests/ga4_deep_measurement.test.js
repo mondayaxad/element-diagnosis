@@ -69,7 +69,7 @@ test('呼び出し元：元素診断（開始・進み具合・完了・申込�
   assert.match(idx, /EdAnalytics\.mountFeedback\(root\.querySelector\('#edFitBox'\), 'eti'\)/);
   assert.match(read('report.html'), /EdAnalytics\.sections\(root\.querySelectorAll\('\.sec'\)/);
   const app = read('jagan/app.mjs');
-  for (const re of [/EdAnalytics\.start\('jagan'\)/, /EdAnalytics\.progress\('jagan'/, /EdAnalytics\.durationParams\('jagan'\)/, /mountFeedback\(box, 'jagan'\)/, /product_id: 'jagan_complete_v1', state: 'open'/]) assert.match(app, re);
+  for (const re of [/EdAnalytics\.start\('jagan'\)/, /EdAnalytics\.progress\('jagan'/, /EdAnalytics\.durationParams\('jagan'\)/, /mountFeedback\(\$\('jrFit'\), 'jagan'\)/, /report: 'jagan_report_v1', complete: 'jagan_complete_v1'/, /ctaView\(\[b\], \{ diagnosis_type: 'jagan', product_id: PID\[k\], state: 'open'/]) assert.match(app, re);
   assert.match(read('jagan/report.mjs'), /EdAnalytics\.sections\(\$\('rpBody'\)/);
   assert.match(read('jagan/dipper.mjs'), /EdAnalytics\.sections\(\$\('dpBook'\)\.querySelectorAll\('\.dp-page'\)/);
 });

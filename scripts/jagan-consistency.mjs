@@ -2,14 +2,15 @@
 //   DTI・邪眼・異相・人物・一致度、12特性の得点、邪眼の内訳（重み×特性の得点＝邪眼の得点）、人物の並び（1位＝あなたのファトゥス）
 import { computeDiagnosis } from '../jagan/engine/runtime.mjs';
 import { BUNDLE } from '../jagan/engine/data.mjs';
-import { renderResultPage, renderReport } from '../jagan/view.mjs';
+import { renderReport } from '../jagan/view.mjs';
+import { renderResultPage } from '../jagan/result-view.mjs';
 import { buildComplete } from '../jagan/complete/model.mjs';
 import { renderComplete } from '../jagan/complete/view.mjs';
 import { traitBandText } from '../jagan/site-copy.mjs';
 const N = Number(process.argv[2] || 300);
 let s = 12345; const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 const problems = []; const bands = { hi: 0, mid: 0, lo: 0 };
-const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const strip = (h) => h.replace(/<small>%<\/small>/g, '%').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 for (let n = 0; n < N; n++) {
   // 一様・偏り（全体に低い／高い）を混ぜる
   const mode = n % 3; const answers = Object.fromEntries(BUNDLE.items.items.map((i) => [i.id, Math.max(1, Math.min(5, mode === 0 ? 1 + Math.floor(rnd() * 5) : mode === 1 ? 1 + Math.floor(rnd() * 3) : 3 + Math.floor(rnd() * 3)))]));
