@@ -38,7 +38,7 @@ h1:focus,h2:focus{outline:none}
 .jt-head b{font-size:16px;letter-spacing:.14em}
 .jt-head a{display:inline-flex;align-items:center;min-height:44px;color:var(--jp);font-size:14.5px;text-decoration:none}
 .jt .jt-title{margin:2px 0 0;font-size:clamp(38px,11.5vw,46px);font-weight:700;letter-spacing:.17em;text-indent:.17em;line-height:1.5;color:#fff;text-shadow:0 2px 20px #140411;background:none;-webkit-text-fill-color:currentColor;animation:none;opacity:1}
-.jt .jt-sub{font-style:normal;white-space:nowrap;margin:4px 0 0;font-size:clamp(15.5px,4.5vw,18px);line-height:1.8;color:#f8c7ce;text-shadow:0 1px 10px #140411;letter-spacing:.02em;animation:none;opacity:1}
+.jt .jt-sub{font-style:normal;text-wrap:balance;margin:4px 0 0;font-size:clamp(15.5px,4.5vw,18px);line-height:1.8;color:#f8c7ce;text-shadow:0 1px 10px #140411;letter-spacing:.02em;animation:none;opacity:1}
 .jt-scene{margin:10px 0 0;font-size:15px;line-height:2;color:var(--jw);text-shadow:0 1px 10px #140411}
 .jt .jt-cta-wrap{display:block;margin:20px 0 0;animation:none;opacity:1}
 .jt-hint{margin:10px 0 4px;font-size:13.5px;color:#d9c8d2}
@@ -226,4 +226,7 @@ h1:focus,h2:focus{outline:none}
 .jr-guide .jr-toc a{display:block;min-height:44px;line-height:44px;padding-left:1.6em;color:var(--jt);text-decoration:none;border-bottom:1px solid #47303e80}
 .jr-guide-dp{max-width:720px;margin:8px auto 18px;width:calc(100% - 32px)}
 @media print{.jr-guide{display:none}}
-@media (max-width:359px){.jt .jt-sub{white-space:normal;letter-spacing:.06em}}
+.jt h1,.jt .jt-sub{overflow-wrap:anywhere}
+.jt .jt-en-note,.jt .jt-folds small{font-size:12.5px;color:#b9a5b1}
+.jt .jt-hero{overflow-x:clip}
+.jv-orb{max-width:100%}
