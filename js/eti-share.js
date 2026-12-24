@@ -20,7 +20,7 @@
     var box = d.createElement('dialog');
     box.className = 'eds-sim';
     box.setAttribute('aria-labelledby', 'edsSimTitle');
-    box.style.cssText = 'margin:auto;width:min(480px,calc(100% - 32px));padding:20px;border:1px solid #2b3d55;border-radius:14px;background:#0e1a2a;color:#f0f3ff;font:15px/1.7 "Hiragino Sans","Noto Sans JP",sans-serif';
+    box.style.cssText = 'margin:auto;width:min(480px,calc(100% - 32px));padding:20px;border:1px solid #2b3d55;border-radius:14px;background:#0e1a2a;color:#f0f3ff;font:15px/1.7 "Noto Serif JP","Hiragino Mincho ProN",serif';
     box.innerHTML = '<h2 id="edsSimTitle" style="margin:0 0 8px;font-size:17px">テスト環境：X には送りません</h2>'
       + '<p style="margin:0 0 10px;color:#a9b9d0;font-size:13px">本番では、次の文章で X の投稿画面が開きます。</p>'
       + '<pre data-sim-text style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:12px;border-radius:8px;background:#080a14;font:inherit;font-size:14px">' + esc(text.split(g.location.origin).join('https://' + PROD)) + '</pre>'
