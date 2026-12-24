@@ -472,6 +472,10 @@
 <script src="js/eti-share.js"></script>
 <script src="js/report-purchase.js"></script>
 <script src="js/lens-constellation.js"></script>
+<script src="js/sc-motifs.js"></script>
+<script src="js/sc-elements.js"></script>
+<script src="js/eti-flags.js"></script>
+<script src="js/eti-ui.js"></script>
 <script src="js/ETI_v2_QUESTIONS_100.js"></script>
 <script src="js/eti_v2_prototypes.js"></script>
 <script src="js/eti_v2_engine.js"></script>
@@ -490,28 +494,33 @@
 
 <!-- ===== TOP（確定版：index-demo-v3 を正本に移植。UIのみ。開始・計測の呼び出しは既存のまま） ===== -->
 <div class="night" aria-hidden="true"><div class="photo"></div><div class="tint"></div></div>
-<main class="tp">
-  <section class="hero" id="top">
-    <!-- 右上のマイページ（認証の判定・ログインはマイページ側の既存の仕組み。計測は既存の mypage_entry_click を使う） -->
-    <a href="/mypage.html" class="hero-mypage" onclick="trackEvent('mypage_entry_click',{entry_point:'top_header'})"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="5.4" r="2.6"/><path d="M2.8 14.2c.6-2.7 2.7-4.3 5.2-4.3s4.6 1.6 5.2 4.3" stroke-linecap="round"/></svg><span>マイページ</span></a>
-    <!-- 小さな結晶（renderHeroGems() が描画） -->
-    <div class="gems" id="heroGems" aria-hidden="true"></div>
-    <div class="hero-content">
-      <p class="hero-en"><span class="rule" aria-hidden="true"></span><span>Element Diagnosis — Know Your Nature</span><span class="rule" aria-hidden="true"></span></p>
-      <h1 class="hero-title">元素診断</h1>
-      <p class="hero-sub">あなたの気質と強みを、元素に映す</p>
-      <div class="spark" aria-hidden="true"></div>
-      <p class="hero-desc jp">
-        人の内には、7つの気質が流れている。<br>
-        100の問いに答えることで、あなたの<strong class="k-el">元素（内的な性質）</strong>と<strong class="k-wp">武器（強みと関わり方）</strong>と<strong class="k-na">国家（価値観）</strong>が映し出される。
-        <br><span class="theory-line">Big Five × 対人スタイル × 価値観理論を参考にした、自己理解のための診断。</span>
-        <span class="en">Seven elements flow within. 100 questions to reveal your nature, strength, and values — a self-understanding diagnosis informed by the Big Five, interpersonal style, and Schwartz's Values Theory.</span>
-      </p>
-      <div class="cta-wrap">
-        <button type="button" class="cta" data-entry-resume onclick="resumeQuizV2()" hidden></button>
-        <button type="button" class="cta" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
-        <a href="/mypage.html" class="hero-record-link" onclick="trackEvent('mypage_entry_click',{entry_point:'top'})">診断記録を見る <span class="arw">→</span></a>
-      </div>
+<main class="tp en">
+  <section class="en-hero" id="top">
+    <div class="en-head"><h1>元素診断</h1>
+      <!-- 認証の判定・ログインは私の記録（/mypage）側の既存の仕組み。計測は既存の mypage_entry_click を使う -->
+      <a href="/mypage.html" onclick="trackEvent('mypage_entry_click',{entry_point:'top_header'})">私の記録</a></div>
+    <div class="en-lake">
+      <!-- 七元素の小さな印（renderHeroGems() が描画） -->
+      <div class="gems" id="heroGems" aria-hidden="true"></div>
+      <p class="en-eti" lang="en">ELEMENT TYPE INDICATOR</p>
+      <p class="en-copy">あなたの気質と強みを、<br>元素に映す。</p>
+      <p class="en-sub">100の問いから、あなたのタイプと<br>いちばん近いキャラクターを見つけます。</p>
+    </div>
+    <div class="en-body">
+      <button type="button" class="er-go-btn" data-entry-resume onclick="resumeQuizV2()" hidden></button>
+      <button type="button" class="er-go-btn" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
+      <p class="en-terms">全100問 ・ 登録不要 ・ 詳細レポートは有料</p>
+      <button type="button" class="en-sample" id="entrySample" aria-haspopup="dialog" onclick="openEntrySample(this)"><span class="er-mk" style="--s:48px"><img src="/assets/seien/motifs/anemo-01.webp" alt="" width="48" height="48"></span><span><small>結果の見本</small><b>追風者 × 楓原万葉</b></span><i class="er-go" aria-hidden="true"></i></button>
+      <nav class="en-links" aria-label="診断の前に読む">
+        <a href="#about-intro" data-open="theoryFold">診断のしくみと心理理論</a>
+        <a href="#types" data-open="typesFold">35タイプの解説</a>
+        <a href="/report_sample.html">解析レポートの見本</a>
+      </nav>
+    </div>
+  </section>
+
+  <div class="deep">
+    <div class="wrap en-jagan">
       <!-- 邪眼診断のリリース告知（2026-11-12）。内部リンクには UTM を付けない（付けると検索などの本来の流入元が「eti / banner」に上書きされる）。
            バナーからの移動は jagan_banner_click（entry_point:'top'）で数える -->
       <a class="jagan-banner" href="/jagan/" onclick="trackEvent('jagan_banner_click',{entry_point:'top'})">
@@ -524,14 +533,10 @@
         </span>
       </a>
     </div>
-    <span class="hero-scroll" aria-hidden="true"></span>
-  </section>
-
-  <div class="deep">
     <!-- ABOUT -->
     <section class="about wrap" id="about-intro">
-      <p class="eyebrow">About this Diagnosis</p>
-      <h2 class="h2">なぜ、元素で性格を測るのか</h2>
+      <details class="en-fold" id="theoryFold"><summary><h2>診断のしくみと心理理論</h2></summary>
+      <h3 class="h2">なぜ、元素で性格を測るのか</h3>
       <p class="about-body jp">
         ビッグファイブや価値観理論といった心理学の枠組みは、自分を知るための優れた地図だ。しかし数字や抽象的なラベルは、心に留まりにくい。そこでワタシは、原神というゲームの<span class="q">「元素」「国家」</span>体系に着目した。各キャラクターのパーソナリティに割り当てられた元素と、彼らが生きる国家を、心理傾向の軸として再解釈することで、結果が物語として記憶に残る診断を設計した。
       </p>
@@ -553,6 +558,7 @@
           </dl>
         </details>
       </div>
+      </details>
     </section>
 
     <!-- RECORDS / 公式LINE / DEEPER INSIGHT -->
@@ -560,7 +566,7 @@
       <section aria-labelledby="rec-h">
         <p class="eyebrow">Results That Stay With You</p>
         <h2 class="h2" id="rec-h">記録として、残す</h2>
-        <p class="lead jp">診断結果は、あなたの記録として保存できます。<br>再診するたび、過去の結果が蓄積されていきます。</p>
+        <p class="lead jp">診断結果は、上の「私の記録」に保存できます。<br>再診するたび、過去の結果が蓄積されていきます。</p>
         <div class="timeline" aria-hidden="true">
           <svg viewBox="0 0 320 44">
             <line x1="6" y1="16" x2="306" y2="16" stroke="rgba(140,160,220,.22)" stroke-width="1"/>
@@ -575,7 +581,6 @@
             <text x="306" y="40" text-anchor="end" class="now">NOW</text>
           </svg>
         </div>
-        <a class="link" href="/mypage.html" onclick="trackEvent('mypage_entry_click',{entry_point:'top'})">診断記録を見る <span class="arw">→</span></a>
       </section>
 
       <section class="line-sec" aria-labelledby="line-h">
@@ -599,15 +604,6 @@
       </section>
     </div>
 
-    <!-- 最終CTA -->
-    <section class="final wrap">
-      <div class="spark" aria-hidden="true"></div>
-      <p class="copy">まだ見ぬ、自分を知る。</p>
-      <div class="cta-wrap">
-        <button type="button" class="cta" data-entry-resume onclick="resumeQuizV2()" hidden></button>
-        <button type="button" class="cta" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
-      </div>
-    </section>
   </div>
 </main>
 <!-- ===== DIAGNOSIS ===== -->
@@ -1753,50 +1749,22 @@ function setPhase(p) {
 function renderIntro(root) {
   const ACCENT = '#7ab8e8';
   root.innerHTML = `
-    <section style="margin-top:14px;padding:0 4px">
-      <div style="background:#0a1420;border:1px solid #182838;border-radius:10px;padding:18px 20px">
-        <h2 style="color:#90c8ec;font-size:14px;margin:0 0 10px">この診断について</h2>
-        <p style="color:#6a90a8;font-size:12.5px;line-height:1.75;margin:0">
-          100問の設問から、あなたの中に眠る<strong style="color:#90c0e0">元素（内的な気質）</strong>・<strong style="color:#90c0e0">武器（強み・関わり方）</strong>・<strong style="color:#e0c890">国家（価値観）</strong>を導き出し、最も近しいキャラクターを映し出します。<br>
-          <span style="color:#6a95b8;font-size:10.5px">（Big Five・対人スタイル・シュワルツの価値観理論を参考に設計した、自己理解のための診断です）</span>
-        </p>
-      </div>
-
-      <button id="start-btn"
-        style="margin-top:16px;width:100%;background:linear-gradient(90deg,#1a3a5a,#2a6a9a);border:none;color:#e0f4ff;border-radius:8px;padding:15px;font-size:15px;cursor:pointer;letter-spacing:0.2em;font-family:'Noto Serif JP',serif">
-        診断をはじめる（全100問）
-      </button>
-
-      <!-- 横長の装飾バナー（余白づくり用） -->
-      <div style="width:100%;height:64px;margin-top:22px;position:relative;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse 80% 140% at 50% 50%,#1a1428,#07060f 80%)">
-        <svg width="100%" height="100%" viewBox="0 0 600 64" preserveAspectRatio="xMidYMid slice">
-          <line x1="20" y1="32" x2="580" y2="32" stroke="#2a2240" stroke-width="1"/>
-          <circle cx="60" cy="32" r="3.5" fill="#c84a20"/>
-          <circle cx="150" cy="32" r="3.5" fill="#2a7aaa"/>
-          <circle cx="240" cy="32" r="3.5" fill="#4a80c0"/>
-          <circle cx="330" cy="32" r="4" fill="#c0a860"/>
-          <circle cx="420" cy="32" r="3.5" fill="#9040d0"/>
-          <circle cx="510" cy="32" r="3.5" fill="#3a8a60"/>
-          <circle cx="560" cy="32" r="3.5" fill="#a07830"/>
-        </svg>
-      </div>
-
+    <section class="en" style="margin-top:14px;padding:0 4px">
       <!-- 実績カード（2項目・実測値・縦2行） -->
       <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:22px">
         <div style="background:#0c0a14;border-top:3px solid #6a9ad0;border-radius:6px;padding:12px 14px;display:flex;align-items:baseline;justify-content:center;gap:10px">
           <div style="color:#eef4ee;font-size:18px;font-weight:500">10万回以上</div>
-          <div style="color:#6a9ad0;font-size:10.5px;font-weight:600">累計診断回数</div>
+          <div style="color:#6a9ad0;font-size:13.5px;font-weight:600">累計診断回数</div>
         </div>
         <div style="background:#0c0a14;border-top:3px solid #7ab8e8;border-radius:6px;padding:12px 14px;display:flex;align-items:baseline;justify-content:center;gap:10px">
           <div style="color:#eef4ee;font-size:18px;font-weight:500">245通り</div>
-          <div style="color:#7ab8e8;font-size:10.5px;font-weight:600">性格パターン</div>
+          <div style="color:#7ab8e8;font-size:13.5px;font-weight:600">性格パターン</div>
         </div>
       </div>
 
       <!-- ===== 全35タイプ一覧（元素の紋章・色で選ぶ。各タイプ解説への静的リンク。解説から戻った時は読んでいた元素を開く：initTypeList） ===== -->
       <section class="tl" id="types" aria-labelledby="types-h">
-        <p class="tl-eyebrow">トップからタイプを選ぶ</p>
-        <h2 id="types-h" class="tl-h">全35タイプ一覧</h2>
+        <details class="en-fold" id="typesFold"><summary><h2 id="types-h">35タイプの解説</h2></summary>
         <p class="tl-sub">7つの元素と5つの武器種から、気になるタイプを選ぶ。</p>
         <div class="tl-grid">
           <details class="tl-el" id="types-pyro" data-el="pyro" style="--el:#c84a20;--el-l:#e8a878">
@@ -1870,11 +1838,14 @@ function renderIntro(root) {
             </ul>
           </details>
         </div>
+        </details>
       </section>
-
-      <p style="color:#5a80a0;font-size:10.5px;text-align:center;margin-top:12px;line-height:1.6">
-        ※ 本ツールはエンタメ・自己理解のための診断であり、臨床的・医学的診断ではありません。
-      </p>
+      <a class="en-card" href="/traveler?from=top" onclick="trackEvent('traveler_card_entry_click',{entry_point:'top'})"><b>診断結果で作れる旅人カード</b><small>元素やタイプ名を載せた自己紹介カード。診断しなくても作れます。</small><i class="er-go" aria-hidden="true"></i></a>
+      <div class="en-end">
+        <button type="button" class="er-go-btn" data-entry-resume onclick="resumeQuizV2()" hidden></button>
+        <button type="button" class="er-go-btn" data-entry-start onclick="beginDiagnosisV2()"><span data-entry-label>無料で診断をはじめる</span></button>
+        <p class="en-terms">全100問 ・ 登録不要 ・ 詳細レポートは有料</p>
+      </div>
     </section>`;
   var startBtn = root.querySelector('#start-btn');
   if (startBtn) {
@@ -1887,6 +1858,20 @@ function renderIntro(root) {
 //   ・解説の「全35タイプ一覧に戻る」は /#types-<元素>（開いて、その位置へ移る）
 //   ・ブラウザの「戻る」は、解説ページが残した sessionStorage（ed_types_open_v1）の元素を開く（位置はブラウザに任せる）
 var TYPE_LIST_KEY = 'ed_types_open_v1';
+// 入口の「結果の見本」：合成データの例（追風者 × 楓原万葉）。無料の範囲だけを、結果ページと同じ部品で見せる
+function openEntrySample(btn) {
+  var el = '風', w = '弓', n = 'ナタ', top = { name: '楓原万葉', el: '風', w: '片手剣', nation: '稲妻', match: 79, personalitySim: 78, styleSim: 84, valuesSim: 76 };
+  EtiUi.openSample(btn, { v2: true, results: { elementScores: [{ element: '風', score: 100 }, { element: '草', score: 74 }, { element: '水', score: 61 }, { element: '炎', score: 0 }] },
+    topEl: el, topW: w, topNat: n, top1: top, el: ELEMENTS, name: typeName(el, w), code: typeCode(el, w, n), tag: styleTopTagForCharacter(top.name),
+    traits: { el: ELEMENT_TRAITS[el], wp: WEAPON_TRAITS[w], nt: NATION_TRAITS[n] } });
+  trackEvent('result_sample_open', { diagnosis_type: 'eti' });
+}
+// 入口の一覧から、下の折りたたみを開いて移る
+document.addEventListener('click', function (e) {
+  var a = e.target.closest ? e.target.closest('a[data-open]') : null;
+  var d = a && document.getElementById(a.getAttribute('data-open'));
+  if (d) d.open = true;
+});
 function initTypeList(root) {
   var items = root.querySelectorAll('details.tl-el');
   if (!items.length) return;
@@ -1908,6 +1893,8 @@ function initTypeList(root) {
   var target = byEl(m ? m[1] : saved);
   if (!target) return;
   target.open = true;
+  var fold = document.getElementById('typesFold');
+  if (m && fold) fold.open = true; // 解説から戻った時は、読んでいた元素まで開く
   if (m) requestAnimationFrame(function () { target.scrollIntoView({ block: 'start' }); });
 }
 
@@ -2264,6 +2251,7 @@ function quizMoveToV2(idx) {
 }
 function quizMainPressV2() {
   if (Date.now() - quizMovedAtV2 < 400) return;
+  if (window.__phase !== 'quiz') return; // 結果へ移った後の連打
   var act = quizActionV2();
   if (act.kind === 'result') { showResultV2(); return; }
   if (act.kind === 'next') { quizMoveToV2(currentIdxV2 + PAGE_SIZE); return; }
@@ -2351,11 +2339,13 @@ function showResultV2() {
     return;
   }
   window.__resultRetry = false;
+  // 結果を開く演出（図03）：この押下の1回だけ。復元・見本・決済からの戻りでは出さない
+  if (window.EtiUi && window.__etiView) EtiUi.reveal(window.__etiView);
   var edDur = window.EdAnalytics ? EdAnalytics.durationParams('eti') : {};
   if (typeof gtag === 'function') gtag('event','quiz_complete',Object.assign({event_category:'diagnosis',value:getAnsweredCountV2(),diagnosis_version:'ETI-2.0',diagnosis_type:'eti'}, edDur));
   clearQuizProgressV2();
   quizFinishingV2 = false;
-  setTimeout(function () { var r = document.getElementById('diagnosis-root'); if (r) r.scrollIntoView({ block: 'start' }); }, 0);
+  var r = document.getElementById('diagnosis-root'); if (r) r.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 
 /* ===== RESULT ===== */
@@ -2385,15 +2375,6 @@ function renderResult(root) {
   const elementText = rxLead(ELEMENT_DESC[topEl], topEl, elT);
   const weaponText = rxLead(WEAPON_DESC[topW], topW, wT);
   const nationText = rxQuote(rxLead(NATION_DESC[topNat], topNat, natT), natT);
-  const tagsSimilar = diagnosisVersion === 'ETI-2.0'
-    ? pickStyleTags_Similar(results.style)
-    : pickFactorTags_Similar(results);
-  const usedProfileWords = new Set();
-  const tagsElement = pickFactorTags_Profile(results, ELEMENT_PROFILE[topEl], usedProfileWords);
-  const tagsWeapon = diagnosisVersion === 'ETI-2.0'
-    ? pickStyleTags_Weapon(WEAPON_PROTOTYPES_V2[topW], results.style)
-    : pickFactorTags_Weapon(results, WEAPON_ENNEA[topW], usedProfileWords);
-  const tagsNation = pickFactorTags_Nation(results, usedProfileWords);
 
   // 診断結果を分析用に記録（元素・武器種・国家・エニアグラム・一致キャラの分布を後から集計できるようにする）
   //   result_origin：fresh＝いま診断を完了した結果／restored＝共有リンク・固有リンク・保存済みを開き直した結果。
@@ -2438,29 +2419,15 @@ function renderResult(root) {
     : (topEl + topW + '-E' + et + enneaWingStr + '-' + shortCode);
   window.__lastApplyData = applyData;
 
-  root.innerHTML = `
-    <section style="margin-top:32px">
-      <!-- メインプロファイル -->
-      <div style="background:linear-gradient(135deg,${elC}14,${wC}14);border:1px solid ${elC}40;border-radius:12px;padding:28px 24px;margin-bottom:18px;position:relative;overflow:hidden">
-        <div style="position:absolute;top:14px;right:16px;width:52px;height:52px;opacity:0.9">${gemPlanetSvg(elC, topEl, 'result-main')}</div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-          <span style="font-size:11px;letter-spacing:3px;color:#90c0e0;text-transform:uppercase">あなたの土台</span>
-          <span style="font-size:9px;letter-spacing:1px;color:#6a5c88;border:1px solid #4a3d7060;border-radius:4px;padding:2px 6px">ETI</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <span style="font-size:22px;font-weight:800;letter-spacing:2px;color:${ACCENT}">${typeCode(topEl,topW,topNat)}</span>
-          <span style="font-size:16px;font-weight:700;color:#eef4ee">${typeName(topEl,topW)}</span>
-        </div>
-        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px">
-          <span style="font-size:34px;font-weight:700;color:${elC}">${topEl}</span>
-          <span style="font-size:22px;color:#6a90a8">×</span>
-          <span style="font-size:34px;font-weight:700;color:${wC}">${topW}</span>
-        </div>
-        <div style="color:var(--rx-secondary);font-size:14px">${ELEMENTS[topEl].axis} ／ ${WEAPONS[topW].principle} ／ ${topNat}</div>
-        <details style="margin-top:14px;padding-top:14px;border-top:1px solid ${elC}25">
-          <summary style="color:#90c0e0;font-size:11px;cursor:pointer;list-style:none;letter-spacing:1px">もっと詳しく見る ▾</summary>
-          <div style="margin-top:12px">
-            <div style="font-size:13.5px;color:var(--rx-primary);font-weight:600;margin-bottom:6px">${typeCode(topEl,topW)}（${typeName(topEl,topW)}）とは</div>
+  // 表示の材料（js/eti-ui.js が並べる）。数値は採点の値のまま渡し、ここでも計算し直さない
+  const caLens = completeAnalysisFoldHtml(diagnosisVersion === 'ETI-2.0' && results.raw && results.raw.meta ? results.raw.meta.itemSetVersion : null, diagnosisVersion, elC);
+  const view = {
+    v2: diagnosisVersion === 'ETI-2.0', results: results, topEl: topEl, topW: topW, topNat: topNat, top1: top1, el: ELEMENTS,
+    name: typeName(topEl, topW), code: typeCode(topEl, topW, topNat),
+    tag: diagnosisVersion === 'ETI-2.0' ? styleTopTagForCharacter(top1.name) : ENNEA[top1.ennea].name,
+    traits: { el: ELEMENT_TRAITS[topEl], wp: WEAPON_TRAITS[topW], nt: NATION_TRAITS[topNat] },
+    why: whySimilarText, elementText: elementText, weaponText: weaponText, nationText: nationText, complete: caLens,
+    detail: `<div style="font-size:13.5px;color:var(--rx-primary);font-weight:600;margin-bottom:6px">${typeCode(topEl,topW)}（${typeName(topEl,topW)}）とは</div>
             <p style="font-size:12px;color:var(--rx-tertiary);line-height:1.8;margin:0 0 12px">このタイプコードは、あなたの気質・関わり方・価値観の傾向をもとに組み立てられています。コードの各部分がそれぞれ異なる軸を表しており、それらが重なることで、あなたらしい人物像が立ち上がります。</p>
             <div style="display:flex;gap:8px;margin-bottom:14px">
               <div style="flex:1;background:${elC}15;border:1px solid ${elC}40;border-radius:8px;padding:9px 11px">
@@ -2487,404 +2454,11 @@ function renderResult(root) {
             </div>
             <div style="margin-top:16px;padding:12px 14px;border-left:2px solid ${elC};background:linear-gradient(90deg,${elC}14,transparent);border-radius:0 8px 8px 0;color:var(--rx-primary);font-size:13.5px;font-weight:500;line-height:1.9">
               つまり<strong style="color:${ACCENT};letter-spacing:1px">${typeCode(topEl,topW)}</strong>型は、「<span style="color:${elT}">${ELEMENTS[topEl].keyword}</span>」という気質を持ちながら、「<span style="color:${wT}">${WEAPONS[topW].style}</span>」というかたちで人と関わり、「<span style="color:${natT}">${NATION_MEANING[topNat]}</span>」を大切にする人——というのが、この4文字の意味するところです。
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <!-- 最も近しいキャラ -->
-      <div style="background:linear-gradient(135deg,${ELEMENTS[top1.el].color}1a,#0a1420);border:1px solid ${ELEMENTS[top1.el].color}50;border-radius:12px;padding:24px;margin-bottom:18px">
-        <div style="font-size:11px;letter-spacing:3px;color:#6a90b0;text-transform:uppercase;margin-bottom:12px">最も近しいキャラクター</div>
-        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-          <div>
-            <div style="font-size:30px;font-weight:700;color:${ELEMENTS[top1.el].color};line-height:1.2;display:inline-block;padding-right:2px;background:linear-gradient(90deg, color-mix(in srgb, ${ELEMENTS[top1.el].color} 72%, #ffffff), ${ELEMENTS[top1.el].color} 55%, color-mix(in srgb, ${WEAPONS[top1.w].color} 75%, #ffffff));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">${top1.name}</div>
-            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-              <span style="background:${ELEMENTS[top1.el].color}22;border:1px solid ${ELEMENTS[top1.el].color}55;color:${ELEMENTS[top1.el].color};font-size:11px;padding:2px 8px;border-radius:3px">${top1.el}</span>
-              <span style="background:${WEAPONS[top1.w].color}22;border:1px solid ${WEAPONS[top1.w].color}55;color:${WEAPONS[top1.w].color};font-size:11px;padding:2px 8px;border-radius:3px">${top1.w}</span>
-              ${top1.nation ? `<span style="background:#c9a86022;border:1px solid #c9a86055;color:#e0c890;font-size:11px;padding:2px 8px;border-radius:3px">${top1.nation}</span>` : ''}
-              <span style="background:#7ab8e822;border:1px solid #7ab8e855;color:${ACCENT};font-size:11px;padding:2px 8px;border-radius:3px">${diagnosisVersion === 'ETI-2.0' ? styleTopTagForCharacter(top1.name) : ENNEA[top1.ennea].name}</span>
-            </div>
-          </div>
-          <div style="margin-left:auto;text-align:center">
-            <div style="font-size:38px;font-weight:700;color:var(--rx-primary);line-height:1;text-shadow:0 0 18px ${ELEMENTS[top1.el].color}66">${top1.match}<span style="font-size:18px">%</span></div>
-            <div style="color:var(--rx-tertiary);font-size:11px;letter-spacing:1px">一致度</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 元素TOP3 -->
-      <div style="background:#0a1420;border:1px solid #182838;border-radius:12px;padding:20px 24px;margin-bottom:16px">
-        <h3 style="color:#c0a030;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin:0 0 4px">あなたに響く元素</h3>
-        <p style="color:#6a95b8;font-size:11px;margin:0 0 14px">強い順に並ぶ、あなたの内に流れる気質の傾向。</p>
-        ${results.elementScores.slice(0,3).map((e,i) => {
-          const mx = results.elementScores[0].score, mn = results.elementScores[6].score;
-          const n = mx===mn ? 60 : Math.round(((e.score-mn)/(mx-mn))*100);
-          return `
-            <div style="margin-bottom:10px">
-              <span style="color:${ELEMENTS[e.element].color};font-size:14px;font-weight:${i===0?'700':'500'}">
-                ${i===0?'◆ ':i===1?'② ':'③ '}${e.element}
-                <span style="color:#5a80a0;font-size:10px">${ELEMENTS[e.element].axis}</span>
-              </span>
-              <div style="background:#0a0a14;height:6px;border-radius:3px;overflow:hidden;margin-top:4px">
-                <div style="background:linear-gradient(90deg, color-mix(in srgb, ${ELEMENTS[e.element].color} 50%, #0a0a14), ${ELEMENTS[e.element].color} 65%, color-mix(in srgb, ${ELEMENTS[e.element].color} 60%, #ffffff));width:${n}%;height:100%;border-radius:3px;opacity:${i===0?1:0.7}"></div>
-              </div>
-            </div>`;
-        }).join('')}
-      </div>
-
-      <!-- シェアボタン群（直接2択＋URL保存） -->
-      <div style="display:flex;gap:8px;margin-bottom:20px">
-        <button id="saveImgBtn"
-          style="flex:1;background:linear-gradient(135deg,#1a3048,#1a4a78);border:none;color:#e0f4ff;border-radius:8px;padding:12px 6px;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          画像を保存
-        </button>
-        <button id="tweetShareBtn"
-          style="flex:1;background:#000;border:none;color:#fff;border-radius:8px;padding:12px 6px;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.845L1.254 2.25H8.08l4.253 5.622 5.91-5.622z"/></svg>
-          Xでシェア
-        </button>
-      </div>
-
-
-      <!-- 結果の納得度（いま診断を完了した結果だけに出す） -->
-      <div id="edFitBox"></div>
-
-      <!-- 詳細レポート誘導（ロックパターン版） -->
-      <div style="margin-bottom:18px">
-
-        <!-- BLOCK 1: 近しい人物像 -->
-        <div style="background:#0c0a14;border:1px solid #182838;border-radius:12px;padding:20px;margin-bottom:14px">
-
-          <!-- セクション1: 何故似ているか -->
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-            <span style="width:8px;height:8px;border-radius:50%;background:${elC};display:inline-block"></span>
-            <h4 style="color:color-mix(in srgb, var(--rx-primary) 88%, ${elC});font-size:15px;margin:0">何故あなたは似ているか</h4>
-          </div>
-          ${resultFigure('affinity-constellation', 'あなたと近しいキャラクターの親和性を表す星図')}
-          <p style="color:var(--rx-secondary);font-size:12px;line-height:1.95;margin:0 0 4px">
-            ${whySimilarText}
-          </p>
-          ${diagnosisVersion === 'ETI-2.0'
-            ? similarityGauges([['性格類似度', top1.personalitySim, '#b48ad8'], ['行動スタイル類似度', top1.styleSim, '#dcae5a'], ['価値観類似度', top1.valuesSim, '#5cc4b0']])
-            : similarityGauges([['性格類似度（Big Five）', top1.big5Sim, '#b48ad8']])}
-
-          <div style="height:1px;background:#182838;margin:18px 0"></div>
-
-          <!-- セクション2: 繋がり合う因子 -->
-          <h4 style="color:var(--rx-primary);font-size:14px;margin:0 0 6px">あなたの動機特性</h4>
-          <div style="color:var(--rx-tertiary);font-size:10.5px;letter-spacing:1px;margin-bottom:8px">近しい人物像 TOP4</div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px">
-            ${results.charMatches.slice(0,4).map((c,i) => `
-              <div style="background:#08060f;border:1px solid #182838;border-radius:8px;padding:10px 4px;text-align:center">
-                <div style="font-size:9px;color:#5a80a0;margin-bottom:4px">${i+1}位</div>
-                <div style="font-size:11px;color:#d8e8dc;filter:blur(2.2px);user-select:none;margin-bottom:3px">${['ソラナミ','カゲツキ','ヒカリノ','トワユキ'][i]}</div>
-                <div style="font-size:10px;color:${elC};filter:blur(2.5px)">${c.match}%</div>
-              </div>`).join('')}
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
-            ${tagsSimilar.map((f,i)=>[f,['#d17a52','#5b8fd1','#7fbf6a','#c9a04e'][i]]).map(([f,c])=>lockedTraitTile(f, c)).join('')}
-          </div>
-          <div style="position:relative;margin-top:26px">
-            ${lockBadge(elC)}
-            <div style="background:#0a1420;border:1px solid ${elC}50;border-radius:12px;padding:38px 18px 20px;text-align:center">
-              <h5 style="color:var(--rx-primary);font-size:15px;margin:0 0 10px">今すぐロックを解除</h5>
-              <p style="color:var(--rx-secondary);font-size:11.5px;line-height:1.8;margin:0 0 16px">フルレポートを取得して、あなたと繋がりあう因子を持つキャラクターと巡り会いましょう。</p>
-              <button class="lock-cta" data-label="運命"
-                style="width:100%;background:${elC};border:none;color:#fff;border-radius:8px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">
-                運命のロックを解除
-              </button>
-              ${diagnosisVersion === 'ETI-2.0'
-                ? reportPreviewCard(elC, 'STYLE｜行動・関わり方の分析', '動機',
-                  `<div style="font-size:11.5px;color:#a8ccec;line-height:1.9">
-                    ${buildStyleCoreText(results.style)}<br><br>
-                    5軸（主導性・関係調整・役割持続・媒介思考・自律距離）それぞれの実測値と、日常のどんな場面で強く出るかを、フルレポートでは具体的に解説します。
-                  </div>`)
-                : reportPreviewCard(elC, 'STYLE｜行動・関わり方の分析', '動機',
-                  `<div style="font-size:11.5px;color:#a8ccec;line-height:1.9">
-                    <strong>核となる動機：</strong>${ENNEA[et].core}<br>
-                    <strong>避けたいもの：</strong>${ENNEA[et].fear}<br>
-                    <strong>求めるもの：</strong>${ENNEA[et].desire}<br>
-                    ${results.enneaWing ? `<strong>併せ持つ傾向：</strong>${ENNEA[results.enneaWing.type].name}の色合いが、行動の核に加わります。<br>` : ''}
-                    <strong>余裕がある時：</strong>${ENNEA[ENNEA_GROWTH[et]].name}の性質が現れやすくなります。健全な成長のサインです。<br>
-                    <strong>プレッシャー下：</strong>${ENNEA[ENNEA_STRESS[et]].name}の性質が現れやすくなります。負荷への反応として現れます。<br>
-                    人との距離感・動機・反応傾向が、日常のどんな場面で強く出るか、どう付き合えばよいかを、フルレポートでは具体的に解説します。
-                  </div>`)}
-              ${reportPreviewCard(elC, '近しいキャラクター、4人の一致理由', '一致理由',
-                `<div style="display:flex;flex-direction:column;gap:9px">${results.charMatches.slice(0,4).map((c,i)=>`
-                  <div style="font-size:11px;color:#90b8d0">
-                    <div style="display:flex;justify-content:space-between"><span>${i+1}位　<span style="filter:blur(2.2px);color:#d8e8dc">${['カゼノネ','ミズカゲ','ホシオト','ユキシズ'][i]}</span></span><span style="color:#a8ccec">${c.match}%</span></div>
-                    <div style="font-size:9.5px;color:#6a95b8;margin-top:1px">なぜ似ているか——Big Five類似度・元素・武器・国家、それぞれの一致点を根拠つきで解説</div>
-                  </div>`).join('')}
-                  <div style="font-size:10px;color:#6a95b8;margin-top:4px">最も近しい4名それぞれについて、どのスコアがどれだけ一致しているか、具体的な数値つきで解説しています。</div>
-                </div>`)}
-            </div>
-          </div>
-        </div>
-
-        <!-- BLOCK 2: 元素 -->
-        <div style="background:#0c0a14;border:1px solid #182838;border-radius:12px;padding:20px;margin-bottom:14px">
-
-          <!-- セクション1: 元素が導く可能性 -->
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-            <span style="width:8px;height:8px;border-radius:50%;background:${elC};display:inline-block"></span>
-            <h4 style="color:color-mix(in srgb, var(--rx-primary) 85%, ${elC});font-size:15px;margin:0">元素が導くあなたの可能性</h4>
-          </div>
-          ${resultFigure('elemental-resonance-map', '七つの元素の共鳴を表す星環')}
-          <p style="color:var(--rx-secondary);font-size:12px;line-height:1.95;margin:0 0 10px">
-            ${elementText}
-          </p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px">
-            ${ELEMENT_TRAITS[topEl].map(t=>rxChip(t, elC)).join('')}
-          </div>
-
-          <div style="height:1px;background:#182838;margin:18px 0"></div>
-
-          <!-- セクション2: あなたの元素特性 -->
-          <h4 style="color:var(--rx-primary);font-size:14px;margin:0 0 12px">あなたの元素（気質）特性</h4>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
-            ${tagsElement.map((f,i)=>[f,['#5b8fd1','#c9a04e','#7fbf6a','#d17a86'][i]]).map(([f,c])=>lockedTraitTile(f, c)).join('')}
-          </div>
-          <div style="position:relative;margin-top:26px">
-            ${lockBadge(elC)}
-            <div style="background:#0a1420;border:1px solid ${elC}50;border-radius:12px;padding:38px 18px 20px;text-align:center">
-              <h5 style="color:var(--rx-primary);font-size:15px;margin:0 0 10px">今すぐロックを解除</h5>
-              <p style="color:var(--rx-secondary);font-size:11.5px;line-height:1.8;margin:0 0 16px">フルレポートを取得して、あなたに隠された才能を知りましょう。</p>
-              <button class="lock-cta" data-label="才能"
-                style="width:100%;background:${elC};border:none;color:#fff;border-radius:8px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">
-                才能のロックを解除
-              </button>
-              ${reportPreviewCard(elC, 'Big Five 全5因子', '因子詳細',
-                `<div style="display:flex;flex-direction:column;gap:10px">
-                  <div style="margin-bottom:4px">${radarChart(['開放性','誠実性','外向性','協調性','神経症'], [results.big5.O,results.big5.C,results.big5.E,results.big5.A,results.big5.N], elC, 150)}</div>
-                  ${['O','C','E','A','N'].map(f=>`
-                  <div>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
-                      <span style="width:60px;font-size:10px;color:#6a90a8">${BIG5[f].name}</span>
-                      <div style="flex:1;height:6px;background:#1c1830;border-radius:3px;overflow:hidden"><div style="width:${results.big5[f]}%;height:100%;background:${elC}"></div></div>
-                      <span style="width:24px;font-size:10px;color:#a8ccec;text-align:right">${results.big5[f]}</span>
-                    </div>
-                    <div style="font-size:9.5px;color:#6a95b8;line-height:1.6;padding-left:68px">${results.big5[f]>=50?BIG5[f].high:BIG5[f].low}の傾向が強く、日常の判断や関わり方の随所にこの因子の影響が現れます。</div>
-                  </div>`).join('')}
-                  <div style="font-size:10px;color:#6a95b8;margin-top:2px">5因子は単独ではなく、組み合わせで意味を持ちます。因子同士がどう影響し合い、あなた固有の気質を形づくっているか——その相互作用の解説を、フルレポートに収録しています。</div>
-                </div>`)}
-            </div>
-          </div>
-        </div>
-
-        <!-- BLOCK 3: 武器種 -->
-        <div style="background:#0c0a14;border:1px solid #182838;border-radius:12px;padding:20px;margin-bottom:18px">
-
-          <!-- セクション1: 武器種が導く可能性 -->
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-            <span style="width:8px;height:8px;border-radius:50%;background:${wC};display:inline-block"></span>
-            <h4 style="color:color-mix(in srgb, var(--rx-primary) 85%, ${wC});font-size:15px;margin:0">武器種が導くあなたの可能性</h4>
-          </div>
-          ${resultFigure('fivefold-bearing-compass', '五つの武器種の方位を表すコンパス')}
-          <p style="color:var(--rx-secondary);font-size:12px;line-height:1.95;margin:0 0 10px">
-            ${weaponText}
-          </p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px">
-            ${WEAPON_TRAITS[topW].map(t=>rxChip(t, wC)).join('')}
-          </div>
-
-          <div style="height:1px;background:#182838;margin:18px 0"></div>
-
-          <!-- セクション2: あなたの武器種特性 -->
-          <h4 style="color:var(--rx-primary);font-size:14px;margin:0 0 12px">あなたの武器種（行動）特性</h4>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
-            ${tagsWeapon.map((f,i)=>[f,['#7ab8e8','#5fb0a0','#d1a55b','#7a97d1'][i]]).map(([f,c])=>lockedTraitTile(f, c)).join('')}
-          </div>
-          <div style="position:relative;margin-top:26px">
-            ${lockBadge(wC)}
-            <div style="background:#0a1420;border:1px solid ${wC}50;border-radius:12px;padding:38px 18px 20px;text-align:center">
-              <h5 style="color:var(--rx-primary);font-size:15px;margin:0 0 10px">今すぐロックを解除</h5>
-              <p style="color:var(--rx-secondary);font-size:11.5px;line-height:1.8;margin:0 0 16px">フルレポートを取得して、あなたに隠された行動傾向を知りましょう。</p>
-              <button class="lock-cta" data-label="傾向"
-                style="width:100%;background:${wC};border:none;color:#fff;border-radius:8px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">
-                傾向のロックを解除
-              </button>
-              ${diagnosisVersion === 'ETI-2.0'
-                ? reportPreviewCard(wC, 'STYLE｜行動スタイル5軸', 'スタイル',
-                  `<div style="display:flex;flex-direction:column;gap:10px">
-                    <div style="margin-bottom:4px">${radarChart(ETI_V2_META.styleAxes.map(ax => STYLE_LABEL[ax]), ETI_V2_META.styleAxes.map(ax => results.style[ax]), wC, 150)}</div>
-                    ${rankStyleAxes(results.style).map(r => `
-                    <div>
-                      <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:3px"><span style="color:#b6c4bc">${STYLE_LABEL[r.axis]} — ${r.axis}</span><span style="color:${wC};font-weight:700">${Math.round(r.score)}</span></div>
-                      <div style="height:6px;background:#151120;border-radius:3px;overflow:hidden"><div style="width:${Math.round(r.score)}%;height:100%;border-radius:3px;background:linear-gradient(90deg, color-mix(in srgb, ${wC} 50%, #0c0a14), ${wC})"></div></div>
-                      <div style="font-size:9.5px;color:#6a95b8;line-height:1.6;margin-top:4px">${STYLE_BASE_DESC[r.axis]}</div>
-                    </div>`).join('')}
-                    <div style="font-size:10px;color:#6a95b8;margin-top:2px">5軸それぞれの実測値と、日常のどんな場面で強く出るかを、フルレポートで解説しています。</div>
-                  </div>`)
-                : reportPreviewCard(wC, `${topEl}×${topW}の判定根拠`, '判定根拠',
-                `<div style="font-size:11.5px;color:#a8ccec;line-height:1.9">
-                  ${ELEMENT_DESC[topEl]}<br><br>
-                  ${WEAPON_DESC[topW]}<br><br>
-                  <strong>因子タグ：</strong>${tagsElement.join('・')}<br>
-                  <strong>行動タグ：</strong>${tagsWeapon.join('・')}<br>
-                  これらのタグが、あなたのBig Fiveスコアのどの数値から、どういう計算式で導かれたか——判定の根拠を、数値付きでフルレポートに掲載しています。
-                </div>`)}
-              ${reportPreviewCard(wC, '強みと弱み（4領域）', '強み弱み',
-                `<div style="font-size:11.5px;color:#a8ccec;line-height:1.9">
-                  <strong>仕事・執筆：</strong>${topEl}×${topW}の傾向が、業務の進め方や成果の出し方にどう表れるか。<br>
-                  <strong>人間関係：</strong>相手との距離の取り方、信頼の築き方の傾向。<br>
-                  <strong>日常・自己管理：</strong>ストレスへの反応と、心身を保つための工夫。<br>
-                  <strong>探求・表現：</strong>興味の向かう先と、力を発揮しやすい領域。<br>
-                  4つの領域それぞれについて、強みとして活かせる点、注意すべき点を、具体的に解説します。
-                </div>`)}
-            </div>
-          </div>
-        </div>
-
-        <!-- BLOCK 4: 国家（価値観） -->
-        <div style="background:#0c0a14;border:1px solid #182838;border-radius:12px;padding:20px;margin-bottom:14px">
-
-          <!-- セクション1: 国家が導く可能性 -->
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-            <span style="width:8px;height:8px;border-radius:50%;background:#c9a860;display:inline-block"></span>
-            <h4 style="color:color-mix(in srgb, var(--rx-primary) 82%, #c9a860);font-size:15px;margin:0">国家が導くあなたの可能性</h4>
-          </div>
-          ${resultFigure('seven-nations-compass', '国家が示す価値観の星環コンパス')}
-          <p style="color:var(--rx-secondary);font-size:12px;line-height:1.95;margin:0 0 10px">
-            ${nationText}
-          </p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px">
-            ${NATION_TRAITS[topNat].map(t=>rxChip(t, '#c9a860', 'var(--rx-nation)')).join('')}
-          </div>
-
-          <div style="height:1px;background:#182838;margin:18px 0"></div>
-
-          <!-- セクション2: あなたの価値観特性 -->
-          <h4 style="color:var(--rx-primary);font-size:14px;margin:0 0 12px">あなたの価値観特性</h4>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
-            ${tagsNation.map((f,i)=>[f, SCHWARTZ_VALUE[f] || ['#c9a860','#3a7ab0','#5fb0a0','#d17a52'][i]]).map(([f,c])=>lockedTraitTile(f, c)).join('')}
-          </div>
-          <div style="position:relative;margin-top:26px">
-            ${lockBadge('#c9a860')}
-            <div style="background:#0a1420;border:1px solid #c9a86050;border-radius:12px;padding:38px 18px 20px;text-align:center">
-              <h5 style="color:var(--rx-primary);font-size:15px;margin:0 0 10px">今すぐロックを解除</h5>
-              <p style="color:var(--rx-secondary);font-size:11.5px;line-height:1.8;margin:0 0 16px">フルレポートを取得して、あなたの価値観が導く生き方を知りましょう。</p>
-              <button class="lock-cta" data-label="価値観"
-                style="width:100%;background:#c9a860;border:none;color:#0a1420;border-radius:8px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">
-                価値観のロックを解除
-              </button>
-              ${(() => {
-                const previewNames = diagnosisVersion === 'ETI-2.0'
-                  ? ['ソラナミ','カゲツキ','ヒカリノ','トワユキ','ミズカゲ','ホシオト','ツキノワ','ユキシズ']
-                  : ['ソラナミ','カゲツキ','ヒカリノ','トワユキ','ミズカゲ','ホシオト','ツキノワ'];
-                const previewScores = diagnosisVersion === 'ETI-2.0'
-                  ? [62,45,70,38,55,48,66,52]
-                  : [62,45,70,38,55,48,66];
-                const nationCountLabel = diagnosisVersion === 'ETI-2.0' ? '8国家' : '7国家';
-                return reportPreviewCard('#c9a860', '価値観の深層', '価値観',
-                  `<div style="display:flex;flex-direction:column;gap:8px">
-                    <div style="margin-bottom:4px">${radarChart(previewNames.map(()=>'●●'), previewScores, '#c9a860', 150)}</div>
-                    ${previewNames.map((dummy,i)=>`
-                    <div>
-                      <div style="display:flex;align-items:center;gap:8px">
-                        <span style="width:80px;font-size:10px;color:#6a90a8;filter:blur(2.2px)">${dummy}</span>
-                        <div style="flex:1;height:6px;background:#1c1830;border-radius:3px;overflow:hidden"><div style="width:${previewScores[i]}%;height:100%;background:#c9a860"></div></div>
-                      </div>
-                    </div>`).join('')}
-                    <div style="font-size:10px;color:#6a95b8;margin-top:2px">${nationCountLabel}全ての価値観スコアと、シュワルツの基本的価値観理論に基づく解説、そして${topNat}という結果に至った根拠を、フルレポートに掲載しています。</div>
-                  </div>`);
-              })()}
-            </div>
-          </div>
-        </div>
-
-        <!-- 無料/有償 比較表 -->
-        <div style="background:linear-gradient(135deg,${elC}12,#0c0a14);border:1px solid ${elC}35;border-radius:12px;padding:18px;margin-bottom:14px">
-          <div style="font-size:11px;letter-spacing:2px;color:#6a90b0;text-transform:uppercase;margin-bottom:12px">今、あなたが見ているもの</div>
-          <div style="display:flex;flex-direction:column;gap:9px">
-            ${[
-              ['元素・武器・国家の判定結果', true],
-              ['近しいキャラクター1名', true],
-              ['なぜ似ているかの簡易な理由', true],
-              ['Big Five 5因子の詳細スコアと相互作用', false],
-              [diagnosisVersion === 'ETI-2.0' ? 'STYLE｜行動・関わり方の分析（全5軸）' : 'STYLE｜行動・関わり方の分析（動機・反応傾向）', false],
-              ['価値観10次元の全スコアと強み・弱み', false],
-              ['近しいキャラクター4名、それぞれの一致理由', false],
-              ['判定根拠（なぜその組み合わせになったか）', false],
-            ].map(([label,unlocked])=>`
-              <div style="display:flex;align-items:center;gap:10px">
-                <span style="width:18px;height:18px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;background:${unlocked?elC:'#182838'};color:${unlocked?'#fff':'#4a6580'}">${unlocked?'✓':'🔒'}</span>
-                <span style="font-size:12px;color:${unlocked?'var(--rx-primary)':'#8a80a8'}">${label}</span>
-              </div>`).join('')}
-          </div>
-          <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid ${elC}25;font-size:11px;color:#6a90a8">
-            今わかっているのは、あなたという人のごく一部です。
-          </div>
-        </div>
-
-        <!-- 統一CTA -->
-        <div style="background:linear-gradient(135deg,${elC}1c,#08101a);border:1px solid ${elC}45;border-radius:14px;padding:26px 24px;text-align:center">
-          <div style="font-size:10px;color:#c0a860;letter-spacing:2px;margin-bottom:10px">UNLOCK EVERYTHING</div>
-          <h3 style="color:var(--rx-primary);font-size:17px;margin:0 0 10px;letter-spacing:1px;line-height:1.6">あなたの元素と武器種と国家についての<br>全てを解放</h3>
-          <p style="color:var(--rx-secondary);font-size:12px;line-height:1.85;margin:0 0 20px">ここまでは、あなたという人の輪郭だけです。その先にあるものを、確定的なロジックで解き明かします。</p>
-
-          <div style="background:#0c0a14;border:1px solid ${elC}30;border-radius:10px;padding:18px 18px;margin-bottom:20px;text-align:left">
-            <div style="font-size:11px;color:var(--rx-gold);letter-spacing:2px;margin-bottom:14px">ご利用いただける内容</div>
-            ${[
-              ['Big Five 全5因子の詳細スコア','数値だけでなく、因子同士の相互作用まで解説'],
-              diagnosisVersion === 'ETI-2.0'
-                ? ['STYLE｜行動・関わり方の分析','5軸すべての実測値と、人との距離感・動機・反応傾向の解説']
-                : ['STYLE｜行動・関わり方の分析','人との距離感、動機、反応傾向、状況によるスタイルの変化'],
-              diagnosisVersion === 'ETI-2.0'
-                ? ['価値観の深層','8国家の価値観スコア全て、なぜその国家に至ったかの根拠']
-                : ['価値観の深層','7国家の価値観スコア全て、なぜその国家に至ったかの根拠'],
-              [`${topEl}×${topW}の判定根拠`,'なぜその組み合わせに至ったか、スコアから解説'],
-              ['近しいキャラクター4名の一致理由','Big Five類似度・元素・武器・国家、それぞれの一致点を根拠つきで解説'],
-              ['強みと弱み（4領域）','仕事・人間関係・日常・探求における傾向'],
-            ].map(([t,d])=>`
-              <div style="display:flex;gap:10px;margin-bottom:12px;align-items:flex-start">
-                <span style="color:var(--rx-gold);font-size:13px;flex-shrink:0;margin-top:1px">✓</span>
-                <div>
-                  <div style="color:var(--rx-primary);font-size:13px;font-weight:600;margin-bottom:3px">${t}</div>
-                  <div style="color:var(--rx-tertiary);font-size:11px;line-height:1.6">${d}</div>
-                </div>
-              </div>`).join('')}
-          </div>
-
-          <div id="lockPrice" style="font-size:28px;font-weight:700;color:#eee0c0;margin-bottom:18px">¥1,000</div>
-          <button id="lockUnlockAllBtn"
-            style="width:100%;background:linear-gradient(90deg,${elC},${wC});border:none;color:#fff;border-radius:8px;padding:14px;font-size:14px;cursor:pointer;letter-spacing:2px;font-weight:600;font-family:inherit">
-            全てのロックを解除する →
-          </button>
-          <p style="text-align:center;color:#c0a860;font-size:11px;margin-top:8px;font-weight:600">
-            ${diagnosisVersion === 'ETI-2.0' ? '✓ 登録不要。お支払いの後、すぐにお読みいただけます。' : '✓ 決済完了後、自動的にレポートページへ移動します。'}
-          </p>
-          ${diagnosisVersion === 'ETI-2.0' ? '<p data-purchase-link-note style="text-align:center;color:var(--rx-tertiary);font-size:11px;line-height:1.7;margin-top:4px">お支払いの後、レポートのリンク（URL）が発行されます。そのリンクからいつでも読めて、マイページにも登録できます。</p>'
-            + '<p style="text-align:center;margin:6px 0 0"><a href="/report_sample.html#from=result" data-buy-sample="analysis" style="color:var(--rx-tertiary);font-size:11.5px">解析レポートのサンプルを見る</a></p>' : ''}
-          ${completeAnalysisFoldHtml(diagnosisVersion === 'ETI-2.0' && results.raw && results.raw.meta ? results.raw.meta.itemSetVersion : null, diagnosisVersion, elC)}
-        </div>
-      </div>
-
-      <!-- 診断記録（結果ページの末尾・1か所だけ）。押すまでログインもサーバー保存も開始しない（ログイン済みでも自動保存しない）。
-           表示時に行うのは、ログイン状態・登録状態・「この結果がすでに保存済みか」の読み取りだけ。
-           確認が済むまでは中立の1行だけを出し、済んだら1回だけ描画する。登録・ログイン・同意・保存の後も、
-           マイページへ自動で移動せず、このカードの中で「保存しました」を示す。 -->
-      <section id="recordCard" class="rs-card" style="--el:${elC}" data-state="pending" aria-live="polite">
-        <p class="rs-pending">診断記録の状態を確認しています</p>
-      </section>
-
-      <div style="text-align:center;margin:-4px 0 18px">
-        <button id="copyUrlBtn" type="button"
-          style="background:none;border:none;color:#7098b8;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-family:inherit;padding:6px 8px">結果のURLをコピー</button>
-      </div>
-
-      ${diagnosisVersion === 'ETI-2.0' ? '<p id="resumeNote" class="resume-note" role="note" hidden>この診断結果は、ブラウザの履歴からもう一度開けます。</p>' : ''}
-      <div style="display:flex;gap:10px">
-        <button onclick="startNewDiagnosisV2()"
-          style="flex:1;background:transparent;border:1px solid #1e3448;color:#6a90b0;border-radius:8px;padding:12px;font-size:13px;cursor:pointer;font-family:inherit">
-          もう一度診断する
-        </button>
-        <button onclick="setPhase('basis')"
-          style="flex:1;background:transparent;border:1px solid #1e3448;color:#6a90b0;border-radius:8px;padding:12px;font-size:13px;cursor:pointer;font-family:inherit">
-          理論を見る
-        </button>
-      </div>
-    </section>`;
+            </div>`,
+  };
+  window.__etiView = view;
+  window.__lastResultCode = shortCode;
+  root.innerHTML = EtiUi.resultHtml(view);
   // ロックパターンの CTA 配線。ETI v2：サーバーが作る Checkout（ゲスト購入・登録不要）。販売停止中（COMPLETE_SALES_OPEN）は「準備中」。
   // 旧版（legacy-v1）の結果：解析レポート ¥1,000 だけ、旧 Payment Link で販売する（2026-10-29 再開。完全解析は販売しない）。
   //   本番のドメインで、販売が開いているときだけ。Preview・ほかのドメインでは、実際の決済に進ませない（「準備中」）。
@@ -2902,7 +2476,6 @@ function renderResult(root) {
   var guestFlow = !legacyResult && typeof EdGuestPurchase !== 'undefined';
   var salesOpenNow = typeof EdGuestPurchase !== 'undefined' && EdGuestPurchase.salesOpen();
   var v2SalesLocked = !salesOpenNow || !guestFlow;
-  var lockCtaBtns = root.querySelectorAll('.lock-cta');
   var lockUnlockAllBtn = root.querySelector('#lockUnlockAllBtn');
   function lockPending(btn) {
     btn.textContent = '解析レポート ¥1,000（準備中）';
@@ -2918,10 +2491,6 @@ function renderResult(root) {
   // 販売を閉じている・購入の部品（EdGuestPurchase）が無い時は、¥1,000 のボタンを「準備中」にして押せなくする。
   //   販売中は、ボタンの押下を initReportPurchase（下）が受け持つ。購入状態（購入済みか）では導線を変えない（complete_13 以降）。
   //   initGuestPurchase は、戻る操作（bfcache）・更新エラー時のやり直しでだけ呼ばれる（最初の描画では呼ばれない）
-  lockCtaBtns.forEach(function(btn) {
-    if (legacyResult) { if (legacyBuyOpen) lockLegacyOpen(btn); else lockPending(btn); return; }
-    if (v2SalesLocked) { lockPending(btn); return; }
-  });
   if (lockUnlockAllBtn) {
     if (legacyResult) {
       if (legacyBuyOpen) lockLegacyOpen(lockUnlockAllBtn); else lockPending(lockUnlockAllBtn);
@@ -2935,13 +2504,34 @@ function renderResult(root) {
     lockUnlockAllBtn.insertAdjacentElement('afterend', gm);
   }
   // 解析レポート ¥1,000・完全解析 ¥3,000（complete_13）：ログイン・この端末の購入の有無で、価格・導線を変えない
-  if (guestFlow) initReportPurchase(root, shortCode, { lockCtaBtns: lockCtaBtns, lockUnlockAllBtn: lockUnlockAllBtn, who: typeName(topEl, topW) + ' / ' + typeCode(topEl, topW, topNat) });
+  //   章の4つの行（.lock-cta）は説明パネルを開くだけで、決済には進まない（ETI 最終仕様 §5）。決済へ進むのはパネルの #lockUnlockAllBtn だけ
+  var placeScope = 'res:' + edShortHash(shortCode);
+  if (guestFlow) initReportPurchase(root, shortCode, { lockCtaBtns: [], lockUnlockAllBtn: lockUnlockAllBtn, who: view.name + ' / ' + view.code });
+  var ownRun = 0;
+  var etiPage = EtiUi.initResult(root, view, {
+    read: function (product, chapter, from) { edReadOwned(product, chapter, from); },
+    recheck: function () { checkOwn(); },
+  });
+  window.__etiPlace = function (complete) { etiPage.place(placeScope, complete); };
+  // 購入済みか：表示の案内だけに使う（権利はサーバーが開くたびに確かめる）。確かめる前は「対象を確認中」とし、購入の案内を先に出さない
+  function checkOwn() {
+    var run = ++ownRun;
+    if (!view.v2 || (resultIsFresh && !window.__etiCameBack)) { etiPage.own({ analysis: 'none', complete: 'none' }); return; }
+    etiPage.own({ analysis: 'checking', complete: 'checking' });
+    edOwnership(shortCode).then(function (o) { if (run === ownRun) etiPage.own(o); });
+  }
+  checkOwn();
+  window.__etiRecheck = checkOwn;
   if (diagnosisVersion === 'ETI-2.0') setupResumeLink(root, shortCode);
   // シェアボタンのイベント設定（直接2択）
   var saveImgBtn = root.querySelector('#saveImgBtn');
   if (saveImgBtn) {
     saveImgBtn.onclick = function() {
-      saveShareImage(topEl, topW, top1.name, top1.match);
+      var m = root.querySelector('#saveImgMsg');
+      if (m) m.textContent = '';
+      Promise.resolve().then(function () { return saveShareImage(topEl, topW, top1.name, top1.match); }).catch(function () {
+        if (m) m.textContent = '画像を保存できませんでした。もう一度お試しください。';
+      });
     };
   }
   function shareCharIdx() {
@@ -3133,7 +2723,7 @@ function renderResult(root) {
         // 同じページに留まる。マイページは任意の副導線
         html = label + '<p class="rs-done-head" role="status">✓ 診断記録に保存しました</p>'
           + '<p class="rs-text">' + (state === 'just_saved' ? 'このまま、結果の続きをご覧いただけます。' : 'この結果は、すでに診断記録に残っています。') + '</p>'
-          + (fromSc ? '<a class="rs-link rs-quiet" href="/seien#/' + (scBack ? 'connect' : 'me') + '" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'});try{sessionStorage.removeItem(\'sc_eti_return\')}catch(e){}">' + (scBack ? 'つながりへ戻る' : '私のページで見る') + ' <span class="arw">→</span></a>'
+          + (fromSc ? '<a class="rs-link rs-quiet" data-sc-back="' + (scBack ? 'つながりに戻る' : '私のページに戻る') + '" href="/seien#/' + (scBack ? 'connect' : 'me') + '" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'});try{sessionStorage.removeItem(\'sc_eti_return\')}catch(e){}">' + (scBack ? 'つながりへ戻る' : '私のページで見る') + ' <span class="arw">→</span></a>'
             : '<a class="rs-link rs-quiet" href="/mypage.html" onclick="trackEvent(\'mypage_entry_click\',{entry_point:\'result\'})">マイページで確認する <span class="arw">→</span></a>');
       } else if (state === 'saving') {
         html = label + '<p class="rs-text">この結果を、診断記録に残しています。</p>'
@@ -3159,6 +2749,7 @@ function renderResult(root) {
           + '<button type="button" class="rs-btn" id="recordSaveBtn">' + (state === 'unsaved_required' ? '登録を完了して診断記録に保存する' : 'この結果を診断記録に保存する') + '</button>';
       }
       recordCard.setAttribute('data-state', state);
+      recordCard.__scBack = fromSc;
       recordCard.innerHTML = html;
       if (legacyBox) recordCard.appendChild(legacyBox); // 引き継ぎの表示は、カードの描き直しで消さない
       if (!isV2Record && (state === 'saved' || state === 'just_saved' || state === 'registered')) runLegacyHandoff();
@@ -3172,6 +2763,7 @@ function renderResult(root) {
         }
         onRecordSaveClick(state);
       };
+      EtiUi.syncQuick(state, recordCard);
       var recheck = recordCard.querySelector('#recordRecheckBtn');
       if (recheck) recheck.onclick = function () { recheck.disabled = true; decideRecordState(); };
       var authBox = recordCard.querySelector('#recordAuth');
@@ -3355,52 +2947,9 @@ function completeAnalysisFoldHtml(itemSetVersion, diagnosisVersion, elColor) {
   // 完全解析の適格性：旧版（element-v1）など、46ページ生成の入力契約を満たさない結果には折りたたみ自体を出さない
   var elig = CA ? CA.completeEligibility({ diagnosisVersion: diagnosisVersion, itemSetVersion: itemSetVersion, answersComplete: !!itemSetVersion }) : { eligible: false };
   if (!elig.eligible) return '';
-  var name = CA.previewStateName();
-  var st = CA.withEligibility(name ? CA.previewState(name, '') : CA.realState({ analysisKnown: false }), elig);
-  var key = CA.stateKey(st);
-  // 決済は未接続（2026-10-07）：価格は見せるが、ボタンは押せない「準備中」（href・決済イベントなし）
-  var offer = CA.pendingOfferFor(st);
-  var cta;
-  // 実データ（Preview の状態指定なし）：ゲスト購入の欄（js/guest-purchase.js。この端末の購入状態を確かめてから描く）
-  if (!name && diagnosisVersion === 'ETI-2.0' && typeof EdGuestPurchase !== 'undefined') {
-    // 全ての状態で同じ導線（ログイン・購入の有無で変えない）：完全解析 ¥3,000（目標の選択は共通の画面。js/report-purchase.js）
-    cta = '<div data-report-buy="complete">'
-      + '<button type="button" class="ca-fold-btn ca-fold-btn-buy" data-buy-complete aria-label="完全解析 ¥3,000（まだ見えていない輪郭を読む）"><span class="ca-buy-main">まだ見えていない輪郭を読む</span><span class="ca-buy-sub">¥3,000</span></button>'
-      + '<p class="ca-guest-msg" data-buy-msg role="status"></p>'
-      + '</div>';
-  } else if (offer) {
-    var isUp = offer.offer === 'upgrade_2000';
-    cta = CA.pendingButtonHtml(offer, 'ca-fold-btn')
-      + '<p class="ca-fold-note">完全解析は準備中です。現在はお申し込みいただけません。</p>';
-  } else if (key === 'complete_ready' || key === 'complete_generating') {
-    cta = '<p class="ca-fold-note">この記録の完全解析は購入済みです。マイページから開けます。</p>';
-  } else {
-    cta = '<p class="ca-fold-note">この結果の購入状態を確認できないため、完全解析の購入導線は表示していません。</p>';
-  }
-  // BEYOND THE RESULT：閉じた状態は予告だけ（¥3,000 の決済ボタンは出さない）。開いた後に、サンプルと申込の導線を出す
-  var elStyle = /^#[0-9a-fA-F]{3,8}$/.test(String(elColor || '')) ? ' style="--el:' + elColor + '"' : '';
-  // 閉じた状態でも、完全解析・全46ページ・¥3,000・サンプルへの入口が見える。サンプルのリンクは <details> の外に置く（開閉の操作と干渉しない）。
-  //   「その先を見る」（<details> の summary）を開くと、本文・MIRROR/HIDDEN SHAPE/MENTOR の図・申込が出る
-  return '<div class="ca-fold ca-reveal-wrap"' + elStyle + '>'
-    + '<div class="ca-reveal-teaser">'
-    + '<span class="ca-reveal-eyebrow">BEYOND THE RESULT｜この先にあるもの</span>'
-    + '<span class="ca-reveal-lead">まだ、ここには現れていない輪郭があります。<br>三つの人物像から、あなたをもう一段深く読む。</span>'
-    + '<span class="ca-reveal-lens">MIRROR・HIDDEN SHAPE・MENTOR</span>'
-    + '<span class="ca-reveal-price" data-complete-teaser-price>完全解析｜全46ページ｜¥3,000</span>'
-    + '<a class="ca-sample-link" href="/complete-sample.html#from=result" data-ca-sample data-buy-sample="complete"'
-    + ' onclick="if(typeof CompleteAnalysis!==\'undefined\')CompleteAnalysis.track(\'complete_sample_open\',{source:\'index\'})">'
-    + '<span class="ca-sample-icon" aria-hidden="true"></span><span class="ca-sample-text"><b>完全解析のサンプルを読む</b><small>実際の46ページから、8ページをそのまま抜き出しています</small></span><span class="ca-sample-go" aria-hidden="true">→</span></a>'
-    + '</div>'
-    + '<details class="ca-reveal" ontoggle="if(this.open&&typeof CompleteAnalysis!==\'undefined\')CompleteAnalysis.track(\'complete_details_open\',{source:\'index\',preview_dummy:' + (!!offer) + '})">'
-    + '<summary><span class="ca-reveal-more">その先を見る</span></summary>'
-    + '<div class="ca-fold-body">'
-    + '<div class="ca-reveal-stars" aria-hidden="true"><i></i><i></i><i></i></div>'
-    + '<p class="ca-body">この結果が示すのは、あなたの核となる一面です。</p>'
-    + '<p class="ca-body">完全解析では、<br>あなたと重なる人物、<br>まだ言葉になっていない内側の可能性、<br>これから借りられる力を、<br>三つの視点からひとつの輪郭へ結びます。</p>'
-    + (typeof EdLens !== 'undefined' ? EdLens.mapHtml({ color: elColor }) : '')
-    + '<p class="ca-reveal-pages">全46ページの完全解析</p>'
-    + cta
-    + '</div></details></div>';
+  // 価格・見本・申込は結果ページの2商品の比較（js/eti-ui.js）が持つ。ここは3つの視点の説明だけ
+  return '<p>完全解析では、あなたと重なる人物、まだ言葉になっていない内側の可能性、これから借りられる力を、三つの視点からひとつの輪郭へ結びます。</p>'
+    + (typeof EdLens !== 'undefined' ? EdLens.mapHtml({ color: elColor }) : '');
 }
 
 /* ゲスト購入（ETI v2・登録不要）：この端末の購入状態に合わせて、解析レポートの主導線と完全解析の欄を描く。
@@ -3433,6 +2982,8 @@ function edAccountPurchase(code) {
 }
 // 決済画面から戻った・戻る操作でページが復元された：購入の欄を必ず描き直す（未払いの決済は閉じてから。支払い済みなら反映される）
 var lastGuestPurchaseArgs = null;
+// 決済・見本から「戻る」で、描いたままの結果に戻った時：購入の状態を確かめ直す
+window.addEventListener('pageshow', function (e) { if (e.persisted && window.__etiRecheck && window.__phase === 'result') { window.__etiCameBack = true; window.__etiRecheck(); } });
 window.addEventListener('pageshow', function (e) {
   if (!e.persisted || !lastGuestPurchaseArgs || typeof EdGuestPurchase === 'undefined') return;
   var marked = EdGuestPurchase.consumeCheckoutMark();
@@ -3498,6 +3049,66 @@ function edResultContext(root, code) {
     });
   });
 }
+// この結果の購入の状態（表示だけ）：owned＝いま読める／hold＝確認中・停止中／none＝購入なし／unknown＝確かめられない
+//   ・ログイン中：本人のアカウントの権利（この結果）と、登録したレポート（この記録）
+//   ・この端末：固有リンク（#r=）の記録に、この端末で購入したレポート
+//   ほかの人・ほかの記録の購入は数えない（サーバーが記録ごとに分けて返す）
+var edOwned = {};
+function edOwnership(code) {
+  var out = { analysis: 'none', complete: 'none' }, bad = false;
+  edOwned = {};
+  function put(k, state, open) {
+    if (state === 'active') { out[k] = 'owned'; edOwned[k] = open; }
+    else if ((state === 'suspended' || state === 'revoked' || state === 'hold') && out[k] !== 'owned') { out[k] = 'hold'; edOwned[k] = function () { location.assign('/mypage.html'); return Promise.resolve(true); }; }
+  }
+  function openUrl(call) {
+    return function () { return call().then(function (r) {
+      var u = r && r.ok && r.body && r.body.url;
+      if (typeof u !== 'string' || !/^\/(report\.html\?token=|api\/complete-status\?view=)/.test(u)) return false;
+      location.assign(u); return true;
+    }); };
+  }
+  var account = edAccountPurchase(code).then(function (a) {
+    if (!a) return null;
+    if (!a.known) { bad = true; return null; }
+    var st = a.state, toRecords = function () { location.assign('/mypage.html'); return Promise.resolve(true); };
+    if (st && (st.analysisAccess || st.analysisPurchased)) put('analysis', 'active', toRecords);
+    if (st && st.completeEntitlement) put('complete', st.completeEntitlement, toRecords);
+    var rec = edRecordFromUrl();
+    var recP = rec ? Promise.resolve(rec) : (typeof findSavedDiagnosisRecord === 'function'
+      ? findSavedDiagnosisRecord({ diagnosisVersion: 'ETI-2.0', itemSetVersion: ETI_V2_META.itemSetVersion, scoringVersion: ETI_V2_META.scoringVersion, diagnosisCode: code }).then(function (f) { return f.sessionId || null; }) : Promise.resolve(null));
+    return recP.then(function (id) {
+      if (!id || typeof EdBuy === 'undefined') return null;
+      return EdBuy.myReports().then(function (r) {
+        if (!r.ok) { bad = true; return; }
+        (r.body.reports || []).filter(function (x) { return x.record === id; }).forEach(function (x) { put(x.product, x.state, openUrl(function () { return EdBuy.myOpen(x.delivery); })); });
+      });
+    });
+  }).catch(function () { bad = true; });
+  var t = window.__edResumeToken;
+  var device = (!t || typeof EdBuy === 'undefined' || !EdBuy.deliveriesFor) ? Promise.resolve() : EdBuy.deliveriesFor(t).then(function (r) {
+    if (!r.ok) { bad = true; return; }
+    (r.body.purchases || []).filter(function (x) { return x.thisRecord; }).forEach(function (x) { put(x.product, x.link || x.state !== 'active' ? x.state : 'hold', openUrl(function () { return EdBuy.openLink(x.link, true); })); });
+  }).catch(function () { bad = true; });
+  return Promise.all([account, device]).then(function () {
+    if (bad) ['analysis', 'complete'].forEach(function (k) { if (out[k] === 'none') out[k] = 'unknown'; });
+    return out;
+  });
+}
+// 購入済みのレポートを開く。chapter は最初に見せる章（解析レポート 1〜6）
+function edReadOwned(product, chapter, btn) {
+  if (!edOwned[product]) return;
+  if (chapter) { try { sessionStorage.setItem('ed_report_ch_v1', String(chapter)); } catch (e) { /* 先頭から開くだけ */ } }
+  if (window.__etiPlace) window.__etiPlace(product === 'complete');
+  if (btn) EdNavBusy.hold(btn, 'レポートを開いています…');
+  edOwned[product]().catch(function () { return false; }).then(function (ok) {
+    if (!btn) return;
+    if (ok) { EdNavBusy.handoff(btn); return; }
+    EdNavBusy.release(btn);
+    var m = document.querySelector('[data-buy-msg]') || document.getElementById('guestAnalysisMsg');
+    if (m) m.textContent = 'レポートを開けませんでした。もう一度押すか、私の記録から開いてください。';
+  });
+}
 function edShortHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 function initReportPurchase(root, code, refs) {
   // 結果の納得度：いま診断を完了した結果だけ（共有リンク・保存した結果を開き直した時は出さない）
@@ -3538,7 +3149,7 @@ function initReportPurchase(root, code, refs) {
         if (!c) { EdNavBusy.release(btn); if (msgEl) msgEl.textContent = '購入の準備ができませんでした。通信を確かめて、もう一度押してください。'; return; }
         // マイページの記録（#rec=）から開いた結果：支払いの後、マイページに登録して戻る
         return B.start({ context: c, product: product, goal: goal, source: source, fromMypage: !!edRecordFromUrl() }).then(function (r) {
-          if (r.ok) { EdNavBusy.handoff(btn); return; }
+          if (r.ok) { if (window.__etiPlace) window.__etiPlace(product === 'complete'); EdNavBusy.handoff(btn); return; }
           if (r.error === 'in_progress') return; // 先の申込が決済画面へ移動中（押せない表示のまま）
           EdNavBusy.release(btn);
           if (!r.silent && msgEl) msgEl.textContent = B.errorText(r.error);
@@ -3570,7 +3181,7 @@ function initReportPurchase(root, code, refs) {
   }
   var cb = root.querySelector('[data-buy-complete]');
   if (cb) {
-    if (!open) { cb.disabled = true; cb.classList.add('is-pending'); cb.setAttribute('aria-disabled', 'true'); cb.innerHTML = '<span class="ca-buy-main">まだ見えていない輪郭を読む</span><span class="ca-buy-sub">¥3,000（準備中）</span>'; }
+    if (!open) { cb.disabled = true; cb.classList.add('is-pending'); cb.setAttribute('aria-disabled', 'true'); cb.textContent = '完全解析 3,000円（準備中）'; }
     else { prefetchOn(cb); cb.onclick = function () {
       B.track('complete_offer_click', { product: 'complete', state: 'open', source: 'result' });
       buy('complete', cb, root.querySelector('[data-buy-msg]'), 'result');
@@ -3578,6 +3189,7 @@ function initReportPurchase(root, code, refs) {
   }
   // 見本へ：同じタブで開く（戻ると、この結果の同じ位置へ）。at は開く章・ページ
   function openSample(product, at) {
+    if (window.__etiPlace) window.__etiPlace(product === 'complete');
     edResultContext(root, code).then(function (c) { location.assign(B.sampleHref(product, c, 'result', at)); });
   }
   root.querySelectorAll('[data-buy-sample]').forEach(function (a) {
@@ -3585,7 +3197,7 @@ function initReportPurchase(root, code, refs) {
       e.preventDefault();
       var product = a.getAttribute('data-buy-sample');
       B.track(product === 'complete' ? 'complete_sample_open' : 'analysis_sample_open', { source: 'result' });
-      edResultContext(root, code).then(function (c) { location.assign(B.sampleHref(product, c, 'result')); });
+      openSample(product, Number(a.getAttribute('data-at')) || undefined);
     });
   });
 }
@@ -3924,6 +3536,7 @@ function renderBasisV2(root, ACCENT) {
 // 呼び出し元（v2復元）はtry内にあるため、ここでの例外は外へ出さない（復元の成否に影響させない）。
 function revealRestoredResult() {
   try {
+  var placeId = window.EtiUi && window.__lastResultCode ? EtiUi.takePlace('res:' + edShortHash(window.__lastResultCode)) : null;
   var userMoved = false;
   var markMoved = function() { userMoved = true; };
   ['wheel', 'touchstart', 'keydown'].forEach(function(t) {
@@ -3935,6 +3548,9 @@ function revealRestoredResult() {
     var card = window.__edReturnToRecordCard ? document.getElementById('recordCard') : null;
     if (card) { card.scrollIntoView({ block: 'center', behavior: 'instant' }); return; }
     var root = document.getElementById('diagnosis-root');
+    // 決済の画面・見本から戻った時は、見ていた章へ
+    var place = placeId && document.getElementById(placeId);
+    if (place) { place.scrollIntoView({ block: 'start', behavior: 'instant' }); return; }
     if (root) root.scrollIntoView({ block: 'start' });
   };
   requestAnimationFrame(go);

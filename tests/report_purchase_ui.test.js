@@ -139,11 +139,13 @@ const RESULT_API = (extra) => Object.assign({
   'buy-context': [200, { context: CTX, summary: SUMMARY, eligible: { analysis: true, complete: true } }],
   'buy-summary': [200, { summary: SUMMARY, eligible: { analysis: true, complete: true } }],
   'guest-goals': [200, GOALS],
+  deliveries: [200, { purchases: [] }],
   buy: BUY_OK,
 }, extra || {});
 async function resultPage(opts = {}) {
   const p = await open('/result#r=' + RESUME, { ...opts, api: RESULT_API(opts.api) });
-  await p.waitForSelector('#lockUnlockAllBtn', { state: 'visible' });
+  await p.waitForSelector('[data-panel-open]', { state: 'visible' });
+  await p.waitForSelector('#lockUnlockAllBtn', { state: 'attached' });
   await p.waitForSelector('[data-buy-complete]', { state: 'attached' });
   // 完全解析の欄（折りたたみ）を開いておく
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
@@ -163,13 +165,15 @@ test('診断結果：A ¥1,000・B ¥3,000 を常に出し、A は購入対象�
   for (const signedIn of [false, true]) {
     const p = await resultPage({ signedIn });
     const html = await p.locator('body').innerText();
-    // 図の下の完全解析のボタン：「まだ見えていない輪郭を読む」と価格だけ（「完全解析　全46ページ」は出さない）
-    assert.deepEqual(await p.locator('[data-buy-complete] span').allInnerTexts(), ['まだ見えていない輪郭を読む', '¥3,000']);
+    // 2商品の比較：価格はそれぞれの見出しに、完全解析は「目標を選ぶ」から（ETI 最終仕様 §6）
+    assert.match(html, /解析レポート\s*1,000円[\s\S]*完全解析\s*3,000円/);
+    assert.equal((await p.locator('[data-buy-complete]').innerText()).trim(), '目標を選ぶ');
     // ブラウザの履歴・タブで自分の結果を見分けられる題名（元素×武器×国家・タイプ名）
     assert.match(await p.title(), /^診断結果 .+×.+×.+・.+（[A-Z]{4}-[A-Z]）｜元素診断$/);
-    assert.match(html, /解析レポートのサンプルを見る/);
+    assert.match(html, /解析レポートの見本を読む/);
     assert.doesNotMatch(html, /¥2,000|追加 ?¥|アップグレード/);
     await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+    if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
     await p.click('#lockUnlockAllBtn');
     await p.waitForURL(/checkout\.stripe\.com/);
     const buy = p.__calls.filter((c) => c.op === 'buy');
@@ -190,7 +194,7 @@ test('診断結果：A ¥1,000・B ¥3,000 を常に出し、A は購入対象�
 
 test('診断結果：B は共通の MENTOR 目標の選択を通ってから op=buy（目標は注文に固定）。購入前に「別商品・本文は含まれない」を示す。やめると決済しない', { skip: skip() }, async () => {
   const p = await resultPage();
-  assert.doesNotMatch(await p.locator('body').innerText(), /解析レポートの本文は含まれません/, '注釈を出さない（条件は決済画面で示す）');
+  assert.match(await p.locator('#eti-compare').innerText(), /通常版（解析レポート）は含みません/, '別商品であることを比較で示す');
   await p.click('[data-buy-complete]');
   await p.waitForSelector('.edb-dialog input[name="edb-goal"]');
   assert.doesNotMatch(await p.locator('.edb-dialog').innerText(), /解析レポートの本文は含まれません/);
@@ -220,7 +224,7 @@ test('診断結果：サンプルへは同じタブ・購入対象トークン�
   // 解析レポートのサンプル：診断結果から開くと、この診断結果の申込（解析レポート）に変わる（「無料で診断する」のままにしない）
   for (const product of ['analysis', 'complete']) {
     const r = await resultPage();
-    const link = r.locator(`[data-buy-sample="${product}"]`);
+    const link = r.locator(`#eti-compare [data-buy-sample="${product}"]`);
     assert.equal(await link.count(), 1, product);
     await link.click();
     await r.waitForURL(product === 'analysis' ? /report_sample/ : /complete-sample/);
@@ -311,10 +315,10 @@ test('サンプル：URL にもタブにも購入の対象が無い時は、端�
   }
 });
 
-test('戻る（bfcache）で押せる状態へ戻した完全解析のボタンは、2段の文言（span）のまま', { skip: skip() }, async () => {
+test('戻る（bfcache）で押せる状態へ戻した完全解析のボタンは、元の文言のまま', { skip: skip() }, async () => {
   const p = await resultPage();
   await p.evaluate(() => { const b = document.querySelector('[data-buy-complete]'); EdNavBusy.hold(b, '決済画面へ移動しています…'); EdNavBusy.release(b); });
-  assert.deepEqual(await p.locator('[data-buy-complete] span').allInnerTexts(), ['まだ見えていない輪郭を読む', '¥3,000']);
+  assert.equal((await p.locator('[data-buy-complete]').innerText()).trim(), '目標を選ぶ');
   await p.__ctx.close();
 });
 
@@ -889,77 +893,51 @@ test('マイページ：右上は未購入が1つでもあれば「アップグ�
 });
 
 // ================= A案：結果ページの表示順序・ロック解除は ¥1,000 へ直接・完全解析の予告
-test('A案：結果ページの表示順序（TOP3 → 共有 → 4ブロック → 比較表 → ¥1,000 → 完全解析 → 保存カード）。無料結果の区切り文言なし', { skip: skip() }, async () => {
+test('結果ページの順序（ETI 最終仕様 §1）：土台 → 人物 → 元素 → 保存・X → 4章 → 2商品 → 記録 → URL。章の行に ¥ の購入ボタンを並べない', { skip: skip() }, async () => {
   for (const width of [320, 390, 1280]) {
     const p = await resultPage({ width });
-    const y = (sel) => p.evaluate((s) => {
-      const el = typeof s === 'string' && s.startsWith('text:')
-        ? Array.from(document.querySelectorAll('*')).filter((e) => e.children.length === 0 && e.textContent.trim() === s.slice(5))[0]
-        : document.querySelector(s);
-      if (!el) return null;
-      return el.getBoundingClientRect().top + window.scrollY;
-    }, sel);
-    const order = {
-      top3: await y('text:あなたに響く元素'),
-      share: await y('#saveImgBtn'),
-      lock1: await y('.lock-cta'),
-      table: await y('text:今、あなたが見ているもの'),
-      unlock: await y('#lockUnlockAllBtn'),
-      beyond: await y('.ca-reveal-wrap'),
-      card: await y('#recordCard'),
-      copy: await y('#copyUrlBtn'),
-    };
-    for (const [k, v] of Object.entries(order)) assert.ok(v !== null, `${width}: ${k} がある`);
-    const seq = ['top3', 'share', 'lock1', 'table', 'unlock', 'beyond', 'card', 'copy'];
-    for (let i = 1; i < seq.length; i++) assert.ok(order[seq[i - 1]] < order[seq[i]], `${width}: ${seq[i - 1]} → ${seq[i]}`);
-    const text = await p.locator('body').innerText();
-    assert.doesNotMatch(text, /ここまでが無料診断の結果です/);
-    // 4ブロックの前に価格の案内文を置かない。各ロックボタンに価格を繰り返さない
-    assert.equal(await p.locator('[data-report-price-note]').count(), 0);
-    assert.doesNotMatch(text, /詳細な解析は、解析レポート/);
-    for (const t of await p.locator('.lock-cta').allInnerTexts()) assert.doesNotMatch(t, /¥/);
-    // 共有は二つの主要アクションのまま。URL のコピーは大きなボタンではなく小さな文字リンク（末尾の保存カードの下）
+    const seq = ['.er-base', '.er-mirror', '.er-top3', '#saveImgBtn', '#recordQuick', '#eti-ch-1', '#eti-ch-2', '#eti-ch-3', '#eti-ch-4', '#eti-compare', '.ca-reveal-wrap', '#recordCard', '#copyUrlBtn'];
+    await p.locator('#recordQuick').waitFor();
+    const ys = await p.evaluate((l) => l.map((q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect().top + window.scrollY : null; }), seq);
+    ys.forEach((v, i) => { assert.ok(v !== null, `${width}: ${seq[i]} がある`); if (i) assert.ok(ys[i - 1] < v, `${width}: ${seq[i - 1]} → ${seq[i]}`); });
+    assert.equal(await p.locator('.lock-cta').count(), 4, '有料への行は各章に1つ');
     assert.equal(await p.locator('#saveImgBtn').isVisible(), true);
     assert.equal(await p.locator('#tweetShareBtn').isVisible(), true);
-    assert.ok((await p.locator('#copyUrlBtn').evaluate((b) => parseFloat(getComputedStyle(b).fontSize))) <= 12);
-    assert.equal(await p.locator('#copyUrlBtn').evaluate((b) => getComputedStyle(b).borderTopWidth), '0px');
     assert.equal(await noScroll(p), true, `${width}: 横にはみ出さない`);
     assert.deepEqual(p.__errors, []);
     await p.__ctx.close();
   }
 });
 
-test('A案：各ブロックの「ロックを解除」は ¥1,000 の解析レポートの購入へ直接進む（選択モーダルを出さない）', { skip: skip() }, async () => {
+test('章の行を押しても決済・購入対象の作成は始まらない。同じ説明パネルが開き、購入は1つのボタンから（解析レポートだけ・目標は送らない）', { skip: skip() }, async () => {
   const p = await resultPage();
-  const n = await p.locator('.lock-cta').count();
-  assert.ok(n >= 4, '4つのロックブロック');
-  await p.waitForFunction(() => !document.querySelector('.lock-cta').disabled);
+  for (let i = 0; i < 4; i++) {
+    await p.locator('.lock-cta').nth(i).click();
+    await p.locator('#etiPanel[open]').waitFor();
+    assert.match(await p.locator('#etiPanel').innerText(), /4つのロックは、1回の購入ですべて読めます。完全解析は別商品です。/);
+    assert.equal(p.__calls.filter((c) => c.op === 'buy' || c.op === 'buy-context').length, 0, '開くだけでは何も始まらない');
+    await p.locator('.er-back').click();
+    await p.waitForFunction(() => !document.querySelector('#etiPanel').open);
+  }
   await p.locator('.lock-cta').nth(1).click();
+  await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/);
-  assert.equal(await p.locator('.edb-dialog').count(), 0, '商品の選択モーダルを出さない');
   const buy = p.__calls.filter((c) => c.op === 'buy');
   assert.equal(buy.length, 1);
   assert.equal(buy[0].body.product, 'analysis');
-  assert.equal(buy[0].body.source, 'result_lock');
   assert.ok(!('goal' in buy[0].body), '完全解析の目標は送らない');
   await p.__ctx.close();
 });
 
-test('A案：完全解析は閉じた状態でも、¥3,000・全46ページ・MIRROR/HIDDEN SHAPE/MENTOR・サンプルへの入口が見える。サンプルは details の外で、開閉と干渉しない', { skip: skip() }, async () => {
+test('完全解析のカード：3,000円・全46ページ・見本・別商品の説明が折りたたみの外に見える。3つの視点は展開で読める', { skip: skip() }, async () => {
   const p = await resultPage();
   await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = false; }));
   const wrap = p.locator('.ca-reveal-wrap');
-  const teaser = await wrap.locator('.ca-reveal-teaser').innerText();
-  for (const t of ['完全解析｜全46ページ｜¥3,000', 'MIRROR・HIDDEN SHAPE・MENTOR', '完全解析のサンプルを読む']) assert.ok(teaser.includes(t), t);
-  assert.equal(await p.locator('details.ca-reveal [data-ca-sample]').count(), 0);
-  assert.equal(await wrap.locator('[data-buy-complete]').isVisible(), false, '決済ボタンは閉じている間は見えない');
-  // サンプルのリンクは summary の中にない（リンクの操作が展開の操作と干渉しない）
-  assert.equal(await p.locator('summary [data-ca-sample], summary a').count(), 0);
-  assert.equal(await p.locator('details.ca-reveal').evaluate((d) => d.open), false);
+  const text = await wrap.innerText();
+  for (const t of ['完全解析', '3,000円', '税込・買い切り', '全46ページから8ページを読む', '通常版（解析レポート）は含みません', '目標を選ぶ']) assert.ok(text.includes(t), t);
+  assert.equal(await p.locator('summary a').count(), 0);
   await p.locator('details.ca-reveal > summary').click();
-  assert.equal(await p.locator('details.ca-reveal').evaluate((d) => d.open), true);
-  await wrap.locator('[data-buy-complete]').waitFor({ state: 'visible' });
-  // ¥3,000 は独立した商品：押すと目標の選択（共通の画面）→ 完全解析の購入
+  assert.equal(await wrap.locator('.edl-legend .edl-item').count(), 3);
   await wrap.locator('[data-buy-complete]').click();
   await p.locator('.edb-dialog input[name="edb-goal"]').first().waitFor();
   await p.__ctx.close();
@@ -969,6 +947,7 @@ test('A案：完全解析は閉じた状態でも、¥3,000・全46ページ・M
 const BTN_LABEL = '決済画面へ移動しています…';
 async function clickAnalysis(p) {
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.click('#lockUnlockAllBtn');
 }
 async function assertReusable(p) {
@@ -1051,11 +1030,13 @@ test('計測：section_reached_about は、紹介セクションに届いた時�
 test('遅延：指が触れた時点で購入対象の取得を始め、押した後は待たずに op=buy へ（取得は1回だけ）', { skip: skip() }, async () => {
   const p = await resultPage({ api: { 'buy-context': () => [200, { context: CTX, summary: SUMMARY, eligible: { analysis: true, complete: true } }] } });
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  await p.locator('[data-panel-open]').click();
   // 指が触れた（pointerdown）だけで、購入対象の取得が始まる
   await p.locator('#lockUnlockAllBtn').dispatchEvent('pointerdown');
   await p.waitForTimeout(300);
   const before = p.__calls.filter((c) => c.op === 'buy-context').length;
   assert.equal(before, 1, '押す前に取得を始める');
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.click('#lockUnlockAllBtn');
   await p.waitForURL(/checkout\.stripe\.com/);
   assert.equal(p.__calls.filter((c) => c.op === 'buy-context').length, 1, '取得は1回だけ（押した時に取り直さない）');

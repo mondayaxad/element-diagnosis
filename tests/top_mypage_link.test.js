@@ -34,20 +34,20 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-test('トップ右上：読み込み時から「マイページ」。/mypage.html・既存の mypage_entry_click（1回だけ）・44px 以上・診断をはじめるより控えめ・横スクロールなし', { skip: skip() }, async () => {
+test('トップ右上：読み込み時から「私の記録」。/mypage.html・既存の mypage_entry_click（1回だけ）・44px 以上・診断をはじめるより控えめ・横スクロールなし', { skip: skip() }, async () => {
   for (const width of [320, 390, 1280]) {
     const ctx = await browser.newContext({ viewport: { width, height: 800 } });
     const p = await ctx.newPage();
     await p.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
     await p.addInitScript(() => { window.__ev = []; window.gtag = (...a) => { if (a[0] === 'event') window.__ev.push(a[1]); }; });
     await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
-    const a = p.locator('#top .hero-mypage');
+    const a = p.locator('#top .en-head a');
     assert.equal(await a.count(), 1);
     assert.equal(await a.isVisible(), true, '読み込み時から見える ' + width);
     assert.equal(await a.getAttribute('href'), '/mypage.html');
-    assert.match(await a.innerText(), /マイページ/);
+    assert.match(await a.innerText(), /私の記録/);
     const got = await p.evaluate(() => {
-      const el = document.querySelector('#top .hero-mypage');
+      const el = document.querySelector('#top .en-head a');
       const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       return { w: r.width, h: r.height, right: r.right, top: r.top, pos: cs.position, bg: cs.backgroundColor, border: cs.borderTopWidth,
         vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth };
@@ -59,7 +59,7 @@ test('トップ右上：読み込み時から「マイページ」。/mypage.htm
     assert.equal(got.border, '0px');
     assert.ok(got.sw <= got.vw, '横スクロールなし ' + width);
     // 計測：既存のイベントを1回だけ（遷移は止めて数える）
-    await p.evaluate(() => document.querySelector('#top .hero-mypage').addEventListener('click', (e) => e.preventDefault()));
+    await p.evaluate(() => document.querySelector('#top .en-head a').addEventListener('click', (e) => e.preventDefault()));
     await a.click();
     const ev = await p.evaluate(() => window.__ev);
     assert.deepEqual(ev.filter((e) => /mypage/.test(e)), ['mypage_entry_click']);

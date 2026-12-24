@@ -210,20 +210,20 @@
       st.textContent = '.ed-fit{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px 14px 12px;margin:0 0 18px;text-align:center}'
         + '.ed-fit-q{margin:0 0 10px;font-size:13px;opacity:.9}'
         + '.ed-fit-row{display:flex;justify-content:center;gap:8px}'
-        + '.ed-fit-row button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}'
+        + '.ed-fit-row button{width:48px;height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}'
         + '.ed-fit-row button:hover,.ed-fit-row button:focus-visible{border-color:currentColor;outline:none}'
         + '.ed-fit-row button[aria-pressed="true"]{background:rgba(255,255,255,.18);border-color:currentColor}'
         + '.ed-fit-row button:disabled{cursor:default}'
-        + '.ed-fit-labels{display:flex;justify-content:space-between;max-width:232px;margin:6px auto 0;font-size:10.5px;opacity:.65}'
+        + '.ed-fit-labels{display:flex;justify-content:space-between;max-width:272px;margin:6px auto 0;font-size:12.5px;opacity:.8}'
         + '.ed-fit-thanks{margin:8px 0 0;font-size:12px;opacity:.75}';
       document.head.appendChild(st);
     }
     var box = document.createElement('div');
     box.className = 'ed-fit';
-    box.innerHTML = '<p class="ed-fit-q">この結果は、どのくらいあなたに当てはまりましたか？</p>'
+    box.innerHTML = '<p class="ed-fit-q">この結果は自分に近いですか？ <small>任意</small></p>'
       + '<div class="ed-fit-row" role="group" aria-label="当てはまる度合い（1〜5）">'
       + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-fit="' + n + '" aria-pressed="false">' + n + '</button>'; }).join('')
-      + '</div><div class="ed-fit-labels"><span>当てはまらない</span><span>とても当てはまる</span></div>'
+      + '</div><div class="ed-fit-labels"><span>1 遠い</span><span>近い 5</span></div>'
       + '<p class="ed-fit-thanks" hidden>ご回答ありがとうございます。</p>';
     box.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-fit]') : null;

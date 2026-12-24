@@ -290,6 +290,8 @@
   function linkUrl(token) { return global.location.origin + '/report-link#t=' + token; }
   function rememberLink(token) { if (TOKEN_RE.test(String(token || ''))) session(function (s) { s.setItem(LINK_KEY, token); }); }
   function rememberedLink() { var t = session(function (s) { return s.getItem(LINK_KEY); }); return TOKEN_RE.test(String(t || '')) ? t : null; }
+  // この端末で購入したレポートのうち、開いている診断結果（固有リンクの秘密値）のもの
+  function deliveriesFor(resume) { return call('deliveries', { resume: resume }); }
   function openLink(token, open) { return call('link-open', { token: token, open: !!open }); }
   // マイページへの登録：秘密値はこのタブの sessionStorage にだけ置き、マイページ（ログインの後も含む）で登録する
   function startRegister(token, source, opts) {
@@ -408,7 +410,7 @@
     yen: yen, esc: esc, salesOpen: salesOpen, track: track, call: call, errorText: errorText,
     contextFromResume: contextFromResume, contextFromRecord: contextFromRecord, summary: summary, contextOk: contextOk,
     legalLinksHtml: legalLinksHtml, sampleHref: sampleHref, readFragment: readFragment, start: start, returnPath: returnPath, goalDialog: goalDialog, goalScope: goalScope,
-    linkUrl: linkUrl, rememberLink: rememberLink, rememberedLink: rememberedLink, openLink: openLink,
+    linkUrl: linkUrl, rememberLink: rememberLink, rememberedLink: rememberedLink, openLink: openLink, deliveriesFor: deliveriesFor,
     startRegister: startRegister, takeRegisterIntent: takeRegisterIntent, peekRegisterIntent: peekRegisterIntent, peekRegisterToken: peekRegisterToken, registerIntentAt: registerIntentAt, markBuyFromMypage: markBuyFromMypage, clearBuyFromMypage: clearBuyFromMypage, takeBuyFromMypage: takeBuyFromMypage, register: register,
     copyText: copyText, myReports: myReports, myOpen: myOpen, myRegenerate: myRegenerate, accountToken: accountToken,
   };
