@@ -1177,3 +1177,23 @@ test('GA4 purchase：支払いから3時間以内なら、決済から戻った�
   assert.match(src('jagan/report.mjs'), /if \(fresh \|\| recentlyPaid\(r\.body\.report\)\) trackPurchase\(token, 'report'/);
   assert.match(src('jagan/dipper.mjs'), /if \(fresh \|\| recentlyPaid\(r\.body\.report\)\) trackPurchase\(token, 'complete'/);
 });
+
+// ETI 最終仕様（2026-12-24）図13：各テーマの無料の発見の後に、通常版の入口を1つだけ置く。章の名前は解析レポートの実際の見出し
+test('T47 邪眼：テーマごとの入口は1つ・章の名前は解析レポートに実在・無料の本文は残る・一致度は何との近さかを書く', () => {
+  const r = run(VARIED());
+  const before = renderResultPage(r, BUNDLE), html = renderResultPage(r, BUNDLE, { chapters: true }), report = renderReport(r, BUNDLE);
+  const chapters = [...html.matchAll(/data-jagan-chapter="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(chapters, ['近しいファトゥス', 'あなたの深淵', '不安と距離', '行動のくせ', '他者との向き合い']);
+  for (const c of chapters) assert.match(report, new RegExp(`<h2 class="rp-h2"[^>]*>${c} —`), c);
+  assert.equal((html.match(/data-buy disabled/g) || []).length, 6, '章5つ＋まとめ1つ');
+  assert.equal((html.match(/data-buy="complete"/g) || []).length, 1);
+  assert.equal((report.match(/class="rp-no"/g) || []).length, 6, '全6章');
+  // 無料の本文は1文字も減らさない（鍵の案内だけを差し替える）
+  const free = (s) => s.replace(/<div class="rx-unlock">[\s\S]*?<\/button>\s*<\/div>\s*<\/div>/g, '').replace(/<div class="rx-chap"[\s\S]*?<\/div>/g, '');
+  for (const m of free(before).matchAll(/<p class="rx-(?:text|why|lead|h4|sec-h)[^>]*>([\s\S]*?)<\/p>/g)) assert.ok(html.includes(m[1]), m[1].slice(0, 40));
+  assert.ok(html.includes('姿との近さです。人の良し悪しや危うさを示す数値ではありません。'));
+  assert.ok(html.includes('解析レポートとは別の商品です') && html.includes('全23ページ') && html.includes('6ページ'));
+  // 元素診断の目標5択・7日間の活用は持ち込まない
+  assert.ok(!/目標を選ぶ|目標の選択/.test(html));
+  assert.equal((html.match(/7日間/g) || []).length, (before.match(/7日間/g) || []).length, '7日間の案内は DIPPER の実物の範囲だけ（増やさない）');
+});

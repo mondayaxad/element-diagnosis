@@ -722,3 +722,13 @@ body { background: #09070B; background-image: none; }
 .jg-about-cores b small { font-size: 11px; font-weight: 400; color: #C99AA7; }
 .jg-about-cores span { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 700; color: #F4E6EA; }
 .jg-about-cores em { display: block; margin-top: 2px; font-style: normal; font-size: 12px; line-height: 1.8; color: #A58994; }
+
+/* 各テーマの入口（ETI 最終仕様 図13）。解析レポートの実際の章の名前と、ボタン1つ */
+.rx-chap { margin-top: 22px; padding: 18px 16px; border: 1px solid color-mix(in srgb, var(--pc) 45%, transparent); border-radius: 14px; background: rgba(40, 10, 18, .45); text-align: left; }
+.rx-chap-k { margin: 0 0 8px; font-size: 13px; color: #D9B8C1; }
+.rx-chap-h { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; color: #F6E9ED; }
+.rx-chap-h svg { flex: 0 0 auto; width: 18px; height: 18px; color: var(--pc); }
+.rx-chap-t { margin: 10px 0 16px; font-size: 15px; line-height: 1.75; color: #E8D5DB; }
+.rx-chap-p { margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: #D9B8C1; text-align: center; }
+.rx-near { margin: 14px 0 0; font-size: 13px; line-height: 1.7; color: #D9B8C1; }
+.rx-two { margin: 26px 0 10px; font-size: 14px; line-height: 1.7; color: #E8D5DB; text-align: center; }
