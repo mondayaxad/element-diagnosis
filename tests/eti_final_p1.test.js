@@ -33,6 +33,8 @@ test('T11・T30・T37：4つの行は同じ説明パネル1枚。章に合わせ
     assert.equal(await p.evaluate(() => document.activeElement.getAttribute('data-lock')), k, '開いた行へフォーカス');
     assert.ok(Math.abs(await p.evaluate(() => scrollY) - y) < 3, '位置が変わらない');
   }
+  // スクロールでマウスの下に購入ボタンが来ると、読み取りだけの下準備（buy-context）が動く（設計どおり）。パネルを開く操作だけを見るため、マウスを端へ
+  await p.mouse.move(1, 1);
   await p.click('[data-panel-open]'); await panelOpen(p);
   assert.equal(await p.innerText('#etiPanelQ'), 'この結果から、何がわかる？');
   assert.equal(await p.locator('#etiPanel .is-on').count(), 0);
