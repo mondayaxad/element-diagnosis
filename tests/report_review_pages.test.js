@@ -17,3 +17,8 @@ test('確認ページは Preview のビルドにだけ入る', () => {
   assert.match(p.html['review.html'], /seien-sample#\/realpair\/[0-9a-f-]{36}/);
   for (const env of ['production', undefined]) assert.deepEqual(Object.keys(mk(env).html), []);
 });
+test('DIPPER の印刷：紙面のページ番号（.dp-page の .dp-foot）は隠さない', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../jagan/complete/complete.css'), 'utf8');
+  for (const m of css.matchAll(/^@media print \{(.*)\}$/gm)) for (const r of m[1].matchAll(/([^{}]+)\{([^}]*display: none[^}]*)\}/g)) assert.ok(!r[1].split(',').some((x) => x.trim() === '.dp-foot'), r[1]);
+  assert.match(css, /\.jf\.dp-foot/);
+});

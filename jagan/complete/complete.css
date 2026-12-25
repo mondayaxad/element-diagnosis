@@ -415,4 +415,5 @@ body.dp-live { margin: 0; }
 .dp-keep-note { margin: 6px 0 0; font-size: 12.5px; }
 .dp-keep-end { margin: 16px 0 0; font-size: 11.5px; color: #8a6e78; line-height: 1.8; }
 .dp-live .dp-foot { max-width: 1240px; margin: 0 auto; }
-@media print { .dp-keep, .dp-thanks, .dp-status, .dp-foot, .dp-vnote { display: none !important; } }
+/* 印刷で隠すのはページ最下部のリンク欄（.jf）だけ。紙面のフッター（ページ番号。.dp-page の中の .dp-foot）は残す */
+@media print { .dp-keep, .dp-thanks, .dp-status, .jf.dp-foot, .dp-vnote { display: none !important; } }
