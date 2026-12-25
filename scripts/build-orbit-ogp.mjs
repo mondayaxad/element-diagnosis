@@ -102,7 +102,7 @@ await p.evaluate(async ({ F, TONE, chars, icons, kit, root, SPLIT }) => {
     const dti = mode === 'dti', t = TONE[mode]; bg(dti);
     const end = tracked(t.title, 61, 62, 27, '#f2eef5', 3, 'J'); line(end + 14, 62, end + 51, 62, t.tint + '8c'); tracked('MY RESULT', end + 66, 62, 23, t.tint, 3, 'L');
     txt(t.self, 62, 139, 25, t.muted); line(61, 366, 555, 366, grad(61, 0, 555, 0, [[0, t.tint + '6e'], [.8, t.tint + '33'], [1, '#ffffff00']]));
-    if (dti) { txt('邪眼', 112, 485, 23, t.muted); txt('位相', 272, 485, 23, t.muted); }
+    if (dti) { txt('邪眼', 112, 485, 23, t.muted); txt('異相', 272, 485, 23, t.muted); }
     await save(`left-${mode}.jpg`, 0, SPLIT);
   }
   c.imageSmoothingQuality = 'high';

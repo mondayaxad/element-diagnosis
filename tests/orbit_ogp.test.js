@@ -106,7 +106,7 @@ test('下地が取れない時：文字と円だけで描き、短いキャッ�
 test('文字：左は本人だけ・右は1名だけ。書体に全部の文字がある。邪眼の右に、高め・低め・元素・演出の位相を出さない', async () => {
   const O = await imp('lib/orbit-ogp.mjs'), F = await imp('api/_orbit-og-font.mjs'), D = await imp('api/_og-data.mjs'), { BUNDLE } = await imp('jagan/engine/data.mjs');
   for (const n of [...D.CHAR_NAMES, ...Object.values(D.TYPE_NAME).flatMap((w) => Object.values(w)), ...BUNDLE.dti.patterns.map((x) => x.name), ...BUNDLE.characters.characters.map((x) => x.name)]) for (const ch of n) assert.ok(F.ORBIT_CHARS_700.includes(ch), n);
-  for (const n of [...D.PACK_ELEMENTS, ...D.PACK_WEAPONS, ...D.PACK_NATIONS, ...BUNDLE.dti.aspects.map((x) => x.label), '一致度位相邪眼']) for (const ch of n) assert.ok(F.ORBIT_CHARS_400.includes(ch), n);
+  for (const n of [...D.PACK_ELEMENTS, ...D.PACK_WEAPONS, ...D.PACK_NATIONS, ...BUNDLE.dti.aspects.map((x) => x.label), '一致度異相邪眼']) for (const ch of n) assert.ok(F.ORBIT_CHARS_400.includes(ch), n);
   const v = { mode: 'dti', element: 'hydro', typeName: '憂溺者', code: 'HYAX', attrs: [{ icon: 'a', label: '水', color: '#fff' }, { icon: 'b', label: '不安', color: '#fff' }], characterId: 'pierro', match: 78 };
   assert.equal(text(O.buildOrbitTree(v, { left: 'x', right: 'x', icons: ['x', 'x'] })).replace(/\|+/g, '|').replace(/^\||\|$/g, ''), '憂溺者|HYAX|水|×|不安|78|%|一致度');
   assert.doesNotMatch(text(O.buildOrbitTree(v, {})), /高め|低め|象徴|固執|敵意/);
