@@ -14,5 +14,6 @@ test('確認ページは Preview のビルドにだけ入る', () => {
   assert.deepEqual(p.r.problems, []); assert.deepEqual(Object.keys(p.html).sort(), [...PAGES].sort());
   for (const [f, h] of Object.entries(p.html)) assert.match(h, /<meta name="robots" content="noindex/, f);
   assert.equal((p.html['review.html'].match(/review-type-report\?type=/g) || []).length, 35);
+  assert.match(p.html['review.html'], /seien-sample#\/realpair\/[0-9a-f-]{36}/);
   for (const env of ['production', undefined]) assert.deepEqual(Object.keys(mk(env).html), []);
 });
