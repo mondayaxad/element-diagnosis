@@ -37,12 +37,15 @@ test('og-image：Google Fonts を実行時に取得しない・同梱フォン�
   const src = read('api/og-image.mjs');
   assert.doesNotMatch(src, /fonts\.googleapis|fonts\.gstatic/);
   // フォントは base64 のモジュールで同梱（Edge 関数で import.meta.url 基準の読み込みが使えないため）
-  assert.match(src, /import \{ OG_FONT_WOFF_BASE64 \} from '\.\/_og-font\.mjs';/);
+  const draw = read('lib/orbit-ogp.mjs'); // 描画は元素診断・邪眼診断で共通の lib/orbit-ogp.mjs
+  assert.match(src, /from '\.\.\/lib\/orbit-ogp\.mjs'/);
+  for (const f of [src, read('api/jagan-og.mjs')]) assert.match(f, /import \* as FONT from '\.\/_orbit-og-font\.mjs';/);
+  assert.doesNotMatch(draw, /fonts\.googleapis|fonts\.gstatic|import\.meta\.url/);
   assert.doesNotMatch(src, /import\.meta\.url/);
-  assert.match(src, /'vercel-cdn-cache-control': 'public, max-age=31536000, immutable'/);
-  assert.match(src, /s-maxage=31536000/);
+  assert.match(draw, /'vercel-cdn-cache-control': 'public, max-age=31536000, immutable'/);
+  assert.match(draw, /s-maxage=31536000/);
   assert.match(src, /status: 308/);
-  assert.match(src, /'x-og-render': render/);
+  assert.match(draw, /'x-og-render': full \? 'base' : 'plain'/);
   // 旧形式（el・w・nat・c・m）も、p で表せる時は正規形へ転送する（順序・余分なパラメータで作り直さない）
   assert.match(src, /packShareParams\(el, w, nat, name \? CHAR_NAMES\.indexOf\(name\) : 0x7F, Number\(match\)\)/);
   assert.match(src, /export const config = \{ runtime: 'edge' \}/);
