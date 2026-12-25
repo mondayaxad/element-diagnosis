@@ -6,8 +6,8 @@ var RRN = (function () {
   function set(k, v) { mem[k] = v; try { sessionStorage.setItem('rrn:' + k, JSON.stringify(v)); } catch (e) { /* メモリに残す */ } }
   function clear() { mem = {}; try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('rrn:') === 0) sessionStorage.removeItem(k); }); } catch (e) { /* なし */ } }
   var RECORDS = [
-    { id: 'r1', sys: 'eti', name: '同調者', code: 'HYSW-F', parts: '水 × 片手剣', date: '2026.12.25', body: true, icon: 'el:hydro' },
-    { id: 'd1', sys: 'dti', name: '縋望者', code: 'HYDP', parts: '水 × 依存', date: '2026.12.25', body: true, icon: 'cr:hydro' },
+    { id: 'r1', sys: 'eti', name: '同調者', code: 'HYSW-F', parts: '水 × 片手剣', date: '2026.12.25', body: true, icon: 'el:hydro', mate: 'eti:anemo-16' },
+    { id: 'd1', sys: 'dti', name: '縋望者', code: 'HYDP', parts: '水 × 依存', date: '2026.12.25', body: true, icon: 'cr:hydro', mate: 'dti:capitano' },
     { id: 'r2', sys: 'eti', name: '随風者', code: 'ANSW-M', parts: '風 × 片手剣', date: '2026.12.25', body: false, extra: true, icon: 'el:anemo' },
     { id: 'r3', sys: 'eti', name: '同調者', code: 'HYSW-F', parts: '水 × 片手剣', date: '2026.11.30', body: false, extra: true, icon: 'el:hydro' },
     { id: 'd2', sys: 'dti', name: '縋望者', code: 'HYDP', parts: '水 × 依存', date: '2026.11.30', body: false, extra: true, icon: 'cr:hydro' }
@@ -38,12 +38,12 @@ var RRN = (function () {
   var owns = function (rec, prod) { return owned().indexOf(key(rec, prod)) >= 0; };
   function buy(rec, prod) { var o = owned(), k = key(rec, prod); if (o.indexOf(k) < 0) { o = o.concat(k); set('own', o); } return o.length; }
   var pos = function (k) { return get('pos', {})[k] || null; };
-  function savePos(k, sec, y) { var p = get('pos', {}); p[k] = { sec: sec, y: y }; set('pos', p); }
+  function savePos(k, sec, y, t) { var p = get('pos', {}); p[k] = { sec: sec, y: y, t: t }; set('pos', p); }
   var marks = function () { return get('marks', []); };
-  function mark(k, sec, y, title) { var m = marks(), i = m.findIndex(function (x) { return x.k === k && x.sec === sec; }); if (i >= 0) m.splice(i, 1); else m.unshift({ k: k, sec: sec, y: y, title: title }); set('marks', m); return i < 0; }
+  function mark(k, sec, y, title, u) { var m = marks(), i = m.findIndex(function (x) { return x.k === k && x.sec === sec; }); if (i >= 0) m.splice(i, 1); else m.unshift({ k: k, sec: sec, y: y, title: title, u: u }); set('marks', m); return i < 0; }
   function seed(s, own) {
-    set('scen', s); set('own', (own || []).map(function (p) { return key(PRODUCTS[p].sys === 'eti' ? 'r1' : 'd1', p); })); set('pos', {}); set('marks', []); set('fail', s === 'error'); set('scroll', {});
-    if (s === 'owned' && !own) { set('own', [key('r1', 'eti-complete'), key('d1', 'dti-complete')]); savePos(key('r1', 'eti-complete'), 'p26', 0); savePos(key('d1', 'dti-complete'), 'p19', 0); set('marks', [{ k: key('r1', 'eti-complete'), sec: 'p26', y: 0, title: 'イファとの違い' }, { k: key('d1', 'dti-complete'), sec: 'p13', y: 0, title: '不安と付き合う' }]); }
+    set('scen', s); set('own', (own || []).map(function (p) { return key(PRODUCTS[p].sys === 'eti' ? 'r1' : 'd1', p); })); set('pos', {}); set('marks', []); set('fail', s === 'error' || s === 'payfail'); set('scroll', {});
+    if (s === 'owned' && !own) { set('own', [key('r1', 'eti-complete'), key('d1', 'dti-complete')]); savePos(key('r1', 'eti-complete'), 'p26', 0, 'イファとの違い'); savePos(key('d1', 'dti-complete'), 'p19', 0, '次の一手'); set('marks', [{ k: key('r1', 'eti-complete'), sec: 'p26', y: 0, title: 'イファとの違い' }, { k: key('d1', 'dti-complete'), sec: 'p13', y: 0, title: '不安と付き合う' }]); }
   }
   return { D: D, data: data, load: load, get: get, set: set, clear: clear, PRODUCTS: PRODUCTS, scen: scen, records: records, record: record, current: current, key: key, owned: owned, owns: owns, buy: buy, pos: pos, savePos: savePos, marks: marks, mark: mark, seed: seed };
 })();
