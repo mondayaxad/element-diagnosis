@@ -476,6 +476,10 @@
 <script src="js/sc-elements.js"></script>
 <script src="js/eti-flags.js"></script>
 <script src="js/eti-ui.js"></script>
+<link rel="stylesheet" href="/assets/orbit/orbit.css">
+<script src="js/orbit-characters.js"></script>
+<script src="js/orbit-engine.js"></script>
+<script src="js/orbit-reveal.js"></script>
 <script src="js/ETI_v2_QUESTIONS_100.js"></script>
 <script src="js/eti_v2_prototypes.js"></script>
 <script src="js/eti_v2_engine.js"></script>
@@ -2140,6 +2144,8 @@ function renderQuizV2(root) {
   var pageStart = currentIdxV2;
   var pageIds = order.slice(pageStart, pageStart + PAGE_SIZE);
   var ch = quizChapterV2(pageStart);
+  // 最後のページで、演出に使う絵だけ先に読む（結果はまだ計算しない）
+  if (pageStart + PAGE_SIZE >= order.length && window.EdOrbitReveal && window.EtiUi && EtiUi.flag('reveal') && EtiUi.flag('marks')) EdOrbitReveal.preload('eti');
   root.innerHTML = `
     <section class="qz" aria-labelledby="qzTitle">
       <header class="qz-top"><span class="qz-brand">元素診断</span><button type="button" class="qz-pause" id="pause-btn-v2">中断する</button></header>

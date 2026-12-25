@@ -88,21 +88,21 @@ test('回答：選んでも進まない・画面も焦点も動かない・空�
   await done(p);
 });
 
-test('演出：全50問の後に0.95秒以内で結果へ。押す・Esc・画像の失敗ですぐ終わる。動きを減らす設定では出さない。結果はサーバーの計算と同じ', opt, async () => {
+test('演出：全50問の後に3.9秒（上限6.2秒）で結果へ。押す・Esc・画像の失敗ですぐ終わる。動きを減らす設定では出さない。結果はサーバーの計算と同じ', opt, async () => {
   const last5 = async (o) => {
     const a = VARIED(), ids = BUNDLE.items.display_order;
     const p = await open('/jagan/', { progress: { v: BUNDLE.items.item_set_version, resultId: RID, answers: Object.fromEntries(ids.slice(0, 45).map((id) => [id, a[id]])), page: 45 }, reducedMotion: 'no-preference', ...o });
     await p.click('#resumeBtn');
     for (let i = 0; i < 5; i += 1) await pick(p, i, a[ids[45 + i]]);
     // 演出の要素が出てから消えるまでを、画面の中で測る
-    await p.evaluate(() => { window.__jv = {}; new MutationObserver(() => { const e = document.querySelector('.jv'); if (e && !window.__jv.a) window.__jv.a = performance.now(); if (!e && window.__jv.a && !window.__jv.b) window.__jv.b = performance.now(); }).observe(document.body, { childList: true }); });
+    await p.evaluate(() => { window.__jv = {}; new MutationObserver(() => { const e = document.querySelector('.ob'); if (e && !window.__jv.a) window.__jv.a = performance.now(); if (!e && window.__jv.a && !window.__jv.b) window.__jv.b = performance.now(); }).observe(document.body, { childList: true }); });
     return p;
   };
   const r = run(VARIED());
   let p = await last5(); await p.click('#qResult');
-  await p.waitForFunction(() => window.__jv.b, null, { timeout: 5000 });
+  await p.waitForFunction(() => window.__jv.b, null, { timeout: 9000 });
   const ms = await p.evaluate(() => window.__jv.b - window.__jv.a);
-  assert.ok(ms > 300 && ms < 1300, `演出の長さ ${ms}`);
+  assert.ok(ms > 3000 && ms < 6400, `演出の長さ ${ms}`);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'jrTitle');
   const t = await p.locator('#resultBody').innerText();
   for (const w of [r.dti.name, r.dti.code, r.element.label, r.isou.label, `${r.character.match}`]) assert.ok(t.includes(w), w);
@@ -111,12 +111,12 @@ test('演出：全50問の後に0.95秒以内で結果へ。押す・Esc・画�
   const ev = JSON.stringify(await p.evaluate(() => window.__ev.filter((e) => e[0] === 'event')));
   assert.ok(!ev.includes('jagan_profile"') && !ev.includes(RID) && !ev.includes(r.dti.code) && !ev.includes(r.dti.name) && !ev.includes('ANX0'));
   // もう一度見る → Esc
-  await p.click('#replayBtn'); await p.waitForSelector('.jv'); await p.keyboard.press('Escape');
-  assert.equal(await p.locator('.jv').count(), 0);
+  await p.click('#replayBtn'); await p.waitForSelector('.ob'); await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.ob').count(), 0);
   assert.equal((await S.events(p, 'jagan_complete')).length, 1);
   await done(p);
-  p = await last5(); await p.evaluate(() => { document.getElementById('qResult').click(); document.getElementById('qResult')?.click(); }); await p.waitForSelector('.jv'); await p.click('.jv');
-  assert.equal(await p.locator('.jv').count(), 0); assert.equal((await S.events(p, 'jagan_complete')).length, 1, '二度押しでも完了は1回');
+  p = await last5(); await p.evaluate(() => { document.getElementById('qResult').click(); document.getElementById('qResult')?.click(); }); await p.waitForSelector('.ob'); await p.waitForTimeout(500); await p.click('.ob-skip');
+  assert.equal(await p.locator('.ob').count(), 0); assert.equal((await S.events(p, 'jagan_complete')).length, 1, '二度押しでも完了は1回');
   await done(p);
   p = await last5({ reducedMotion: 'reduce' }); await p.click('#qResult'); await p.waitForSelector('#jrTitle');
   assert.equal(await p.evaluate(() => !!window.__jv.a), false);
@@ -307,9 +307,9 @@ test('購入の状態（完全解析だけ・両方）と、別のタブ：買�
 
 test('演出の途中でほかの画面へ切り替えたら、戻った時は結果を読める', opt, async () => {
   const p = await result({ reducedMotion: 'no-preference' });
-  await p.click('#replayBtn'); await p.waitForSelector('.jv');
+  await p.click('#replayBtn'); await p.waitForSelector('.ob');
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  assert.equal(await p.locator('.jv').count(), 0);
+  assert.equal(await p.locator('.ob').count(), 0);
   assert.equal(await p.locator('#jrTitle').isVisible(), true);
   await done(p);
 });
