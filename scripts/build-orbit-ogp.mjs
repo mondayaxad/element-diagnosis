@@ -24,7 +24,7 @@ async function font(family, weight, text) {
   return Buffer.from(await r.arrayBuffer()).toString('base64');
 }
 const labels = [...PACK_ELEMENTS, ...PACK_WEAPONS, ...PACK_NATIONS, ...BUNDLE.core.elements.map((e) => e.label), ...BUNDLE.dti.aspects.map((a) => a.label)];
-const fixed = [...Object.values(TONE).flatMap((t) => [t.title, t.self, t.near]), '邪眼位相一致度 0123456789%'];
+const fixed = [...Object.values(TONE).flatMap((t) => [t.title, t.self, t.near]), '邪眼異相一致度 0123456789%'];
 const names = [...Object.values(TYPE_NAME).flatMap((w) => Object.values(w)), ...BUNDLE.dti.patterns.map((p) => p.name), ...CHAR_NAMES, ...BUNDLE.characters.characters.map((c) => c.name)];
 const chars400 = uniq([...labels, ...fixed]), chars700 = uniq(names), latin = uniq(['ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%× ']);
 const F = { ORBIT_SERIF_400: await font('Noto+Serif+JP', 400, chars400), ORBIT_SERIF_700: await font('Noto+Serif+JP', 700, chars700), ORBIT_LATIN_500: await font('Cormorant+Garamond', 500, latin), ORBIT_LATIN_700: await font('Cormorant+Garamond', 700, latin) };
