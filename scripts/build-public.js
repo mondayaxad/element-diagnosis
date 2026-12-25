@@ -42,6 +42,8 @@ const PUBLIC_FILES = [
   'report-link.html',                                         // レポート固有リンクの入口（#t=。noindex・no-referrer）
   'type-report.html',                                         // タイプ別レポートの固有リンクの入口（#t=。noindex・no-referrer）
   'js/eti-flags.js', 'js/eti-ui.js', 'assets/eti/night-lake.webp', 'assets/eti/top-emblem.webp', // 結果ページの部品と切り替え・夜の湖（入口・結果を開く演出）
+  'js/orbit-characters.js', 'js/orbit-engine.js', 'js/orbit-reveal.js', 'assets/orbit/orbit.css', // 結果を開く演出（元素診断・邪眼診断で共通）
+  'assets/ogp/orbit/left-eti.jpg', 'assets/ogp/orbit/left-dti.jpg', // 結果の共有画像の下地（左）
   'js/eti-share.js', 'assets/eti/eti.css',                     // X の投稿画面（本番以外は模擬）／設問・結果の見た目
   'js/report-purchase.js',                                    // 申込・固有リンク・マイページへの登録（全入口で共通）
   'js/lens-constellation.js',                                 // 完全解析の三つの人物像の図（宝石の惑星と星の軌道）
@@ -149,6 +151,9 @@ const PUBLIC_DIRS = [
   { dir: 'assets/emblems/frames/element/complete', ext: '.png' }, // 同・完全解析
   { dir: 'assets/emblems/frames/jagan/analysis', ext: '.png' },   // 証の枠（邪眼診断・解析）
   { dir: 'assets/emblems/frames/jagan/complete', ext: '.png' },   // 同・完全解析（輪の中心を画像の中心に合わせ直した版）
+  { dir: 'assets/orbit/motifs', ext: '.webp' },                // 結果を開く演出の図案 135 点（確定した2色。640px）
+  { dir: 'assets/ogp/orbit/right', ext: '.jpg' },              // 結果の共有画像の下地（右。人物ごと。scripts/build-orbit-ogp.mjs）
+  { dir: 'assets/ogp/orbit/icons', ext: '.png' },              // 同・元素・武器・国家・邪眼・位相の印
   { dir: 'assets/ogp/backgrounds', ext: '.jpg' },              // api/og-image が自サイトから取得する背景（下地が無い時の描き方）
   { dir: 'assets/ogp/bases', ext: '.jpg' },                    // api/og-image の下地（タイプ別35枚。scripts/build-ogp-bases.mjs）
   { dir: 'assets/ogp/bases', ext: '.png' },                    // api/og-image の MIRROR 欄の札（元素別7枚）

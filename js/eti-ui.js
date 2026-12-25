@@ -320,24 +320,12 @@
     };
   }
 
-  // ---- 03 結果を開く：最大 0.9 秒。押す・Enter・動きを減らす設定で、すぐ結果へ
+  // ---- 03 結果を開く：確定した結果の、最も近いキャラクターだけを渡す（js/orbit-reveal.js）。終わったら結果の見出しへ
   function reveal(o) {
-    if (!flag('reveal') || (g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
-    var d = document.createElement('div');
-    d.className = 'er-reveal'; d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', 'タップで結果へ');
-    d.innerHTML = '<div aria-hidden="true"><p class="er-rv-en">ELEMENT TYPE</p><i class="er-rv-star">✦</i><div class="er-rv-a">' + mark('el', o.topEl, 184) + '</div><div class="er-rv-a er-rv-w">' + mark('wp', o.topW, 46) + '</div><div class="er-rv-b"><p style="color:' + COL[o.topEl] + '">' + o.topEl + '　×　' + o.topW + '</p><b>' + esc(o.name) + '</b><small>' + esc(o.code) + '</small></div><p class="er-rv-tap">タップで結果へ</p></div>';
-    var done = false;
-    function end() {
-      if (done) return; done = true; clearTimeout(t); document.removeEventListener('keydown', key, true); d.remove();
-      document.documentElement.classList.remove('er-noscroll');
+    if (!flag('reveal') || !flag('marks') || !g.EdOrbitReveal) return false;
+    return g.EdOrbitReveal.play('eti', o.top1.name, function () {
       var h = document.querySelector('.er h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-    }
-    function key(e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); end(); } }
-    d.addEventListener('click', end); document.addEventListener('keydown', key, true);
-    document.documentElement.classList.add('er-noscroll');
-    document.body.appendChild(d); d.focus({ preventScroll: true });
-    var t = setTimeout(end, 900);
-    return true;
+    });
   }
 
   // ---- 22 入口の見本（合成データの例。記録・購入・共有・公開の操作は置かない）

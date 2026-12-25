@@ -173,18 +173,6 @@ body[data-phase="quiz"],body[data-phase="result"],body[data-phase="basis"]{backg
 .er-total{margin:56px 0 0;font-family:var(--e-serif);font-size:18px;text-align:center}.er-total b{font-size:26px;font-weight:400}
 .er-full .er-card h3{font-size:17px}.er-full>.er-page>.er-card{margin-top:16px}
 .er-samplebar{margin:0 0 14px;padding:10px 12px;border-left:2px solid var(--eg);background:var(--ep2);font-size:14px;line-height:1.7}
-/* ---- 03 結果を開く（0.9 秒） ---- */
-.er-reveal{position:fixed;inset:0;z-index:4000;background:#070b16 url(/assets/eti/night-lake.webp) center/cover no-repeat;color:var(--et);cursor:pointer;outline:none}
-.er-reveal>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
-.er-rv-en{margin:0;color:#a9cdf2;font-size:14px;letter-spacing:.3em}
-.er-rv-star{position:absolute;top:38%;left:50%;color:#fff;font-style:normal;font-size:20px;animation:erStar .32s ease-in both}
-.er-rv-a{animation:erIn .35s .2s ease-out both}.er-rv-w{margin-top:-10px}
-.er-rv-b{animation:erIn .3s .55s ease-out both}
-.er-rv-b p{margin:0 0 6px;font-family:var(--e-serif);font-size:20px}.er-rv-b b{display:block;font-family:var(--e-serif);font-size:44px;line-height:1.3}.er-rv-b small{color:#f0d79c;font-size:17px;letter-spacing:.1em}
-.er-rv-tap{margin:12px 0 0;color:#d6dfec;font-size:14px}
-@keyframes erStar{from{transform:translate(-120px,-160px);opacity:0}60%{opacity:1}to{transform:translate(-50%,0);opacity:0}}
-@keyframes erIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.er-reveal *{animation:none!important}}
 @media (max-width:340px){.er-two{grid-template-columns:1fr}.er-pct b{font-size:36px}.er-mr h2{font-size:23px}.er-base h1{font-size:28px}}
 .er-flat{display:block;width:24px;height:24px}.er-flat svg{display:block;width:100%;height:100%}.er-flat path{fill:var(--c)}
 .er-lockrow small span{display:inline-block}

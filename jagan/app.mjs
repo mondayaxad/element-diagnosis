@@ -160,13 +160,9 @@ function startNew(from) {
 }
 function compute(record) { return computeDiagnosis({ answers: record.answers, resultId: record.resultId, itemSetVersion: VERSION }, BUNDLE); }
 // 50問そろった時に、演出で使う画像だけ先に読む（結果の内容は画面に出さない）
-let warm = [];
 function preload() {
-  if (!flag('reveal') || !flag('marks') || calmMotion()) return;
-  try {
-    const r = compute(state), c = r.character;
-    warm = [`elements/${r.element.id}`, `aspects/${r.isou.id}`, ...(c.status === 'available' ? [`crystal/${c.id}`] : [])].map((x) => { const i = new Image(); i.src = `/assets/jagan/${x}.webp`; return i; });
-  } catch { warm = []; }
+  if (!flag('reveal') || !flag('marks') || calmMotion() || !window.EdOrbitReveal) return;
+  try { const c = compute(state).character; if (c.status === 'available') window.EdOrbitReveal.preload('dti', c.id); } catch { /* 演出が短くなるだけ */ }
 }
 let finishing = false;
 function finish() {
@@ -186,30 +182,12 @@ function finish() {
   finishing = false;
 }
 
-// ---- 演出：結果を作り終えてから、最大0.95秒だけ重ねる。押す・Esc・動きを減らす設定・画像の失敗・タブの切り替えで、すぐ結果へ ----
+// ---- 演出：結果を作り終えてから、あなたのファトゥスだけを渡して重ねる（js/orbit-reveal.js）。人物を保留した結果・画像を外した時は重ねない ----
 function reveal(replay) {
   const title = () => { const h = $('jrTitle'); if (h) { window.scrollTo({ top: 0, behavior: 'instant' }); h.focus({ preventScroll: true }); } };
-  if (document.querySelector('.jv')) return;
-  if (!current || !flag('reveal') || calmMotion() || document.hidden) { title(); return; }
-  const r = current.result, c = r.character, held = c.status !== 'available';
-  const d = document.createElement('div');
-  d.className = 'jv'; d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', '演出をとばして結果へ');
-  d.style.setProperty('--ec', ELEMENT_COLOR[r.element.id].main); d.style.setProperty('--ic', ISOU_COLOR[r.isou.id]);
-  d.innerHTML = `<div class="jv-in" aria-hidden="true"><p class="jr-en">DELUSION　/　${esc(r.dti.code)}</p><div class="jv-orb"><i></i><i></i><i></i>${Array.from({ length: 12 }, (_, k) => `<em style="--r:${k * 30}deg"></em>`).join('')}<span class="jv-el${held ? ' is-only' : ''}">${mark('elements', r.element.id, 144)}</span>${held ? '' : `<span class="jv-fa">${mark('crystal', c.id, 144)}</span>`}</div>
-    <div class="jv-name"><b>${esc(r.dti.name)}</b><p>${mark('elements', r.element.id, 30)}<span>${esc(r.element.label)}</span><i>×</i>${mark('aspects', r.isou.id, 30)}<span>${esc(r.isou.label)}</span></p></div></div><p class="jv-skip" aria-hidden="true">スキップ</p>`;
-  let done = false, t = 0;
-  const end = () => {
-    if (done) return; done = true;
-    clearTimeout(t); document.removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', end);
-    document.documentElement.classList.remove('jr-noscroll'); d.remove(); title();
-  };
-  const key = (e) => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); end(); } };
-  d.addEventListener('click', end);
-  d.querySelectorAll('img').forEach((i) => i.addEventListener('error', end));
-  document.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', end);
-  document.documentElement.classList.add('jr-noscroll');
-  document.body.appendChild(d); d.focus({ preventScroll: true });
-  t = setTimeout(end, 950);
+  const c = current && current.result.character;
+  const on = !!c && c.status === 'available' && flag('reveal') && flag('marks') && !!window.EdOrbitReveal && window.EdOrbitReveal.play('dti', c.id, title);
+  if (!on) { if (!document.querySelector('.ob')) title(); return; }
   if (replay) track('jagan_reveal_replay', {});
 }
 

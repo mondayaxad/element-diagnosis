@@ -151,33 +151,34 @@ test('T22・T31：入口の見本は「見本」と分かる無料の範囲だ�
 });
 
 const finish = (p) => p.evaluate(() => { getV2CanonicalOrder().forEach((id, i) => { answersV2[id] = ((i * 7) % 5) - 2; }); currentIdxV2 = 95; renderQuizV2(document.getElementById('diagnosis-root')); }); // eslint-disable-line no-undef
-test('T26・T56：演出は初回だけ・1秒以内。タップ・Enter ですぐ結果へ。動きを減らす設定・復元では出さない。飛ばしても計算し直さない', { skip: skip() }, async () => {
+test('T26・T56：演出は初回だけ・3.9秒（上限6.2秒）。タップ・Enter ですぐ結果へ。動きを減らす設定・復元では出さない。飛ばしても計算し直さない', { skip: skip() }, async () => {
   for (const how of ['wait', 'tap', 'Enter']) {
     const p = await S.open('/', { reducedMotion: 'no-preference' });
     await p.click('[data-entry-start] >> nth=0');
     await finish(p);
     await p.evaluate(() => { window.__n = 0; const f = computeResultsV2ForUI; computeResultsV2ForUI = function () { window.__n++; return f.apply(this, arguments); }; // eslint-disable-line no-undef, no-global-assign
-      new MutationObserver((l) => l.forEach((m) => { m.addedNodes.forEach((n) => { if (n.className === 'er-reveal') { window.__a = performance.now(); window.__src = n.innerHTML; } }); m.removedNodes.forEach((n) => { if (n.className === 'er-reveal') window.__b = performance.now(); }); })).observe(document.body, { childList: true }); });
+      new MutationObserver((l) => l.forEach((m) => { m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ob')) { window.__a = performance.now(); window.__src = n.innerText; } }); m.removedNodes.forEach((n) => { if (n.classList && n.classList.contains('ob')) window.__b = performance.now(); }); })).observe(document.body, { childList: true }); });
     await p.click('.qz-go');
-    if (how === 'tap') await p.locator('.er-reveal').click(); else if (how === 'Enter') await p.keyboard.press('Enter');
+    if (how !== 'wait') { await p.waitForSelector('.ob'); await p.waitForTimeout(500); }
+    if (how === 'tap') await p.locator('.ob-skip').click(); else if (how === 'Enter') await p.keyboard.press('Enter');
     await p.waitForFunction(() => window.__b);
-    const r = await p.evaluate(() => ({ ms: window.__b - window.__a, n: window.__n, nat: /regions\//.test(window.__src), y: scrollY, h: !!document.querySelector('.er h1') }));
-    if (how === 'wait') assert.ok(r.ms <= 1000, String(r.ms));
+    const r = await p.evaluate(() => ({ ms: window.__b - window.__a, n: window.__n, own: /の土台|%/.test(window.__src), y: scrollY, h: !!document.querySelector('.er h1') }));
+    if (how === 'wait') assert.ok(r.ms > 3000 && r.ms <= 6400, String(r.ms));
     assert.equal(r.n, 1);
-    assert.equal(r.nat, false, '国家は次の画面から');
+    assert.equal(r.own, false, '本人のタイプ・一致度は次の画面から');
     assert.ok(r.h && r.y < 5);
     assert.equal((await S.events(p, 'quiz_complete')).length, 1);
     await p.reload(); await p.waitForSelector('#recordCard').catch(() => {});
-    assert.equal(await p.locator('.er-reveal').count(), 0, '読み直しでは出さない');
+    assert.equal(await p.locator('.ob').count(), 0, '読み直しでは出さない');
     await p.context().close();
   }
   const q = await S.result({ reducedMotion: 'no-preference' });
-  assert.equal(await q.locator('.er-reveal').count(), 0, '固有リンクからの復元では出さない');
+  assert.equal(await q.locator('.ob').count(), 0, '固有リンクからの復元では出さない');
   await q.context().close();
   const m = await S.open('/');
   await m.click('[data-entry-start] >> nth=0'); await finish(m);
   await m.click('.qz-go');
-  assert.equal(await m.locator('.er-reveal').count(), 0, '動きを減らす設定');
+  assert.equal(await m.locator('.ob').count(), 0, '動きを減らす設定');
   await m.context().close();
 });
 
