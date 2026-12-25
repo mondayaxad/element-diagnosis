@@ -494,6 +494,7 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
     if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
   }
   if (portal && env.VERCEL_ENV === 'preview') all = all.concat(addSample(root, outDir));
+  if (portal && env.VERCEL_ENV === 'preview') all = all.concat(require('./build-report-review.js').addReportReview(root, outDir)); // レポート全文の確認ページ（/review）
   stampAssetVersions(outDir, all);
   const v = verifyDist(outDir, { root, expected: all });
   return { ...v, problems: [...problems, ...v.problems], copied: all };
