@@ -25,8 +25,13 @@ test('対応表：124＋11 名。画面とサーバーは同じ中身。元素�
     assert.deepEqual(c.fatuiColors, FATUI_PAIR[id].map((h) => h.toLowerCase()), id);
     for (const k of c.phases) assert.ok(files.includes(`assets/jagan/aspects/${k}.webp`));
   }
-  for (const id of [...Object.keys(T.eti), ...Object.keys(T.dti)]) for (const f of [`assets/orbit/motifs/${id}.webp`, `assets/ogp/orbit/right/${id}.jpg`]) assert.ok(has(f) && files.includes(f), f);
-  for (const m of ['eti', 'dti']) assert.ok(files.includes(`assets/ogp/orbit/left-${m}.jpg`) && files.includes(`assets/ogp/orbit/right/none-${m}.jpg`));
+  for (const id of [...Object.keys(T.eti), ...Object.keys(T.dti)]) for (const f of [`assets/orbit/motifs/${id}.webp`, T.eti[id] ? `assets/ogp/orbit/emblem/${id}.png` : `assets/ogp/orbit/base/dti-${id}.jpg`]) assert.ok(has(f) && files.includes(f), f);
+  const D = await imp('api/_og-data.mjs'), O = await imp('lib/orbit-ogp.mjs');
+  for (const el of D.PACK_ELEMENTS) for (const w of D.PACK_WEAPONS) assert.ok(files.includes(`assets/ogp/orbit/base/${D.ELEMENT_CODE[el] + D.WEAPON_CODE[w]}.jpg`));
+  assert.ok(files.includes('assets/ogp/orbit/base/dti-none.jpg'));
+  // 印は、置く大きさのまま（実行時に縮めない）
+  const chips = files.filter((f) => f.startsWith('assets/ogp/orbit/chip/')); assert.equal(chips.length, 39);
+  for (const f of chips) assert.equal(fs.readFileSync(path.join(ROOT, f)).readUInt32BE(16), O.ICON[path.basename(f).slice(0, 2)], f);
 });
 function vmRoster() {
   const vm = require('vm'), c = {}; vm.createContext(c);
@@ -49,15 +54,15 @@ test('過去の URL：人物番号 0〜123 は凍結した ID を指し、名簿
   assert.deepEqual(names, D.CHAR_NAMES, '共有ページと画像で同じ番号');
 });
 
-test('円の点灯：135 名とも、演出の着地と同じ向き・同じ色。元素診断は本人ではなく人物の元素の1点、邪眼診断は指定の2色の2点', async () => {
+test('円の点灯：邪眼診断は11名とも、演出の着地と同じ向き・同じ2色（元素診断は背景の画像に描かれた、本人の元素の1点）', async () => {
   const O = await imp('lib/orbit-ogp.mjs'); const norm = (a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  for (const mode of ['eti', 'dti']) for (const [id, c] of Object.entries(T[mode])) {
-    const lit = O.ringNodes(mode, id).filter((n) => n.color).map((n) => [norm(n.angle).toFixed(4), n.color]).sort();
-    const want = Orbit.stateAt(mode, c, Orbit.DURATION).targets.map((t) => [norm(t.finalAngle).toFixed(4), t.color]).sort();
-    assert.deepEqual(lit, want, id); assert.equal(lit.length, mode === 'eti' ? 1 : 2);
-    assert.equal(O.ringNodes(mode, id).length, mode === 'eti' ? 7 : 12);
+  for (const [id, c] of Object.entries(T.dti)) {
+    const lit = O.ringNodes(id).filter((n) => n.color).map((n) => [norm(n.angle).toFixed(4), n.color]).sort();
+    const want = Orbit.stateAt('dti', c, Orbit.DURATION).targets.map((t) => [norm(t.finalAngle).toFixed(4), t.color]).sort();
+    assert.deepEqual(lit, want, id); assert.equal(lit.length, 2);
+    assert.equal(O.ringNodes(id).length, 12);
   }
-  assert.ok(O.ringNodes('eti', null).every((n) => !n.color));
+  assert.ok(O.ringNodes(null).every((n) => !n.color));
 });
 
 let og = true; try { require.resolve('@vercel/og', { paths: [ROOT] }); } catch { og = false; }
@@ -78,14 +83,14 @@ test('描く：200・PNG・1200×630・1MB 未満。版なし p・旧形式・0%
   try {
     const p = (el, w, n, name, m) => D.packShareParams(el, w, n, name ? D.CHAR_NAMES.indexOf(name) : 127, m);
     const a = p('水', '長柄', 'フォンテーヌ', 'オロルン', 87);
-    for (const u of [`p=${a}`, `p=${a}&v=3`, `p=${p('風', '弓', 'スネージナヤ', 'ヴォジャニーツァ', 100)}&v=3`, `p=${p('草', '法器', 'ナドクライ', '', 0)}&v=3`]) {
+    for (const u of [`p=${a}`, `p=${a}&v=4`, `p=${p('風', '弓', 'スネージナヤ', 'ヴォジャニーツァ', 100)}&v=4`, `p=${p('草', '法器', 'ナドクライ', '', 0)}&v=4`]) {
       const r = await R.hit('/api/og-image?' + u); assert.equal(r.status, 200, u); assert.equal(r.headers.get('content-type'), 'image/png');
       assert.match(r.headers.get('cache-control'), /immutable/); assert.equal(r.headers.get('x-og-render'), 'base'); assert.ok((await png(r)).length < 1e6);
     }
     const c = D.CHAR_NAMES.indexOf('オロルン');
     const old = await R.hit(`/api/og-image?el=HY&w=PL&nat=F&c=${c}&m=87`);
-    assert.equal(old.status, 308); assert.equal(old.headers.get('location'), `${R.base}/api/og-image?p=${a}&v=3`, '旧形式も同じ結果の画像へ');
-    for (const u of [`p=${a}&v=2`, `p=${a}&x=http://evil.example/a.png`]) assert.equal((await R.hit('/api/og-image?' + u)).headers.get('location'), `${R.base}/api/og-image?p=${a}&v=3`);
+    assert.equal(old.status, 308); assert.equal(old.headers.get('location'), `${R.base}/api/og-image?p=${a}&v=4`, '旧形式も同じ結果の画像へ');
+    for (const u of [`p=${a}&v=2`, `p=${a}&x=http://evil.example/a.png`]) assert.equal((await R.hit('/api/og-image?' + u)).headers.get('location'), `${R.base}/api/og-image?p=${a}&v=4`);
     assert.equal((await R.hit('/api/og-image?p=%25%25')).status, 400);
     assert.equal((await R.hit('/api/og-image?el=../x&c=999&m=abc')).status, 200, '読めない旧形式は既定の描き方');
     for (const u of ['e=HY&t=ANX&c=pierro&m=78', 'e=PY&t=RSK&c=arlecchino&m=0', 'e=GE&t=PRF', 'e=HY&t=ANX&c=capitano&m=100&v=dti-naming-v1-20261104.dti-og-4', 'e=xx&t=../../y']) {
@@ -97,19 +102,25 @@ test('描く：200・PNG・1200×630・1MB 未満。版なし p・旧形式・0%
 test('下地が取れない時：文字と円だけで描き、短いキャッシュにする（欠けた画像を1年残さない）', { skip: !og && '@vercel/og が無い' }, async () => {
   const D = await imp('api/_og-data.mjs'), R = await rig(false);
   try {
-    for (const u of [`/api/og-image?p=${D.packShareParams('水', '長柄', 'フォンテーヌ', 3, 87)}&v=3`, '/api/jagan-og?e=HY&t=ANX&c=pierro&m=78']) {
+    for (const u of [`/api/og-image?p=${D.packShareParams('水', '長柄', 'フォンテーヌ', 3, 87)}&v=4`, '/api/jagan-og?e=HY&t=ANX&c=pierro&m=78']) {
       const r = await R.hit(u); assert.equal(r.status, 200); assert.equal(r.headers.get('x-og-render'), 'plain'); assert.match(r.headers.get('cache-control'), /max-age=60\b/); await png(r);
     }
   } finally { R.close(); }
 });
 
-test('文字：左は本人だけ・右は1名だけ。書体に全部の文字がある。邪眼の右に、高め・低め・元素・演出の位相を出さない', async () => {
+test('文字：書体に全部の文字がある。各邪眼に、結果ページと同じ呼び名を添える。高め・低め・演出の位相は出さない。コードは公開中と同じグラデーション', async () => {
   const O = await imp('lib/orbit-ogp.mjs'), F = await imp('api/_orbit-og-font.mjs'), D = await imp('api/_og-data.mjs'), { BUNDLE } = await imp('jagan/engine/data.mjs');
   for (const n of [...D.CHAR_NAMES, ...Object.values(D.TYPE_NAME).flatMap((w) => Object.values(w)), ...BUNDLE.dti.patterns.map((x) => x.name), ...BUNDLE.characters.characters.map((x) => x.name)]) for (const ch of n) assert.ok(F.ORBIT_CHARS_700.includes(ch), n);
-  for (const n of [...D.PACK_ELEMENTS, ...D.PACK_WEAPONS, ...D.PACK_NATIONS, ...BUNDLE.dti.aspects.map((x) => x.label), '一致度異相邪眼']) for (const ch of n) assert.ok(F.ORBIT_CHARS_400.includes(ch), n);
-  const v = { mode: 'dti', element: 'hydro', typeName: '憂溺者', code: 'HYAX', attrs: [{ icon: 'a', label: '水', color: '#fff' }, { icon: 'b', label: '不安', color: '#fff' }], characterId: 'pierro', match: 78 };
-  assert.equal(text(O.buildOrbitTree(v, { left: 'x', right: 'x', icons: ['x', 'x'] })).replace(/\|+/g, '|').replace(/^\||\|$/g, ''), '憂溺者|HYAX|水|×|不安|78|%|一致度');
+  for (const n of [...D.PACK_ELEMENTS, ...D.PACK_WEAPONS, ...D.PACK_NATIONS, ...BUNDLE.dti.aspects.map((x) => x.label), '一致度異相', ...Object.values((await imp('jagan/site-copy.mjs')).ELEMENT_NAME)]) for (const ch of n) assert.ok(F.ORBIT_CHARS_400.includes(ch), n);
+  const v = { mode: 'dti', element: 'hydro', typeName: '憂溺者', code: 'HYAX', note: '寄る辺なき深淵', attrs: [{ icon: 'a', label: '水', color: '#fff' }], isou: { icon: 'b', label: '不安', color: '#fff' }, characterId: 'pierro', match: 78 };
+  assert.equal(text(O.buildOrbitTree(v, { base: 'x', isou: 'x', icons: ['x'] })).replace(/\|+/g, '|').replace(/^\||\|$/g, ''), 'HYAX|憂溺者|水|寄る辺なき深淵|異相|不安|FATUI|ピエロ|78|%|一致度');
   assert.doesNotMatch(text(O.buildOrbitTree(v, {})), /高め|低め|象徴|固執|敵意/);
+  const theme = await imp('js/ogp-theme.mjs'); assert.ok(JSON.stringify(O.buildOrbitTree(v, { base: 'x' })).includes(theme.codeGradient(theme.themeFor('水'))));
+  // 7つの邪眼それぞれの呼び名が、実際の画像の組み立てに渡る
+  const api = fs.readFileSync(path.join(ROOT, 'api/jagan-og.mjs'), 'utf8'); assert.match(api, /note: ELEMENT_NAME\[v\.elementId\]/);
+  assert.equal(new Set(Object.values((await imp('jagan/site-copy.mjs')).ELEMENT_NAME)).size, 7);
+  // 人物なし：MIRROR／FATUI の欄を出さない
+  assert.doesNotMatch(text(O.buildOrbitTree({ ...v, characterId: null, match: null }, { base: 'x' })), /FATUI|一致度/);
 });
 
 test('共有ページ：以前の p・旧形式・code 付きの行き先は同じ。画像の大きさと版を付ける', async () => {
@@ -117,14 +128,14 @@ test('共有ページ：以前の p・旧形式・code 付きの行き先は同�
   const get = async (u) => { let b = ''; const res = { setHeader() {}, status() { return this; }, send(x) { b = x; } }; await h({ url: u, headers: { host: 'element-diagnosis-five.vercel.app' } }, res); return b; };
   const p = D.packShareParams('水', '長柄', 'フォンテーヌ', D.CHAR_NAMES.indexOf('オロルン'), 87);
   const a = await get('/api/share?p=' + p);
-  for (const s of ['オロルン', '87', `og-image?p=${p}&amp;v=3`, 'og:image:width" content="1200"', 'og:image:height" content="630"', 'summary_large_image', 'href="/type/hypl"']) assert.ok(a.includes(s), s);
+  for (const s of ['オロルン', '87', `og-image?p=${p}&amp;v=4`, 'og:image:width" content="1200"', 'og:image:height" content="630"', 'summary_large_image', 'href="/type/hypl"']) assert.ok(a.includes(s), s);
   const b = await get(`/api/share?code=AUDITDUMMY&el=HY&w=PL&nat=F&c=${D.CHAR_NAMES.indexOf('オロルン')}&m=87`);
   assert.ok(b.includes('オロルン（87%一致）') && b.includes('window.location.replace("https://element-diagnosis-five.vercel.app/?code=AUDITDUMMY")'));
 });
 
-test('邪眼の共有 URL：版1・版2 の投稿済みの URL は、版3 と同じ結果で開ける', async () => {
+test('邪眼の共有 URL：版1〜3 の投稿済みの URL は、版4 と同じ結果で開ける', async () => {
   const R = await imp('jagan/engine/runtime.mjs'), P = await imp('lib/jagan-og-params.mjs');
   const s = { namingVersion: 'dti-naming-v1-20261104', dti: { code: 'HYAX' }, element: { id: 'HY' }, isou: { id: 'ANX' }, character: { id: 'pierro', matchPercent: 78 } };
-  const k = R.shareKey(s); assert.equal(k.length, 4); assert.equal(k[3], '3'); assert.match(R.ogQuery(s), /dti-og-5$/);
-  for (const v of ['1', '2', '3']) { const o = P.parseOg(new URLSearchParams('k=' + k.slice(0, 3) + v)); assert.deepEqual([o.code, o.name, o.character], ['HYAX', '憂溺者', { id: 'pierro', name: 'ピエロ', match: 78 }], v); }
+  const k = R.shareKey(s); assert.equal(k.length, 4); assert.equal(k[3], '4'); assert.match(R.ogQuery(s), /dti-og-6$/);
+  for (const v of ['1', '2', '3', '4']) { const o = P.parseOg(new URLSearchParams('k=' + k.slice(0, 3) + v)); assert.deepEqual([o.code, o.name, o.character], ['HYAX', '憂溺者', { id: 'pierro', name: 'ピエロ', match: 78 }], v); }
 });
