@@ -4,7 +4,7 @@
   var e = R.esc, rich = R.rich, icon = R.icon, orbit = R.orbit, G = R.PRODUCTS, V = {};
   R.view = V;
   var SYS = { eti: '元素診断', dti: '邪眼診断' };
-  var yen = function (p) { return p.price ? '¥' + p.price + '（税込・仮）' : '価格未設定'; };
+  var yen = function (p) { return '¥' + p.price + '（税込）'; };
   var head = function (back, label, right) { return '<div class="hd"><a class="bk" href="' + back + '"><i aria-hidden="true">‹</i>' + e(label) + '</a><span>' + e(right) + '</span></div>'; };
   var hero = function (h, lake) { return '<div class="hero' + (lake ? ' lake' : '') + '">' + h + '</div>'; };
   var target = function (r) { return '<p class="tg">購入対象　<b>' + e(r.name) + '</b>　·　' + r.date + ' の記録</p>'; };
@@ -49,7 +49,7 @@
     eti: [['こんな疑問に', '今の自分は、どんな人だろう', '今の自分から、どこへ動けるだろう'], ['人物の範囲', '近い4人との共通点と違い', '三つの視点で各10枠。同じ人が重なって現れます'], ['実践できること', '試す一言を一つ', '借りる行動、7日間の観察、振り返りの三行'], ['含まれないもの', '三つの視点の順位、目標、辞典', '解析レポートの6章は含みません（別売り）']],
     dti: [['こんな疑問に', '自分は、どんなときに揺れるのだろう', '揺れたとき、何から始めればいいだろう'], ['人物の範囲', '近い3人との共通点と違い', '11人との近さと、上位3人のくわしい比較'], ['実践できること', '試す一言を一つ', '書き分ける三枚、振り返り、読み直し'], ['含まれないもの', '七つの邪眼の順位、11人の順位、辞典', '解析レポートの6章は含みません（別売り）']]
   };
-  V.compare = function (a) { var s = a[0]; if (!CMP[s]) return null; var st = G[s + '-standard'], co = G[s + '-complete'], rows = CMP[s].slice(0, 3).concat([['税込の金額', '¥1,000（仮の金額）', '未設定']], CMP[s].slice(3)), r = R.current(s);
+  V.compare = function (a) { var s = a[0]; if (!CMP[s]) return null; var st = G[s + '-standard'], co = G[s + '-complete'], rows = CMP[s].slice(0, 3).concat([['税込の金額', '¥' + st.price, '¥' + co.price]], CMP[s].slice(3)), r = R.current(s);
     return { sys: s, title: '商品のちがい', html: head('#/samples/' + s, '見本', SYS[s] + '　／　比較') + '<div class="body top"><p class="kick">' + SYS[s] + '</p><h1>はじめて読むなら、解析レポートから</h1><p>解析レポートは、結果の全体を6章で読む本です。完全解析は、順位と比較と実践を' + co.count + '頁で読む、別の本です。</p>' +
       '<div class="cmp" role="table" aria-label="商品の比較"><div role="row" class="ch"><span role="columnheader">' + st.name + '<small>全6章</small></span><span role="columnheader">' + co.name + '<small>全' + co.count + '頁</small></span></div>' + rows.map(function (x) { return '<div role="row"><b role="rowheader">' + x[0] + '</b><span role="cell">' + x[1] + '</span><span role="cell">' + x[2] + '</span></div>'; }).join('') + '</div>' +
       '<p class="fine">型の名前や、いちばん近い人物、元素の結果は、無料の診断結果でも見られます。</p>' +
@@ -59,7 +59,7 @@
   V.confirm = function (a) { var p = G[a[0]]; if (!p) return null; var s = R.scen(), r = R.current(p.sys); if (s === 'none') return V.diagnose([p.sys]); if (!r) return V.pick(a); if (s === 'checking' || R.owns(r.id, a[0])) return { sys: p.sys, title: '購入の状態', html: head('#/samples/' + p.sys, '見本', '購入内容の確認') + '<div class="body top"><h1>' + (s === 'checking' ? '購入の状態を確認できていません' : 'この記録の分は、購入済みです') + '</h1>' + buyBox(p.sys, a[0]) + '</div>' };
     var c = p.kind === 'complete', other = c ? '解析レポート（全6章）' : '完全解析（全' + G[p.sys + '-complete'].count + '頁）';
     return { sys: p.sys, title: '購入内容の確認', html: head(p.kind === 'complete' ? '#/compare/' + p.sys : '#/samples/' + p.sys, '戻る', '購入内容の確認') + '<div class="body top"><p class="kick">デモ・請求なし</p><h1>この内容でよろしいですか</h1>' +
-      R.KV([['診断の記録', r.name + '（' + r.code + '）\n' + r.date + ' の' + SYS[p.sys]], ['商品', SYS[p.sys] + '　' + p.name], ['含まれるもの', c ? '全' + p.count + '頁。順位、人物比較、実践の頁、辞典' : '全6章。' + (p.sys === 'eti' ? '20軸の点数と、近い4人' : '12特性の点数と、近い3人')], ['含まれないもの', other + '。ほかの日の診断記録の分'], ['合計（税込）', p.price ? '¥' + p.price + '　※仮の金額です' : '未設定　※価格が決まるまで販売しません']]) +
+      R.KV([['診断の記録', r.name + '（' + r.code + '）\n' + r.date + ' の' + SYS[p.sys]], ['商品', SYS[p.sys] + '　' + p.name], ['含まれるもの', c ? '全' + p.count + '頁。順位、人物比較、実践の頁、辞典' : '全6章。' + (p.sys === 'eti' ? '20軸の点数と、近い4人' : '12特性の点数と、近い3人')], ['含まれないもの', other + '。ほかの日の診断記録の分'], ['合計（税込）', '¥' + p.price]]) +
       '<div class="err" role="alert" id="err"></div><p class="act"><button type="button" class="btn" data-act="buy" data-prod="' + a[0] + '" data-rec="' + r.id + '">デモで購入後を確認</button></p><p class="fine">この試作では、お金の支払いも、外部への送信も行いません。</p><p class="center"><a class="tl1" href="' + (R.records(p.sys).length > 1 ? '#/pick/' + a[0] : '#/samples/' + p.sys) + '">' + (R.records(p.sys).length > 1 ? '記録を選び直す' : '見本に戻る') + '</a></p></div>' }; };
   V.diagnose = function (a) { var s = a[0] === 'dti' ? 'dti' : 'eti'; return { sys: s, title: '無料で診断する', html: head('#/samples/' + s, '見本', SYS[s]) + '<div class="body top"><p class="kick">デモの説明</p><h1>ここから、無料の診断が始まります</h1><p>この試作に、診断の画面は入っていません。診断を終えた状態は、上の「デモの状態」から選べます。</p><p class="act"><button type="button" class="btn" data-act="scen" data-scen="diagnosed">診断を終えた状態にする</button></p></div>' }; };
   V.shelf = function () { var s = R.scen(); if (s === 'error' && R.get('fail', true)) return { sys: 'eti', title: '私のレポート', html: head('#/', 'スターコネクト', '本人のみ') + '<div class="body top"><h1>私のレポート</h1><div class="err on" role="alert"><p>本棚を読み込めませんでした。レポートがなくなったわけではありません。</p></div><p class="act"><button type="button" class="btn" data-act="retry">もう一度読み込む</button></p></div>' };

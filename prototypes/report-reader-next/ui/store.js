@@ -14,9 +14,9 @@ var RRN = (function () {
   ];
   var PRODUCTS = {
     'eti-standard': { sys: 'eti', kind: 'standard', name: '解析レポート', unit: '章', count: 6, price: '1,000', sample: 'sample-eti' },
-    'eti-complete': { sys: 'eti', kind: 'complete', name: '完全解析', unit: '頁', count: 46, price: null, sample: 'sample-eti-complete' },
+    'eti-complete': { sys: 'eti', kind: 'complete', name: '完全解析', unit: '頁', count: 46, price: '3,000', sample: 'sample-eti-complete' },
     'dti-standard': { sys: 'dti', kind: 'standard', name: '解析レポート', unit: '章', count: 6, price: '1,000', sample: 'sample-dti' },
-    'dti-complete': { sys: 'dti', kind: 'complete', name: '完全解析 DIPPER', unit: '頁', count: 23, price: null, sample: 'sample-dti-complete' }
+    'dti-complete': { sys: 'dti', kind: 'complete', name: '完全解析 DIPPER', unit: '頁', count: 23, price: '3,000', sample: 'sample-dti-complete' }
   };
   var ED = 'v1';
   function data(k, v) { D[k] = v; if (wait[k]) { wait[k].forEach(function (f) { f(v); }); delete wait[k]; } }
