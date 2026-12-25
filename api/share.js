@@ -99,7 +99,7 @@ module.exports = async function handler(req, res) {
   const charName = (charIdx !== null && CHAR_NAMES[Number(charIdx)]) ? CHAR_NAMES[Number(charIdx)] : '';
 
   const ogImageUrl = packed
-    ? `${origin}/api/og-image?p=${encodeURIComponent(packed)}`
+    ? `${origin}/api/og-image?p=${encodeURIComponent(packed)}&v=3`
     : `${origin}/api/og-image?` + new URLSearchParams({ el: searchParams.get('el')||'', w: searchParams.get('w')||'', nat: searchParams.get('nat')||'', c: charIdx || '', m: match }).toString();
   const redirectParams = new URLSearchParams();
   if (diagnosisVersion) redirectParams.set('dv', diagnosisVersion);
@@ -124,6 +124,9 @@ module.exports = async function handler(req, res) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(ogImageUrl)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${esc(redirectUrl)}">
 <meta name="twitter:card" content="summary_large_image">
