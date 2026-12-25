@@ -71,7 +71,7 @@ test('許可リストはディレクトリを丸ごと・再帰でコピーし�
 test('API の import は解決でき、lib/server-env.js などサーバー専用ファイルは dist に出ない', () => {
   const api = B.traceApiImports();
   assert.deepEqual(api.problems, []);
-  for (const f of ['api/public-config.js', 'api/verify.js', 'api/og-image.mjs', 'lib/server-env.js', 'js/ogp-card.mjs', 'js/ogp-theme.mjs',
+  for (const f of ['api/public-config.js', 'api/verify.js', 'api/og-image.mjs', 'lib/server-env.js', 'lib/orbit-ogp.mjs', 'lib/orbit-characters.mjs', 'api/_orbit-og-font.mjs',
                    'api/mentor-goal.js', 'lib/complete-eligibility.js', 'prototypes/core1_v4_result_driven/src/content/mentor-goals.json',
                    'api/complete-checkout.js', 'api/stripe-webhook.js', 'api/complete-status.js', 'lib/complete-payment.js', 'lib/complete-materials.json']) {
     assert.ok(api.files.includes(f), `API からたどれません: ${f}`);

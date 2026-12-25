@@ -1,3 +1,15 @@
+# 結果の共有画像（OGP）と結果を開く演出（2026-12-25〜）
+
+- 描画：`lib/orbit-ogp.mjs`（元素診断 `api/og-image.mjs`・邪眼診断 `api/jagan-og.mjs` で共通）。1200×630 の PNG。
+- 下地：`assets/ogp/orbit/`（左2枚・右は人物ごと135枚＋人物なし2枚・印39枚）と書体 `api/_orbit-og-font.mjs`。作り直しは `node scripts/build-orbit-ogp.mjs <支給キットのフォルダ>`（Playwright が要る）。
+- 対応表：`js/orbit-characters.js`（画面）と `lib/orbit-characters.mjs`（サーバー）は同じ中身。`node scripts/orbit/import-kit.mjs <支給キットのフォルダ>` が書き出す。手で直さない。
+- 人物の番号：`api/_og-data.mjs` の `CHAR_IDS` は発行済みの URL が指すため並びを変えない。新しい人物は末尾に足す。
+- 見た目を変えたら版を上げる：元素診断は `ORBIT_OG_VERSION` と `api/share.js` の `&v=`、邪眼診断は `OG_DESIGN_VERSION` と `SHARE_VERSIONS`（`jagan/engine/runtime.mjs`・`js/jagan-mypage.js` の両方）。
+- 演出：`js/orbit-engine.js`（支給のまま）を `js/orbit-reveal.js` が結果ページに重ねる。外す時は `js/eti-flags.js`・`js/jagan-flags.js` の `reveal`。
+- テスト：`tests/orbit_ogp.test.js`・`tests/orbit_reveal.test.js`。
+
+以下は以前の画像（`js/ogp-card.mjs`）の記録。今の共有画像では使っていない。
+
 # OGP（api/og-image）のフォントと事前生成の下地
 
 - `assets/ogp/fonts/noto-serif-jp-700-og.woff`：Noto Serif JP（Bold 700）を、シェアカードで使う文字だけに絞ったもの（WOFF）。
