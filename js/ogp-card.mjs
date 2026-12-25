@@ -106,7 +106,7 @@ export function buildOgpCardTree(d, o = {}) {
       textShadow: `0 0 26px ${t.glow}` }, d.code),
     abs({ top: L.typeName.top, left: L.padLeft, fontSize: L.typeName.size, lineHeight: 1.2, letterSpacing: 6, fontWeight: 700, fontFamily: serif, color: OGP_COLORS.typeName }, d.typeName),
     ...(drawPerson ? personLayers() : []),
-    drawPerson ? abs(bandStyle, bandText) : abs(bandStyle),
+    o.band === false ? null : drawPerson ? abs(bandStyle, bandText) : abs(bandStyle),
   );
 }
 

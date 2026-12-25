@@ -7,8 +7,8 @@
 //     このファイルだけは .mjs 拡張子（ESモジュール）＋ Edge Runtime を使用する。
 //     （他のAPIファイルはCommonJS形式・Node.jsランタイムのまま）
 //
-// 見た目（2026-12-25 の改修）：左に本人のタイプ、右に最も近いキャラクター1名。組み立ては lib/orbit-ogp.mjs（邪眼診断と共通）。
-//   ・背景・円・図案・人物名は scripts/build-orbit-ogp.mjs で事前に描いておき（assets/ogp/orbit/）、実行時は文字と属性の印だけを重ねる。
+// 見た目（2026-12-25 の改修）：本番の背景・円・コードのグラデーションに、人物の紋章と MIRROR の欄を重ねる。組み立ては lib/orbit-ogp.mjs（邪眼診断と共通）。
+//   ・背景・円・見出し・コード・タイプ名の下地（35枚）と紋章は scripts/build-orbit-ogp.mjs で事前に描いておき（assets/ogp/orbit/）、実行時は人ごとの文字と印だけを重ねる。
 //   ・書体は使う文字だけの部分集合（api/_orbit-og-font.mjs）を同梱し、実行時に取りに行かない。
 //   ・同じ診断結果は同じ URL（p の正規形）にそろえ、CDN に長期キャッシュさせる。v はデザインの版（新しい共有で新しい画像を取らせる）。
 //   ・p の人物番号は api/_og-data.mjs の凍結した表で人物 ID に直す。過去の URL の人物は変わらない。
@@ -62,7 +62,7 @@ export default async function handler(req) {
   return renderOrbit({
     v: {
       mode: 'eti', element: EL[el], typeName: TYPE_NAME[el][w], code: ELEMENT_CODE[el] + WEAPON_CODE[w],
-      attrs: [{ icon: 'el-' + EL[el], label: el, color: ELEMENT_LIGHT[EL[el]] }, { icon: 'wp-' + WP[w], label: w, color: '#e7d3a8' }, { icon: 'rg-' + RG[nat], label: nat, color: '#c3d4e8' }],
+      attrs: [{ icon: 'el-' + EL[el], label: el, color: ELEMENT_LIGHT[EL[el]] }, { icon: 'wp-' + WP[w], label: w, color: '#d3d9e2' }, { icon: 'rg-' + RG[nat], label: nat, color: '#e0c890' }],
       characterId: CHAR_IDS[idx] || null, match: m,
     },
     req, ImageResponse, fonts: orbitFonts(FONT),

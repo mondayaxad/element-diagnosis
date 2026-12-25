@@ -8,6 +8,7 @@ import { ImageResponse } from '@vercel/og';
 import { parseOg } from '../lib/jagan-og-params.mjs';
 import { buildCardTree } from '../lib/jagan-og-card.mjs';
 import { renderOrbit, orbitFonts, ELEMENT_LIGHT, PHASE_COLOR } from '../lib/orbit-ogp.mjs';
+import { ELEMENT_NAME } from '../jagan/site-copy.mjs';
 import * as FONT from './_orbit-og-font.mjs';
 import { JAGAN_OG_SERIF_WOFF_BASE64, JAGAN_OG_SANS_WOFF_BASE64 } from './_jagan-og-font.mjs';
 
@@ -28,13 +29,14 @@ function loadFonts() {
 
 export default async function handler(req) {
   const v = parseOg(new URL(req.url).searchParams);
-  // 結果のカード（2026-12-25 の改修）：元素診断と共通の組み立て。人物を保留した結果は、右を円だけにする
+  // 結果のカード（2026-12-25 の改修）：元素診断と共通の組み立て。人物を保留した結果は、右を円だけにし、FATUI の欄を省く
   if (v) {
     const el = EL[v.elementId];
     return renderOrbit({
       v: {
         mode: 'dti', element: el, typeName: v.name, code: v.code,
-        attrs: [{ icon: 'je-' + el, label: v.element, color: ELEMENT_LIGHT[el] }, { icon: 'ph-' + v.isouId, label: v.isou, color: PHASE_COLOR[v.isouId] }],
+        note: ELEMENT_NAME[v.elementId], // 各邪眼の呼び名（結果ページと同じ）
+        attrs: [{ icon: 'je-' + el, label: v.element, color: ELEMENT_LIGHT[el] }], isou: { icon: 'ph-' + v.isouId, label: v.isou, color: PHASE_COLOR[v.isouId] },
         characterId: v.character ? v.character.id : null, match: v.character ? v.character.match : null,
       },
       req, ImageResponse, fonts: orbitFonts(FONT),
