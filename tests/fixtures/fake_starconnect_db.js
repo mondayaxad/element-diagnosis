@@ -216,7 +216,7 @@ function createFakeDb() {
     T.diagnosis_sessions.push({ id, user_id: userId, diagnosis_version: 'ETI-2.0', completed_at: extra.completed_at || new Date().toISOString(), created_at: new Date().toISOString() });
     T.diagnosis_results.push({ session_id: id, diagnosis_version: 'ETI-2.0', scoring_version: 'ETI-SCORE-2.0.0', v2_scores: scores,
       v2_rankings: { element: [{ name: extra.element || '水' }], weapon: [{ name: extra.weapon || '法器' }], nation: [{ name: extra.nation || '璃月' }] },
-      mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: 'ETI-MIRROR-2.1.0' });
+      mirror_snapshot: [{ name: '閑雲', match: 77 }, { name: 'リオセスリ', match: 76 }, { name: '夜蘭', match: 75 }], mirror_model_version: extra.mirrorVersion || 'ETI-MIRROR-2.1.0' });
     if (extra.code) T.diagnosis_answers.push({ session_id: id, encoded_answers: extra.code });
     return id;
   }

@@ -2107,7 +2107,7 @@
       b.innerHTML = (was && was !== j.amount ? '<div class="notice" role="alert">' + I.info + '<span>価格が変わりました（' + yen(was) + ' → ' + yen(j.amount) + '）。もう一度ご確認ください。</span></div>' : '') +
         '<p class="orp-lead">この人の元素診断から、人柄や大切にしていること、心地よい距離感を文章で読み解きます。</p><ul class="orp-ch">' + j.chapters.map(function (c) { return '<li>' + I.book + '<span>' + esc(c) + '</span></li>'; }).join('') + '</ul>' +
         (j.sample ? '<div class="orp-smp"><small>「' + esc(j.sample.title) + '」から</small><p>' + esc(j.sample.line) + '</p></div>' : '') +
-        '<ul class="orp-note"><li>回答・点数・連絡先・非公開の項目は含みません。</li><li>購入した時の診断の内容です。相手が受付を止めても読めます。</li><li>ブロック・相手のページの非公開・返金の時は読めなくなります。</li></ul>' +
+        '<ul class="orp-note"><li>' + (j.numbers ? '点数・順位・人物との一致度を含みます。回答・連絡先・非公開の項目は含みません。' : '回答・点数・連絡先・非公開の項目は含みません。') + '</li><li>購入した時の診断の内容です。相手が受付を止めても読めます。</li><li>ブロック・相手のページの非公開・返金の時は読めなくなります。</li></ul>' +
         '<div class="px-sum"><span>買い切り · 自動更新なし</span><b>税込 ' + (j.amount | 0).toLocaleString('ja-JP') + '円</b></div><button class="btn block" data-act="rep-buy" data-slug="' + esc(slug) + '" data-amt="' + (j.amount | 0) + '">支払いに進む</button><p class="faint">お支払いは Stripe の画面で行います。</p>';
       track('product_preview', { product: 'member_report', source: 'p' });
     }).catch(function () { repFail(slug); });
@@ -2117,6 +2117,14 @@
       var j = x.j || {}, b = repBox(slug); if (!b) return;
       if (!j.ok && REP_WHY[j.error]) { b.innerHTML = '<div class="notice">' + I.info + '<span>' + esc(REP_WHY[j.error]) + '</span></div>'; return; }
       if (!j.ok || !j.report) throw new Error('view');
+      // 新しい紙面で買ったレポート：読む画面（/report?member=）へ本文を渡して開く。端末に控えられない時は、下の文章だけの表示
+      if (j.report.book && j.report.book.pages) {
+        var kept = false; try { sessionStorage.setItem('ed_member_book_v1', JSON.stringify({ slug: slug, book: j.report.book })); kept = true; } catch (e) { kept = false; }
+        if (kept) {
+          b.innerHTML = '<p class="orp-lead">' + esc(j.report.name) + 'さんの解析レポート</p><p class="faint">' + esc((j.report.date ? j.report.date.replace(/-/g, '.') + ' の診断から・' : '') + '全6章') + '</p><a class="btn block" href="/report?member=' + encodeURIComponent(slug) + '">レポートを読む</a><a class="btn line block" href="#/p/' + esc(slug) + '">ページに戻る</a>';
+          return;
+        }
+      }
       b.innerHTML = '<p class="faint">' + esc((j.report.date ? j.report.date.replace(/-/g, '.') + ' の診断から' : '')) + '</p>' + (j.report.chapters || []).map(function (c, i) { return '<section class="orp-sec"><small>' + ('0' + (i + 1)).slice(-2) + '</small><h2>' + esc(c.title) + '</h2>' + c.lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</section>'; }).join('') +
         '<p class="faint">診断の結果から書いた文章です。本人の言葉や希望が優先です。</p><a class="btn line block" href="#/p/' + esc(slug) + '">ページに戻る</a>';
     }).catch(function () { repFail(slug); });

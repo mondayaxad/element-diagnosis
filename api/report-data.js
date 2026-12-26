@@ -355,11 +355,25 @@ function createHandler({ env, fetchImpl }) {
           const mv = rows && rows[0] && rows[0].mirror_model_version;
           if (mv === 'ETI-MIRROR-2.2.0' || mv === 'ETI-MIRROR-2.1.0') responseBody.mirror_model_version = mv;
         } catch (e) { /* 版が分からなければ 2.1.0 で表示する（閲覧は止めない） */ }
+        // 新しい紙面（124人の版の記録だけ）。本番は REPORT_NEXT_ENABLED=true にするまで出さない。
+        //   作れない時は何も付けない（report.html は今までの表示で開く。閲覧は止めない）
+        if (responseBody.mirror_model_version === 'ETI-MIRROR-2.2.0' && diagnosisRef.diagnosisVersion === 'ETI-2.0' && reportNextOn(env, guard)) {
+          try {
+            const [ses] = await select(guard, `diagnosis_sessions?id=eq.${data.sid}&select=completed_at&limit=1`).catch(() => []);
+            responseBody.next = require('../lib/report-next/eti-standard').buildFromCode(diagnosisRef.code, ses && ses.completed_at);
+          } catch (e) { console.error('report-data warning: report_next_failed'); }
+        }
       }
     }
 
     res.status(200).json(responseBody);
   };
+}
+
+// 新しい紙面を出す環境か：テスト環境は出す（REPORT_NEXT_ENABLED=false で止められる）。本番は明示した時だけ
+function reportNextOn(env, guard) {
+  const v = String(env.REPORT_NEXT_ENABLED || '');
+  return guard.appEnv === 'production' ? v === 'true' : v !== 'false';
 }
 
 module.exports = createHandler({ env: process.env, fetchImpl: (...args) => fetch(...args) });

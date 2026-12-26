@@ -112,6 +112,9 @@ const PUBLIC_FILES = [
 ];
 // ディレクトリ直下の指定拡張子だけ（再帰しない）
 const PUBLIC_DIRS = [
+  // 解析レポートの新しい紙面（report.html が、サーバーから本文を受け取った時だけ読み込む。本文・資料は含まない）
+  { dir: 'report-next/ui', ext: '.js' }, { dir: 'report-next/styles', ext: '.css' }, { dir: 'report-next/assets', ext: '.webp' }, { dir: 'report-next/assets/fonts', ext: '.woff2' },
+  ...['eti', 'el', 'wp', 'rg', 'trait'].map((d) => ({ dir: 'report-next/assets/' + d, ext: '.webp' })),
   { dir: 'type', ext: '.html' },                               // タイプ解説（sitemap・index からリンク）
   { dir: 'assets/ogp/types', ext: '.jpg' },                    // タイプ解説ページの OGP 画像（35枚。scripts/build-ogp-type-cards.mjs）
   ...['elements', 'weapons/dark', 'weapons/light', 'regions/dark', 'regions/light'].map((d) => ({ dir: 'assets/eti/' + d, ext: '.webp' })), // 結晶・武器・国家の画像（ETI 最終仕様 第10節）
