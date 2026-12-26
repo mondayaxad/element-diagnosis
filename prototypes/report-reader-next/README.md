@@ -21,12 +21,11 @@
 ## 試験
 `NODE_PATH=<playwright のある場所>` を付けて、起動中に実行します。
 - `node tests/browser.js layout 390 night`（幅 320〜1280、`night`／`silver`。`LAND=1` 横向き、`TX=1` 文字200%、`RM=1` 動き軽減、`SHARD=1/2` 分割）
-- `node tests/browser.js v2 390`（改修 v2 の受け入れ）
-- `node tests/v5.js night 390`（改修 v5 の受け入れ。`silver` と幅も指定できる）、`node tests/data-v5.mjs <前の版の fixtures>`（データ照合）
-- `node tests/v4.js night 390`（文字の色・強調・見出しの受け入れ。`silver` と幅も指定できる）
+- `node tests/v6.js <nav|first|data|ppl|edge|text|sale|content> [night|silver] [幅]`（改修 v6 の受け入れ）、`node tests/data-v6.mjs <前の版の fixtures>`（データ照合）
+- `tests/past/` は v2〜v5 の試験。今の画面にない部品を探すので、記録として残している（対応は `docs/V6_RESULT.md`）
 - `node tests/browser.js flow`・`RRN_OUT=<PDFの出力先> node tests/browser.js print`・`node tests/photo-contrast.js night`
 
-本文は `tools/build.mjs` で作り、続けて `tools/revise.mjs`・`revise3.mjs`・`revise4.mjs`・`revise5.mjs`（改修 v2〜v5 の書き換え。v5 の頁ごとの指定は `tools/v5/`）を通します。`fixtures/` を直接直すと、作り直しで消えます。
+本文は `tools/build.mjs` で作り、続けて `tools/revise.mjs`・`revise3.mjs`・`revise4.mjs`・`revise5.mjs`・`revise6.mjs`（改修 v2〜v6。v6 の原稿は `tools/v6/`）を通します。`fixtures/` を直接直すと、作り直しで消えます。
 
 ## 守っていること
 - 変更はこのディレクトリの中だけ。既存の画面、決済、認証、購入履歴、PDF、設定には触れない。
