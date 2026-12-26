@@ -150,5 +150,5 @@
   };
   function fold(k, html, cx) { return cx.print ? '<section class="pt"><h3>' + rich(k) + '</h3>' + html + '</section>' : '<details class="fold"><summary>' + rich(k) + '</summary><div>' + html + '</div></details>'; }
   R.blocks = function (bs, cx, pre, at) { return bs.map(function (b, i) { i += at || 0; if (!T[b.t]) throw new Error('部品 ' + b.t); return T[b.t](b, cx, (pre == null ? '' : pre + '-') + i); }).join(''); };
-  R.KV = KV; R.lens3 = lens3;
+  R.KV = KV; R.lens3 = lens3; R.T = T; R.fold = fold; R.axk = axk; R.BN = BN;
 })(RRN);
