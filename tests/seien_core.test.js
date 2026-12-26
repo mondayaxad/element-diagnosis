@@ -155,7 +155,7 @@ test('ログイン後の戻り：マイページで印がある時だけ /seien 
   assert.match(app, /function load\(\) \{\n    if \(LIVE\.on\) return S;/, '旗がある時はデモの保存（localStorage）を読まない');
   assert.match(app, /function save\(\) \{ if \(LIVE\.on\) return;/, '旗がある時はデモの保存（localStorage）に書かない');
   const ops = [...app.matchAll(/liveApi\('([a-z-]+)'/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(ops)].sort(), ['apply', 'media-put', 'pair-buy', 'pair-confirm', 'pair-quote', 'save', 'state'], 'サーバーへ送る操作の種類');
+  assert.deepEqual([...new Set(ops)].sort(), ['apply', 'media-put', 'mod-act', 'mod-list', 'page-report', 'pair-buy', 'pair-confirm', 'pair-list', 'pair-quote', 'reactions', 'report-accept', 'report-buy', 'report-confirm', 'report-quote', 'report-view', 'save', 'state', 'x-appeal'], 'サーバーへ送る操作の種類（12/23：ページの通報 page-report・異議 x-appeal・運営 mod-*、相手の解析レポート report-* を追加。v6.2：公開の人数 reactions、つながり v2：自分のレポートと支払い途中の一覧 pair-list を追加）');
   assert.match(app, /body: JSON\.stringify\(\{ orderId: orderId \}\)/, '送るのは注文IDだけ');
   assert.match(app, /\['demo', 'profiles', 'eti-demo', 'pair-demo'\]\.map\(function \(n\) \{ return fetch\('\/assets\/seien\/' \+ n \+ '\.json'\)/, '読むのは固定の4ファイルだけ（第15回で相性解析の見本を追加）');
 });

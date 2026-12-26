@@ -15,6 +15,21 @@ export function sampleResult() {
 
 if (typeof document !== 'undefined' && document.getElementById('sampleBody')) {
   document.getElementById('sampleBody').innerHTML = renderReport(sampleResult(), BUNDLE);
+  // 目次：実際の章の見出しから作る
+  const heads = [...document.querySelectorAll('#sampleBody .rp-no')].filter((n) => /^\d\d$/.test(n.textContent.trim()));
+  document.getElementById('sampleToc').innerHTML = heads.map((n, i) => {
+    n.closest('section').id = `ch${i + 1}`;
+    return `<li><a href="#ch${i + 1}">${n.closest('section').querySelector('.rp-h2').firstChild.textContent.replace(/\s*—.*$/, '').trim()}</a></li>`;
+  }).join('');
+  // 「この章の見本」から来た時：本文を作った後で、その章へ（書体が届いて高さが変わった後にも合わせ直す。読み始めていたら動かさない）
+  const at = /^#ch[1-6]$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+  if (at) {
+    const go = () => at.scrollIntoView({ block: 'start', behavior: 'instant' });
+    let moved = false; ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, () => { moved = true; }, { once: true, passive: true }));
+    requestAnimationFrame(go);
+    addEventListener('load', () => { if (!moved) go(); }, { once: true });
+    if (document.fonts) document.fonts.ready.then(() => { if (!moved) go(); });
+  }
   const dp = document.getElementById('sampleDipper');
   if (dp) dp.innerHTML = dipperFoldHtml({ where: 'report' });
   // 下部の申込（結果ページ・マイページから開いた時だけ、その記録で）。完全解析の欄のボタンも同じ記録で申し込む

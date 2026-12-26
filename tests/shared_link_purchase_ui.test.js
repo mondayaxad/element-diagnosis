@@ -128,6 +128,7 @@ test('共有リンクで開いた結果で、購入ボタンを押すと、決�
   const p = await open(ctx, `/?dv=ETI-2.0&code=${SHARED_CODE}&mv=2.1.0`);
   await p.waitForSelector('#lockUnlockAllBtn', { state: 'attached' });
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 });
   const buy = w.calls.filter((c) => c.op === 'buy');
@@ -145,10 +146,12 @@ test('固有リンクの作成に一度失敗しても、もう一度押せば�
   const p = await open(ctx, `/?dv=ETI-2.0&code=${SHARED_CODE}&mv=2.1.0`);
   await p.waitForSelector('#lockUnlockAllBtn', { state: 'attached' });
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForFunction(() => /購入の準備ができませんでした/.test((document.getElementById('guestAnalysisMsg') || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal(w.calls.filter((c) => c.op === 'buy').length, 0, '失敗中は、決済画面を作らない');
   w.linkStatus = null; // 回復
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 });
   const links = w.calls.filter((c) => c.op === 'result-link');
@@ -165,7 +168,6 @@ test('共有リンクで開いた結果から、完全解析（目標の選択 �
   const p = await open(ctx, `/?dv=ETI-2.0&code=${SHARED_CODE}&mv=2.1.0`);
   await p.waitForSelector('[data-buy-complete]', { state: 'attached' });
   await p.waitForFunction(() => !document.querySelector('[data-buy-complete]').disabled);
-  await p.locator('details.ca-reveal summary').click(); // 「その先を見る」を開く
   await p.locator('[data-buy-complete]').waitFor();
   await p.locator('[data-buy-complete]').click();
   await p.locator('.edb-dialog input[name="edb-goal"]').first().check();
@@ -189,6 +191,7 @@ test('開き直した結果のあとで診断し直して購入する時は、�
   const code = await complete(p, 11);
   await p.waitForFunction(() => location.pathname === '/result' && location.hash.startsWith('#r='));
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 });
   const links = w.calls.filter((c) => c.op === 'result-link');

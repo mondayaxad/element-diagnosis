@@ -7,10 +7,14 @@
 import { ImageResponse } from '@vercel/og';
 import { parseOg } from '../lib/jagan-og-params.mjs';
 import { buildCardTree } from '../lib/jagan-og-card.mjs';
+import { renderOrbit, orbitFonts, ELEMENT_LIGHT, PHASE_COLOR } from '../lib/orbit-ogp.mjs';
+import { ELEMENT_NAME } from '../jagan/site-copy.mjs';
+import * as FONT from './_orbit-og-font.mjs';
 import { JAGAN_OG_SERIF_WOFF_BASE64, JAGAN_OG_SANS_WOFF_BASE64 } from './_jagan-og-font.mjs';
 
 export const config = { runtime: 'edge' };
 
+const EL = { PY: 'pyro', HY: 'hydro', CR: 'cryo', EL: 'electro', AN: 'anemo', GE: 'geo', DE: 'dendro' };
 let fonts = null;
 function loadFonts() {
   if (!fonts) {
@@ -25,10 +29,21 @@ function loadFonts() {
 
 export default async function handler(req) {
   const v = parseOg(new URL(req.url).searchParams);
-  return new ImageResponse(buildCardTree(v), {
+  // 結果のカード（2026-12-25 の改修）：元素診断と共通の組み立て。人物を保留した結果は、右を円だけにし、FATUI の欄を省く
+  if (v) {
+    const el = EL[v.elementId];
+    return renderOrbit({
+      v: {
+        mode: 'dti', element: el, typeName: v.name, code: v.code,
+        note: ELEMENT_NAME[v.elementId], // 各邪眼の呼び名（結果ページと同じ）
+        attrs: [{ icon: 'je-' + el, label: v.element, color: ELEMENT_LIGHT[el] }], isou: { icon: 'ph-' + v.isouId, label: v.isou, color: PHASE_COLOR[v.isouId] },
+        characterId: v.character ? v.character.id : null, match: v.character ? v.character.match : null,
+      },
+      req, ImageResponse, fonts: orbitFonts(FONT),
+    });
+  }
+  return new ImageResponse(buildCardTree(null), {
     width: 1200, height: 630, fonts: loadFonts(),
-    headers: v
-      ? { 'cache-control': 'public, immutable, no-transform, max-age=31536000, s-maxage=31536000' }
-      : { 'cache-control': 'public, max-age=3600, s-maxage=86400' },
+    headers: { 'cache-control': 'public, max-age=3600, s-maxage=86400' },
   });
 }

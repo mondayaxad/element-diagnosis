@@ -68,7 +68,7 @@ test('SO-05 交流について：本人だけが選べる。未設定は歓迎�
   assert.equal(C.welcomeIsSet(s.people.B), false);
   let r = C.setWelcome(s, 'B', 'B', { dm: 'later', vc: 'no' }, 'ゆっくり仲良くなりたいです<script>');
   assert.equal(r.ok, true); s = r.state;
-  assert.deepEqual(s.people.B.welcome, { dm: 'later', tame: '', follow: '', multi: '', vc: 'no', oshi: '' });
+  assert.deepEqual(s.people.B.welcome, { dm: 'later', tame: '', follow: '', multi: '', vc: 'no', oshi: '', same: '', other: '' });
   assert.equal(C.publicProfile(s, 'B', 'A').welcome.dm, 'later');
   assert.equal(C.setWelcome(s, 'B', 'B', { dm: 'always' }).error, 'welcome');
   assert.equal(C.setWelcome(s, 'B', 'B', { phone: 'yes' }).error, 'welcome');
@@ -94,12 +94,12 @@ test('SO-06 話しかけるきっかけ：共通の好きなもの・推しか�
 test('SO-07 旅人カードの内容を公開ページに取り込める（同じことを二度入力させない）。見本のカードは取り込まない', () => {
   const card = profiles.newcomerCard;
   const x = C.cardToProfile(card);
-  assert.deepEqual(x, { name: '朔', headline: 'のんびり景色を集めています。', oshi: ['風の詩人', '月影の歌い手'], likes: ['世界探索', '写真', 'カフェ巡り'], hours: '21:00–23:30', platform: 'PC・iOS', vc: 'VC 時々', element: '風', elements: ['風'] });
+  assert.deepEqual(x, { name: '朔', headline: 'のんびり景色を集めています。', oshi: ['風の詩人', '月影の歌い手'], hours: '21:00–23:30', platform: 'PC・iOS', vc: 'VC 時々', element: '風', elements: ['風'] });
   assert.deepEqual(C.cardToProfile(Object.assign({}, card, { sample: true })), {});
   assert.equal(C.cardToProfile(Object.assign({}, card, { timeShow: false })).hours, undefined, '時間を出さない設定なら取り込まない');
   let s = fresh();
   const r = C.setShared(s, 'N', 'N', x); assert.equal(r.ok, true); s = r.state;
-  for (const k of C.SHARED_FIELDS) assert.deepEqual(s.people.N[k], x[k], k);
+  for (const k of C.SHARED_FIELDS) if (k in x) assert.deepEqual(s.people.N[k], x[k], k);
   assert.equal(s.people.N.weekday, '21:00–23:30');
   assert.equal(C.setShared(s, 'N', 'N', { name: '  ' }).error, 'name');
   assert.equal(C.setShared(s, 'A', 'N', { name: 'x' }).error, 'forbidden');

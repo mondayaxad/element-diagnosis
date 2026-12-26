@@ -93,6 +93,7 @@ async function wire(ctx, w) {
     // 申込（complete_13）：診断結果の固有リンクから購入対象トークン → 共通の op=buy
     if (op === 'buy-context') return w.links[body.resume] ? send(200, { context: CTX_FOR(body.resume), summary: {}, eligible: { analysis: true, complete: true } }) : send(404, { error: 'record_not_found' });
     if (op === 'buy') return send(200, { checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_fake', product: body.product });
+    if (op === 'deliveries') return send(200, { purchases: w.purchases || [] });
     if (op === 'guest-status') return send(200, { salesOpen: true, purchases: [] });
     if (op === 'guest-goals') return send(...GOALS);
     if (op === 'guest-checkout') return send(200, { checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_fake', offer: body.offer, amount: 1000 });
@@ -173,6 +174,7 @@ test('診断完了 → 固有リンク（/result#r=）→ 再読み込み・新�
   assert.equal(await q.locator('#resumeNote').isVisible(), true);
   // 固有リンクから始めた購入は、その記録に結び付ける（秘密値は本文で送る）
   await q.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await q.locator('#etiPanel').evaluate((d) => d.open))) await q.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await q.locator('#lockUnlockAllBtn').click();
   await q.waitForURL(/checkout\.stripe\.com/);
   assertBuy(w, tk);
@@ -227,6 +229,7 @@ test('再診断はそれぞれ別の固有リンク。旧形式の ?code= から
   assert.equal(await p.locator('#resumeNote').isVisible(), false);
   // 購入の対象（記録）を作れなかった：申込は進めず、読み込み直しの案内（作り直しを1回試す）。診断コードだけでは申し込まない
   assert.ok(code2);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForFunction(() => /購入の準備ができませんでした/.test((document.getElementById('guestAnalysisMsg') || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal(w.calls.filter((c) => c.op === 'buy').length, 0);
@@ -272,6 +275,7 @@ test('Stripe でキャンセルして戻っても、購入完了ページから�
   await back.click();
   await p.waitForSelector('#lockUnlockAllBtn', { state: 'attached' });
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/);
   assertBuy(w, tk);
@@ -313,6 +317,7 @@ test('同じ診断結果を別の人・別の端末が購入済みでも、こ�
   await p.waitForFunction(() => location.hash.startsWith('#r='));
   await p.waitForFunction(() => !document.querySelector('#lockUnlockAllBtn').disabled);
   assert.doesNotMatch(await p.locator('#lockUnlockAllBtn').innerText(), /購入済み/);
+  if (!(await p.locator('#etiPanel').evaluate((d) => d.open))) await p.locator('[data-panel-open]').click(); // 決済のボタンは説明パネルの中
   await p.locator('#lockUnlockAllBtn').click();
   await p.waitForURL(/checkout\.stripe\.com/);
   assert.ok(code);

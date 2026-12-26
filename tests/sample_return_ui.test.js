@@ -66,10 +66,10 @@ test('320・390・1280px：「元の画面に戻る」・末尾の申込欄が�
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
     await p.goto(base + '/complete-sample?from=report');
-    // 上部の「元の画面に戻る」と、末尾の申込欄（直接開いた時は「まず元素診断を受ける」）
-    await p.locator('[data-sample-buy] a.sample-return').waitFor();
+    // 上部の「元の画面に戻る」と、末尾の申込欄（直接開いた時は「無料で診断する」）
+    await p.locator('[data-sample-buy] a.sample-return').first().waitFor();
     for (const sel of ['.sample-return-top [data-sample-return]', '[data-sample-buy] a.sample-return']) {
-      const b = await p.locator(sel).boundingBox();
+      const b = await p.locator(sel).first().boundingBox();
       assert.ok(b.height >= 44, `${sel} ${width}`);
       assert.ok(b.x >= 0 && b.x + b.width <= width + 0.5, `${sel} ${width}`);
     }

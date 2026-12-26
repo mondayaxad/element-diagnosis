@@ -208,12 +208,28 @@ test('ログイン中・completed／legacy_exempt：「この結果を診断記�
     assert.match(await p.locator('#recordCard a[href="/mypage.html"]').innerText(), /マイページで確認する/);
     assert.equal(p.url(), url, 'マイページへ自動で移動しない');
     // 結果閲覧・画像保存・Xシェア・購入導線はそのまま続けられる
-    for (const sel of ['#saveImgBtn', '#tweetShareBtn', '#lockUnlockAllBtn']) assert.equal(await p.locator(sel).isVisible(), true, sel);
+    for (const sel of ['#saveImgBtn', '#tweetShareBtn', '[data-panel-open]']) assert.equal(await p.locator(sel).isVisible(), true, sel);
     assert.equal(await p.locator('.ro-dialog').count(), 0, 'モーダルを出さない');
     assert.ok(!(await log(p)).includes('rpc:complete_registration_onboarding'));
     assert.deepEqual(p.__errors, []);
     await p.__ctx.close();
   }
+});
+
+test('星縁の「私のページ」の案内から来た人：保存するまで行き先を出さず、保存した後だけ「私のページで見る」。印がない人は今までどおり', { skip: skip() }, async () => {
+  const p = await indexResult({ supa: { status: 'completed' } });
+  await p.evaluate(() => { sessionStorage.setItem('sc_eti_return', '1'); window.__saveFails = true; });
+  await p.locator('#recordSaveBtn').click();
+  await p.waitForFunction(() => window.__log.includes('rpc:save_diagnosis_session_v2'));
+  await p.waitForFunction(() => document.getElementById('recordCard').getAttribute('data-state') !== 'saving');
+  assert.equal(await p.locator('#recordCard a[href="/seien#/me"]').count(), 0, '保存に失敗したら、保存済みのように見せない');
+  await p.evaluate(() => { window.__saveFails = false; });
+  await p.locator('#recordCard button').first().click();
+  await p.waitForFunction(() => document.getElementById('recordCard').getAttribute('data-state') === 'just_saved');
+  assert.match(await p.locator('#recordCard a[href="/seien#/me"]').innerText(), /私のページで見る/);
+  assert.equal(await p.locator('#recordCard a[href="/mypage.html"]').count(), 0);
+  assert.deepEqual(p.__errors, []);
+  await p.__ctx.close();
 });
 
 test('ログイン中・required：開いただけではモーダルなし。「登録を完了して診断記録に保存する」を押したときだけモーダル → 同意 → 保存', { skip: skip() }, async () => {
@@ -451,10 +467,10 @@ test('マイページへの移動の待ち方（index.html の goMypageWhenSeen�
   assert.equal(run(null, { calls: 3 }).length, 1);
 });
 
-test('トップ右上の「マイページ」：ログインの有無に関わらず表示。未ログインは作成・ログイン（登録）の画面、ログイン中はマイページ', { skip: skip() }, async () => {
+test('トップ右上の「私の記録」：ログインの有無に関わらず表示。未ログインは作成・ログイン（登録）の画面、ログイン中はマイページ', { skip: skip() }, async () => {
   for (const signedIn of [false, true]) {
     const p = await openPage('/', { supa: { signedIn, rows: [] } });
-    const a = p.locator('#top .hero-mypage');
+    const a = p.locator('#top .en-head a');
     assert.equal(await a.isVisible(), true, 'visible signedIn=' + signedIn);
     await a.click();
     await p.waitForURL((u) => u.pathname === '/mypage.html');

@@ -18,13 +18,15 @@
   var SCHEMA = 'jagan-result-3';
   // 共有の URL（jagan/engine/runtime.mjs の shareUrl と同じ。テストで一致を確かめる）
   var SHARE_PATH = '/j';
-  var OG_DESIGN_VERSION = 'dti-og-4';
+  var OG_DESIGN_VERSION = 'dti-og-6';
   // 投稿に載る最短の形（/j/<4文字>）の版ごとの表（runtime.mjs の SHARE_VERSIONS と同じ。テストで一致を確かめる）
   var B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
   var SHARE_V1 = { naming: 'dti-naming-v1-20261104', og: 'dti-og-3',
     codes: ["PYAX","HYAX","CRAX","ELAX","ANAX","GEAX","DEAX","PYDP","HYDP","CRDP","ELDP","ANDP","GEDP","DEDP","PYSU","HYSU","CRSU","ELSU","ANSU","GESU","DESU","PYWD","HYWD","CRWD","ELWD","ANWD","GEWD","DEWD","PYIM","HYIM","CRIM","ELIM","ANIM","GEIM","DEIM","PYPE","HYPE","CRPE","ELPE","ANPE","GEPE","DEPE","PYPF","HYPF","CRPF","ELPF","ANPF","GEPF","DEPF","PYHO","HYHO","CRHO","ELHO","ANHO","GEHO","DEHO","PYAT","HYAT","CRAT","ELAT","ANAT","GEAT","DEAT","PYMN","HYMN","CRMN","ELMN","ANMN","GEMN","DEMN","PYRK","HYRK","CRRK","ELRK","ANRK","GERK","DERK","PYCL","HYCL","CRCL","ELCL","ANCL","GECL","DECL"],
     chars: ['pierro', 'capitano', 'dottore', 'columbina', 'arlecchino', 'pulcinella', 'scaramouche', 'sandrone', 'signora', 'pantalone', 'tartaglia'] };
-  var SHARE_VERSIONS = { 1: SHARE_V1, 2: { naming: SHARE_V1.naming, og: 'dti-og-4', codes: SHARE_V1.codes, chars: SHARE_V1.chars } };
+  var SHARE_VERSIONS = { 1: SHARE_V1, 2: { naming: SHARE_V1.naming, og: 'dti-og-4', codes: SHARE_V1.codes, chars: SHARE_V1.chars },
+    3: { naming: SHARE_V1.naming, og: 'dti-og-5', codes: SHARE_V1.codes, chars: SHARE_V1.chars },
+    4: { naming: SHARE_V1.naming, og: 'dti-og-6', codes: SHARE_V1.codes, chars: SHARE_V1.chars } };
   // 色（jagan/site-copy.mjs の ISOU_COLOR・ELEMENT_COLOR・CHARACTER_ELEMENTS と同じ値。テストで一致を確かめる）
   var ISOU_COLOR = { ANX: '#B59AD8', SEP: '#7FA7D8', SUS: '#9FB0C8', WDR: '#8FC0D0', IMP: '#E0A050', PSV: '#B8A27A', PRF: '#D8C27A',
     HOS: '#E0694F', ATT: '#E08AA8', MAN: '#C88AD8', RSK: '#E07A5A', CAL: '#9AA7B5' };
@@ -142,7 +144,8 @@
       if (r.ok && r.body.ok) {
         store('local', function (s) { s.removeItem(PENDING_KEY); });
         track('jagan_save_success', { source: 'mypage' });
-        notes.push({ ok: true, text: '邪眼診断の結果を保存しました。' });
+        store('session', function (s) { s.setItem('jagan_rec_v1', JSON.stringify({ id: p.resultId, at: Date.now() })); }); // 私の記録で、今回の記録を開く印
+        notes.push({ ok: true, text: '邪眼診断の結果を、私の記録に残しました。', back: true });
         return;
       }
       if (r.status === 400 || r.status === 409) store('local', function (s) { s.removeItem(PENDING_KEY); }); // 直せない保存待ちは残さない
@@ -182,8 +185,6 @@
       elementId: dtiOk && snap.element ? snap.element.id : null,
       isouId: dtiOk && snap.isou ? snap.isou.id : null,
       namingVersion: dtiOk && snap.versions ? snap.versions.naming : null,
-      // 共有のリンクに載せる回答（結果ページの共有と同じ形。開くと完了ページを再現する）
-      answers: dtiOk && snap.answers && typeof snap.answers === 'object' ? snap.answers : null,
       itemSet: dtiOk && snap.versions ? snap.versions.itemSet : null,
       top3: dtiOk ? top3(snap) : [],
       character: ch ? { id: ch.id, name: ch.name, match: ch.match, tone: fatuiTone(ch.id) } : null,
@@ -231,30 +232,11 @@
   }
 
   function notesHtml(list) {
-    return (list || []).map(function (n) { return '<p class="mp-jg-note' + (n.ok ? '' : ' is-error') + '" role="' + (n.ok ? 'status' : 'alert') + '">' + esc(n.text) + '</p>'; }).join('');
+    return (list || []).map(function (n) { return '<p class="mp-jg-note' + (n.ok ? '' : ' is-error') + '" role="' + (n.ok ? 'status' : 'alert') + '">' + esc(n.text) + (n.back ? '　<a href="/jagan/#result">結果に戻る</a>' : '') + '</p>'; }).join('');
   }
 
   // 共有（結果ページの共有と同じ文・同じ URL。公開してよい値だけ）
-  // 回答を載せた形（runtime.mjs の answerShareKey と同じ。テストで一致を確かめる）
-  var ANSWER_SHARE_VERSIONS = { 3: { itemSet: 'jagan-shadow-items-0.4.0-semantic-review',
-    order: ["ANX01","PRF01","SEP01","IMP01","WDR02","ATT01","SUS01","PSV01","HOS01","MAN01","RSK01","CAL01","ANX02","PRF02","SEP02","IMP02","WDR03","ATT02","SUS02","PSV02","HOS03","MAN02","RSK02","CAL02","ANX03","PRF04","SEP03","IMP03","WDR04","ATT03","SUS03","PSV04","HOS04","MAN03","RSK03","CAL03","ANX05","PRF05","SEP04","IMP04","WDR05","ATT05","SUS05","PSV05","HOS05","MAN04","RSK04","CAL04","SEP05","IMP05"] } };
-  function answerKeyOf(answers, itemSet) {
-    if (!answers || typeof BigInt !== 'function') return null;
-    var v = Object.keys(ANSWER_SHARE_VERSIONS).filter(function (k) { return ANSWER_SHARE_VERSIONS[k].itemSet === itemSet; })[0];
-    if (!v) return null;
-    var order = ANSWER_SHARE_VERSIONS[v].order, n = BigInt(0), five = BigInt(5), b = BigInt(62);
-    for (var i = 0; i < order.length; i++) {
-      var a = answers[order[i]];
-      if (a !== Math.floor(a) || a < 1 || a > 5) return null;
-      n = n * five + BigInt(a - 1);
-    }
-    var out = '';
-    for (var j = 0; j < 20; j++) { out = B62.charAt(Number(n % b)) + out; n = n / b; }
-    return out + v;
-  }
   function shareUrlOf(s) {
-    var ak = s && answerKeyOf(s.answers, s.itemSet);
-    if (ak) return location.origin + SHARE_PATH + '/' + ak;
     var code = s && s.headline && s.headline.code;
     if (!s || !s.isDti || !s.elementId || !s.isouId || !s.namingVersion) return null;
     var keys = Object.keys(SHARE_VERSIONS);
@@ -279,6 +261,7 @@
     var url = shareUrlOf(s);
     if (!url) return false;
     track('mypage_share_click', { diagnosis_type: 'jagan', share_mode: 'jagan_share' });
+    if (window.EdShare) { window.EdShare.open(shareTextOf(s, url)); return true; }
     window.open('https://x.com/intent/post?text=' + encodeURIComponent(shareTextOf(s, url)), '_blank', 'noopener');
     return true;
   }

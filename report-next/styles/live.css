@@ -1,0 +1,13 @@
+/* 実際のレポートの末尾：登録と完全解析の入口（最後の頁だけに出す） */
+#rn-end{max-width:720px;margin:0 auto;padding:8px 20px 120px}
+#rn-end[hidden]{display:none}
+#rn-end .ca-r-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:52px;margin:12px 0 0;padding:12px 16px;box-sizing:border-box;border:1px solid var(--acc);border-radius:6px;background:transparent;color:var(--ink);font:700 16px/1.6 inherit;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}
+#rn-end .ca-r-btn.is-offer{background:var(--acc);color:var(--bg)}
+#rn-end .ca-r-btn[disabled]{opacity:.6;cursor:default}
+#rn-end .ed-sky-sub{font-weight:400;font-size:14px}
+#rn-end .ca-r-sample{display:flex;align-items:center;justify-content:center;min-height:48px;color:var(--acc)}
+#rn-end .ca-guest-msg{margin:8px 0 0;color:var(--mut);font-size:15px}
+@media print{#rn-end{display:none!important}}
+/* 見本の操作欄（左の列）は無いので、広い画面でも一列の中央に置く */
+@media (min-width:1000px){body{display:block}.reading #bar{left:0}#toast{left:50%}}
+#bar a{white-space:nowrap}

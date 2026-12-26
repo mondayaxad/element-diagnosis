@@ -2021,7 +2021,7 @@ function renderFullReport(root, results, diagnosisCode) {
         <div class="combo" style="color:#9bb0a2">${topEl} × ${topW} × ${topNat}</div>
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-1" style="border-color:${pal.p}35">
         <div class="sec-no">01</div>
         <div class="sec-title" style="color:${pal.light}">あなたの土台 — ${topEl} × ${topW}
           <span style="font-size:9px;letter-spacing:1px;color:#6a5c88;border:1px solid ${pal.p}40;border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:middle;font-weight:400">ETI</span>
@@ -2044,7 +2044,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${factorRingsSection(tagsWeapon, PALETTE)}
       </div>
 
-      <div class="sec" style="border-color:#c9a86040">
+      <div class="sec" id="ch-2" style="border-color:#c9a86040">
         <div class="sec-no">02</div>
         <div class="sec-title" style="color:#e0c890">国家 — ${topNat}（価値観）</div>
         <p class="desc">${NATION_DESC[topNat]}</p>
@@ -2061,7 +2061,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${scoreScaleNote('強く大切にしている', 'ほどほどに大切にしている', 'あまり重視していない')}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-3" style="border-color:${pal.p}35">
         <div class="sec-no">03</div>
         <div class="sec-title" style="color:${pal.light}">${diagnosisVersion === 'ETI-2.0' ? '行動スタイルの深層 — STYLE' : '動機の深層 — Enneagram'}</div>
         ${diagnosisVersion === 'ETI-2.0' ? styleDeepDiveSection(results, pal) : `
@@ -2080,7 +2080,7 @@ function renderFullReport(root, results, diagnosisCode) {
         </div>`}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-4" style="border-color:${pal.p}35">
         <div class="sec-no">04</div>
         <div class="sec-title" style="color:${pal.light}">気質のデータ — Big Five 5因子</div>
         ${secIntro('Big Fiveは、性格を5つの基本的な側面から測る、心理学でもっとも広く使われている枠組みです。')}
@@ -2088,7 +2088,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${scoreScaleNote('その傾向がはっきり出ている', 'どちらにも偏らない', '反対側の傾向が出ている')}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-5" style="border-color:${pal.p}35">
         <div class="sec-no">05</div>
         <div class="sec-title" style="color:${pal.light}">近しい人物像 — Character Match</div>
         <p class="desc">${results.charMatches.length}名との照合結果です。</p>
@@ -2097,7 +2097,7 @@ function renderFullReport(root, results, diagnosisCode) {
         ${commonNotes.length ? `<div class="common-box" style="border-color:${pal.p}40">◆ 4人に共通するもの<br><strong>${commonNotes.join('・')}</strong>です。</div>` : ''}
       </div>
 
-      <div class="sec" style="border-color:${pal.p}35">
+      <div class="sec" id="ch-6" style="border-color:${pal.p}35">
         <div class="sec-no">06</div>
         <div class="sec-title" style="color:${pal.light}">総括 — 気質・動機・価値観の統合</div>
         <div class="eyebrow">${diagnosisVersion === 'ETI-2.0' ? 'PERSONALITY × STYLE × VALUES THEORY' : 'BIG FIVE × ENNEAGRAM × VALUES THEORY'}</div>
@@ -2284,10 +2284,54 @@ function typeReportFooter(tr) {
   return box;
 }
 
+// 結果の章の「解析レポートで読む」から来た時：同じ話題の章から読み始める（このタブで1回だけ。無い時は先頭）
+function openReportChapter() {
+  let n = 0;
+  try { n = Number(sessionStorage.getItem('ed_report_ch_v1')) || 0; sessionStorage.removeItem('ed_report_ch_v1'); } catch (e) { n = 0; }
+  const el = n >= 1 && n <= 6 ? document.getElementById('ch-' + n) : null;
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+// 新しい紙面（/report-next/）を、このページの中で開く。先に部品を全部読み込み、そろった時だけ画面を入れ替える
+async function openReportNext(data, nav) {
+  const base = '/report-next/', add = (tag, attrs) => new Promise((ok, ng) => { const e = Object.assign(document.createElement(tag), attrs); e.onload = ok; e.onerror = () => ng(new Error('load')); document.head.appendChild(e); });
+  const css = [], old = [...document.querySelectorAll('style,link[rel="stylesheet"]')], root = document.getElementById('root'), kept = [...document.body.children];
+  let box = null;
+  try {
+    window.__REPORT_NEXT__ = { book: data.next, id: data.next.record.code + data.next.record.date, back: (nav && nav.back) || '/mypage', backLabel: (nav && nav.backLabel) || 'マイページへ' };
+    for (const f of ['live', 'common', 'blocks', 'figures', 'screens']) await add('script', { src: base + 'ui/' + f + '.js', async: false });
+    RRN.boot();
+    await Promise.all(['app', 'v6', 'live'].map((f) => { const p = add('link', { rel: 'stylesheet', href: base + 'styles/' + f + '.css' }); css.push(document.head.lastElementChild); return p; }));
+    old.forEach((e) => { e.disabled = true; });
+    if (root) root.style.display = 'none';
+    document.documentElement.dataset.sys = 'eti';
+    box = document.createElement('div');
+    box.innerHTML = '<a class="skip" href="#main">本文へ移動</a><div id="product"><header id="top"></header><main id="main" tabindex="-1"></main>'
+      + '<section id="rn-end" hidden aria-label="レポートのあとに"><div data-report-register-slot></div><div data-report-complete></div><div data-report-inherit></div></section>'
+      + '<nav id="bar" aria-label="本文の操作"></nav></div><dialog id="sheet" aria-labelledby="sheet-h"></dialog><div id="toast" role="status" aria-live="polite"></div>';
+    document.body.prepend(box);
+    await add('script', { src: base + 'ui/app.js', async: false });
+    if (!document.querySelector('#main').textContent.trim()) throw new Error('blank');
+    kept.forEach((e) => { if (!/^(SCRIPT|STYLE)$/.test(e.tagName)) e.remove(); });
+    return true;
+  } catch (e) {
+    old.forEach((x) => { x.disabled = false; }); css.forEach((x) => x.remove()); if (box) box.remove();
+    if (root) root.style.display = ''; delete document.documentElement.dataset.sys; delete document.documentElement.dataset.theme;
+    return false;
+  }
+}
 (async function init() {
   const root = document.getElementById('root');
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
+  // 会員の解析レポート（つながりで買った、ほかの人のレポート）：購入を確かめたスターコネクトの画面が、このタブに控えた本文を開く
+  const member = params.get('member');
+  if (member && /^[a-z0-9][a-z0-9-]{0,62}$/i.test(member)) {
+    let kept = null; try { kept = JSON.parse(sessionStorage.getItem('ed_member_book_v1') || 'null'); } catch (e) { kept = null; }
+    const back = '/seien#/p/' + member;
+    if (kept && kept.slug === member && kept.book && await openReportNext({ next: kept.book }, { back: back, backLabel: '戻る' })) return;
+    location.replace('/seien#/theirreport/' + member);
+    return;
+  }
 
   if (!token) {
     root.innerHTML = '<div class="err-box"><h2>リンクが正しくありません</h2><p>購入したレポートのリンク（URL）から開いてください。マイページに登録したレポートは、<a href="/mypage.html">マイページ</a>から開けます。</p><p><a href="/">元素診断のトップへ</a></p></div>';
@@ -2382,6 +2426,13 @@ function typeReportFooter(tr) {
 
     // data.diagnosis_versionに応じてlegacy-v1／ETI v2の復号・計算・描画を分岐する。
     // v2のコードをlegacy decoderへ渡すことは絶対にしない（誤ったもっともらしい別結果の表示を防ぐ）。
+    setTimeout(openReportChapter, 0);
+    // 新しい紙面（124人の版の記録だけ。サーバーが本文を付けた時）。読み込めない時は、下の今までの表示で開く
+    if (data.next && data.report_kind !== 'type' && await openReportNext(data)) {
+      initReportComplete(code, data.viewer, data.complete || null);
+      if (typeof gtag === 'function') gtag('event', 'analysis_report_view', { diagnosis_version: 'ETI-2.0' });
+      return;
+    }
     if (data.diagnosis_version === 'ETI-2.0') {
       let answersV2Obj;
       try {

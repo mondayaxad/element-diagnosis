@@ -199,7 +199,7 @@ test('A ¥1,000：診断結果の記録で購入→支払い→購入完了ペ�
 
 test('購入完了ページへ戻った時（cs=今の決済）：今の購入だけ current とリンク（支払いの確認の前でも）。途中でやめた決済にはリンクを出さない', { skip }, async () => {
   const ctx = await setup();
-  const { context } = await resultContext(ctx);
+  const { context, resume } = await resultContext(ctx);
   // 途中でやめた決済画面（支払わない）→ 新しい購入操作で支払う
   const left = await buyAndPay(ctx, context, 'complete', { goal: 'GOAL_EXPLORE_01', pay: false });
   const paid = await buyAndPay(ctx, context, 'complete', { goal: 'GOAL_EXPLORE_01', pay: false });
@@ -216,6 +216,14 @@ test('購入完了ページへ戻った時（cs=今の決済）：今の購入�
   d = await ctx.op('deliveries', { session: paid.cs });
   cur = d.body.purchases.filter((x) => x.current);
   assert.deepEqual([cur[0].state, cur[0].product], ['active', 'complete']);
+  // 開いている診断結果（固有リンクの秘密値）と同じ記録の購入にだけ thisRecord。別の値では付かず、記録の ID は返さない
+  assert.ok(cur.every((x) => x.thisRecord === undefined));
+  d = await ctx.op('deliveries', { resume });
+  assert.ok(d.body.purchases.some((x) => x.thisRecord === true && x.state === 'active'));
+  assert.ok(!/diagnosis_session|[0-9a-f]{8}-[0-9a-f]{4}/.test(JSON.stringify(d.body)));
+  d = await ctx.op('deliveries', { resume: 'z'.repeat(43) });
+  assert.ok(d.code === 200 && d.body.purchases.every((x) => x.thisRecord === undefined));
+  assert.equal((await ctx.op('deliveries', { resume: 'short' })).code, 400);
   // 他人の決済の ID（この端末の Cookie の注文でない）・形の違う ID
   const stranger = await ctx.op('deliveries', { session: `cs_${MODE}_` + 'z'.repeat(40) });
   assert.equal(stranger.body.purchases.filter((x) => x.current).length, 0);

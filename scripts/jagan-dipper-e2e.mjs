@@ -40,20 +40,22 @@ await p.waitForTimeout(500);
 await p.click('.jt-hero [data-start]'); await p.waitForTimeout(300);
 const pat = [5, 2, 4, 3, 4, 2, 1, 5, 3]; let k = 0;
 for (let i = 0; i < 200; i++) {
-  const q = await p.evaluate(() => { if (document.querySelector('#qResult')) return 'done'; const c = document.querySelector('.qz-card.is-active'); return c ? c.dataset.qid : null; });
+  const q = await p.evaluate(() => { const cs = [...document.querySelectorAll('.qz-card')]; if (document.querySelector('#qResult') && cs.every((x) => x.querySelector('input:checked'))) return 'done'; const c = cs.find((x) => !x.querySelector('input:checked')); return c ? c.dataset.qid : null; });
   if (q === 'done') break;
   if (!q) { await p.waitForTimeout(350); continue; }
   await p.click(`.qz-card[data-qid="${q}"] .qz-dot[data-v="${pat[k++ % 9]}"]`); await p.waitForTimeout(40);
-  if (await p.evaluate(() => !!document.querySelector('.qz-card') && [...document.querySelectorAll('.qz-card')].every((c) => c.querySelector('.is-on')))) await p.waitForTimeout(420);
+  // 5問すべて選んだら「次へ」（自動では進まない）
+  if (await p.evaluate(() => !!document.querySelector('.qz-card') && !document.querySelector('#qResult') && [...document.querySelectorAll('.qz-card')].every((c) => c.querySelector('input:checked')))) { await p.click('#qNext'); await p.waitForTimeout(150); }
 }
 await p.click('#qResult');
 await p.waitForTimeout(1200);
 const shown = await p.evaluate(() => ({ code: (document.querySelector('#resultBody') || {}).innerText.match(/\b[A-Z]{4}\b/)?.[0], last: JSON.parse(localStorage.getItem('jagan_last_v1') || 'null') }));
 out.resultCode = shown.code;
 // 2) 完了ページの ¥1,000・¥3,000 の申込（サーバーへ送る回答）
-await p.evaluate(() => document.querySelector('#resultBody .rx-buy-all').click());
+await p.click('#jr-prod-report [data-offer]'); await p.waitForTimeout(200); await p.click('#jrPanel [data-buy="report"]');
 await p.waitForTimeout(600);
-await p.evaluate(() => { const d = document.querySelector('.dp-reveal'); d.open = true; d.querySelector('[data-buy="complete"]').click(); });
+await p.evaluate(() => { const d = document.getElementById('jrPanel'); if (d && d.open) d.close(); });
+await p.click('#jr-prod-complete [data-offer]'); await p.waitForTimeout(200); await p.click('#jrPanel [data-buy="complete"]');
 await p.waitForTimeout(600);
 out.buys = bought.map((x) => ({ product: x.product || 'report', sameAnswers: JSON.stringify(x.answers) === JSON.stringify(shown.last.answers), sameId: x.resultId === shown.last.resultId, n: Object.keys(x.answers || {}).length }));
 // 3) 固有リンクから解析レポート・完全解析

@@ -47,10 +47,12 @@ check() { # <name> <tap file>
     if [ "${n:-1}" != "0" ]; then echo "::error::$1: $k=$n" ; status=1; fi
   done
   grep -E '^not ok |# SKIP|# TODO' "$f" | sed "s/^/  [$1] /" || true
+  # 失敗の中身（期待値・実際の値・メッセージ）もログに残す（成果物を取り出せない環境でも原因を追えるように）
+  awk '/^not ok /{p=1; n=0} p{print "  [detail] " $0; n++; if (n>40 || /^  \.\.\.$/) p=0}' "$f" || true
 }
 export COMPLETE_DB_BACKEND="$PWD/tests/pg/backend.js"
 echo "== 1/3 全試験（npm test の対象）・DB は実PG17（Preview 相当・Stripe Test）"
-PGT_HOST=$E2E_PG_HOST PQ="$PQ" PGT_TEMPLATE=$TMPL node --test --test-reporter=tap tests/*.test.js > "$OUT/1-all.tap" || true
+PGT_HOST=$E2E_PG_HOST PQ="$PQ" PGT_TEMPLATE=$TMPL node --test --test-reporter=tap tests/*.test.js tests/*.test.mjs > "$OUT/1-all.tap" || true
 check "1-all" "$OUT/1-all.tap"
 echo "== 2/3 PG 専用の試験（旧版購入権の引き継ぎ・構造・邪眼）"
 node --test --test-reporter=tap --test-concurrency=1 tests/pg/*.pg.test.js > "$OUT/2-pg.tap" || true

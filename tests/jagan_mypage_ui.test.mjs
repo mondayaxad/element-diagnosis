@@ -7,11 +7,12 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { buildDist } from './support/build_dist.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 function run(env) {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jgmp-')), 'shot');
-  execFileSync('node', ['scripts/build-public.js'], { cwd: ROOT, stdio: 'ignore' });
+  buildDist();
   const text = execFileSync('node', ['scripts/jagan-mypage-shot.mjs', out], { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 120000 });
   return JSON.parse(text.trim().split('\n').pop().replace(/ \[\]$/, ''));
 }

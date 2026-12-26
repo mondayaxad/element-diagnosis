@@ -1,24 +1,29 @@
-// jagan/app.mjs — 邪眼診断の画面（TOP・質問・結果・保存・画像保存・X共有）。
+// jagan/app.mjs — 邪眼診断の画面（入口・質問・演出・結果・記録・画像・X共有・購入への入口）。
 //   採点は jagan/engine（仕様パッケージの runtime.mjs・math.mjs をそのまま使用）。サーバーも同じ版で再計算する。
-//   ・回答は 1〜5 の5段階だけ（補助選択肢・スキップなし）。50問すべてに答えると結果へ進める。
-//   ・この端末に残すもの（localStorage）：途中の回答、最後の結果（再表示用）、ログイン前の保存待ち、共有の取消用の値。
-//     ETI の pending（pendingDiagnosis_v1・v2）とは別のキーにする。
-//   ・GA4 へは操作の種類だけを送る（回答・12スコア・結果 ID・公開 ID は送らない）。
-import { computeDiagnosis, publicSummary, makeShareText, shareTextFromSummary, shareUrl, answerShareUrl, parseAnswerShareKey, RESULT_SCHEMA_VERSION } from './engine/runtime.mjs';
+//   ・回答は 1〜5 の5段階だけ。50問すべてに答えると結果へ進める。答えただけで次のページへは進まない。
+//   ・この端末に残すもの（localStorage）：途中の回答、最後の結果（再表示用）、ログイン前の保存待ち。
+//   ・外へ出すもの（共有）は公開要約だけ。回答・12特性の得点・結果 ID は、URL・文章・画像・計測に入れない。
+//   ・GA4 へは操作の種類・場所・商品の種類だけを送る。
+import { computeDiagnosis, publicSummary, makeShareText, shareUrl, RESULT_SCHEMA_VERSION } from './engine/runtime.mjs';
 import { BUNDLE } from './engine/data.mjs';
-import { renderResultPage, esc, heroGemsHtml } from './view.mjs';
+import { esc } from './view.mjs';
+import { renderResultPage, renderSample, offerHtml, mark, CHAPTERS } from './result-view.mjs';
+import { ELEMENT_COLOR, ISOU_COLOR } from './site-copy.mjs';
+import { sampleResult } from './sample.mjs';
 import { wireSampleLinks } from './sample-buy.mjs';
-import { profileParams, PROFILE_EVENT } from './analytics.mjs';
 import { cardDataUrl } from './card.mjs';
-import { supabaseClient, accessToken, salesOpen, buy, buyErrorText } from './client.mjs';
+import { supabaseClient, accessToken, publicConfig, salesOpen, buy, buyErrorText } from './client.mjs';
 
 const ITEMS = BUNDLE.items;
 const VERSION = ITEMS.item_set_version;
 const ORDER = ITEMS.display_order;
 const ITEM_BY_ID = Object.fromEntries(ITEMS.items.map((i) => [i.id, i]));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const K = { progress: 'jagan_progress_v1', last: 'jagan_last_v1', pending: 'jagan_pending_save_v1', shares: 'jagan_shares_v1' };
-const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000; // ETI v2 の保存待ちと同じ 24 時間
+const K = { progress: 'jagan_progress_v1', last: 'jagan_last_v1', pending: 'jagan_pending_save_v1' };
+const REC_KEY = 'jagan_rec_v1';     // 「今回の記録を見る」：私の記録でこの記録を開く印（このタブだけ・URL には出さない）
+const PLACE_KEY = 'jagan_place_v1'; // 見本・決済から戻った時に、開いていた章・商品へ戻る印（このタブだけ）
+const flag = (k) => !(window.JaganFlags && window.JaganFlags[k] === false);
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -34,431 +39,454 @@ const newResultId = () => (crypto.randomUUID ? crypto.randomUUID()
 // ---- Supabase（ETI と同じ公開設定。本番ホストでは本番の設定だけを使う）と購入の呼び出しは jagan/client.mjs（レポートのページと共通） ----
 
 // ---- 画面 ----
-function show(view) {
+function show(view, { keep } = {}) {
   document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.id !== `view-${view}`; });
-  window.scrollTo(0, 0);
+  document.body.dataset.phase = view;
+  if (!keep) window.scrollTo(0, 0);
 }
-function message(text) { $('messageText').textContent = text; show('message'); }
+function message(html) { $('messageText').innerHTML = html; show('message'); }
+
+// ---- 重ねる画面：閉じる・背景・Esc・端末の「戻る」で、開いた場所へ戻る ----
+let layer = null;
+function openLayer(d, from) {
+  if (!d || d.open) return;
+  layer = { d, from: from || document.activeElement, y: window.scrollY, pushed: false };
+  try { history.pushState({ jaganLayer: 1 }, '', location.href); layer.pushed = true; } catch { /* 「戻る」で閉じられないだけ */ }
+  d.showModal();
+  document.documentElement.classList.add('jr-noscroll');
+  d.scrollTop = 0;
+}
+function closeLayer(viaBack) {
+  const c = layer; if (!c) return;
+  layer = null;
+  document.documentElement.classList.remove('jr-noscroll');
+  if (c.d.open) c.d.close();
+  if (Math.abs(window.scrollY - c.y) > 2) window.scrollTo({ top: c.y, behavior: 'instant' });
+  try { if (c.from && c.from.isConnected) c.from.focus({ preventScroll: true }); } catch { /* noop */ }
+  if (c.pushed && !viaBack && history.state && history.state.jaganLayer) history.back();
+}
+window.addEventListener('popstate', () => { if (layer) closeLayer(true); });
+function wireLayer(d) {
+  if (d.wired) return; d.wired = true;
+  d.addEventListener('cancel', (e) => { e.preventDefault(); closeLayer(); });
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) closeLayer(); });
+}
 
 // ---- 回答の状態（途中の回答はこの端末に残す。版が違えば使わない） ----
-// 元素診断と同じ形式：5問ずつのページ、1〜5の丸を押す。50問すべてに答えると結果へ進める。
-// 同じ丸をもう一度押すと選択を外す（元素診断と同じ）。欠測（null）は画面からは作らない。
 const PAGE = 5;
-let state = null; // { resultId, answers, page, focus }
+let state = null; // { resultId, answers, page }
+let storageOk = true;
 function loadProgress() {
   const p = store.get(K.progress);
   if (!p || p.v !== VERSION || !UUID_RE.test(p.resultId || '') || !p.answers || typeof p.answers !== 'object') return null;
   const answers = {};
   for (const [k, v] of Object.entries(p.answers)) if (ITEM_BY_ID[k] && Number.isInteger(v) && v >= 1 && v <= 5) answers[k] = v;
-  const page = Math.max(0, Math.min(Math.floor((ORDER.length - 1) / PAGE) * PAGE, Number(p.page) || 0));
-  return { resultId: p.resultId, answers, page: page - (page % PAGE), focus: null };
+  const page = Math.max(0, Math.min(ORDER.length - PAGE, Number(p.page) || 0));
+  return { resultId: p.resultId, answers, page: page - (page % PAGE) };
 }
-function saveProgress() { if (state) store.set(K.progress, { v: VERSION, resultId: state.resultId, answers: state.answers, page: state.page }); }
-const answeredCount = (a) => ORDER.filter((id) => Number.isInteger(a[id])).length;
-const firstUnanswered = () => ORDER.find((id) => !Number.isInteger(state.answers[id]));
+function saveProgress() { if (state) storageOk = store.set(K.progress, { v: VERSION, resultId: state.resultId, answers: state.answers, page: state.page }); }
+const answered = (a, id) => Number.isInteger(a[id]);
+const answeredCount = (a) => ORDER.filter((id) => answered(a, id)).length;
 const pad2 = (n) => String(n).padStart(2, '0');
+const labelOf = (v) => (ITEMS.options.find((o) => o.value === v) || {}).label || '未回答';
 
-// ---- 質問 ----
-let prevFocus = null;
-let popId = null; // 押した丸を「ポワン」と光らせる
-function renderQuiz() {
-  const ids = ORDER.slice(state.page, state.page + PAGE);
-  if (!state.focus || !ids.includes(state.focus)) state.focus = ids.find((id) => !Number.isInteger(state.answers[id])) || ids[0];
-  const n = answeredCount(state.answers);
-  const all = n === ORDER.length;
-  const last = state.page + PAGE >= ORDER.length;
-  const moved = prevFocus !== null && prevFocus !== state.focus && ids.includes(prevFocus);
-  const opt = ITEMS.options;
-  $('quizRoot').innerHTML = `
-    <div class="qz-prog">
-      <div class="qz-prog-top"><span class="qz-range">Q${pad2(state.page + 1)}—${pad2(Math.min(state.page + PAGE, ORDER.length))} <span class="of">/ ${ORDER.length}</span></span><span class="qz-count">回答済 <b>${n}</b></span></div>
-      <div class="qz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ORDER.length}" aria-valuenow="${n}"><i style="width:${(n / ORDER.length) * 100}%"></i></div>
-    </div>
-    ${ids.map((id, i) => {
-      const cur = state.answers[id];
-      const st = id === state.focus ? 'is-active' : (Number.isInteger(cur) ? 'is-done' : 'is-next');
-      const mo = moved ? (id === state.focus ? ' is-arriving' : (id === prevFocus && Number.isInteger(cur) ? ' is-settling' : '')) : '';
-      return `<div class="qz-card ${st}${mo}" data-qid="${id}">
-        <div class="qz-no">Q${state.page + i + 1}</div>
-        <p class="qz-text">${esc(ITEM_BY_ID[id].text)}</p>
-        <div class="qz-scale" role="radiogroup" aria-label="Q${state.page + i + 1}の回答">
-          ${opt.map((o) => `<button type="button" data-v="${o.value}" role="radio" aria-label="${esc(o.label)}" aria-checked="${cur === o.value}" class="qz-dot${cur === o.value ? ' is-on' : ''}${cur === o.value && popId === id ? ' is-pop' : ''}">${o.value}</button>`).join('')}
-        </div>
-        <div class="qz-labels"><span>${esc(opt[0].label)}</span><span>${esc(opt[opt.length - 1].label)}</span></div>
-      </div>`;
-    }).join('')}
-    <div class="qz-pager">
-      <button type="button" id="qPrev" ${state.page === 0 ? 'disabled' : ''}>← 前の5問</button>
-      ${last ? '<span></span>' : '<button type="button" id="qNext">次の5問 →</button>'}
-    </div>
-    ${all ? '<button type="button" class="qz-result" id="qResult">結果を見る →</button>' : ''}
-    ${!all && last ? '<button type="button" class="qz-jump" id="qJump">未回答の設問へ →</button>' : ''}`;
-  popId = null;
-  if (moved) {
-    const card = $('quizRoot').querySelector('.qz-card.is-active');
-    if (card) requestAnimationFrame(() => {
-      const r = card.getBoundingClientRect(), vh = window.innerHeight;
-      if (r.top >= 12 && r.bottom <= vh - 12) return;
-      const dy = r.top < 12 ? r.top - 16 : Math.min(r.bottom - vh + 24, r.top - 72);
-      if (Math.abs(dy) >= 8) window.scrollBy({ top: dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
-  }
-  prevFocus = state.focus;
+// ---- 質問：5問ずつ。答えても自動では進まない。空欄のまま進もうとしたら、その問いへ戻す ----
+const pageIds = () => ORDER.slice(state.page, state.page + PAGE);
+function progressHtml(n) {
+  return `<p class="qz-count">回答済み <b>${n}</b> / ${ORDER.length}</p>
+    <div class="qz-bar" role="progressbar" aria-label="回答の進み具合" aria-valuemin="0" aria-valuemax="${ORDER.length}" aria-valuenow="${n}">${Array.from({ length: 10 }, (_, i) => `<i style="--p:${Math.min(100, Math.max(0, (n - PAGE * i) * 20))}%"></i>`).join('')}</div>`;
 }
-function gotoPage(page) { state.page = page; state.focus = null; prevFocus = null; saveProgress(); renderQuiz(); window.scrollTo({ top: 0 }); }
-let pageLock = false; // ページ送りの直後の連打で次のページの設問に答えない
+function renderQuiz() {
+  const last = state.page + PAGE >= ORDER.length, opt = ITEMS.options;
+  $('quizRoot').innerHTML = `<div class="qz-top"><b>邪眼診断</b><button type="button" id="qPause">中断する</button></div>
+    <div class="qz-prog"><h2 id="qzRange" tabindex="-1">Q ${pad2(state.page + 1)} — ${pad2(state.page + PAGE)}</h2><div id="qzProg">${progressHtml(answeredCount(state.answers))}</div></div>
+    <p class="qz-lead">ふだんの自分に近いものを選んでください。</p>
+    ${pageIds().map((id, i) => {
+      const cur = state.answers[id];
+      return `<section class="qz-card${cur ? ' is-done' : ''}" data-qid="${id}"><p class="qz-no"><span>Q ${pad2(state.page + i + 1)}</span><span class="qz-picked" aria-hidden="true">${esc(labelOf(cur))}</span></p>
+        <h3 class="qz-text" id="qt-${id}">${esc(ITEM_BY_ID[id].text)}</h3>
+        <div class="qz-scale" role="radiogroup" aria-labelledby="qt-${id}">${opt.map((o) => `<label class="qz-dot" data-v="${o.value}"><input type="radio" name="q-${id}" value="${o.value}" aria-label="${o.value}　${esc(o.label)}"${cur === o.value ? ' checked' : ''}><span aria-hidden="true">${o.value}</span></label>`).join('')}</div>
+        <p class="qz-labels" aria-hidden="true"><span>${esc(opt[0].label)}</span><span>${esc(opt[opt.length - 1].label)}</span></p></section>`;
+    }).join('')}
+    <p class="qz-err" id="qErr" role="alert" hidden></p>
+    <p class="qz-lead" id="qStore"${storageOk ? ' hidden' : ''}>この端末には途中の回答を残せません。このまま最後まで答えると、結果は表示できます。</p>
+    <button type="button" class="qz-go" id="${last ? 'qResult' : 'qNext'}">${last ? '診断結果を見る' : '次の5問へ　→'}</button>
+    ${state.page ? '<button type="button" class="qz-prev" id="qPrev">←　前の5問</button>' : ''}`;
+}
+function gotoPage(page) { state.page = page; saveProgress(); renderQuiz(); window.scrollTo(0, 0); $('qzRange').focus({ preventScroll: true }); }
+// 選んだ所だけを書き換える（描き直さないので、焦点も画面の位置も動かない）
 function choose(id, v) {
-  if (pageLock) return;
-  const wasFocused = id === state.focus;
-  if (state.answers[id] === v) { delete state.answers[id]; state.focus = id; saveProgress(); renderQuiz(); return; } // 選択を外す
   state.answers[id] = v;
-  popId = id;
-  if (window.EdAnalytics) window.EdAnalytics.progress('jagan', answeredCount(state.answers), ORDER.length);
-  state.focus = id;
-  const ids = ORDER.slice(state.page, state.page + PAGE);
-  if (wasFocused) {
-    const after = ids.slice(ids.indexOf(id) + 1).find((x) => !Number.isInteger(state.answers[x]));
-    if (after) state.focus = after;
-  }
   saveProgress();
-  const pageDone = ids.every((x) => Number.isInteger(state.answers[x]));
-  const last = state.page + PAGE >= ORDER.length;
-  renderQuiz();
-  if (pageDone && !last) {
-    pageLock = true;
-    setTimeout(() => { pageLock = false; if (state && ORDER.slice(state.page, state.page + PAGE).every((x) => Number.isInteger(state.answers[x]))) gotoPage(state.page + PAGE); }, 320);
+  const n = answeredCount(state.answers), card = document.querySelector(`.qz-card[data-qid="${id}"]`);
+  if (card) {
+    card.classList.add('is-done'); card.classList.remove('is-gap');
+    card.querySelector('.qz-picked').textContent = labelOf(v);
+    const input = card.querySelector(`input[value="${v}"]`); if (input) input.checked = true;
   }
+  $('qzProg').innerHTML = progressHtml(n);
+  $('qStore').hidden = storageOk;
+  if (!document.querySelector('.qz-card.is-gap')) $('qErr').hidden = true;
+  if (window.EdAnalytics) window.EdAnalytics.progress('jagan', n, ORDER.length);
+  if (n === ORDER.length) preload();
+}
+// 空欄がある時：その問いを見せて知らせる。戻り値は空欄が無いか
+function checkBlank(ids) {
+  const miss = ids.filter((id) => !answered(state.answers, id));
+  if (!miss.length) return true;
+  const i = ORDER.indexOf(miss[0]), page = i - (i % PAGE);
+  if (page !== state.page) { state.page = page; saveProgress(); renderQuiz(); }
+  document.querySelectorAll('.qz-card').forEach((c) => c.classList.toggle('is-gap', miss.includes(c.dataset.qid)));
+  const e = $('qErr'); e.hidden = false; e.textContent = `まだ答えていない問いが${miss.length}つあります。Q ${pad2(i + 1)} から続けてください。`;
+  const card = document.querySelector(`.qz-card[data-qid="${miss[0]}"]`);
+  card.scrollIntoView({ block: 'center', behavior: 'instant' });
+  card.querySelector('input').focus({ preventScroll: true });
+  return false;
 }
 function startQuiz(resume) {
-  state = resume || { resultId: newResultId(), answers: {}, page: 0, focus: null };
-  prevFocus = null;
+  state = resume || { resultId: newResultId(), answers: {}, page: 0 };
   saveProgress();
   if (!resume) { track('jagan_start', {}); if (window.EdAnalytics) window.EdAnalytics.start('jagan'); }
   show('quiz'); renderQuiz();
 }
+// 新しく始める。途中の回答がある時は、消してよいか確かめてから
+function startNew(from) {
+  const p = loadProgress(), n = p ? answeredCount(p.answers) : 0;
+  if (!n) { startQuiz(null); return; }
+  const d = $('restartDialog');
+  $('restartN').textContent = `${n}問`;
+  $('restartYes').onclick = () => { closeLayer(); store.del(K.progress); startQuiz(null); };
+  openLayer(d, from);
+}
+function compute(record) { return computeDiagnosis({ answers: record.answers, resultId: record.resultId, itemSetVersion: VERSION }, BUNDLE); }
+// 50問そろった時に、演出で使う画像だけ先に読む（結果の内容は画面に出さない）
+function preload() {
+  if (!flag('reveal') || !flag('marks') || calmMotion() || !window.EdOrbitReveal) return;
+  try { const c = compute(state).character; if (c.status === 'available') window.EdOrbitReveal.preload('dti', c.id); } catch { /* 演出が短くなるだけ */ }
+}
+let finishing = false;
 function finish() {
-  if (answeredCount(state.answers) !== ORDER.length) return;
+  if (!state) return; // 続けて押された時
+  if (finishing || !checkBlank(ORDER)) return;
+  finishing = true;
   const answers = {};
   for (const id of ORDER) answers[id] = state.answers[id];
   const last = { v: VERSION, resultId: state.resultId, answers, completedAt: new Date().toISOString() };
+  if (!showResult(last, { mode: 'fresh' })) { finishing = false; return; }
   store.set(K.last, last);
   store.del(K.progress);
   track('jagan_complete', window.EdAnalytics ? window.EdAnalytics.durationParams('jagan') : {});
-  // 全設問の回答（並びは設問の表示順。回答 1〜5）
-  if (window.EdAnalytics) window.EdAnalytics.answers('jagan', VERSION, ORDER, answers, (x) => Number(x));
-  showResult(last, { mode: 'fresh' });
-  // 診断の傾向（邪眼・異相・DTI・ファトゥス・12特性の10点刻み）。新しく終えた結果だけ
-  try { const prof = profileParams(current && current.result); if (prof) track(PROFILE_EVENT, prof); } catch { /* 計測だけ */ }
   try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ }
+  state = null; // 続けて押されても、完了は1回だけ
+  reveal(false);
+  finishing = false;
+}
+
+// ---- 演出：結果を作り終えてから、あなたのファトゥスだけを渡して重ねる（js/orbit-reveal.js）。人物を保留した結果・画像を外した時は重ねない ----
+function reveal(replay) {
+  const title = () => { const h = $('jrTitle'); if (h) { window.scrollTo({ top: 0, behavior: 'instant' }); h.focus({ preventScroll: true }); } };
+  const c = current && current.result.character;
+  const on = !!c && c.status === 'available' && flag('reveal') && flag('marks') && !!window.EdOrbitReveal && window.EdOrbitReveal.play('dti', c.id, title);
+  if (!on) { if (!document.querySelector('.ob')) title(); return; }
+  if (replay) track('jagan_reveal_replay', {});
 }
 
 // ---- 結果 ----
 let current = null; // { result, answers, mode }
+const summaryOf = (result) => { try { return publicSummary(result); } catch { return null; } };
 function showResult(record, { mode, savedAt } = {}) {
   let result;
   if (mode === 'saved') result = record.snapshot;
   else {
-    try { result = computeDiagnosis({ answers: record.answers, resultId: record.resultId, itemSetVersion: VERSION }, BUNDLE); }
-    catch (e) { message('結果を表示できませんでした。もう一度診断してください。'); return; }
+    try { result = compute(record); } catch { message('結果を表示できませんでした。もう一度診断してください。'); return false; }
   }
   current = { result, answers: mode === 'saved' ? result.answers : record.answers, mode };
-  $('resultBody').innerHTML = renderResultPage(result, BUNDLE);
-  if (mode === 'shared') { showShared(); return; }
-  bindResult();
-  // 結果の納得度：いま診断を終えた結果だけ（保存した結果・共有リンクでは出さない）
-  if (mode === 'fresh' && window.EdAnalytics) {
-    const row = document.querySelector('#resultBody .rx-share-row');
-    if (row) { const box = document.createElement('div'); row.insertAdjacentElement('afterend', box); window.EdAnalytics.mountFeedback(box, 'jagan'); }
-  }
+  try { $('resultBody').innerHTML = renderResultPage(result, BUNDLE); }
+  catch { current = null; message(mode === 'saved' ? 'この記録は、いまの結果ページでは表示できません。<a href="/mypage#jagan">私の記録へ戻る</a>' : '結果を表示できませんでした。もう一度診断してください。'); return false; }
   const banner = $('savedBanner');
   banner.hidden = mode !== 'saved';
-  if (mode === 'saved') banner.textContent = `マイページに保存した結果です（${new Date(savedAt).toLocaleString('ja-JP')}・保存時の版 ${result.versions.interpretation}）。`;
-  const shareable = summaryOf(result) !== null;
-  $('imageBtn').disabled = !shareable;
-  $('shareBtn').disabled = !shareable;
-  $('pendingFix').hidden = true;
-  setStatus(shareable ? '' : 'この結果は画像保存・共有できません。');
-  const saveBtn = $('saveBtn');
-  if (mode === 'saved') { saveBtn.textContent = '✓ 保存済み'; saveBtn.disabled = true; }
-  else if (store.get(K.pending) && store.get(K.pending).resultId === result.resultId) { saveBtn.textContent = 'マイページに保存する（ログイン待ち）'; saveBtn.disabled = false; }
-  else { saveBtn.textContent = 'マイページに保存する'; saveBtn.disabled = false; }
+  if (mode === 'saved') banner.textContent = `私の記録に残した結果です（${new Date(savedAt).toLocaleDateString('ja-JP')}）。`;
+  bindResult();
+  const ok = summaryOf(result) !== null;
+  $('imageBtn').disabled = !ok; $('shareBtn').disabled = !ok;
+  setStatus(ok ? '' : 'この結果は、画像の保存と共有ができません。');
   show('result');
-}
-function summaryOf(result) { try { return publicSummary(result); } catch { return null; } }
-
-// ---- 共有された結果（/jagan/?s=<回答の共有キー>。X の共有リンクから） ----
-//   元素診断と同じく、共有した人の完了ページをそのまま表示し、この結果のレポート（¥1,000・¥3,000）も申し込める。
-//   この端末の最後の結果と同じ回答なら（共有した本人）、ふだんの完了ページとして開く（保存・共有もできる）。
-//   見る人の端末の記録（最後の結果）は、申し込むまで書き換えない。保存・共有は本人の完了ページだけ。
-const SHARED_RID = 'jagan_shared_rid_v1';
-function sameAnswers(a, b) { return !!a && !!b && ORDER.every((id) => a[id] === b[id]); }
-function openShared(k) {
-  const p = parseAnswerShareKey(k);
-  if (!p || p.itemSetVersion !== VERSION) { message('この共有リンクの結果は、現在の邪眼診断では表示できません。'); return; }
-  const last = store.get(K.last);
-  if (last && last.v === VERSION && UUID_RE.test(last.resultId || '') && sameAnswers(last.answers, p.answers)) {
-    showResult(last, { mode: 'fresh' });
-    try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ }
-    return;
-  }
-  // 申込に使う結果の ID（同じタブで開き直しても同じ ID。購入 API は UUID の resultId を求める）
-  let rid = null;
-  try { const m = JSON.parse(sessionStorage.getItem(SHARED_RID) || 'null'); if (m && m.k === k && UUID_RE.test(m.rid || '')) rid = m.rid; } catch { /* noop */ }
-  if (!rid) { rid = newResultId(); try { sessionStorage.setItem(SHARED_RID, JSON.stringify({ k, rid })); } catch { /* noop */ } }
-  showResult({ answers: p.answers, resultId: rid }, { mode: 'shared' });
-}
-function showShared() {
-  const body = $('resultBody');
-  body.querySelectorAll('.rx-share-row, .rx-save').forEach((el) => el.remove());
-  const banner = $('savedBanner');
-  banner.hidden = false;
-  banner.textContent = '共有された邪眼診断の結果です。';
-  body.insertAdjacentHTML('beforeend', `<section class="rx-card rx-save">
-      <p class="rx-save-k">あなたの深淵は</p>
-      <p class="rx-save-text">50問に答えると、あなたの邪眼・異相・ファトゥスがわかります。</p>
-      <a class="rx-save-btn" href="/jagan/" data-shared-start style="display:inline-block;text-decoration:none">邪眼診断をはじめる</a>
-    </section>`);
-  body.querySelector('[data-shared-start]').addEventListener('click', () => track('jagan_shared_start', {}));
-  setupBuy();
-  wireSampleLinks(body, () => current && current.result, 'result');
-  document.querySelectorAll('#resultBody details.rx-more-main').forEach((d) => d.addEventListener('toggle', () => { if (d.open) track('jagan_detail_open', { source: 'shared' }); }));
-  $('retryBtn').textContent = '自分も診断する';
-  track('jagan_shared_open', {});
-  show('result');
+  setKeep(mode === 'saved' ? 'saved' : 'idle');
+  refreshAccount();
+  return true;
 }
 function setStatus(text, isError) { const s = $('actionStatus'); s.textContent = text || ''; s.classList.toggle('is-error', !!isError); }
 
-// 保存：ログイン中ならサーバーへ（サーバーが再計算して保存）。未ログインなら保存待ちを残してマイページでログイン
-let saving = false;
+// ---- 私の記録に残す（本人だけの記録）。上と下の2つのボタンを、いつも同じ状態にする ----
+let keep = 'idle', keepWhy = '';
+function setKeep(s, why) {
+  keep = s; keepWhy = why || '';
+  const cfg = publicConfig(), sc = flag('record') && !!(cfg && cfg.starconnectEnabled === true);
+  document.querySelectorAll('#resultBody [data-keep]').forEach((box) => {
+    if (s === 'saved') {
+      const r = current.result;
+      box.innerHTML = `<div class="jr-card jr-kept"><h3>私の記録に残しました</h3><p>${esc(r.dti.name)}　${esc(r.dti.code)}</p><button type="button" class="jr-sub" data-see>${flag('record') ? '今回の記録を見る' : '私の記録を見る'}</button>
+        <p class="jr-note">この記録を見られるのは、ログインしたあなただけです。${sc ? 'スターコネクトのプロフィールには載りません。' : ''}</p>${sc ? '<a class="jr-link" href="/seien#/me" data-track="jagan_profile_click">プロフィールを編集する ›</a>' : ''}</div>`;
+    } else {
+      const txt = s === 'saving' ? '残しています…' : s === 'error' ? 'もう一度、私の記録に残す' : s === 'register' ? '登録を終えて、記録に残す' : 'この結果を私の記録に残す';
+      box.innerHTML = `<button type="button" class="jr-go" data-save${s === 'saving' ? ' disabled' : ''}>${txt}</button><p class="jr-note${s === 'error' ? ' is-error' : ''}" data-save-note>${esc(keepWhy || (s === 'idle' ? '記録は、ログインしたあなただけが見られます。' : ''))}</p>`;
+    }
+  });
+}
+function seeRecord() {
+  if (flag('record')) { try { sessionStorage.setItem(REC_KEY, JSON.stringify({ id: current.result.resultId, at: Date.now() })); } catch { /* 記録の一覧が開くだけ */ } }
+  location.assign('/mypage#jagan');
+}
+function toLogin(payload) {
+  if (!store.set(K.pending, { ...payload, at: Date.now() })) { setKeep('error', 'この端末に結果を一時的に残せないため、ログインへ進めません。画像の保存はご利用いただけます。'); return; }
+  try { localStorage.removeItem('ed_save_return_v1'); } catch { /* ETI の結果へ移らないように消す */ }
+  location.assign('/mypage?from=jagan');
+}
 async function save() {
-  if (!current || current.mode === 'saved' || saving) return;
+  if (!current || keep === 'saving' || keep === 'saved') return;
+  const mine = current, r = mine.result, payload = { resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: mine.answers };
   track('jagan_save_click', {});
-  const r = current.result;
-  const payload = { resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: current.answers };
-  const btn = $('saveBtn');
+  setKeep('saving');
+  const set = (s, why) => { if (current === mine) setKeep(s, why); };
   const token = await accessToken();
   if (!token) {
-    if (!supabaseClient()) { setStatus('ログイン・保存は現在ご利用いただけません。', true); return; }
-    store.set(K.pending, { ...payload, at: Date.now() });
-    // ETI の「保存後に結果ページへ戻る」印が残っていると、マイページから ETI の結果へ移るため消す
-    try { localStorage.removeItem('ed_save_return_v1'); } catch { /* noop */ }
-    setStatus('マイページでログインすると、この結果を保存します。');
-    location.href = '/mypage?from=jagan';
-    return;
+    if (!supabaseClient()) { set('error', 'ログインを読み込めませんでした。時間をおいて、もう一度お試しください。'); return; }
+    toLogin(payload); return;
   }
-  saving = true; btn.disabled = true; btn.textContent = '保存中…'; setStatus('');
   try {
     const res = await fetch('/api/jagan-save', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
     const out = await res.json().catch(() => ({}));
     if (res.ok && out.ok) {
-      store.del(K.pending);
-      btn.textContent = '✓ 保存しました';
-      $('actionStatus').innerHTML = 'マイページに保存しました。<a href="/mypage#jagan">マイページで見る ›</a>';
-      track('jagan_save_success', {});
+      const p = store.get(K.pending); if (p && p.resultId === r.resultId) store.del(K.pending);
+      set('saved'); track('jagan_save_success', {});
       return;
     }
-    if (res.status === 403 && out.error === 'registration_required') {
-      store.set(K.pending, { ...payload, at: Date.now() });
-      $('actionStatus').innerHTML = '保存の前に、マイページで登録（利用規約への同意）を完了してください。完了すると自動で保存します。<a href="/mypage?from=jagan">マイページへ ›</a>';
-      btn.disabled = false; btn.textContent = 'マイページに保存する';
-      return;
-    }
-    const why = res.status === 503 ? '保存は現在ご利用いただけません（準備中）。' : res.status === 409 ? 'この結果は保存できません（別のアカウントで保存済みです）。' : '保存に失敗しました。';
-    setStatus(`${why}もう一度押すと再試行します。`, true);
-    btn.disabled = false; btn.textContent = 'マイページに保存する（再試行）';
-  } catch {
-    setStatus('通信に失敗しました。もう一度押すと再試行します。', true);
-    btn.disabled = false; btn.textContent = 'マイページに保存する（再試行）';
-  } finally { saving = false; }
+    if (res.status === 403 && out.error === 'registration_required') { toLogin(payload); return; }
+    set('error', res.status === 503 ? '記録は、いま準備中です。結果はこのまま読めます。' : res.status === 409 ? 'この結果は、別のアカウントの記録に残っています。' : res.status === 401 ? 'ログインの有効期限が切れました。もう一度押すと、ログインへ進みます。' : '記録に残せませんでした。結果は消えていません。');
+  } catch { set('error', '通信できませんでした。結果は消えていません。電波の良い場所で、もう一度お試しください。'); }
 }
 
-// 画像保存：押したときに描く（生成中・失敗でも他の操作は止めない）
+// ---- この結果の記録と購入の状態（本人の行だけ読める）。確かめ終わるまで、購入のボタンは出さない ----
+let own = { report: 'checking', complete: 'checking' };
+async function refreshAccount() {
+  const mine = current, id = mine.result.resultId;
+  own = { report: 'checking', complete: 'checking' }; paintOwn();
+  let next = { report: 'none', complete: 'none' };
+  try {
+    const c = supabaseClient();
+    if (c && await accessToken()) {
+      const [ent, rec] = await Promise.all([
+        c.from('jagan_entitlements').select('product_key').eq('result_id', id).eq('status', 'active'),
+        mine.mode === 'saved' ? null : c.from('jagan_results').select('result_id').eq('result_id', id).maybeSingle(),
+      ]);
+      if (current !== mine) return;
+      if (rec && !rec.error && rec.data && keep === 'idle') setKeep('saved');
+      if (ent.error) next = { report: 'unknown', complete: 'unknown' };
+      else { const has = (k) => (ent.data || []).some((x) => x.product_key === k); next = { report: has('jagan_report_v1') ? 'owned' : 'none', complete: has('jagan_complete_v1') ? 'owned' : 'none' }; }
+    }
+  } catch { next = { report: 'unknown', complete: 'unknown' }; }
+  if (current !== mine) return;
+  own = next; paintOwn();
+}
+const READ = { report: '解析レポートを読む', complete: '完全解析を読む' };
+function paintOwn() {
+  document.querySelectorAll('#resultBody [data-offer]').forEach((b) => {
+    const k = b.dataset.offer, s = own[k];
+    b.disabled = s === 'checking';
+    b.textContent = s === 'checking' ? '購入状況を確かめています' : s === 'unknown' ? '購入状況をもう一度確かめる' : s === 'owned' ? READ[k] : '内容と購入方法を見る';
+  });
+  document.querySelectorAll('#resultBody [data-lock]').forEach((b) => {
+    b.classList.toggle('is-owned', own.report === 'owned');
+    b.querySelector('[data-lock-sub]').textContent = own.report === 'owned' ? '購入済み　解析レポートで読む' : '解析レポート 全6章　税込1,000円';
+  });
+}
+const ctaSource = () => (current && current.mode === 'saved' ? 'saved_result' : 'result');
+const PID = { report: 'jagan_report_v1', complete: 'jagan_complete_v1' };
+function readOwned(k) {
+  track(k === 'complete' ? 'jagan_complete_read' : 'jagan_report_read', { source: ctaSource() });
+  location.assign(`/jagan/${k === 'complete' ? 'dipper' : 'report'}?r=${encodeURIComponent(current.result.resultId)}`);
+}
+function rememberPlace(product, chapter) { try { sessionStorage.setItem(PLACE_KEY, JSON.stringify({ id: current.result.resultId, p: product, c: chapter || null, at: Date.now() })); } catch { /* 先頭へ戻るだけ */ } }
+function takePlace() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(PLACE_KEY) || 'null'); sessionStorage.removeItem(PLACE_KEY);
+    return v && v.id === current.result.resultId && Date.now() - v.at < 12 * 3600e3 ? v : null;
+  } catch { return null; }
+}
+// 開いていた章か商品へ戻す。text があれば、そのすぐそばに出す
+function backToPlace(text) {
+  const v = takePlace(), at = (v && v.c && Object.hasOwn(CHAPTERS, v.c) && $(`jr-ch-${v.c}`)) || $(`jr-prod-${v && v.p === 'complete' ? 'complete' : 'report'}`);
+  if (!v && !text) return;
+  if (text) {
+    let m = at.querySelector('[data-prod-msg]');
+    if (!m) { m = document.createElement('p'); m.className = 'jr-msg'; m.setAttribute('role', 'status'); at.appendChild(m); }
+    m.textContent = text;
+  }
+  requestAnimationFrame(() => at.scrollIntoView({ block: text ? 'center' : 'start', behavior: 'instant' }));
+}
+
+// 商品の説明（章の鍵・下の商品から）。ここで初めて購入のボタンが出る
+function openOffer(k, from, chapter) {
+  if (own[k] === 'checking') return;
+  if (own[k] === 'unknown') { refreshAccount(); return; }
+  if (own[k] === 'owned') { readOwned(k); return; }
+  const d = $('jrPanel'); wireLayer(d);
+  d.innerHTML = offerHtml(k, current.result, chapter);
+  const b = d.querySelector('[data-buy]'), open = salesOpen();
+  if (!open) { b.disabled = true; b.textContent = '購入は準備中です'; }
+  b.addEventListener('click', () => onBuy(b, k, chapter));
+  wireSampleLinks(d, () => current && current.result, 'result');
+  d.querySelectorAll('a[href^="/jagan/"]').forEach((a) => a.addEventListener('click', () => rememberPlace(k, chapter)));
+  track('jagan_offer_open', { product_id: PID[k], section: chapter || 'compare', source: ctaSource() });
+  if (window.EdAnalytics && open) window.EdAnalytics.ctaView([b], { diagnosis_type: 'jagan', product_id: PID[k], state: 'open', source: ctaSource() });
+  openLayer(d, from);
+  d.querySelector('#jrPanelT').focus({ preventScroll: true });
+}
+async function onBuy(btn, k, chapter) {
+  if (!current || btn.disabled) return;
+  const r = current.result, msg = $('jrPanel').querySelector('[data-panel-msg]');
+  track(k === 'complete' ? 'jagan_complete_cta' : 'jagan_report_cta', { state: 'open', source: ctaSource() });
+  msg.textContent = '';
+  btn.disabled = true; btn.textContent = '決済の画面を準備しています…';
+  rememberPlace(k, chapter);
+  const out = await buy({ resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: current.answers, source: ctaSource(), product: k });
+  if (out.ok) return;
+  btn.disabled = false; btn.textContent = '購入手続きへ';
+  if (out.error !== 'in_progress') msg.textContent = buyErrorText(out.error);
+}
+
+// ---- 画像保存：押した時に、公開要約だけで描く ----
 let imaging = false;
 async function saveImage() {
-  if (!current || imaging) return;
-  const s = summaryOf(current.result);
-  if (!s) return;
-  imaging = true;
+  const s = current && summaryOf(current.result);
+  if (!s || imaging) return;
+  imaging = true; $('imageBtn').disabled = true; setStatus('画像を作っています…');
   track('jagan_image_save', {});
   try {
-    // 元素診断と同じ：その場に画像を表示し、長押し（PCは右クリック）で保存してもらう
-    const url = cardDataUrl(s);
-    let overlay = $('saveImgOverlay');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'saveImgOverlay';
-      overlay.className = 'jg-img-overlay';
-      overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-label', '結果の画像');
-      document.body.appendChild(overlay);
-    }
-    overlay.innerHTML = `<p>画像を長押しして「写真に保存」を選んでください<br><small>パソコンでは右クリックで保存できます</small></p>
-      <img src="${url}" alt="邪眼診断の結果画像">
-      <button type="button" id="closeImgOverlay">閉じる</button>`;
-    overlay.hidden = false;
-    $('closeImgOverlay').onclick = () => { overlay.hidden = true; };
-  } catch {
-    setStatus('画像を作成できませんでした。もう一度押すと再試行します。', true);
-  } finally { imaging = false; }
+    const url = await cardDataUrl(s, { marks: flag('marks') });
+    setStatus('');
+    let d = $('saveImgOverlay');
+    if (!d) { d = document.createElement('dialog'); d.id = 'saveImgOverlay'; d.className = 'jr-panel jr-img'; d.setAttribute('aria-label', '結果の画像'); document.body.appendChild(d); }
+    wireLayer(d);
+    d.innerHTML = `<p>画像を長押しして「写真に保存」を選んでください。<small>パソコンでは、下のボタンから保存できます。</small></p><img src="${url}" width="1080" height="1080" alt="${esc(`${s.dti.name} ${s.dti.code}　${s.element.label}×${s.isou.label}`)}"><a class="jr-sub" href="${url}" download="jagan-${esc(s.dti.code)}.png">画像をダウンロード</a><button type="button" class="jr-plain" data-close>閉じる</button>`;
+    openLayer(d, $('imageBtn'));
+  } catch { setStatus('画像を作れませんでした。もう一度お試しください。', true); }
+  finally { imaging = false; $('imageBtn').disabled = false; }
 }
 
-// X共有：元素診断と同じく、押したらすぐに X の投稿画面を開く（確認の画面は挟まない。投稿は X の画面で本人が確定する）
+// ---- X共有：投稿画面を開くだけ。リンクは公開要約の形（/j/…）だけで、回答を載せた形は作らない ----
 function share() {
   if (!current) return;
-  const r = current.result;
   track('jagan_share_click', {});
-  // 公開してよい結果だけを載せた共有 URL（サーバーへの登録なし。この URL から各結果の OGP が出る）
-  let s;
-  try { s = publicSummary(r); } catch { setStatus('この結果は共有できません。', true); return; }
-  // 元素診断と同じく、回答を載せた URL（開くと、この完了ページをそのまま再現する）。載せられない時は結果だけの形
-  const url = answerShareUrl(location.origin, current.answers, r.versions.itemSet) || shareUrl(location.origin, s);
   let text;
-  try { text = makeShareText(r, url, `${location.origin}/`); } catch { text = shareTextFromSummary(s, url); }
+  try { text = makeShareText(current.result, shareUrl(location.origin, publicSummary(current.result)), `${location.origin}/`); }
+  catch { setStatus('共有リンクを作れませんでした。もう一度お試しいただくか、画像を保存してお使いください。', true); return; }
+  setStatus('');
   track('jagan_share_open_x', {});
-  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  if (window.EdShare) { window.EdShare.open(text); return; }
+  if (!window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener')) setStatus('Xを開けない時は、画像を保存してお使いください。');
 }
 
 // ---- 保存した結果の再表示（/jagan/?saved=<結果ID>。本人の行だけ RLS で読める） ----
 async function openSaved(resultId) {
   const c = supabaseClient();
-  if (!c) { message('ログイン・保存は現在ご利用いただけません。'); return; }
-  const token = await accessToken();
-  if (!token) { message('保存した結果を見るには、マイページでログインしてください。'); return; }
+  if (!c) { message('ログインを読み込めませんでした。時間をおいて、もう一度お試しください。'); return; }
+  if (!(await accessToken())) { message('残した結果を見るには、<a href="/mypage#jagan">私の記録でログイン</a>してください。'); return; }
   try {
     const { data, error } = await c.from('jagan_results').select('result_id,snapshot,created_at').eq('result_id', resultId).maybeSingle();
-    if (error || !data) { message('保存した結果が見つかりませんでした（削除された、または別のアカウントの結果です）。'); return; }
+    if (error || !data) { message('残した結果が見つかりませんでした（削除された、または別のアカウントの結果です）。'); return; }
     // 保存時の判定のまま表示する。旧版の記録は今回の判定へ読み替えない（再判定しない）
     if (!data.snapshot || data.snapshot.schemaVersion !== RESULT_SCHEMA_VERSION) {
-      const h = data.snapshot || {};
-      message(`この記録は旧版の判定（${h.schemaVersion || '版不明'}）で保存されています。現在の邪眼診断（DTI）とは判定の方法が異なるため、ここでは表示しません。新しく診断すると、DTIの結果として残せます。`);
+      message('この記録は、以前の判定方法で残されたものです。いまの邪眼診断とは決め方が違うため、ここでは表示しません。新しく診断すると、いまの形の結果として残せます。');
       return;
     }
-    showResult({ snapshot: data.snapshot }, { mode: 'saved', savedAt: data.created_at });
-  } catch { message('読み込みに失敗しました。時間をおいて再度お試しください。'); }
+    if (showResult({ snapshot: data.snapshot }, { mode: 'saved', savedAt: data.created_at })) backToPlace();
+  } catch { message('読み込めませんでした。時間をおいて、もう一度お試しください。'); }
 }
 
 // 結果ページの操作（結果を描くたびに結び直す）
 function bindResult() {
-  $('saveBtn').addEventListener('click', save);
-  $('imageBtn').addEventListener('click', saveImage);
-  $('shareBtn').addEventListener('click', share);
-  setupBuy();
-  // サンプルへ：この結果をこのタブに置いてから開く（サンプル下部から、この結果で申し込める）
-  wireSampleLinks($('resultBody'), () => current && current.result, 'result');
-  $('fixAnswersBtn').addEventListener('click', () => {
-    if (!current || current.mode !== 'fresh') return;
-    const answers = {};
-    for (const [k, v] of Object.entries(current.answers)) if (Number.isInteger(v)) answers[k] = v;
-    state = { resultId: current.result.resultId, answers, page: 0, focus: null };
-    const id = firstUnanswered(); if (id) { const i = ORDER.indexOf(id); state.page = i - (i % PAGE); }
-    saveProgress(); show('quiz'); renderQuiz();
-  });
-  document.querySelectorAll('#resultBody details.rx-more-main').forEach((d) => d.addEventListener('toggle', () => { if (d.open) track('jagan_detail_open', {}); }));
-}
-
-// ---- 邪眼解析レポート（¥1,000）・完全解析（¥3,000）の申込（販売中だけ。金額・商品はサーバーが決める） ----
-//   元素診断と同じく、完了ページの導線はログイン・購入済みかどうかで変えない（常に ¥1,000・¥3,000。再購入も受け付ける）。
-//   購入済みのレポートは、マイページ・固有リンクから読む。
-// 申込ボタンの場所（GA4 の source。購入 API へ送る source と同じ値）
-const ctaSource = () => (current && current.mode === 'saved' ? 'saved_result' : current && current.mode === 'shared' ? 'shared' : 'result');
-const productOfBtn = (b) => (b.getAttribute('data-buy') === 'complete' ? 'complete' : 'report');
-function setupBuy() {
-  const btns = Array.from(document.querySelectorAll('#resultBody [data-buy]'));
-  if (!salesOpen() || !current) {
-    btns.forEach((b) => b.addEventListener('click', () => track(productOfBtn(b) === 'complete' ? 'jagan_complete_cta' : 'jagan_report_cta', { state: 'closed', source: ctaSource() })));
-    return;
-  }
-  document.querySelectorAll('#resultBody .rx-sales-note').forEach((n) => { n.hidden = true; });
-  if (window.EdAnalytics) {
-    const src = ctaSource();
-    window.EdAnalytics.ctaView(btns.filter((b) => productOfBtn(b) !== 'complete'), { diagnosis_type: 'jagan', product_id: 'jagan_report_v1', state: 'open', source: src });
-    window.EdAnalytics.ctaView(btns.filter((b) => productOfBtn(b) === 'complete'), { diagnosis_type: 'jagan', product_id: 'jagan_complete_v1', state: 'open', source: src });
-  }
-  btns.forEach((b) => {
-    const product = productOfBtn(b);
-    b.disabled = false;
-    b.removeAttribute('aria-disabled');
-    if (product !== 'complete') { const small = b.querySelector('small'); if (small) small.remove(); }
-    b.addEventListener('click', () => onBuy(b, product));
-  });
-}
-async function onBuy(btn, product) {
-  if (!current) return;
-  const r = current.result;
-  const isC = product === 'complete';
-  track(isC ? 'jagan_complete_cta' : 'jagan_report_cta', { state: 'open', source: ctaSource() });
-  const box = isC ? btn.closest('.dp-fold') : null;
-  const msg = box ? box.querySelector('[data-dipper-msg]') : null;
-  const old = !isC && btn.parentElement && btn.parentElement.querySelector('.rx-buy-error');
-  if (old) old.remove();
-  if (msg) msg.textContent = '';
-  const label = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = '決済の画面を準備しています…';
-  // 共有リンクから申し込む：決済を中止して戻った時に、この結果へ戻れるよう最後の結果にする
-  if (current.mode === 'shared') store.set(K.last, { v: VERSION, resultId: r.resultId, answers: current.answers, completedAt: new Date().toISOString() });
-  const out = await buy({ resultId: r.resultId, itemSetVersion: r.versions.itemSet, answers: current.answers, source: ctaSource(), product });
-  if (out.ok) return;
-  btn.disabled = false;
-  btn.innerHTML = label;
-  if (out.error === 'in_progress') return;
-  if (msg) { msg.textContent = buyErrorText(out.error); return; }
-  const p = document.createElement('p');
-  p.className = 'jg-small rx-buy-error';
-  p.setAttribute('role', 'alert');
-  p.textContent = buyErrorText(out.error);
-  btn.insertAdjacentElement('afterend', p);
+  const root = $('resultBody'), on = (id, f) => $(id).addEventListener('click', f);
+  on('imageBtn', saveImage); on('shareBtn', share);
+  on('replayBtn', () => reveal(true)); on('retryBtn', (e) => startNew(e.currentTarget));
+  if (!flag('reveal')) $('replayBtn').hidden = true;
+  wireSampleLinks(root, () => current && current.result, 'result');
+  root.querySelectorAll('.jr-prod a.jr-link').forEach((a) => a.addEventListener('click', () => rememberPlace(a.closest('#jr-prod-complete') ? 'complete' : 'report')));
+  root.querySelectorAll('details.jr-more').forEach((d) => d.addEventListener('toggle', () => { const ch = d.closest('.jr-ch'); if (d.open) track('jagan_detail_open', { section: ch ? ch.id.slice(6) : 'hero' }); }));
+  // 納得度：いま診断を終えた結果だけ（残した結果では出さない）
+  if (current.mode === 'fresh' && window.EdAnalytics) window.EdAnalytics.mountFeedback($('jrFit'), 'jagan');
 }
 
 // ---- 起動 ----
+const lastRecord = () => { const l = store.get(K.last); return l && l.v === VERSION && UUID_RE.test(l.resultId || '') ? l : null; };
+function paintTop() {
+  const p = loadProgress(), n = p ? answeredCount(p.answers) : 0;
+  $('startBtn').hidden = n > 0; $('resumeBtn').hidden = !n; $('restartBtn').hidden = !n;
+  if (n) $('resumeBtn').innerHTML = `続きから答える<small>${n} / ${ORDER.length}</small>`;
+  $('lastResultBtn').hidden = !lastRecord();
+}
+function openLast() { const l = lastRecord(); if (!l || !showResult(l, { mode: 'fresh' })) return false; try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ } return true; }
+// 画像が届かない時は、壊れた印を出さない（すぐ隣に必ず名称がある）
+document.addEventListener('error', (e) => { const i = e.target; if (i && i.classList && i.classList.contains('jr-mk')) i.style.visibility = 'hidden'; }, true);
+document.querySelectorAll('img.jr-mk').forEach((i) => { if (i.complete && !i.naturalWidth) i.style.visibility = 'hidden'; }); // この処理より先に失敗していた分
+// 入口の「結果の見本」：解析レポートの見本と同じ架空の回答から作る
+function openSample(from) {
+  let d = $('jrSample');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'jrSample'; d.className = 'jr jr-sample'; d.setAttribute('aria-labelledby', 'jrSampleT');
+    d.innerHTML = renderSample(sampleResult(), BUNDLE); document.body.appendChild(d); wireLayer(d);
+  }
+  d.querySelectorAll('details[open]').forEach((x) => { x.open = false; });
+  openLayer(d, from); d.querySelector('#jrSampleT').focus({ preventScroll: true });
+  track('result_sample_open', {});
+}
 function wire() {
-  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => startQuiz(null)));
-  document.querySelectorAll('[data-track]').forEach((a) => a.addEventListener('click', () => track(a.dataset.track, {})));
+  $('entrySample').addEventListener('click', (e) => openSample(e.currentTarget));
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-start],[data-track],[data-save],[data-see],[data-lock],[data-offer]'); if (!t) return;
+    if (t.dataset.track) track(t.dataset.track, {});
+    if (t.hasAttribute('data-start')) startNew(t);
+    else if (t.hasAttribute('data-save')) save();
+    else if (t.hasAttribute('data-see')) seeRecord();
+    else if (t.hasAttribute('data-lock')) openOffer('report', t, t.dataset.lock);
+    else if (t.hasAttribute('data-offer')) openOffer(t.dataset.offer, t);
+  });
+  wireLayer($('restartDialog'));
   $('resumeBtn').addEventListener('click', () => { const p = loadProgress(); if (p) startQuiz(p); });
-  $('lastResultBtn').addEventListener('click', (e) => {
-    const l = store.get(K.last);
-    if (l && l.v === VERSION && UUID_RE.test(l.resultId || '')) { e.preventDefault(); showResult(l, { mode: 'fresh' }); history.replaceState(null, '', '/jagan/#result'); }
-    // この端末に前回の結果が無いときは、リンク先（マイページの邪眼診断の記録）へ進む
+  $('restartBtn').addEventListener('click', (e) => startNew(e.currentTarget));
+  $('lastResultBtn').addEventListener('click', openLast);
+  const q = $('quizRoot');
+  q.addEventListener('change', (e) => { const card = e.target.closest('.qz-card'); if (card) choose(card.dataset.qid, Number(e.target.value)); });
+  q.addEventListener('click', (e) => {
+    const id = (e.target.closest('button') || {}).id;
+    if (id === 'qPrev') gotoPage(state.page - PAGE);
+    else if (id === 'qNext') { if (checkBlank(pageIds())) gotoPage(state.page + PAGE); }
+    else if (id === 'qResult') finish();
+    else if (id === 'qPause') { saveProgress(); paintTop(); show('top'); }
   });
-  $('quizRoot').addEventListener('click', (e) => {
-    const dot = e.target.closest('.qz-dot');
-    const card = e.target.closest('.qz-card');
-    if (dot && card) { choose(card.dataset.qid, Number(dot.dataset.v)); return; }
-    if (card && card.dataset.qid !== state.focus) { state.focus = card.dataset.qid; renderQuiz(); return; }
-    if (e.target.id === 'qPrev' && state.page > 0) gotoPage(state.page - PAGE);
-    else if (e.target.id === 'qNext') gotoPage(state.page + PAGE);
-    else if (e.target.id === 'qResult') finish();
-    else if (e.target.id === 'qJump') { const id = firstUnanswered(); if (id) { const i = ORDER.indexOf(id); gotoPage(i - (i % PAGE)); state.focus = id; renderQuiz(); } }
-  });
-  $('retryBtn').addEventListener('click', () => { store.del(K.progress); history.replaceState(null, '', '/jagan/'); startQuiz(null); });
-  document.addEventListener('keydown', (e) => {
-    if ($('view-quiz').hidden || !state || e.target.closest('input,textarea')) return;
-    if (/^[1-5]$/.test(e.key) && state.focus) choose(state.focus, Number(e.key));
-  });
+  // 1〜5 の数字キー：いま焦点のある問いにだけ答える
+  q.addEventListener('keydown', (e) => { const card = e.target.closest('.qz-card'); if (card && /^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { choose(card.dataset.qid, Number(e.key)); card.querySelector(`input[value="${e.key}"]`).focus({ preventScroll: true }); } });
+  // 決済の画面から「戻る」で戻った時：購入の状態を確かめ直す
+  addEventListener('pageshow', (e) => { if (e.persisted && current && !$('view-result').hidden) { if (layer) closeLayer(); refreshAccount(); } });
 }
 
 function boot() {
   wire();
-  try { $('heroGems').innerHTML = heroGemsHtml(); } catch { /* 装飾だけ */ }
   document.querySelectorAll('[data-operator]').forEach((b) => b.addEventListener('click', () => $('operatorDialog').showModal()));
   document.querySelectorAll('[data-operator-close]').forEach((b) => b.addEventListener('click', () => $('operatorDialog').close()));
-  const params = new URLSearchParams(location.search);
-  const saved = params.get('saved');
+  const params = new URLSearchParams(location.search), saved = params.get('saved');
   if (saved && UUID_RE.test(saved)) { openSaved(saved); return; }
-  if (params.has('s')) { openShared(params.get('s')); return; }
-  const last = store.get(K.last);
-  const validLast = last && last.v === VERSION && UUID_RE.test(last.resultId || '') ? last : null;
-  if (location.hash === '#result' && validLast) { showResult(validLast, { mode: 'fresh' }); return; }
-  // 決済の画面で中止して戻った：前の結果に戻す（お支払いはされていない）
-  if (params.get('checkout') === 'canceled' && validLast) {
-    showResult(validLast, { mode: 'fresh' });
-    setStatus('お支払いは完了していません（決済を中止しました）。もう一度お申し込みいただけます。');
-    try { history.replaceState(null, '', '/jagan/#result'); } catch { /* noop */ }
+  // 以前の共有リンク（回答を含む形）：ここでは読まず、結果の要約だけのページへ移す。読めない時に、この端末の結果は出さない
+  if (params.has('s')) {
+    const k = params.get('s');
+    if (/^[0-9A-Za-z]{20}[3-9]$/.test(k)) { location.replace(`/j/${k}`); return; }
+    message('この共有リンクは表示できません。<a href="/jagan/">自分も診断する</a>');
     return;
   }
-  const p = loadProgress();
-  $('resumeBtn').hidden = !(p && answeredCount(p.answers) > 0);
-
-  show('top');
+  // 決済の画面で中止して戻った
+  if (params.get('checkout') === 'canceled' && openLast()) { backToPlace('お支払いは完了していません。結果はそのまま読めます。'); return; }
+  if (location.hash === '#result' && openLast()) { backToPlace(); return; }
+  paintTop();
+  show('top', { keep: true });
 }
 boot();

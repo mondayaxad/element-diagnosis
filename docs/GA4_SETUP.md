@@ -114,7 +114,7 @@
 ### 日次の比較
 
 1. 診断開始・完了：ETIは `quiz_start`／`quiz_complete`、DTIは `jagan_start`／`jagan_complete` をそれぞれ集計する。
-2. 結果の傾向：ETIは `diagnosis_profile`、DTIは `jagan_profile`。診断完了イベントから特性値を取得しない。
+2. 結果の傾向：ETIは `diagnosis_profile`。DTIは2026-12-24から送らない（`jagan_profile` を廃止。邪眼・異相・ファトゥス・12特性の集計は、この日以降増えない）。診断完了イベントから特性値を取得しない。
 3. 申込：`checkout_start`／`begin_checkout`／`checkout_session_created`／`checkout_redirect`／`checkout_failed` を `diagnosis_type` と `product_id`、必要に応じて `source` 別に集計する。
 4. 購入：`purchase` を診断・商品別に集計。実売上の正はStripeと注文DB。GA4の購入欠落を「売上ゼロ」と扱わない。
 5. 完了率はユーザー基準かイベント回数基準かを明記する。購入・申込は別日に発生し得るため、単純な日次イベント比率を厳密なファネル到達率と呼ばない。
@@ -139,7 +139,7 @@
 |---|---|---|
 | `quiz_progress` | 回答が10%ごとの区切りを初めて越えた時 | `diagnosis_type`・`progress_pct`（10〜90） |
 | `quiz_complete`／`jagan_complete` | 完了（既存）に所要時間を追加 | `duration_min`・`duration_band`（under5・5to10・10to20・over20） |
-| `quiz_answers` | 完了時に全設問の回答（2026-11-17 0:00 JST 以降） | `diagnosis_type`・`answer_set`（設問の版）・`answer_count`・`ans_001_050`・`ans_051_100`（各桁＝その位置の設問の回答 1〜5、0＝未回答） |
+| `quiz_answers` | 2026-12-24 の版から送らない（設問ごとの回答は分析へ送らない） | — |
 | `purchase_cta_view` | 申込ボタンが画面に入った時（1ページ1回） | `diagnosis_type`・`product_id`・`state`・`source` |
 | `report_section_view` | 有料レポートの章（邪眼の完全解析はページ）が画面に入った時 | `diagnosis_type`・`product_id`・`section_index`・`section_total` |
 | `result_feedback` | 結果の納得度（任意・いま完了した結果だけ） | `diagnosis_type`・`fit`（1〜5） |

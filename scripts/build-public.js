@@ -41,6 +41,9 @@ const PUBLIC_FILES = [
   'purchase-complete.html',                                   // 購入完了ページ（Stripe の戻り先。noindex）
   'report-link.html',                                         // レポート固有リンクの入口（#t=。noindex・no-referrer）
   'type-report.html',                                         // タイプ別レポートの固有リンクの入口（#t=。noindex・no-referrer）
+  'js/eti-flags.js', 'js/eti-ui.js', 'assets/eti/night-lake.webp', 'assets/eti/top-emblem.webp', // 結果ページの部品と切り替え・夜の湖（入口・結果を開く演出）
+  'js/orbit-characters.js', 'js/orbit-engine.js', 'js/orbit-reveal.js', 'assets/orbit/orbit.css', // 結果を開く演出（元素診断・邪眼診断で共通）
+  'js/eti-share.js', 'assets/eti/eti.css',                     // X の投稿画面（本番以外は模擬）／設問・結果の見た目
   'js/report-purchase.js',                                    // 申込・固有リンク・マイページへの登録（全入口で共通）
   'js/lens-constellation.js',                                 // 完全解析の三つの人物像の図（宝石の惑星と星の軌道）
   'js/sample-buy.js',                                         // サンプルページの申込欄
@@ -72,18 +75,24 @@ const PUBLIC_FILES = [
   'js/eti_v2_prototypes.js',
   'js/eti_v2_save.js',
   'js/registration-onboarding.js',
+  'js/jagan-flags.js',                                        // 邪眼診断の表示の切り替え
   'js/jagan-mypage.js',                                       // マイページの「邪眼診断の記録」
   'assets/backgrounds/quiet-starry-lake.jpg',
   'seien.html',                                               // 星縁（仮）交流デモ（Preview 限定。本番ドメインでは準備中だけ。noindex。scripts/build-seien-html.mjs）
   'js/seien-pair.js',                                         // 同・二人の相性解析の計算（第15回）
   'js/seien-pair-report.js',                                  // 同・相性解析レポート通常版（14章・第39回）
+  'js/sc-product-covers.js', 'js/sc-motifs.js', 'js/sc-mirror.js', 'assets/seien/mirror.css', 'assets/seien/covers/self-insight.webp', 'assets/seien/covers/self-complete.webp', 'assets/seien/covers/jagan-insight.webp', 'assets/seien/covers/jagan-complete.webp', // 追補v2：商品購入用の表紙（商品IDで引く）
   'js/seien-core.js',                                         // 同・中核（権限・相性・購入・交流の判断）
   'js/seien-char-traits.js',                                 // 同・相性解析の「似ているキャラ」の説明（キャラの傾向値。正本からの生成物）
   'js/seien-characters.js', 'assets/seien/pieces/sword.webp', 'assets/seien/pieces/claymore.webp', 'assets/seien/pieces/polearm.webp', 'assets/seien/pieces/bow.webp', 'assets/seien/pieces/catalyst.webp', 'assets/seien/pieces/lead-sword.webp', 'assets/seien/pieces/lead-claymore.webp', 'assets/seien/pieces/lead-polearm.webp', 'assets/seien/pieces/lead-bow.webp', 'assets/seien/pieces/lead-catalyst.webp', 'assets/seien/battle/burst.png', 'assets/seien/battle/combo.png', 'assets/seien/battle/reaction.png', 'assets/seien/battle/balance.png', 'assets/seien/battle/support.png', 'assets/seien/battle/oshi.png', 'assets/seien/battle/skill.png', 'assets/seien/battle/abyss.png', 'assets/seien/battle/roman.png', 'assets/seien/battle/steady.png', // 同・編成のキャラクター表（正本からの生成物）と白銀の駒（武器種5種・元素の色はCSSで変える）
   'js/seien-app.js',                                          // 同・画面
+  'js/sc-elements.js',                                        // 同・7元素のマーク（支給画像の輪郭）
+  'js/sc-type-voice.js',                                      // 同・ETI 35タイプのひと目ラベルと「私らしさ」の紹介文（タイプ共通）
   'js/seien-type-report.js',                                  // 同・ETI 35タイプ別の特性レポート（タイプ共通の文案。本人のデータは使わない）
   'js/starconnect-mypage.js',                                 // 星縁スターコネクト：マイページのページ分け（旗 starconnectEnabled の時だけ動く）
   'js/seien-return.js',                                       // 同・ログイン後に元の相手へ戻す（マイページで読み込む）
+  'assets/seien/connect/night/meeting.webp', 'assets/seien/connect/night/pair.webp', 'assets/seien/connect/night/intro/pyro.webp', 'assets/seien/connect/night/intro/hydro.webp', 'assets/seien/connect/night/intro/cryo.webp', 'assets/seien/connect/night/intro/electro.webp', 'assets/seien/connect/night/intro/anemo.webp', 'assets/seien/connect/night/intro/geo.webp', 'assets/seien/connect/night/intro/dendro.webp', 'assets/seien/connect/night/intro/neutral.webp', 'assets/seien/connect/silver/meeting.webp', 'assets/seien/connect/silver/pair.webp', 'assets/seien/connect/silver/intro/pyro.webp', 'assets/seien/connect/silver/intro/hydro.webp', 'assets/seien/connect/silver/intro/cryo.webp', 'assets/seien/connect/silver/intro/electro.webp', 'assets/seien/connect/silver/intro/anemo.webp', 'assets/seien/connect/silver/intro/geo.webp', 'assets/seien/connect/silver/intro/dendro.webp', 'assets/seien/connect/silver/intro/neutral.webp', // 同・つながりの絵（夜／白銀 × 紹介8種・二人の図版・相性の帯）
+  'assets/seien/eti-undiscovered.webp', // 同・未診断の本人への元素診断の案内（原本は docs/starconnect/cta/）
   'assets/seien/seien.css', 'assets/seien/demo.json', 'assets/seien/profiles.json', // 同・見た目、デモの固定データ（02_demo.json）とプロフィール項目（仮）
   'assets/seien/shop/complete-cover.webp', 'assets/seien/shop/complete-portrait.webp', 'assets/seien/shop/complete-three.webp', 'assets/seien/shop/complete-mirror.webp', 'assets/seien/shop/insight-cover.webp', 'assets/seien/shop/insight-factors.webp', // 同・ショップの商品見本（元素診断の公開サンプルから切り出し。架空の人物）
   'assets/seien/pair-demo.json',                              // 同・二人の相性解析用の採点済みの値（架空の旅人。scripts/build-seien-pair.cjs）
@@ -103,8 +112,12 @@ const PUBLIC_FILES = [
 ];
 // ディレクトリ直下の指定拡張子だけ（再帰しない）
 const PUBLIC_DIRS = [
+  // 解析レポートの新しい紙面（report.html が、サーバーから本文を受け取った時だけ読み込む。本文・資料は含まない）
+  { dir: 'report-next/ui', ext: '.js' }, { dir: 'report-next/styles', ext: '.css' }, { dir: 'report-next/assets', ext: '.webp' }, { dir: 'report-next/assets/fonts', ext: '.woff2' },
+  ...['eti', 'el', 'wp', 'rg', 'trait'].map((d) => ({ dir: 'report-next/assets/' + d, ext: '.webp' })),
   { dir: 'type', ext: '.html' },                               // タイプ解説（sitemap・index からリンク）
   { dir: 'assets/ogp/types', ext: '.jpg' },                    // タイプ解説ページの OGP 画像（35枚。scripts/build-ogp-type-cards.mjs）
+  ...['elements', 'weapons/dark', 'weapons/light', 'regions/dark', 'regions/light'].map((d) => ({ dir: 'assets/eti/' + d, ext: '.webp' })), // 結晶・武器・国家の画像（ETI 最終仕様 第10節）
   { dir: 'assets/result', ext: '.webp' },                      // 結果画面の図（index が名前で組み立てる）
   { dir: 'assets/complete', ext: '.webp' },                    // 完全解析の三つの人物像の図（js/lens-constellation.js）
   { dir: 'assets/emblems/2026-autumn/record', ext: '.png' },   // マイページの記録エンブレム
@@ -116,6 +129,9 @@ const PUBLIC_DIRS = [
   { dir: 'assets/traveler/night/dendro', ext: '.webp' },       // 同・草（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/geo', ext: '.webp' },          // 同・岩（2026-12-10 依頼者提供）
   { dir: 'assets/traveler/night/hydro', ext: '.webp' },        // 同・水（2026-12-10 依頼者提供）
+  { dir: 'assets/seien/motifs', ext: '.webp' },             // 好きなキャラのモチーフ 131 点（キャラごとの独自図案。2026-12-19 運営者提供）
+  // MY MIRROR の紋章：対応表（js/sc-mirror.js の MAP）にあるキャラクターの3段階だけ（旅人7種は診断の対象外のため配信しない）
+  ...Object.values(require('../js/sc-mirror.js').MAP).map((k) => ({ dir: `assets/seien/mirror/${k.split('-')[0]}/${k.split('-')[1]}`, ext: '.webp' })),
   { dir: 'assets/traveler/marks', ext: '.webp' },            // 旅人の記録の紋章：診断元素の形×カード元素の色 49 種＋未診断の「未明の星」（2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/pyro', ext: '.webp' },       // 旅人の記録・白銀 v2 の炎（段階ごとの背景 s1〜s4。2026-12-11 依頼者提供）
   { dir: 'assets/traveler/silver/hydro', ext: '.webp' },      // 同・水（2026-12-11 依頼者提供）
@@ -137,9 +153,18 @@ const PUBLIC_DIRS = [
   { dir: 'assets/emblems/frames/element/complete', ext: '.png' }, // 同・完全解析
   { dir: 'assets/emblems/frames/jagan/analysis', ext: '.png' },   // 証の枠（邪眼診断・解析）
   { dir: 'assets/emblems/frames/jagan/complete', ext: '.png' },   // 同・完全解析（輪の中心を画像の中心に合わせ直した版）
+  { dir: 'assets/orbit/motifs', ext: '.webp' },                // 結果を開く演出の図案 135 点（確定した2色。640px）
+  { dir: 'assets/ogp/orbit/base', ext: '.jpg' },               // 結果の共有画像の下地（タイプごと・ファトゥスごと。scripts/build-orbit-ogp.mjs）
+  { dir: 'assets/ogp/orbit/emblem', ext: '.png' },             // 同・円の中央の紋章（元素診断の人物ごと）
+  { dir: 'assets/ogp/orbit/chip', ext: '.png' },               // 同・元素・武器・国家・邪眼・異相の印
   { dir: 'assets/ogp/backgrounds', ext: '.jpg' },              // api/og-image が自サイトから取得する背景（下地が無い時の描き方）
   { dir: 'assets/ogp/bases', ext: '.jpg' },                    // api/og-image の下地（タイプ別35枚。scripts/build-ogp-bases.mjs）
   { dir: 'assets/ogp/bases', ext: '.png' },                    // api/og-image の MIRROR 欄の札（元素別7枚）
+  { dir: 'assets/jagan/elements', ext: '.webp' }, // 邪眼診断の紋（邪眼7・異相12・ファトゥス平面11・結晶11）
+  { dir: 'assets/jagan/aspects', ext: '.webp' },
+  { dir: 'assets/jagan/fatui', ext: '.webp' },
+  { dir: 'assets/jagan/crystal', ext: '.webp' },
+  { dir: 'assets/jagan', ext: '.webp' },                        // 入口・演出の背景
   { dir: 'jagan', ext: '.html' },                              // 邪眼診断（/jagan/・/jagan/about・/jagan/sample・/jagan/report・/jagan/dipper・/jagan/complete-sample）
   { dir: 'jagan', ext: '.mjs' },
   { dir: 'jagan', ext: '.css' },
@@ -321,7 +346,7 @@ function traceApiImports(root = ROOT, entries = apiEntryFiles(root)) {
 }
 
 // ブラウザとサーバーで共通に使う公開モジュール（秘密を含まない採点・設定）。API が読み込んでも公開してよい
-const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
+const SHARED_PUBLIC_MODULES = /^(jagan\/(engine\/(judge|runtime|data|dti)\.mjs|view\.mjs|site-copy\.mjs)|js\/seien-core\.js|js\/sc-motifs\.js|js\/sc-mirror\.js|js\/sc-type-voice\.js|js\/sc-elements\.js|js\/traveler-data\.js|js\/seien-characters\.js|js\/seien-char-traits\.js|js\/seien-pair\.js|js\/seien-pair-report\.js|assets\/seien\/profiles\.json)$/;  // seien-core・seien-pair（第15回・相性解析の計算）：星縁の権限・相性の判断（秘密なし）
 // API のサーバー専用ファイル（api/ 以外の require 先）が dist に無いことを確かめる
 function apiFilesExposed(outDir, traced) {
   const dist = new Set(walk(outDir));
@@ -432,6 +457,17 @@ function portalCollisions(existing, portalFiles) {
   return out;
 }
 
+// 見本ページ（/seien-sample）：今の星縁の画面に架空の人のデータを入れたもの。Preview のビルドだけに足す（本番・手元の dist には出ない）
+function addSample(root, outDir) {
+  const html = fs.readFileSync(path.join(outDir, 'seien.html'), 'utf8');
+  const out = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>\s*<script src="\/api\/public-config\?format=js"><\/script>/, '<script src="/js/seien-sample-data.js"></script>\n<script src="/js/seien-sample.js"></script>');
+  if (out === html || !/noindex/.test(out)) throw new Error('seien-sample: seien.html の読み込みの形が変わっています');
+  fs.writeFileSync(path.join(outDir, 'seien-sample.html'), out);
+  fs.copyFileSync(path.join(root, 'docs/starconnect/sample/data.js'), path.join(outDir, 'js/seien-sample-data.js'));
+  fs.copyFileSync(path.join(root, 'docs/starconnect/sample/shim.js'), path.join(outDir, 'js/seien-sample.js'));
+  return ['seien-sample.html', 'js/seien-sample-data.js', 'js/seien-sample.js'];
+}
+
 function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_FILES, dirs = PUBLIC_DIRS, env = process.env, portal = files === PUBLIC_FILES, release } = {}) {
   const { files: list, problems } = listPublicFiles(root, files, dirs);
   if (files === PUBLIC_FILES) problems.push(...legalPlaceholderProblems(root, env));
@@ -460,6 +496,8 @@ function build({ root = ROOT, outDir = path.join(ROOT, OUT_DIR), files = PUBLIC_
     }
     if (p.dir) fs.rmSync(p.dir, { recursive: true, force: true });
   }
+  if (portal && env.VERCEL_ENV === 'preview') all = all.concat(addSample(root, outDir));
+  if (portal && env.VERCEL_ENV === 'preview') all = all.concat(require('./build-report-review.js').addReportReview(root, outDir)); // レポート全文の確認ページ（/review）
   stampAssetVersions(outDir, all);
   const v = verifyDist(outDir, { root, expected: all });
   return { ...v, problems: [...problems, ...v.problems], copied: all };

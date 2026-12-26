@@ -1,0 +1,18 @@
+/* 結果を開く演出（元素診断・邪眼診断で共通。js/orbit-reveal.js） */
+.ob{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;overflow:hidden;padding:max(16px,env(safe-area-inset-top)) 5px max(84px,calc(env(safe-area-inset-bottom) + 76px));color:#f1f3ff;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;background:linear-gradient(180deg,#06122b20,#020913c9),url(/assets/eti/night-lake.webp) center/cover no-repeat,#070b16}
+.ob-dti{background:linear-gradient(180deg,#1a061281,#360c20bb 62%,#10080fe6),url(/assets/eti/night-lake.webp) center/cover no-repeat,#10080f}
+.ob p{margin:0}
+.ob-in{width:min(100%,440px)}
+.ob .ob-brand{color:#b9d3ed;font-size:13px;letter-spacing:.22em;text-indent:.22em;font-family:"Cormorant Garamond","IM Fell English",Georgia,serif}
+.ob-scene{display:block;width:min(100%,440px,calc(100dvh - 270px));height:auto;aspect-ratio:1/1;margin:0 auto}
+.ob .ob-state{min-height:26px;font-size:15px;line-height:1.75;color:#c1d8ed}
+.ob .ob-name{min-height:1.5em;font-size:clamp(26px,6.5vw,38px);font-weight:700;line-height:1.5;letter-spacing:.04em}
+.ob-lights{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;min-height:36px;margin-top:4px}
+.ob-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid #ffffff30;border-radius:20px;background:#070a15a0;color:#f0f1f8;font-size:14px;line-height:1.6}
+.ob-chip img{width:26px;height:26px;object-fit:contain}
+.ob-dot{width:10px;height:10px;border:1px solid #ffffff90;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c)}
+.ob-dti .ob-brand{color:#e7b7c3}.ob-dti .ob-state{color:#e1b9c7}.ob-dti .ob-chip{padding:3px 10px;border-color:#d6adb13d}
+.ob .ob-skip{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);min-width:132px;min-height:48px;padding:8px 24px;border:0;background:none;color:#d6dfec;font:inherit;font-size:15px;letter-spacing:.08em;cursor:pointer}
+.ob .ob-skip:focus{outline:none}.ob .ob-skip:focus-visible{outline:2px solid #e0f0f8;outline-offset:-4px;border-radius:10px}
+.ob-dti .ob-skip{color:#ecd6df}
+.ob-lock,.ob-lock body{overflow:hidden}

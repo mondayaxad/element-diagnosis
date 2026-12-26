@@ -8,7 +8,6 @@
   'use strict';
   var D = window.TravelerData, C = window.TravelerCard;
   var PRODUCTION_HOST = 'element-diagnosis-five.vercel.app';
-  var SHARE_URL = 'https://element-diagnosis-five.vercel.app/';
   var STORE_KEY = 'ed_traveler_card_v1';
   var L = D.LIMITS;
   var $ = function (id) { return document.getElementById(id); };
@@ -24,16 +23,14 @@
 
   // ---------- 状態 ----------
   function load() {
-    try { var raw = localStorage.getItem(STORE_KEY); if (raw) return C.normalizeState(JSON.parse(raw), D); } catch (e) { /* 読めなければ見本から */ }
-    return C.normalizeState(C.sampleState(), D);
+    // v6.1 S2：見本は「見せるだけ」。本人の入力は空から始め、見本の値（AR・時間・端末・VC など）を本人のカードへ持ち込まない
+    try { var raw = localStorage.getItem(STORE_KEY); if (raw) { var sv = JSON.parse(raw); if (!(sv && sv.sample === true)) return C.normalizeState(sv, D); } } catch (e) { /* 読めなければ空から */ }
+    var fresh = C.normalizeState(C.defaultState(), D); fresh.sample = true; return fresh;
   }
   var state = load();
   var step = 0, tier = 0;
-  // 第11回：Preview 限定のテスト購入（模擬）。実際の購入・権利とは連携していない（公開前に、購入済みの権利からカードの段階を決める仕組みが要る）
-  //   第33回：テスト購入は「その時のカードの元素で診断・解析済み」として残す（'5:anemo'。カードの色を変えても診断の元素は変わらない）
-  var TEST_KEY = 'ed_traveler_test_unlock_v1', owned = 0, ownedEl = '';
-  try { var tk = String(localStorage.getItem(TEST_KEY) || '').split(':'); owned = +tk[0] === 5 ? 5 : 0; ownedEl = C.MARK_ELEMENTS.indexOf(tk[1]) >= 0 ? tk[1] : ''; } catch (e) { owned = 0; }
-  function shownTier() { return tier > 0 ? tier : owned; }
+  // 12/22（運営者の指示）：模擬の「テスト購入」は廃止（本当に解放した見た目と区別できないため）。以前の端末の印も消す
+  try { localStorage.removeItem('ed_traveler_test_unlock_v1'); } catch (e) { /* 続ける */ }
   // Preview の比較見本：診断の元素（'' はカードと同じ）
   var diagEl = '';
   function typeOf(elKey) { for (var c in D.TYPES) if (D.TYPES[c].element === elKey) return c; return ''; }
@@ -48,17 +45,44 @@
   var ownedThemes = unlock && Array.isArray(unlock.themes) ? unlock.themes.filter(function (k) { return !!C.PAID_THEMES[k]; }) : [];
   function themeOwned(k) { return !!k && ownedThemes.indexOf(k) >= 0; }
   var tryTheme = '';
-  try { var tt0 = localStorage.getItem(TRY_THEME_KEY) || ''; if (C.PAID_THEMES[tt0]) tryTheme = tt0; } catch (e) { tryTheme = ''; }
+  try { var tt0 = localStorage.getItem(TRY_THEME_KEY) || ''; if (C.PAID_THEMES[tt0] && C.themeSalePhase() === 'during') tryTheme = tt0; } catch (e) { tryTheme = ''; }
   function setTry(k) { tryTheme = k || ''; try { if (tryTheme) localStorage.setItem(TRY_THEME_KEY, tryTheme); else localStorage.removeItem(TRY_THEME_KEY); } catch (e) { /* 続ける */ } }
   // 保存済みのテーマが使えなくなった（未所有・返金）時は無料のデザインへ戻す。プロフィールの情報は消さない
   if (state.cardTheme && !themeOwned(state.cardTheme)) { state.cardTheme = ''; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } }
   var justBought = '';
-  try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth)) setTry(qth); } } catch (e) { /* 続ける */ }
+  try { var qth = new URLSearchParams(location.search).get('theme') || ''; if (C.PAID_THEMES[qth]) { if (themeOwned(qth) && state.cardTheme !== qth) { justBought = qth; setTry(qth); } else if (!themeOwned(qth) && C.themeSalePhase() === 'during') setTry(qth); } } catch (e) { /* 続ける */ }
   if (tryTheme && tryTheme === state.cardTheme) setTry('');
   function shownTheme() { return tryTheme || state.cardTheme || ''; }
-  function viewState() { var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
+  function baseState() { return state.sample ? C.normalizeState(Object.assign(C.sampleState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D) : state; }
+  function viewState() { var state = fromEti && fromEti.trial && fromEti.showNew ? fromEti.trial : baseState(); var v = tryOn ? Object.assign({}, state, { accent: tryOn.el }) : state; return shownTheme() !== (v.cardTheme || '') ? Object.assign({}, v, { cardTheme: shownTheme() }) : v; }
   function exportState() { return themeOwned(state.cardTheme) ? state : Object.assign({}, state, { cardTheme: '' }); }
   function cardKey() { var e = C.accentElement(viewState(), D); return e ? e.key : 'anemo'; }
+  // 診断の結果から来た人（?eti=1）。結果ページがこのタブに置いた4文字のタイプだけを受け取る（回答・復元の値は受け取らない）
+  var ETI_KEY = 'ed_traveler_eti_v1', fromEti = null;
+  try {
+    var e0 = new URLSearchParams(location.search).get('eti') === '1' ? JSON.parse(sessionStorage.getItem(ETI_KEY) || 'null') : null;
+    if (e0 && Object.prototype.hasOwnProperty.call(D.TYPES, e0.code)) fromEti = { code: e0.code, trial: null, showNew: true, back: /^\/mypage(#(records|reports))?$/.test(e0.back || '') ? e0.back : '' };
+  } catch (e) { fromEti = null; }
+  function signedIn() { try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token$/.test(localStorage.key(i) || '')) return true; } catch (e) { /* 未ログインとして扱う */ } return false; }
+  function withEti(st) {
+    return C.normalizeState(Object.assign({}, st, { accent: D.TYPES[fromEti.code].element, sample: false, eti: { show: true, code: fromEti.code, keywords: st.eti.keywords, src: 'result', was: (unlock && unlock.code) || '' } }), D);
+  }
+  if (fromEti) {
+    if (!state.sample && state.name) fromEti.trial = withEti(state);   // 既にカードがある：決めるまで今のカードは変えない
+    else {
+      state = withEti(state.sample ? C.normalizeState(C.defaultState(), D) : state);
+      // ログイン中の本人は、登録名を候補にする（この端末の控えから。ここでは通信しない）
+      if (!state.name && unlock && unlock.name && signedIn()) state = withEti(Object.assign({}, state, { name: unlock.name }));
+    }   // 見本の値（Aster など）は持ち込まない
+  }
+  // 本人が結果から載せた印：無料の診断の段階（2/4）まで。レポートの段階は、アカウント側（unlock）で確かめたものだけ
+  function resultDiag() {
+    var e = (fromEti && fromEti.trial && fromEti.showNew ? fromEti.trial : state).eti;
+    if (e.src !== 'result' || !e.code) return null;
+    if (unlock && unlock.code && (unlock.code === e.code || unlock.code !== e.was)) return null;
+    var bg = {}; bg[D.TYPES[e.code].element] = 3;
+    return { code: e.code, tier: 3, bg: bg };
+  }
   function unlockDiag(extra) {
     var bg = Object.assign({}, unlock ? unlock.bg : {}), base = unlock || { code: '', ownTier: 0, want: {} };
     if (extra) bg[extra.el] = Math.max(bg[extra.el] | 0, extra.tier);
@@ -68,19 +92,23 @@
   function shownDiag() {
     if (tier > 0) return { code: typeOf(diagEl || cardKey()), tier: tier };
     if (tryOn) return unlockDiag(tryOn);
-    if (owned) return { code: typeOf(ownedEl || cardKey()), tier: owned };
+    var rd = resultDiag(); if (rd) return rd;
     if (unlock) return unlockDiag(null);
     return null;
   }
   var photo = null; // 端末内で縮小し直した canvas（EXIF を含まない）
   var assets = { photo: null, emblems: {}, emblemsGray: {} };
+  var motifImgs = {};   // 推しのモチーフ（名前→画像）
   var saveTimer = null;
   function persist() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できなくても作成は続けられる */ } }, 250);
   }
+  function persistNow() { if (fromEti && fromEti.trial) return; clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 続ける */ } }   // 画面を離れる直前
   // 入力で状態を変える。最初の編集で「見本」の印を外す
   function update(fn, keepSample) {
+    // 見本を表示中に最初の入力：本人の空の入力（デザインと色だけ引き継ぐ）に、その入力だけを入れる
+    if (state.sample && !keepSample) state = C.normalizeState(Object.assign(C.defaultState(), { theme: state.theme, accent: state.accent, cardTheme: state.cardTheme }), D);
     fn(state);
     if (!keepSample) state.sample = false;
     state = C.normalizeState(state, D);
@@ -188,17 +216,17 @@
   function schedule() { if (!rafId) rafId = requestAnimationFrame(function () { rafId = 0; render(); }); }
   function assetsFor(theme) {
     var dark = theme === 'night', silver = theme === 'silver';
-    return { paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
+    return { motifs: motifImgs, oshiEl: oshiElOf, paid: paidImgs, photo: photo || (state.sample ? samplePhoto : null), background: dark ? nightBg : null, bases: dark ? nightBases : null, edges: dark ? nightEdges : null, icons: dark || silver ? nightIcons : null, v2: dark ? nightV2 : null, silver: silver ? silverV2Sets : null, iconsGray: dark ? nightIconsGray : silver ? silverIconsGray : null, emblems: assets.emblems, emblemsGray: dark ? assets.emblemsGray : (assets.emblemsGrayLight || assets.emblemsGray), marks: marks, battle: battleImgs };
   }
   var lastReport = null;
   function render() {
-    needMark(currentMarkKey()); needMark('plain');
+    needMark(currentMarkKey()); needMark('plain'); (state.oshi || []).forEach(needMotif);
     var dg = shownDiag();
-    var verified = !!dg && !tryOn && tier === 0 && !owned && !!unlock;   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
+    var verified = !!dg && !tryOn && tier === 0 && (!!unlock || !!resultDiag());   // 星縁 Preview の特典（判定関数の結果）。比較見本の印は付けない
     var wm = !!tryOn || (!!tryTheme && !themeOwned(tryTheme)) || (tier > 0 && !unlock);   // 第55回：試着中は透かし。第56回：未ログインで見る 2/4〜4/4 も透かし（ログイン中は本人の段階で描く）
     lastReport = C.draw(ctx, viewState(), assetsFor(state.theme), verified ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wm } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wm });   // 画面上は試着も描く
     placeCrestTap();
-    if (upgOpenNow) drawUpgrade();
+    if (fitOn) { syncFit(); drawFit(); }
     canvas.dataset.truncated = lastReport.truncated.join(',');
     canvas.dataset.overflow = String(lastReport.overflowY);
     renderThumbs();
@@ -232,10 +260,12 @@
   function writePreview() {
     try {
       if (tier > 0 || state.sample || !state.name || tryOn || tryTheme) return;   // 試着中の画面は星縁へ渡さない
+      if (fromEti && fromEti.trial) return;   // 結果の印を見比べている間も渡さない
       if (photo) { localStorage.removeItem(PREVIEW_KEY); return; }
       var sm = document.createElement('canvas'); sm.width = 800; sm.height = 450;
       sm.getContext('2d').drawImage(canvas, 0, 0, 800, 450);
-      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), src: sm.toDataURL('image/jpeg', 0.82) }));
+      var rd = resultDiag();
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify({ sig: JSON.stringify(state), st: unlock && unlock.code ? unlock.code + ':' + ownStage() : rd ? rd.code + ':3' : '', src: sm.toDataURL('image/jpeg', 0.82) }));
       return true;
     } catch (e) { /* 置けなくても作成は続けられる */ }
   }
@@ -309,7 +339,7 @@
     b.style.left = (box.x / C.W * 100) + '%'; b.style.top = (box.y / C.H * 100) + '%';
     b.style.width = (box.r * 2 / C.W * 100) + '%'; b.style.height = 'auto'; b.style.aspectRatio = '1';
   }
-  var STAGE_ROWS = [[0, '1/4', '未診断', '未明の星・タイプ名なし'], [3, '2/4', '元素診断済み', '診断の紋章と正式なタイプ名'], [5, '3/4', '解析済み', '3 点灯・上位の背景'], [6, '4/4', '完全解析済み', '全点灯・特別な背景']];
+  var STAGE_ROWS = [[0, '1/4', '未診断', '未明の星・タイプ名なし'], [3, '2/4', '元素診断済み', '診断の紋章と正式なタイプ名'], [5, '3/4', '解析済み', '解析か完全解析のどちらか1つ・上位の背景'], [6, '4/4', '完全解析済み', '解析と完全解析の両方・特別な背景']];
   function elJa(k) { var e = D.ELEMENTS.filter(function (x) { return x.key === k; })[0]; return e ? e.ja : ''; }
   function openCrest() {
     var cs = C.crestState(cardKey(), shownDiag(), D), t = cs.type, h = '';
@@ -333,10 +363,10 @@
     } else {
       h += stageList(cs.tier, cs.owned);
       if (cs.owned >= 5) h += '<div class="cs-actions"><a class="btn primary block" href="/mypage.html" data-crest="read">購入済みのレポートを読む</a>' + (cs.owned < 6 ? '<a class="btn ghost block" href="/complete-sample.html?from=mypage" data-crest="complete">完全解析（4/4）について見る</a>' : '') + '</div>';
-      else h += '<p class="cs-note">解析レポートを購入すると 3/4、完全解析で 4/4 が解放されます。購入は元素診断の結果の画面からできます。</p>' +
+      else h += '<p class="cs-note">解析レポートか完全解析レポートのどちらか1つで 3/4、両方そろうと 4/4 が解放されます。購入は元素診断の結果の画面からできます。</p>' +
         '<div class="cs-actions"><a class="btn primary block" href="/report_sample.html" target="_blank" rel="noopener" data-crest="report">解析レポートの見本を読む</a><a class="btn ghost block" href="/complete-sample.html?from=result" target="_blank" rel="noopener" data-crest="complete">完全解析について見る</a></div>';
     }
-    if (tier > 0 || owned) h += '<p class="cs-note" style="font-size:12px;color:#8193a0">Preview の見本の状態です。実際の診断・購入とはまだ連携していません。</p>';
+    if (tier > 0) h += '<p class="cs-note" style="font-size:12px;color:#8193a0">Preview の見本の状態です。実際の診断・購入とはまだ連携していません。</p>';
     $('crestBody').innerHTML = h;
     track('traveler_crest_open', { state: !t ? 'none' : !cs.matched ? 'other' : cs.owned >= 5 ? 'owned' : 'diag' });
     var d = $('crestSheet'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
@@ -398,6 +428,8 @@
   })();
   function pickPaid(k) {
     if (themeOwned(k)) { setTry(''); justBought = ''; update(function (st) { st.cardTheme = k; }, true); return; }
+    // v6.2：販売期間の外は試着もしない（購入済みのテーマは期間に関係なく使える）
+    if (C.themeSalePhase() !== 'during') { setTry(''); sync(); return; }
     setTry(tryTheme === k ? '' : k);
     track('card_theme_try', { theme: k });
     sync(); schedule();
@@ -411,7 +443,8 @@
       var k = b.dataset.paid, own = themeOwned(k);
       b.setAttribute('aria-pressed', String(state.cardTheme === k && !tryTheme));
       b.dataset.try = tryTheme === k ? '1' : '';
-      var em = b.querySelector('em'); em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : tryTheme === k ? '試着中' : '税込500円'; em.className = own ? 'own' : '';
+      var em = b.querySelector('em'); var ph = C.themeSalePhase(); b.disabled = !own && ph !== 'during';
+      em.textContent = own ? (state.cardTheme === k ? '使用中' : '購入済み') : ph !== 'during' ? C.THEME_SALE_LABEL[ph] : tryTheme === k ? '試着中' : '税込500円・' + C.THEME_SALE_LABEL[ph]; em.className = own ? 'own' : '';
     });
     // 第53回：有償テーマは左寄せ（紋章は右上）に固定。夜／白銀の選択で配置を変えないため、位置の選択は出さない
     var et = etiElJa(), elT = cur ? D.ELEMENTS.filter(function (e) { return e.key === cur; })[0] : null;
@@ -444,7 +477,7 @@
     C.PAID_ORDER.forEach(function (k) {
       var c = paidThumbs[k]; if (!c) return;
       var x = c.getContext('2d'); x.save(); x.setTransform(c.width / C.W, 0, 0, c.height / C.H, 0, 0);
-      var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !owned && !!unlock;
+      var dg = shownDiag(), vf = !!dg && !tryOn && tier === 0 && !!unlock;
       needMark(C.crestState(k, dg, D).markKey);
       var wk = !themeOwned(k);   // 第55回：未購入のテーマの見本は透かし
       C.draw(x, Object.assign({}, state, { cardTheme: k, sample: false }), assetsFor(state.theme), vf ? { data: D, diag: dg, verified: true, paidTheme: true, watermark: wk } : { data: D, diag: dg, compare: !!dg, paidTheme: true, watermark: wk });
@@ -526,12 +559,15 @@
     box.replaceChildren();
     list.forEach(function (v, i) {
       var row = document.createElement('div'); row.className = 'row';
+      // 追補v2 §6：推しの名前の前にモチーフ（入力中に差し替え。登録にない名前は無地の星印）
+      var mi = document.createElement('span'); mi.className = 'oshi-mi'; mi.setAttribute('aria-hidden', 'true');
+      var mim = document.createElement('img'); mim.alt = ''; mim.width = 30; mim.height = 30; mim.src = oshiMotifSrc(v); mi.append(mim); row.append(mi);
       var inp = document.createElement('input');
       inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = i === 0 ? '例：旅の仲間' : '推し ' + (i + 1);
       inp.dataset.oshi = String(i);
       if ($('charList')) inp.setAttribute('list', 'charList');
       inp.setAttribute('aria-label', '推し ' + (i + 1));
-      inp.addEventListener('input', function () { onOshiInput(); });
+      inp.addEventListener('input', function () { mim.src = oshiMotifSrc(inp.value.trim()); onOshiInput(); });
       row.append(inp);
       if (list.length > 1) {
         var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.style.width = '44px'; del.style.padding = '0';
@@ -548,6 +584,11 @@
     $('oshiCount').textContent = state.oshi.length + '/' + L.oshi;
     $('addOshi').disabled = state.oshi.length >= L.oshi || !state.oshi.length;
   }
+  // 推しの元素（登録名だけ。モチーフの対応表の元素を使う）。文字色に使う
+  function oshiElOf(name) { var M = window.SC_MOTIFS, k = M && name ? M.keyOf(name) : null; return k ? k.split('-')[0] : ''; }
+  function oshiMotifSrc(name) { var M = window.SC_MOTIFS, s = M && name ? M.srcOf(name) : null; return s || '/assets/traveler/marks/plain.webp'; }
+  // カードに描くモチーフ（読み込めたものだけ描く。読めなくても名前はそのまま）
+  function needMotif(name) { if (!name || motifImgs.hasOwnProperty(name)) return; var s = oshiMotifSrc(name); motifImgs[name] = null; loadImage(s, function (im) { motifImgs[name] = im; }); }
   function currentOshiInputs() { return Array.prototype.map.call(document.querySelectorAll('#oshiList input'), function (x) { return x.value; }); }
   function onOshiInput() { update(function (st) { st.oshi = currentOshiInputs(); }); }
   $('addOshi').addEventListener('click', function () {
@@ -563,8 +604,11 @@
       var inp = document.createElement('input');
       inp.type = 'text'; inp.value = v; inp.maxLength = L.oshiItem * 2; inp.placeholder = '推し ' + (i + 1); inp.dataset.oshi = String(i);
       inp.setAttribute('aria-label', '推し ' + (i + 1));
-      inp.addEventListener('input', onOshiInput);
-      r.append(inp); box.append(r);
+      if ($('charList')) inp.setAttribute('list', 'charList');
+      var mi = document.createElement('span'); mi.className = 'oshi-mi'; mi.setAttribute('aria-hidden', 'true');
+      var mim = document.createElement('img'); mim.alt = ''; mim.width = 30; mim.height = 30; mim.src = oshiMotifSrc(v); mi.append(mim);
+      inp.addEventListener('input', function () { mim.src = oshiMotifSrc(inp.value.trim()); onOshiInput(); });
+      r.append(mi, inp); box.append(r);
     });
     box.lastChild.querySelector('input').focus();
   });
@@ -676,39 +720,11 @@
       if (!on && state.play.length >= max) { toast('原神で好きなことは' + max + 'つまでです（選んだものはそのままです）'); return; }
       update(function (st) {
         st.play = on ? st.play.filter(function (v) { return v !== it.key; }) : st.play.concat([it.key]);
-        st.playDerived = st.playDerived || [];
-        if (!on && st.tags.indexOf(it.key) < 0 && st.tags.length < L.tags) { st.tags.push(it.key); st.playDerived.push(it.key); }   // 第36回：カードの #タグ にも自動で加える
-        else if (on && st.playDerived.indexOf(it.key) >= 0) { st.tags = st.tags.filter(function (v) { return v !== it.key; }); st.playDerived = st.playDerived.filter(function (v) { return v !== it.key; }); }
+        // v6.1：遊び方はカードの専用行にだけ。プロフィールタグへ自動で足したり外したりしない
       });
     });
     $('playCount').textContent = state.play.length + '/' + max;
-    // 朝型・夜型は活動時間の欄で（カードのタグ6件に数える）
-    chipButtons($('timeTags'), (D.TIME_TAGS || []).map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
-      update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); else toast('タグは' + L.tags + '件までです'); });
-    });
   }
-  function syncTags() {
-    var box = $('tagGroups');
-    box.replaceChildren();
-    // 入力済みの「原神で好きなこと」を先頭に（カードに載せるかは本人が選ぶ）
-    var groups = D.TAG_GROUPS.slice();
-    if (state.play.length) groups.unshift({ key: 'entered', label: '入力済みから選ぶ', tags: state.play.slice() });
-    // 一覧から外した古いタグを保存している人は、ここで外せるように
-    var known = []; D.TAG_GROUPS.forEach(function (g) { known = known.concat(g.tags); }); known = known.concat(D.TIME_TAGS || []);
-    var legacy = state.tags.filter(function (t) { return known.indexOf(t) < 0; });
-    if (legacy.length) groups.push({ key: 'legacy', label: '前に選んだタグ', tags: legacy });
-    groups.forEach(function (g) {
-      var wrap = document.createElement('div'); wrap.className = 'tag-group';
-      var h = document.createElement('div'); h.className = 'g'; h.textContent = g.label;
-      var chips = document.createElement('div'); chips.className = 'chips';
-      chipButtons(chips, g.tags.map(function (t) { return { key: t, label: '#' + t }; }), function (it) { return state.tags.indexOf(it.key) >= 0; }, function (it) {
-        update(function (st) { var i = st.tags.indexOf(it.key); if (i >= 0) st.tags.splice(i, 1); else if (st.tags.length < L.tags) st.tags.push(it.key); });
-      }, function (it) { return state.tags.length >= L.tags && state.tags.indexOf(it.key) < 0; });
-      wrap.append(h, chips); box.append(wrap);
-    });
-    $('tagCount').textContent = state.tags.length + '/' + L.tags;
-  }
-
   function syncChecklist() {
     var ul = $('checklist');
     ul.replaceChildren();
@@ -730,7 +746,6 @@
     $('copyText').disabled = blocked;
     $('saveNote').textContent = blocked ? '段階の比較見本を表示中は保存・共有できません（デザイン → 比較見本で「無料 1/4」に戻してください）。'
       : noName ? 'ニックネームを入力すると保存できます（基本情報）。'
-      : owned ? 'テスト購入（模擬）中は、画面だけ解析版で表示します。保存・共有する画像は無料版です（実際の購入と連携した後に、解析版で保存できるようにします）。'
       : state.sample ? '見本の内容のままです。保存すると「見本」の印が入ります。'
       : '保存した画像はこの端末に残ります。サーバーには何も送信されません。';
   }
@@ -759,13 +774,13 @@
   }
   function sync() {
     if ((tryOn || state.cardTheme || (typeof tryTheme !== 'undefined' && tryTheme)) && $('paidField') && !$('paidField').__opened) { $('paidField').__opened = true; $('paidField').open = true; }   // 試着中・テーマ使用中は着せ替えを開いておく
-    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncTags(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
+    syncThemes(); syncAccents(); syncTiers(); syncInputs(); syncRadios(); syncOshi(); syncDevices(); syncEti(); syncFavorites(); syncPlay(); syncBattle(); $('seienAvaRow').hidden = !photo;
     syncChecklist();
     $('sampleNote').hidden = !state.sample;
     var cs = C.crestState(cardKey(), shownDiag(), D), stg = ['1/4', '', '', '2/4', '', '3/4', '4/4'];
     if (tryOn && tier === 0) { $('statusText').textContent = '試着中：' + elJa(tryOn.el) + 'の背景 ' + (tryOn.tier === 6 ? '4/4' : '3/4') + '・自分のETI ' + stg[cs.owned] + '（保存されません）'; return; }
-    if (unlock && tier === 0 && !owned) { $('statusText').textContent = elJa(cardKey()) + 'の背景 ' + stg[cs.tier] + '・自分のETI ' + (cs.type ? stg[cs.owned] : '1/4（未診断）') + (cs.type ? ' · ' + cs.type.name : '') + ' · ' + C.THEME_LABEL[state.theme]; return; }
-    var tt = (tier === 0 && owned ? 'テスト購入（模擬）' : tier > 0 ? 'Preview 比較見本' : '未診断') + (cs.type ? ' · ' + cs.type.name + ' · 表示 ' + stg[cs.tier] + (cs.matched ? '' : '（本人は ' + stg[cs.owned] + '）') : ' · 1/4');
+    if (unlock && tier === 0) { $('statusText').textContent = elJa(cardKey()) + 'の背景 ' + stg[cs.tier] + '・自分のETI ' + (cs.type ? stg[cs.owned] : '1/4（未診断）') + (cs.type ? ' · ' + cs.type.name : '') + ' · ' + C.THEME_LABEL[state.theme]; return; }
+    var tt = (tier > 0 ? 'Preview 比較見本' : '未診断') + (cs.type ? ' · ' + cs.type.name + ' · 表示 ' + stg[cs.tier] + (cs.matched ? '' : '（本人は ' + stg[cs.owned] + '）') : ' · 1/4');
     $('statusText').textContent = tt + ' · ' + C.THEME_LABEL[state.theme];
   }
 
@@ -888,6 +903,7 @@
     var first = step < 0;
     step = n;
     var sec = document.querySelector('.sec[data-panel="' + n + '"]');
+    if (n === 3 && sec && sec.hidden) { n = DONE; step = n; sec = document.querySelector('.sec[data-panel="' + n + '"]'); }
     if (n === 3 && sec) sec.open = true;
     if (n === DONE) { syncChecklist(); $('shareBtn').hidden = !canShareFiles(); }
     if (!first && sec && !fromHistory) {
@@ -909,7 +925,8 @@
       ticking = false;
       var mobile = window.matchMedia('(max-width: 979px)').matches;
       var pr = pv.querySelector('.stage').getBoundingClientRect();
-      var miniOn = mobile && pr.bottom < 40;
+      var fr = $('upgBox').getBoundingClientRect(), fitSeen = fr.height > 0 && fr.top < window.innerHeight * 0.6 && fr.bottom > 40;   // 試着の間は重ねない
+      var miniOn = mobile && pr.bottom < 40 && !fitSeen;
       if (miniOn !== mini.classList.contains('on')) { mini.classList.toggle('on', miniOn); if (miniOn) copyMini(); }
       var r = done.getBoundingClientRect();
       var seen = r.top < window.innerHeight - 40;
@@ -936,12 +953,16 @@
       // 第36回：星縁 Preview の特典があれば、その権利で描く（試着・比較見本・テスト購入は使わない）
       // 第45回：有償テーマは所有しているものだけ（試着は使わない）
       var es = exportState(), pt = themeOwned(es.cardTheme);
-      if (unlock) C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, diag: unlockDiag(null), verified: true, paidTheme: pt });
+      var rd = resultDiag();
+      if (rd || unlock) C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, diag: rd || unlockDiag(null), verified: true, paidTheme: pt });
       else C.draw(out.getContext('2d'), es, assetsFor(state.theme), { data: D, tier: 0, paidTheme: pt });   // 保存・共有は常に段階0（テスト購入は画面の表示だけ。実際の購入と連携するまで解析版の画像は配らない）
       if (out.toBlob) out.toBlob(function (b) { if (b) resolve(b); else reject(new Error('toBlob')); }, 'image/png');
       else reject(new Error('toBlob'));
     }); });
   }
+  // 投稿文：本人が書き換えた文をそのまま使う（空なら初期の一文）。URL は付けない（画像だけの共有）
+  function postText() { var el = $('postText'); var v = el ? String(el.value || '').trim() : ''; return v || C.shareText(state, D); }
+  if ($('postText')) $('postText').value = C.shareText(state, D);
   function fileName() { return 'traveler-record-' + state.theme + '.png'; }
   $('savePng').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
@@ -961,11 +982,11 @@
     cardBlob().then(function (blob) {
       var file = new File([blob], fileName(), { type: 'image/png' });
       track('traveler_share_action', { theme: state.theme, method: 'web_share' });
-      return navigator.share({ files: [file], text: C.shareText(state, D, SHARE_URL) });
+      return navigator.share({ files: [file], text: postText() });
     }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
   });
   $('copyText').addEventListener('click', function () {
-    var text = C.shareText(state, D, SHARE_URL);
+    var text = postText();
     var done = function () { toast('投稿文をコピーしました'); track('traveler_share_action', { theme: state.theme, method: 'copy' }); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
@@ -984,86 +1005,153 @@
     if (state.sample) { toast('見本のカードです。名前などを入れて、自分のカードにしてから共有してください'); return; }
     if (!writePreview()) { toast('カードを準備できませんでした。もう一度お試しください'); return; }
     try { localStorage.setItem(SHARE_X_KEY, '1'); } catch (e) { /* 共有の画面が開くだけ */ }
-    track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: owned ? 1 : 0 });
+    track('traveler_x_share', { theme: state.theme, method: 'page_url', unlocked: ownStage() >= 5 ? 1 : 0 });
     location.href = '/seien#/me';
   });
   $('xShare').addEventListener('click', function () {
     if (tier > 0 || !state.name) return;
     if (tryTheme) { nudgeTry(); return; }   // 試着中のテーマは購入後に保存・共有できる
-    var text = C.shareText(state, D, SHARE_URL);
+    var text = postText();
     if (canShareFiles()) {
       cardBlob().then(function (blob) {
-        track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: owned ? 1 : 0 });
+        track('traveler_x_share', { theme: state.theme, method: 'web_share', unlocked: ownStage() >= 5 ? 1 : 0 });
         return navigator.share({ files: [new File([blob], fileName(), { type: 'image/png' })], text: text });
       }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('共有できませんでした。PNG 保存をお使いください'); });
       return;
     }
-    var win = window.open('about:blank', '_blank');   // ポップアップを止められないよう、押した直後に開く
+    var sim = window.EdShare && !window.EdShare.isProd();   // テスト環境：X へ送らず、投稿文を画面に出す
+    var win = sim ? null : window.open('about:blank', '_blank');   // ポップアップを止められないよう、押した直後に開く
     cardBlob().then(function (blob) {
       var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = fileName();
       document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       var intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
-      if (win) win.location.href = intent; else location.href = intent;
-      track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: owned ? 1 : 0 });
+      if (sim) window.EdShare.open(text); else if (win) win.location.href = intent; else location.href = intent;
+      track('traveler_x_share', { theme: state.theme, method: 'intent', unlocked: ownStage() >= 5 ? 1 : 0 });
       toast('画像を保存しました。X の投稿画面で画像を添えてください');
     }).catch(function () { if (win) win.close(); toast('保存できませんでした。もう一度お試しください'); });
   });
 
-  // 解析版の仕上がり（自分の名前・元素のまま、無料版と並べる）
-  var upgOpenNow = false;
-  function drawUpgrade() {
+  // ---------- 4段階の試着（12/22）：4枚を並べ、選んだ段階を大きく見せて、その段階に必要なレポートを案内する ----------
+  //   保存・共有するカードは変わらない（いつも本人の段階）。持っていない段階は透かし入り。この画面は通信しない（購入は私の記録の今の手続き）
+  var STAGES4 = [[0, '1/4', '無料カード'], [3, '2/4', '元素診断'], [5, '3/4', 'レポート1つ'], [6, '4/4', 'レポート2つ']];
+  function ownStage() { return unlock && unlock.code ? unlock.ownTier | 0 : 0; }
+  function nextStage() { for (var i = 0; i < STAGES4.length; i++) if (STAGES4[i][0] > ownStage()) return STAGES4[i][0]; return 6; }
+  // 試着の元素：診断済みの人は本人の診断の元素（ほかの元素のカードでは背景が変わらないため）。未診断の人はカードの元素
+  function fitElement() { var t = unlock && unlock.code && D.TYPES[unlock.code]; return t ? t.element : cardKey(); }
+  var fitSel = nextStage(), fitSeq = 0, fitOn = false;
+  function drawFit() {
+    var my = ++fitSeq;
     whenReady().then(function () {
-      var f = $('upgFree'), p = $('upgPaid'); if (!f || !p) return;
-      [[f, 0], [p, 5]].forEach(function (x) {
-        var c = x[0], k = c.width / C.W, g = c.getContext('2d');
+      if (my !== fitSeq) return;   // 続けて入力した時は、最後の1回だけ描く
+      var el = fitElement(), own = ownStage(), code = (unlock && unlock.code) || typeOf(el);
+      var st = Object.assign({}, state, { cardTheme: '', accent: el });
+      STAGES4.forEach(function (x) {
+        var c = $('fit' + x[0]), g = c.getContext('2d'), k = c.width / C.W, have = x[0] <= own, dg = x[0] ? { code: code, tier: x[0] } : null;
         g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, C.W, C.H);
-        C.draw(g, state, assetsFor(state.theme), { data: D, diag: x[1] > 0 ? { code: typeOf(cardKey()), tier: x[1] } : null, compare: x[1] > 0, watermark: x[1] > 0 && !(unlock && (unlock.ownTier | 0) >= x[1]) });   // 第56回：持っていない段階の仕上がりは透かし
+        C.draw(g, st, assetsFor(state.theme), { data: D, diag: dg, verified: !!dg && have, compare: !!dg && !have, watermark: !!dg && !have });
         g.setTransform(1, 0, 0, 1, 0, 0);
+        if (x[0] === fitSel) { var b = $('fitBig'), bg = b.getContext('2d'); bg.clearRect(0, 0, b.width, b.height); bg.drawImage(c, 0, 0, b.width, b.height); }
       });
     });
   }
-  function syncUpgrade() {
-    $('upgOpen').textContent = owned ? '解析版で表示中（テスト購入）' : upgOpenNow ? '解析版の仕上がりを閉じる' : '解析版の仕上がりを見る';
-    $('upgOpen').setAttribute('aria-expanded', String(upgOpenNow));
-    $('upgPanel').hidden = !upgOpenNow;
-    $('upgTest').hidden = location.hostname === PRODUCTION_HOST;
-    $('upgTestBuy').textContent = owned ? '無料版に戻す（テスト購入を取り消す）' : 'テスト購入（模擬）';
+  function fitHref(p) { var rid = unlock && /^[A-Za-z0-9_-]{1,80}$/.test(unlock.rid || '') ? unlock.rid : ''; return rid ? '/mypage#sc-rec=' + rid + '&p=' + p + '&go=1&src=sc_card_' + (p === 'a' ? 'analysis' : 'complete') : '/mypage'; }
+  var FIT_PROD = { a: ['解析レポート', '1,000円（税込）', '/report_sample.html'], b: ['完全解析レポート', '3,000円（税込）', '/complete-sample.html?from=mypage'] };
+  function fitRow(p, own) {
+    var x = FIT_PROD[p];
+    if (own && own[p]) return '<div class="fit-p have"><div class="upg-price"><b>' + x[0] + '</b><span>購入済み</span></div></div>';
+    return '<div class="fit-p"><div class="upg-price"><b>' + x[0] + '</b><span>' + x[1] + '</span></div><a class="btn primary block" data-fit-buy="' + p + '" href="' + fitHref(p) + '">' + x[0] + 'を購入する</a>' +
+      '<a class="fit-s" href="' + x[2] + '" target="_blank" rel="noopener">本文の見本を読む</a></div>';
   }
-  $('upgOpen').addEventListener('click', function () {
-    upgOpenNow = !upgOpenNow; syncUpgrade();
-    if (upgOpenNow) { drawUpgrade(); track('traveler_upgrade_view', { theme: state.theme, unlocked: owned ? 1 : 0 }); }
-  });
-  $('upgSample').addEventListener('click', function () { track('traveler_sample_open', { from: 'card_done' }); });
-  $('upgBuy').addEventListener('click', function () { track('traveler_buy_click', { from: 'card_done' }); });
-  $('upgTestBuy').addEventListener('click', function () {
-    if (location.hostname === PRODUCTION_HOST) return;
-    owned = owned ? 0 : 5;
-    ownedEl = owned ? cardKey() : '';
-    try { if (owned) localStorage.setItem(TEST_KEY, '5:' + ownedEl); else localStorage.removeItem(TEST_KEY); } catch (e) { /* 端末に残せなくても、この画面では反映 */ }
-    if (owned) track('traveler_test_purchase', { tier: 5 });
-    toast(owned ? 'テスト購入しました（模擬）。カードが解析版になりました' : '無料版に戻しました');
-    syncUpgrade(); sync(); render();
-  });
-  syncUpgrade();
-
-  // あとから編集・更新のお知らせ（任意。選んだことだけを端末に記録。送信はしない）
-  var NOTIFY_KEY = 'ed_traveler_notify_v1';
-  function syncNotify() {
-    var cur = ''; try { cur = (JSON.parse(localStorage.getItem(NOTIFY_KEY) || 'null') || {}).via || ''; } catch (e) { cur = ''; }
-    document.querySelectorAll('#notifyVia [data-via]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.via === cur)); });
-    var n = $('notifyNote');
-    n.hidden = !cur || cur === 'none';
-    n.textContent = cur === 'mail' ? 'メールでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（アドレスの入力・送信はありません）。' : cur === 'line' ? '公式LINEでの受け取りを選びました。デモのため、選んだことだけをこの端末に記録しています（友だち追加・送信はありません）。' : '';
+  function syncFit() {
+    var own = ownStage(), has = unlock && unlock.own && typeof unlock.own === 'object' ? unlock.own : null, el = fitElement(), h = '';
+    var cur = STAGES4.filter(function (x) { return x[0] === fitSel; })[0];
+    $('fitCap').textContent = cur[1] + '　' + cur[2] + (fitSel === own ? '（いまのあなた）' : fitSel < own ? '（解放済み）' : '（試着中）');
+    document.querySelectorAll('#fitGrid button').forEach(function (b) {
+      var t = +b.dataset.fit; b.setAttribute('aria-pressed', String(t === fitSel)); b.querySelector('em').textContent = t === own ? 'いま' : t < own ? '解放済み' : '';
+    });
+    $('fitNote').textContent = !own ? 'タイプ名は、同じ元素の一例です。診断後は、あなたの結果が入ります。'
+      : el !== cardKey() ? 'あなたの診断は' + elJa(el) + '元素なので、' + elJa(el) + 'のカードで試着しています。ほかの元素のカードでは、背景は 1/4 のままです。' : '';
+    if (fitSel <= own) h = fitSel === own && own < 6 ? '<p class="upg-note">次の段階の見た目は、上の4枚から選べます。</p>' : '<p class="upg-note">この見た目は解放済みです。</p>';
+    else if (!own) h = (fitSel > 3 ? '<p class="fit-lead">まずは無料の元素診断から。そのあと、' + (fitSel === 5 ? '解析レポート（1,000円・税込）か完全解析レポート（3,000円・税込）のどちらか1つで 3/4 になります。' : '解析レポート（1,000円・税込）と完全解析レポート（3,000円・税込）の両方で 4/4 になります。') + '</p>' : '<p class="fit-lead">無料の元素診断で、あなたの称号と紋章がカードに入ります。</p>') +
+      '<a class="btn primary block" data-fit-diag href="/">無料で元素診断を受ける（100問）</a>';
+    else if (fitSel === 5) h = '<p class="fit-lead">どちらか1つで 3/4 になります。</p>' + fitRow('a', has) + fitRow('b', has);
+    else h = '<p class="fit-lead">' + (own === 5 ? 'もう1つのレポートもそろうと 4/4 になります。' : '2つのレポートがそろうと 4/4 になります。') + '</p>' + (own === 5 && !has ? '<a class="btn primary block" href="/mypage">私の記録で購入状況を見る</a>' : fitRow('a', has) + fitRow('b', has));
+    $('fitBuy').innerHTML = h;
   }
-  $('notifyVia').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-via]'); if (!b) return;
-    try { localStorage.setItem(NOTIFY_KEY, JSON.stringify({ via: b.dataset.via, at: new Date().toISOString().slice(0, 10) })); } catch (er) { /* 記録できなくても続ける */ }
-    track('traveler_notify_optin', { via: b.dataset.via });
-    syncNotify();
-  });
-  syncNotify();
+  (function () {
+    STAGES4.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.fit = x[0];
+      b.innerHTML = '<canvas id="fit' + x[0] + '" width="800" height="450" aria-hidden="true"></canvas><span><b>' + x[1] + '</b>' + x[2] + '<em></em></span>';
+      b.addEventListener('click', function () { fitSel = x[0]; syncFit(); drawFit(); track('traveler_upgrade_view', { theme: state.theme, tier: x[0] }); });
+      $('fitGrid').append(b);
+    });
+    $('fitBuy').addEventListener('click', function (e) {
+      if (e.target.closest('[data-fit-buy]')) track('traveler_buy_click', { from: 'card_done' });
+      else if (e.target.closest('[data-fit-diag]')) track('traveler_diagnosis_click', { from: 'card_fit' });
+      else if (e.target.closest('.fit-s')) track('traveler_sample_open', { from: 'card_done' });
+    });
+    // 完成の画面が見えた時だけ描く（入力中の描画を重くしない）
+    var on = function () { fitOn = true; syncFit(); drawFit(); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) on(); else fitOn = false; }); }).observe($('upgBox')); else on();
+    syncFit();
+  })();
+  // ログイン中の人には「ページを作る」ではなくマイページへ。ログインの印（この端末の鍵の名前）があるかだけを見て、中身は読まない
+  (function () {
+    var on = false; try { for (var i = 0; i < localStorage.length; i++) if (/^sb-[a-z0-9]+-auth-token$/.test(localStorage.key(i) || '')) on = true; } catch (e) { on = false; }
+    if (!on) return;
+    $('seienLabel').textContent = 'マイページのカードに使う'; $('seienNote').textContent = 'マイページのカードの欄で「差し替える」を押すと、公開ページと X のプレビューがこのカードに変わります。ページの元素カラーも、カードの元素に合わせます。';
+    $('seienLink').setAttribute('href', '/seien#/me'); $('seienLinkText').textContent = 'マイページへ移動する';
+  })();
 
+  // 元素診断の案内：作ったカードを編集する時（星縁の「編集」から edit=1、またはこの端末に作ったカードがある時）だけ。
+  //   新しく作る時・診断済み（dg=1）の時は出さない
+  (function () {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var made = false; try { made = !state.sample && !!localStorage.getItem(PREVIEW_KEY); } catch (e) { made = false; }
+    $('ctaDiag').hidden = !(q.get('dg') !== '1' && !(unlock && unlock.code) && (q.get('edit') === '1' || made));
+  })();
   $('diagLink').addEventListener('click', function () { track('traveler_diagnosis_click', { from: 'studio' }); });
+
+  // ---------- 診断の結果から来た人（図11）----------
+  //   名前だけで保存できる短い画面。描画・保存・ページ作成は、この画面の今の処理をそのまま使う。通信はしない
+  (function () {
+    if (!fromEti) return;
+    var ty = D.TYPES[fromEti.code], box = $('etiStart'), trial = !!fromEti.trial;
+    document.body.classList.add('is-eti');
+    box.hidden = false;
+    $('etiTitle').hidden = false;
+    $('etiTitle').textContent = trial ? 'この結果を、カードで試す' : ty.name + 'の印を、あなたの名刺に。';
+    document.querySelector('.brand h1').textContent = '旅人カード';
+    $('etiName').value = state.name; setCount('etiCount', C.textLength(state.name), L.name);
+    function paint() {
+      var deciding = !!fromEti.trial;
+      $('etiTrial').hidden = !deciding; $('etiMake').hidden = deciding;
+      $('etiNow').setAttribute('aria-pressed', String(!fromEti.showNew)); $('etiNew').setAttribute('aria-pressed', String(fromEti.showNew));
+      $('etiSave').disabled = !state.name; $('etiPage').classList.toggle('is-off', !state.name); $('etiPage').setAttribute('aria-disabled', String(!state.name));
+      $('etiHint').hidden = !!state.name;
+    }
+    $('etiName').addEventListener('input', function (e) { setCount('etiCount', C.textLength(e.target.value), L.name); update(function (st) { st.name = e.target.value; }); paint(); });
+    $('etiName').addEventListener('blur', function () { $('etiName').value = state.name; });
+    [['etiNow', false], ['etiNew', true]].forEach(function (x) { $(x[0]).addEventListener('click', function () { fromEti.showNew = x[1]; paint(); sync(); schedule(); }); });
+    $('etiApply').addEventListener('click', function () { state = fromEti.trial; fromEti.trial = null; persistNow(); paint(); sync(); schedule(); $('etiTitle').textContent = ty.name + 'の印を、カードに載せました。'; toast('カードを更新しました'); track('traveler_eti_card', { action: 'update' }); });
+    $('etiCancel').addEventListener('click', back);
+    $('etiSave').addEventListener('click', function () { $('savePng').click(); });
+    $('etiMore').addEventListener('click', function () { document.body.classList.remove('is-eti'); box.hidden = true; $('etiTitle').hidden = true; sync(); schedule(); goStep(1); });
+    $('etiPage').addEventListener('click', function (e) { if (!state.name) { e.preventDefault(); $('etiName').focus(); return; } persistNow(); writePreview(); track('traveler_eti_card', { action: 'page' }); });
+    if (/^\/seien#\/me$/.test($('seienLink').getAttribute('href'))) { $('etiPage').textContent = '私のページを開く'; $('etiPage').setAttribute('href', '/seien#/me'); $('etiPageNote').textContent = '公開ページのカードは、私のページで「差し替える」を押した時だけ変わります。'; }
+    // 結果へ戻る：同じタブの結果ページ（固有リンク）へ。無ければブラウザの「戻る」
+    function back(e) {
+      if (e) e.preventDefault();
+      if (state.name) persistNow();
+      if (fromEti.back) { location.assign(fromEti.back); return; }
+      var u = ''; try { u = sessionStorage.getItem('ed_buy_return_v1') || ''; } catch (x) { u = ''; }
+      if (/^\/result#r=[A-Za-z0-9_-]{43}$/.test(u)) location.assign(u); else if (history.length > 1) history.back(); else location.assign('/');
+    }
+    $('backLink').addEventListener('click', back);
+    fromEti.start = function () { $('backText').textContent = fromEti.back ? '私の記録に戻る' : '結果に戻る'; };
+    paint();
+    track('traveler_eti_card', { action: trial ? 'open_existing' : 'open_new' });
+  })();
 
   // ---------- 開始 ----------
   // マイページから来た時は、戻る先をマイページに（入口の種類だけを見る。値は送らない）
@@ -1081,6 +1169,7 @@
       $('backText').textContent = 'マイページへ';
     }
   } catch (e) { /* 戻る先はトップのまま */ }
+  if (fromEti && fromEti.start) fromEti.start();
   // キャラクター名の候補（推しの入力。自由入力もできる）
   if (window.SeienCharacters && !$('charList')) {
     var dl = document.createElement('datalist'); dl.id = 'charList';
@@ -1104,7 +1193,6 @@
     setTier: function (t) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; sync(); render(); },
     setDiag: function (t, el) { tier = C.TIERS.indexOf(t) >= 0 ? t : 0; diagEl = C.MARK_ELEMENTS.indexOf(el) >= 0 ? el : ''; sync(); render(); return whenReady().then(function () { render(); return lastReport; }); },
     openCrest: openCrest,
-    owned: function () { return owned; },
     set: function (patch, keepSample) { update(function (st) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); }, keepSample === true); render(); return lastReport; },
     goStep: goStep,
   };

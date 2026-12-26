@@ -164,30 +164,23 @@ test('サンプルからマイページ：sample_to_mypage を1回だけ（入�
 
 
 // ================= A：BEYOND THE RESULT（完全解析の訴求）
-test('BEYOND THE RESULT：¥1,000 の主導線の下。閉じた状態でも価格（¥3,000）・全46ページ・サンプルが見える。展開で申込（¥3,000）（complete_13 の共通の申込）。320／390／1280px で重なり・はみ出しなし', { skip: skip() }, async () => {
+test('2商品の比較：解析レポートの下に完全解析。閉じた状態で価格・全46ページ・見本・申込が見える。320／390／1280px で重ならない', { skip: skip() }, async () => {
   for (const width of [320, 390, 1280]) {
     const p = await resultPage({ width, api: { 'guest-status': [200, { salesOpen: true, purchases: [] }], 'guest-goals': GOALS, 'guest-checkout': CHECKOUT } });
     await p.evaluate(() => { window.__ev = []; window.gtag = function () { window.__ev.push(Array.from(arguments)); }; });
+    const wrap = p.locator('.ca-reveal-wrap');
     const fold = p.locator('details.ca-reveal');
-    // 購入状態の確認が終わって購入の欄が描かれてから、2つの位置を同じ時点で測る（描き替えの途中で測らない）
-    await fold.locator('[data-buy-complete]').waitFor({ state: 'attached' });
+    await wrap.locator('[data-buy-complete]').waitFor();
     const { b1, f1 } = await p.evaluate(() => {
       const r = (el) => { const x = el.getBoundingClientRect(); return { y: x.top + window.scrollY, height: x.height }; };
-      return { b1: r(document.querySelector('#lockUnlockAllBtn')), f1: r(document.querySelector('details.ca-reveal')) };
+      return { b1: r(document.querySelector('[data-panel-open]')), f1: r(document.querySelector('.ca-reveal-wrap')) };
     });
-    assert.ok(f1.y >= b1.y + b1.height, `${width}: ¥1,000 の下（${b1.y + b1.height} ≤ ${f1.y}）`);
-    assert.ok(b1.height >= 44, `${width}: ¥1,000 の大きさを保つ`);
+    assert.ok(f1.y >= b1.y + b1.height, `${width}: 解析レポートの下（${b1.y + b1.height} ≤ ${f1.y}）`);
+    assert.ok(b1.height >= 44, `${width}: 44px 以上`);
     assert.equal(await fold.evaluate((d) => d.open), false);
-    assert.equal(await fold.locator('[data-buy-complete]').isVisible(), false, '閉じた状態に ¥3,000 の導線を見せない');
-    const wrap = p.locator('.ca-reveal-wrap');
-    assert.equal(await wrap.locator('[data-ca-sample]').isVisible(), true, '閉じた状態でサンプルが見える');
-    assert.equal(await fold.locator('[data-ca-sample]').count(), 0, 'サンプルのリンクは details の外');
-    assert.match(await wrap.locator('.ca-reveal-teaser').innerText(), /完全解析｜全46ページ｜¥3,000/);
-    assert.doesNotMatch(await fold.locator('summary').innerText(), /¥/);
+    assert.match(await wrap.innerText(), /3,000円[\s\S]*全46ページから8ページを読む[\s\S]*目標を選ぶ/);
     assert.equal(await noScroll(p), true, `${width}: 閉じた状態`);
     await fold.locator('summary').click();
-    await fold.locator('[data-buy-complete]').waitFor();
-    assert.equal(await wrap.locator('[data-ca-sample]').isVisible(), true);
     assert.equal(await noScroll(p), true, `${width}: 開いた状態`);
     // 本文・ボタンが横にはみ出さない（カードの内側に収まる）
     const out = await p.evaluate(() => {
@@ -195,32 +188,15 @@ test('BEYOND THE RESULT：¥1,000 の主導線の下。閉じた状態でも価�
       return Array.from(document.querySelectorAll('.ca-reveal-wrap *')).filter((el) => { const r = el.getBoundingClientRect(); return r.width && (r.right > vw + 0.5 || r.left < -0.5); }).map((el) => el.className || el.tagName);
     });
     assert.deepEqual(out, [], `${width}: はみ出し`);
-    // ¥3,000 を押すと、共通の目標の選択の画面（決済はまだ）
-    await fold.locator('[data-buy-complete]').click();
+    // 押すと、共通の目標の選択の画面（決済はまだ）
+    await wrap.locator('[data-buy-complete]').click();
     await p.locator('.edb-dialog input[name="edb-goal"]').first().waitFor();
     await p.keyboard.press('Escape');
     // 計測：展開（匿名。記録 ID・URL・診断コードを含めない）
     const ev = await p.evaluate(() => window.__ev.filter((a) => a[0] === 'event').map((a) => [a[1], a[2]]));
-    const names = ev.map((e) => e[0]);
-    for (const n of ['complete_details_open']) assert.ok(names.includes(n), `${width}: ${n}`);
+    assert.ok(ev.map((e) => e[0]).includes('complete_details_open'), `${width}: complete_details_open`);
     assert.doesNotMatch(JSON.stringify(ev), new RegExp(`${p.__code}|https?:|sess-|@`));
     assert.deepEqual(p.__errors, []);
-    await p.__ctx.close();
-  }
-});
-
-test('BEYOND THE RESULT：展開時だけ光点と線が現れ、prefers-reduced-motion では動きを止める', { skip: skip() }, async () => {
-  for (const reduced of [false, true]) {
-    const p = await resultPage({ api: { 'guest-status': [200, { salesOpen: true, purchases: [] }], 'guest-goals': GOALS, 'guest-checkout': CHECKOUT } });
-    await p.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-    await p.locator('details.ca-reveal summary').click();
-    const anim = await p.evaluate(() => Array.from(document.querySelectorAll('.ca-reveal-stars i')).map((i) => getComputedStyle(i).animationName));
-    assert.equal(anim.length, 3);
-    if (reduced) assert.deepEqual(anim, ['none', 'none', 'none']);
-    else assert.ok(anim.every((n) => n === 'ca-reveal-dot'), JSON.stringify(anim));
-    // 常時点滅しない（無限に繰り返さない）
-    const iter = await p.evaluate(() => getComputedStyle(document.querySelector('.ca-reveal-stars i')).animationIterationCount);
-    assert.equal(iter, '1');
     await p.__ctx.close();
   }
 });

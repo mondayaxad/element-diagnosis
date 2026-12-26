@@ -37,5 +37,5 @@ test('R56-01 night and silver samples carry no mark; 2/4-4/4 are watermarked onl
   assert.ok(!/drawMark\(ctx, 'SAMPLE · 見本'/.test(card), 'the small SAMPLE label is gone');
   assert.match(studio, /\(tier > 0 && !unlock\)/);
   assert.match(studio, /if \(unlock\) tier = 0;\n  \$\('compareBox'\)\.hidden = !!unlock;/);
-  assert.match(studio, /watermark: x\[1\] > 0 && !\(unlock && \(unlock\.ownTier \| 0\) >= x\[1\]\)/);
+  assert.match(studio, /have = x\[0\] <= own, dg = x\[0\] \?/); assert.match(studio, /watermark: !!dg && !have/);   // 12/22：4段階の試着も、持っていない段階だけ透かし
 });

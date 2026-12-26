@@ -215,11 +215,11 @@ test('T12 計測：テストの操作とテスト注文は集計から外す。�
   if (p2.pick) assert.ok((p2.pick.chips || []).length <= 2);
 });
 
-test('R36 カード：遊び方を選ぶとタグに自動で加わり、外すと自動の分だけ外れる（normalize が playDerived を保つ）', () => {
+test('R36 カード：保存済みの playDerived は normalize で保つ（v6.1：遊び方からタグへの自動追加はしない）', () => {
   const s = T.normalizeState({ tags: ['世界探索', '読書'], play: ['世界探索'], playDerived: ['世界探索', '存在しない'] }, D);
   assert.deepEqual(s.playDerived, ['世界探索']);
   const studio = read('js/traveler-studio.js');
-  assert.match(studio, /st\.playDerived\.push\(it\.key\)/);
+  assert.doesNotMatch(studio, /st\.playDerived\.push\(it\.key\)/, 'v6.1：自動追加・自動解除をやめる');
   assert.match(studio, /ed_traveler_unlock_v1/);
   assert.match(studio, /試着中/);
 });
@@ -230,7 +230,7 @@ test('R36 画面：共有の文言・確認ボタン・購入画面の項目・�
   assert.ok(app.includes('この内容で共有して保存') && app.includes('共有せず保存'));
   for (const k of ['対象', '商品', '総額', '特典', '読めなくなる時', '返金・問い合わせ', 'ほかの商品']) assert.ok(app.includes("['" + k + "'"), k);
   assert.ok(app.includes('購入しても、相手に通知は届きません'));
-  // 第2版：紹介が空の日は、次にできることを1つ先に（紹介の対象外なら設定、届いたスターがあればそれ、なければ共有）
-  assert.ok(app.includes('今日は新しい紹介がありません') && app.includes('紹介の設定を見る') && app.includes('届いたスターを見る') && app.includes('プロフィールを共有') && app.includes('遊び方を更新'));
+  // つながり v3.2：紹介が空の日は、存在する行動を1つだけ（届いた反応 → 旅の仲間 → 自分のページの共有）
+  assert.ok(app.includes('今日は新しい紹介がありません') && app.includes('届いた反応を見る') && app.includes('旅の仲間を見る') && app.includes('自分のページを共有する'));
   assert.ok(app.includes('決済を確認しています') && app.includes('問い合わせ番号'));
 });

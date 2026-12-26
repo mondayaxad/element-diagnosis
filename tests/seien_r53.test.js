@@ -45,7 +45,7 @@ test('R53-03 影・遮光なし：文字の後ろを暗くせず、書体は月�
   // 書体：有償だけの別書体・別サイズを持たない
   assert.match(src, /var hf = \{ style: 'normal', weight: '500', family: JP, size: S\(v2 \? 28 : 32\)/);
   assert.match(src, /var lf = \{ style: 'normal', weight: '600', family: SANS, size: S\(14\)/);
-  assert.match(src, /var tfont = \{ style: 'normal', weight: '400', family: SANS/);
+  assert.match(src, /var font = \{ style: 'normal', weight: '400', family: SANS, size: S\(24\)/, 'v6.1：タグの行の代わりに原神で好きなことの行（通常の太さ・24px）');
   assert.match(src, /var bfont = \{ style: 'normal', weight: '500', family: JP/);
   assert.doesNotMatch(src, /size: S\(v2 \? \(P \?/);
 });
