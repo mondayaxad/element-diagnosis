@@ -1,6 +1,6 @@
 // fixtures/*.js を作る（元の紙面の書き出し → 部品データ）。画面側はここで作られた静的ファイルだけを読む。
 import fs from 'node:fs'; import path from 'node:path';
-import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs'; import { revise3 } from './revise3.mjs'; import { revise4 } from './revise4.mjs';
+import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs'; import { revise3 } from './revise3.mjs'; import { revise4 } from './revise4.mjs'; import { revise5 } from './revise5.mjs';
 const OUT = path.join(import.meta.dirname, '..', 'fixtures'); const KIT = process.argv[5];
 const J = (f) => JSON.parse(fs.readFileSync(path.join(KIT, f), 'utf8'));
 const chars = {}; for (const c of J('character-assets.json')) { const id = c.mode === 'eti' ? 'eti:' + path.basename(c.file).replace(/\.\w+$/, '') : 'dti:' + c.id; if (chars[id]) throw new Error('重複 ' + id);
@@ -17,6 +17,7 @@ revise({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages, SC });
 revise3({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages });
 const EC = book('eti', ec.pages), DC = book('dti', dc.pages), ES = book('eti', st.eti), DS = book('dti', st.dti);
 console.log('強調', revise4({ 'eti-standard': ES, 'dti-standard': DS, 'eti-complete': EC, 'dti-complete': DC }));
+const V5 = revise5({ 'eti-standard': ES, 'dti-standard': DS, 'eti-complete': EC, 'dti-complete': DC }, SC); console.log('v5 移設', V5.moves.length, '太字を外した所', V5.cut);
 const people = {}; for (const c of Object.values(ec.charInfo)) people[byName.eti[c.name]] = { meta: c.meta, ranks: c.ranks, why: c.why };
 const EXT = { eti: [3, 25, 26, 27, 28, 34, 36, 37, 39], dti: [1, 3, 15, 16, 18, 19, 20] };
 const toc = (p) => p.map(({ n, id, group, label, head, tone }) => ({ n, id, group, label, tone, head: head.replace(/\*\*/g, '') }));
@@ -38,4 +39,5 @@ w('sample-eti.js', put('book:sample-eti', files['eti-standard'])); w('sample-dti
 const ex = (sys) => ({ pages: files[sys + '-complete'].pages.filter((p) => EXT[sys].includes(p.n)), ...(sys === 'eti' ? { people: Object.fromEntries(Object.entries(people).filter(([, p]) => Object.keys(p.ranks).length > 1).map(([k, p]) => [k, { meta: p.meta, ranks: p.ranks }])) } : {}) });
 w('sample-eti-complete.js', put('book:sample-eti-complete', ex('eti'))); w('sample-dti-complete.js', put('book:sample-dti-complete', ex('dti')));
 fs.writeFileSync(path.join(OUT, 'edit-ledger.json'), JSON.stringify(ledger, null, 1));
+fs.writeFileSync(path.join(OUT, 'v5-moves.json'), JSON.stringify(V5.moves, null, 1));
 console.log('頁', EC.length, DC.length, ES.length, DS.length, '台帳', ledger.length, '人物', Object.keys(chars).length, '目標2視点以上', Object.values(people).filter((p) => Object.keys(p.ranks).length > 1).length);
