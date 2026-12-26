@@ -12,7 +12,7 @@
   var fid = function () { return now.pg && now.pg.faces[0] !== now.f ? now.f.s : null; };
   var who = function () { var w = now && now.f ? R.sel(now.f, now.cx) : null; return w ? { n: w.n, id: w.id } : null; };
   function marked() { return now && now.k && R.markAt(now.k, now.sec, (who() || {}).id, fid()) >= 0; }
-  function syncMark() { var on = marked(), f = $('.x-top .fl', main); if (f) f.hidden = !on; [].forEach.call(document.querySelectorAll('[data-act=mark]'), function (b) { b.setAttribute('aria-pressed', !!on); b.textContent = on ? 'しおりを外す' : 'しおりをつける'; }); }
+  function syncMark() { var on = marked(), f = $('.x-top .fl', main); if (f) f.toggleAttribute('hidden', !on); [].forEach.call(document.querySelectorAll('[data-act=mark]'), function (b) { b.setAttribute('aria-pressed', !!on); b.textContent = on ? 'しおりを外す' : 'しおりをつける'; }); }
   function toast(t) { var x = $('#toast'); x.textContent = t; x.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(function () { x.className = ''; }, 2600); }
   function demo() { var s = R.scen(), B = [['none', '未診断'], ['diagnosed', '診断済み'], ['owned', '購入済み'], ['checking', '権限確認中'], ['error', '取得失敗'], ['payfail', '手続き失敗']], open = R.get('demo', innerWidth >= 1000), own = R.owned();
     $('#demo').innerHTML = '<div class="dm"><p><b>デモ・請求なし</b><span>架空のデータだけで動く試作です</span></p><button type="button" data-act="demo" aria-expanded="' + open + '" aria-controls="dmb">デモの状態</button></div><div id="dmb"' + (open ? '' : ' hidden') + '><fieldset><legend>あなたの状態</legend>' + B.map(function (b) { return '<label><input type="radio" name="sc" value="' + b[0] + '"' + (b[0] === s ? ' checked' : '') + '><span>' + b[1] + '</span></label>'; }).join('') + '</fieldset>' +
