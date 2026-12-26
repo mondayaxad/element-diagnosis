@@ -1,6 +1,6 @@
 // fixtures/*.js を作る（元の紙面の書き出し → 部品データ）。画面側はここで作られた静的ファイルだけを読む。
 import fs from 'node:fs'; import path from 'node:path';
-import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs';
+import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs'; import { revise3 } from './revise3.mjs';
 const OUT = path.join(import.meta.dirname, '..', 'fixtures'); const KIT = process.argv[5];
 const J = (f) => JSON.parse(fs.readFileSync(path.join(KIT, f), 'utf8'));
 const chars = {}; for (const c of J('character-assets.json')) { const id = c.mode === 'eti' ? 'eti:' + path.basename(c.file).replace(/\.\w+$/, '') : 'dti:' + c.id; if (chars[id]) throw new Error('重複 ' + id);
@@ -14,6 +14,7 @@ ledger.push({ page: '元素・完全 全頁', kind: '改稿', before: '自己方
 const book = (sys, pages) => bind(uni(pages), sys).map((p) => { delete p._left; delete p._side; delete p._def; return p; });
 const SC = { eti: { O: 44, C: 44, E: 59, A: 59, N: 44, AGY: 50, REL: 67, ROL: 42, REF: 38, AUT: 54, SD: 50, ST: 33, HE: 58, AC: 42, PO: 67, SE: 50, CO: 33, TR: 58, BE: 42, UN: 67 }, dti: { ANX: 69, SEP: 70, SUS: 44, WDR: 31, IMP: 20, RSK: 6, PSV: 44, PRF: 56, HOS: 19, ATT: 19, MAN: 31, CAL: 6 } };
 revise({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages, SC });
+revise3({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages });
 const EC = book('eti', ec.pages), DC = book('dti', dc.pages), ES = book('eti', st.eti), DS = book('dti', st.dti);
 const people = {}; for (const c of Object.values(ec.charInfo)) people[byName.eti[c.name]] = { meta: c.meta, ranks: c.ranks, why: c.why };
 const EXT = { eti: [3, 25, 26, 27, 28, 34, 36, 37, 39], dti: [1, 3, 15, 16, 18, 19, 20] };

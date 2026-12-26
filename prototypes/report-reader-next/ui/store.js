@@ -38,12 +38,14 @@ var RRN = (function () {
   var owns = function (rec, prod) { return owned().indexOf(key(rec, prod)) >= 0; };
   function buy(rec, prod) { var o = owned(), k = key(rec, prod); if (o.indexOf(k) < 0) { o = o.concat(k); set('own', o); } return o.length; }
   var pos = function (k) { return get('pos', {})[k] || null; };
-  function savePos(k, sec, y, t) { var p = get('pos', {}); p[k] = { sec: sec, y: y, t: t }; set('pos', p); }
+  function savePos(k, sec, y, t, u) { var p = get('pos', {}); p[k] = { sec: sec, y: y, t: t, u: u || null }; set('pos', p); }
   var marks = function () { return get('marks', []); };
-  function mark(k, sec, y, title, u) { var m = marks(), i = m.findIndex(function (x) { return x.k === k && x.sec === sec; }); if (i >= 0) m.splice(i, 1); else m.unshift({ k: k, sec: sec, y: y, title: title, u: u }); set('marks', m); return i < 0; }
+  // しおりは、記録・商品・頁・人物の組で一つ。人物のない以前のしおりは、別のものとして残す
+  var markAt = function (k, sec, id) { return marks().findIndex(function (x) { return x.k === k && x.sec === sec && ((x.u && x.u.id) || null) === (id || null); }); };
+  function mark(k, sec, y, title, u) { var m = marks(), i = markAt(k, sec, u && u.id); if (i >= 0) m.splice(i, 1); else m.unshift({ k: k, sec: sec, y: y, title: title, u: u }); set('marks', m); return i < 0; }
   function seed(s, own) {
     set('scen', s); set('own', (own || []).map(function (p) { return key(PRODUCTS[p].sys === 'eti' ? 'r1' : 'd1', p); })); set('pos', {}); set('marks', []); set('fail', s === 'error' || s === 'payfail'); set('scroll', {});
     if (s === 'owned' && !own) { set('own', [key('r1', 'eti-complete'), key('d1', 'dti-complete')]); savePos(key('r1', 'eti-complete'), 'p26', 0, 'イファとの違い'); savePos(key('d1', 'dti-complete'), 'p19', 0, '次の一手'); set('marks', [{ k: key('r1', 'eti-complete'), sec: 'p26', y: 0, title: 'イファとの違い' }, { k: key('d1', 'dti-complete'), sec: 'p13', y: 0, title: '不安と付き合う' }]); }
   }
-  return { D: D, data: data, load: load, get: get, set: set, clear: clear, PRODUCTS: PRODUCTS, scen: scen, records: records, record: record, current: current, key: key, owned: owned, owns: owns, buy: buy, pos: pos, savePos: savePos, marks: marks, mark: mark, seed: seed };
+  return { D: D, data: data, load: load, get: get, set: set, clear: clear, PRODUCTS: PRODUCTS, scen: scen, records: records, record: record, current: current, key: key, owned: owned, owns: owns, buy: buy, pos: pos, savePos: savePos, marks: marks, markAt: markAt, mark: mark, seed: seed };
 })();
