@@ -81,3 +81,17 @@ test('見本ページ（/seien-sample）は Preview のビルドにだけ入り�
   assert.equal(mk('production').has, false); assert.equal(mk(undefined).has, false);
   const d = fs.readFileSync('docs/starconnect/sample/data.js', 'utf8'); for (const m of d.matchAll(/https?:\/\/[^"\\]+/g)) assert.match(m[0], /^https:\/\/x\.com\/sample_/);
 });
+
+test('124人の版の記録：点数つきの新しい紙面を固定して渡す。以前の版・本番（未設定）は文章だけ', async () => {
+  const { E, Q } = require('../api/_complete/rc1/src/engine.js').loadEngine();
+  const code = E.encodeAnswersV2(Object.fromEntries(Q.map((q, i) => [q.id, (i % 5) - 2])), Q);
+  const e = await setup(); const uid = e.row('tb').owner_user_id;
+  assert.equal((await e.call('report-quote', { slug: e.P.tb.slug }, 'ta')).body.numbers, false);
+  e.db.addRecord(uid, S1, { code, mirrorVersion: 'ETI-MIRROR-2.2.0', completed_at: new Date(Date.now() + 1000).toISOString() });
+  const row = e.row('tb'); if (row.body && row.body.diagnosisRecordId) delete row.body.diagnosisRecordId;
+  const q = (await e.call('report-quote', { slug: e.P.tb.slug }, 'ta')).body; assert.equal(q.numbers, true); assert.equal(q.chapters.length, 6);
+  const { r, sess } = await e.buy('ta', 'tb'); e.stripe.pay(sess.id); await e.call('report-confirm', { orderId: r.body.orderId }, 'ta');
+  const v = (await e.call('report-view', { slug: e.P.tb.slug }, 'ta')).body, t = JSON.stringify(v.report);
+  assert.equal(v.report.book.pages.length, 7); assert.ok(t.includes('ぼたんさんの土台') && !t.includes('あなた')); assert.ok(!t.includes(code) && !t.includes(uid));
+  assert.equal((await e.call('report-view', { slug: e.P.tb.slug }, 'tc')).body.ok, false);
+});
