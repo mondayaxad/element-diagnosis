@@ -23,8 +23,8 @@ const ROOT = path.join(__dirname, '..');
 const GENERATOR_ROOT = 'api/_complete';
 const BASE = `${GENERATOR_ROOT}/rc1`;
 const OUT = 'lib/complete-materials.json';
-const CONTENT_VERSION = 'CORE1-CONTENT-1.0.1';
-const TEMPLATE_VERSION = 'CORE1-TEMPLATE-46P-WEB-1.0.1';
+const CONTENT_VERSION = 'CORE1-CONTENT-1.0.2';
+const TEMPLATE_VERSION = 'CORE1-TEMPLATE-46P-WEB-1.0.2';
 // 互換の生成器ハッシュ：以前の生成器で注文を受けた（complete_reports に凍結した）レポートも、今の生成器で作ってよいもの。
 //   2026-12-15 ETI-CHAR-2.2.0 対応の前の生成器（ETI-CHAR-2.1.0 の記録の46ページはバイト単位で同じ。
 //   tests/complete_report_generator.test.js の全12 fixture と GOLDEN_SHA256 で確かめる）。カンマ区切り

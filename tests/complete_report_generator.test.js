@@ -38,7 +38,8 @@ const FIXTURE = require('./fixtures/complete_report_F01.json').input;
 // 削除8行＝表紙の見出し「元素診断」・表紙の MODEL 行と「あなた｜日付｜46 ページ」行・P07 の（ETI-CHAR-2.1.0）・P08 の CORE1-HIDDEN-1.0.0・
 // P33 の（CORE1-DOMAIN-EDITORIAL-1.0.0）・P34 の「計算・採用軸・版」と「版：…」・P39 の版の欄。追加は、その置き換え後の行と web.css の
 // フッターの安全領域・表紙の欧文の CSS だけ。本文の文章・数値・順位は変えていない。
-const GOLDEN_SHA256 = 'd0baa50d14dcbc5b53c8d4231ff94a432b7b6bde5a15e101b1c3688845ec14b9';
+// 2026-12-25 更新（CONTENT-1.0.2・TEMPLATE-46P-WEB-1.0.2）：d0baa50d… → 95f58f1d…。差分は軸 N の表示名「情動反応性」→「神経症傾向」の置き換えだけ（ほかはバイト単位で同じ）
+const GOLDEN_SHA256 = '95f58f1dc872a5a4a275848b9fead340f3146b39e92219c3f6857d89461c5c04';
 const GOAL_IDS = ['GOAL_VISIBLE_01', 'GOAL_BOUNDARY_01', 'GOAL_RELATION_01', 'GOAL_EXPLORE_01', 'GOAL_PACE_01'];
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -77,8 +78,8 @@ test.before(() => { base = G.generateCompleteReport(FIXTURE); });
 // ================= 素材・移動の検証
 test('素材ハッシュ（lib/complete-materials.json）がサーバー生成器の実ファイルと一致する', () => {
   assert.deepEqual(require('../lib/complete-materials.json'), computeMaterials());
-  assert.equal(CP.MATERIALS.templateVersion, 'CORE1-TEMPLATE-46P-WEB-1.0.1');
-  assert.equal(CP.MATERIALS.contentVersion, 'CORE1-CONTENT-1.0.1');
+  assert.equal(CP.MATERIALS.templateVersion, 'CORE1-TEMPLATE-46P-WEB-1.0.2');
+  assert.equal(CP.MATERIALS.contentVersion, 'CORE1-CONTENT-1.0.2');
   assert.equal(base.contentSha256, CP.MATERIALS.contentSha256);
   assert.equal(base.templateSha256, CP.MATERIALS.templateSha256);
 });
@@ -93,7 +94,9 @@ test('rc1 は prototypes の複製：Web 版で変えたファイル（追加1�
     'src/content/pair-element-weapon.json', 'src/content/pair-element-nation.json', 'src/content/pair-weapon-nation.json'];
   // 2026-12-15 ETI-CHAR-2.2.0（スネージナヤの6名を追加した124名）への対応：記録の版で人物の座標を選ぶ（2.1.0 の記録は従来どおり118名）
   const V22_CHANGED = ['src/engine.js', 'src/normalize-report-input.js', 'vendor/eti-js/MANIFEST.json'];
-  const CHANGED = ['src/templates/report-46p.js', 'src/calculate-result.js', 'src/build-claims.js', ...APPROVED_RULES, ...V22_CHANGED];
+  // 2026-12-25 CONTENT-1.0.2：軸 N の表示名を解析レポートと同じ「神経症傾向」に（axes.json は上の承認済みの一覧に含む）
+  const N_LABEL_CHANGED = ['src/content/elements.json'];
+  const CHANGED = [...N_LABEL_CHANGED, 'src/templates/report-46p.js', 'src/calculate-result.js', 'src/build-claims.js', ...APPROVED_RULES, ...V22_CHANGED];
   const ADDED = ['src/templates/web.css', 'vendor/eti-js/js/characters124_v2_2.js'];
   const REMOVED = ['src/build-report.js', 'src/templates/viewer.js', 'src/templates/viewer.css']; // build-report.js は fixture から dist/ へ書き出す CLI（サーバーでは使わない）
   assert.deepEqual([...copy].filter((f) => !proto.has(f)).sort(), ADDED);
@@ -124,7 +127,9 @@ const WEB_101_EDITS = [
   ['<div class="sp-k">計算・採用軸・版</div>', '<div class="sp-k">計算・採用軸</div>'],
   [/。版：CORE1-DOMAIN-EDITORIAL-1\.0\.0。/g, '。'],
 ];
-const approvedEdits = (s) => [...APPROVED_PAGE_EDITS, ...WEB_101_EDITS].reduce((t, [a, b]) => (a instanceof RegExp ? t.replace(a, b) : t.split(a).join(b)), s);
+// CONTENT-1.0.2・TEMPLATE-46P-WEB-1.0.2（2026-12-25）：軸 N の表示名だけ
+const N_LABEL_EDITS = [[/情動反応性/g, '神経症傾向']];
+const approvedEdits = (s) => [...APPROVED_PAGE_EDITS, ...WEB_101_EDITS, ...N_LABEL_EDITS].reduce((t, [a, b]) => (a instanceof RegExp ? t.replace(a, b) : t.split(a).join(b)), s);
 test('全12 fixture：Web 版の46ページは prototypes の紙面と同一（違いは P39 の ID・生成日・版の欄、画像の埋め込み方、判定規則4種の承認で変えた表記・同点順、1.0.1 の表紙・版の削除だけ）', () => {
   const P = {
     calc: require(path.join(PROTO, 'src/calculate-result')), claims: require(path.join(PROTO, 'src/build-claims')),
@@ -160,7 +165,7 @@ test('全12 fixture：Web 版の46ページは prototypes の紙面と同一（�
       }
       if (i === 38) {
         const strip = (s) => s.replace(/<div class="cp-meta">[\s\S]*?<\/div>/, '');
-        assert.equal(strip(a[i]), strip(b[i]), `${fx.fixture_id} P39`);
+        assert.equal(strip(a[i]), N_LABEL_EDITS.reduce((t, [x, y]) => t.replace(x, y), strip(b[i])), `${fx.fixture_id} P39`); // 軸 N の表示名だけ違う
         assert.match(b[i], /<span>ID　x<\/span>/);
         assert.doesNotMatch(a[i], /<span>ID|生成日/);
       } else {
@@ -198,7 +203,7 @@ test('RC1 の6つの版が完全一致しなければ生成しない（1つで�
   const { mirror_model_version: _m, ...five } = FIXTURE.versions;
   fails(() => G.generateCompleteReport({ ...FIXTURE, versions: five }), 'invalid_versions');
   // 版は DB・ハッシュ・manifest に残し、利用者向けの HTML には出さない（TEMPLATE-46P-WEB-1.0.1）
-  assert.equal(base.templateVersion, 'CORE1-TEMPLATE-46P-WEB-1.0.1');
+  assert.equal(base.templateVersion, 'CORE1-TEMPLATE-46P-WEB-1.0.2');
   assert.doesNotMatch(base.html, /(?:ETI|CORE1|ITEM|SCORE|TRANS|CHAR|MIRROR|HIDDEN|MENTOR|DOMAIN-EDITORIAL|CONTENT|TEMPLATE)-[0-9A-Z-]*\d+\.\d+/);
   assert.doesNotMatch(base.html.replace(/<style>[\s\S]*?<\/style>/g, ''), /MODEL　|版：|計算・採用軸・版/); // CSS の注記（「46ページ版：」など）は対象外
 });

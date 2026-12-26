@@ -139,7 +139,7 @@ function render(vm, K) {
     <p class="lead">結果名を眺めるためではなく、<strong>同じ100問の結果の中で、気質・スタイル・価値観・人物像がなぜこのように結びついているのか</strong>を読むためのレポートです。三つの層は同じ性格の言い換えではなく、それぞれ別の質問に答えています。</p>
     <div class="layer-grid">
       <div class="layer-card t-personality"><div class="lc-k">ELEMENT · PERSONALITY</div><div class="lc-t">元素 ＝ 気質</div>
-        <div class="lc-q">刺激を受けた時、最初に何が起こるか。</div><p>開放性・誠実性・外向性・協調性・情動反応性の5軸から読みます。7元素は、5軸の組み合わせの傾きを比喩で表したものです。</p></div>
+        <div class="lc-q">刺激を受けた時、最初に何が起こるか。</div><p>開放性・誠実性・外向性・協調性・神経症傾向の5軸から読みます。7元素は、5軸の組み合わせの傾きを比喩で表したものです。</p></div>
       <div class="layer-card t-style"><div class="lc-k">WEAPON · STYLE</div><div class="lc-t">武器種 ＝ スタイル</div>
         <div class="lc-q">人や課題との距離を、どう取るか。</div><p>主導性・関係調整・役割持続・媒介思考・自律距離の5軸から読みます。武器種は力の使い方であり、動機ではありません。</p></div>
       <div class="layer-card t-values"><div class="lc-k">NATION · VALUES</div><div class="lc-t">国家 ＝ 価値観</div>
