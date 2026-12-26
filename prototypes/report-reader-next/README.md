@@ -25,7 +25,7 @@
 - `tests/past/` は v2〜v5 の試験。今の画面にない部品を探すので、記録として残している（対応は `docs/V6_RESULT.md`）
 - `node tests/browser.js flow`・`RRN_OUT=<PDFの出力先> node tests/browser.js print`・`node tests/photo-contrast.js night`
 
-本文は `tools/build.mjs` で作り、続けて `tools/revise.mjs`・`revise3.mjs`・`revise4.mjs`・`revise5.mjs`・`revise6.mjs`（改修 v2〜v6。v6 の原稿は `tools/v6/`）を通します。`fixtures/` を直接直すと、作り直しで消えます。
+本文は `tools/build.mjs` で作り、続けて `tools/revise.mjs`・`revise3.mjs`・`revise4.mjs`・`revise5.mjs`・`revise6.mjs`（改修 v2〜v7。原稿は `tools/v6/`、旧版から戻した分析は `tools/v7/add.mjs`）を通します。`fixtures/` を直接直すと、作り直しで消えます。
 
 ## 守っていること
 - 変更はこのディレクトリの中だけ。既存の画面、決済、認証、購入履歴、PDF、設定には触れない。
@@ -35,6 +35,6 @@
 ## 知っておくこと
 - この試作の「購入済み」は見せ方の確認用で、本物のアクセス制御の代わりにはならない。
 - 価格は解析レポート 1,000円、完全解析・DIPPER 3,000円（税込・別売）。
-- 印刷の見本は、今の版の保存 PDF と同じものではない。
+- 印刷・PDF は、白銀で読んでいても夜の配色で、余白まで黒い背景のまま出る（改修 v7。運営者の指示）。旧版の保存 PDF と同じものではない。
 - 価値観辞典の20文は新しく書いた案。今の版には入れていない。
 - 計測は入れていない。
