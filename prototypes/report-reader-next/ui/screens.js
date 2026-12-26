@@ -109,20 +109,24 @@
   // 途中から描いても、切り替えの番号は頁の先頭から数えたままにする
   function bodyFrom(b, n, cx) { return b.slice(n).map(function (x, i) { return R.blocks([x], cx, null, i + n); }).join(''); }
   // 一頁分。本文画面と印刷で同じものを使う
-  R.page = function (pg, cx, g) { return '<div class="tone to-' + pg.tone + '">' + page1(pg, cx, g) + '</div>'; };
+  R.page = function (pg, cx, g) { R.seen = {}; return '<div class="tone to-' + pg.tone + '">' + page1(pg, cx, g) + '</div>'; };
   function page1(pg, cx, g) {
     var c = g.p.kind === 'complete', no = c ? pg.n + ' ／ ' + g.p.count : '第' + pg.n + '章', H = cx.print ? 'h2' : 'h1', b = pg.blocks, pre = '', door = c ? R.D.toc[g.base].filter(function (x) { return x.group === pg.group; })[0].id === pg.id : true, h1 = '<' + H + ' class="pt1" id="pt-' + pg.id + '">' + rich(pg.head) + '</' + H + '>', kick = '<p class="kick"><span>' + no + '</span>　' + e(c ? pg.label : pg.kicker || pg.label) + '</p>', top;
     if (pg.goal && !cx.goal) b = [{ t: 'note', k: 'この記録では、目標を選んでいません', x: '目標を選んだ記録だけに、この頁の人物と順位が入ります。仮の目標で作った順位は、載せていません。' }, { t: 'links', items: [{ to: 'p26', k: '今の自分に近い人', x: 'P26で読む' }, { to: 'p32', k: '弱みが出る場面', x: 'P32で読む' }] }];
     cx.heads = b.filter(function (x) { return x.t === 'h'; }).map(function (x) { return x.x.replace(/\*\*/g, ''); });
-    var more = !cx.print && cx.heads.length > 3 && !b.some(function (x) { return x.t === 'idx'; }) ? '<details class="fold jump"><summary>この頁の項目　' + cx.heads.length + '</summary><div>' + R.blocks([{ t: 'idx' }], cx, 'ix') + '</div></details>' : '', B = function () { return more ? R.blocks(b.slice(0, 1), cx) + more + '<!---->' + bodyFrom(b, 1, cx) : R.blocks(b, cx); };
+    var more = !cx.print && cx.heads.length > 3 && !b.some(function (x) { return x.t === 'idx'; }) ? '<details class="fold jump"><summary>この頁の項目　' + cx.heads.length + '</summary><div>' + R.blocks([{ t: 'idx' }], cx, 'ix') + '</div></details>' : '', ih = b.findIndex(function (x) { return x.t === 'h'; }), B = function () { return more ? R.blocks(b.slice(0, ih), cx) + more + '<!---->' + bodyFrom(b, ih, cx) : R.blocks(b, cx); };
     if (pg.who) { if (cx.print) return '<div class="phead">' + kick + '<h2 class="pt1">' + e(pg.headPrint) + '</h2></div><div class="body">' + R.blocks(b, cx) + '</div>'; var w = R.sel(pg, cx), pp = cx.book.people, gl = Object.keys(pp).filter(function (k) { return pp[k].ranks.mentor === 1; })[0]; return hero(kick + h1.replace(rich(pg.head), nb(w.name) + rich(pg.who.replace('{n}', ''))) + R.pairOf({ now: w.id, goal: w.n ? null : gl, nt: '今の自分に近い人　' + w.rank + '位' }), 1) + '<div class="body">' + B() + '</div>'; }
+    // 見出し・本人の点・小さな紋章を、最初の一画面に収める
+    var h5 = function (ic, s) { return '<div class="hero h5' + (door ? ' lake' : '') + '"><div>' + kick + h1 + (s ? '<p class="sub">' + s + '</p>' : '') + '</div><span class="em5">' + ic + '</span></div>'; }, five = 1;
     if (pg.design === 'combo') top = '<div class="hero lake combo">' + kick + '<div class="cryst">' + orbit(icon(pg.hero.icon, ''), 'sm') + '<div><' + H + '>' + rich(pg.head).replace('｜', '<i>｜</i>') + '</' + H + '><p>' + e(pg.hero.sub) + '</p></div></div></div>';
+    else if (pg.hero && pg.hero.big && pg.hero.big !== pg.head) top = h5(icon(pg.hero.icon, ''), (kick.indexOf(e(pg.hero.big)) < 0 ? '<b>' + rich(pg.hero.big) + '</b>　' : '') + e(pg.hero.sub || ''));
     else if (pg.hero && pg.hero.big) top = hero(kick + orbit(icon(pg.hero.icon, '')) + ((pg.hero && pg.hero.big === pg.head) ? '<' + H + ' class="big">' + rich(pg.hero.big) + '</' + H + '>' : '<p class="big">' + rich(pg.hero.big) + '</p>') + (pg.hero.sub ? '<p class="sub">' + e(pg.hero.sub) + '</p>' : ''), door);
-    else if (pg.hero) top = hero(kick + orbit(icon(pg.hero.icon, '')) + '<p class="gold">' + e(pg.hero.rank) + '　' + pg.hero.score + '点</p>', door);
-    else if (pg.pair) top = hero(kick + '<div class="pair">' + pg.pair.map(function (x) { return '<span>' + icon(x.icon, '') + '<b>' + e(x.n) + '</b></span>'; }).join('<i aria-hidden="true">×</i>') + '</div><p class="sub">' + rich(pg.link) + '</p>', door);
-    else return '<div class="phead' + (door || pg.design ? ' lake' : '') + '">' + kick + h1 + (pg.sub ? '<p>' + e(pg.sub) + '</p>' : '') + '</div><div class="body' + (pg.design === 'practice' ? ' prac' : '') + '">' + B() + '</div>';
-    var set = pg.set && !cx.print ? '<nav class="set" aria-label="同じ層の項目">' + pg.set.map(function (id) { var t = R.D.toc[g.base].filter(function (x) { return x.id === id; })[0]; return '<a href="' + cx.href(id) + '"' + (id === pg.id ? ' aria-current="page"' : '') + '>' + e(t.label.replace('不安と付き合う', '不安')) + '</a>'; }).join('') + '</nav>' : '';
-    return top + '<div class="body">' + set + (pg.design === 'combo' || (pg.hero && pg.hero.big === pg.head) ? '' : h1) + B() + '</div>';
+    else if (pg.hero) top = h5(icon(pg.hero.icon, ''), '<b>' + pg.hero.score + '点</b>　' + e(pg.hero.rank));
+    else if (pg.pair) top = h5('<i class="p5">' + pg.pair.map(function (x) { return icon(x.icon, ''); }).join('') + '</i>', pg.pair.map(function (x) { return e(x.n); }).join(' × '));
+    else five = 0;
+    if (!five) return '<div class="phead' + (door || pg.design ? ' lake' : '') + '">' + kick + h1 + (pg.sub ? '<p>' + e(pg.sub) + '</p>' : '') + '</div><div class="body' + (pg.design === 'practice' ? ' prac' : '') + '">' + B() + '</div>';
+    var set = pg.set && !cx.print ? '<nav class="set" aria-label="同じ層の項目">' + pg.set.map(function (id) { var t = R.D.toc[g.base].filter(function (x) { return x.id === id; })[0]; return '<a href="' + cx.href(id) + '"' + (id === pg.id ? ' aria-current="page"' : '') + '>' + e(t.label.split('｜')[0]) + '</a>'; }).join('') + '</nav>' : '';
+    return top + '<div class="body">' + set + B() + '</div>';
   }
   // 選んでいる人物（P26〜P28）。見出し・紋章・しおりの名前は、すべてこの値から決める
   R.sel = function (pg, cx) { var i = pg.blocks.findIndex(function (b) { return b.t === 'people'; }); if (i < 0) return null; var it = pg.blocks[i].items, n = R.get('ui', {})[cx.route + '#' + i] || 0; if (!it[n]) n = 0; return { i: i, n: n, id: it[n].id, name: R.D.chars[it[n].id].n, rank: it[n].rank }; };
