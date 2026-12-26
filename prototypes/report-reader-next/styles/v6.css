@@ -110,3 +110,6 @@ button.x-n,a.x-ph,.x-t a,.x-pp a,.f-l10 a{min-width:44px}
 @container (max-width:16em){.x-top>:not(a,button){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.x-top :is(.bk){flex:1}
 .x-t:is(.mx6,.mk),.x-t:is(.mx6,.mk) :is(thead,tbody){display:block}.x-t:is(.mx6,.mk) tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.x-t:is(.mx6,.mk) tr>th:first-child{grid-column:1/-1;width:auto;max-width:none;text-align:left}.x-t:is(.mx6,.mk) tr>:not(:first-child){border-top:0}}
 @media print{.f-rk li:not(.tie){min-height:36px}.x6+.x6{break-before:auto;margin-top:9mm}.x6 .x-h2{margin-top:5mm}.x6 .x-f{margin-block:3mm}.x6 .x-nb{margin-top:4mm}.x6 p{orphans:3;widows:3;line-height:1.65}}
+@container (min-width:22.01em){.x-t.mx6 thead small{overflow-wrap:normal}}
+@media (min-width:360px){.x-t.mx6 thead th+th{padding-inline:0;min-width:56px}}
+.bk1:has(.x-th){grid-template-columns:86px minmax(0,1fr) auto}
