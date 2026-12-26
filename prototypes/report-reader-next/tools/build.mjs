@@ -9,8 +9,8 @@ const byName = { eti: {}, dti: {} }; for (const [id, c] of Object.entries(chars)
 // 名前 → 安定ID は、ここで一度だけ引き当てる。無ければ止める
 const bind = (v, sys) => { if (Array.isArray(v)) return v.map((x) => bind(x, sys)); if (!v || typeof v !== 'object') return v; const o = {}; for (const [k, x] of Object.entries(v)) o[k] = bind(x, sys);
   if (['chars', 'people', 'three', 'fatui', 'near3', 'choose'].includes(o.t)) { const s = o.t === 'fatui' || o.fatui ? 'dti' : 'eti'; for (const it of o.items || [o]) { if (o.t === 'choose' && !it.name) continue; const id = byName[s][it.name]; if (!id) throw new Error('人物が対応表に無い ' + it.name); it.id = id; } delete o.fatui; o.sys = s; } return o; };
-const uni = (v) => JSON.parse(JSON.stringify(v).replaceAll('自己方向', '自己志向'));
-ledger.push({ page: '元素・完全 全頁', kind: '改稿', before: '自己方向', after: '自己志向', why: '通常版の表示名に統一（同じ軸）' });
+const uni = (v) => JSON.parse(JSON.stringify(v).replaceAll('自己方向', '自己志向').replaceAll('情動反応性', '神経症傾向'));
+ledger.push({ page: '元素・完全 全頁', kind: '改稿', before: '自己方向', after: '自己志向', why: '通常版の表示名に統一（同じ軸）' }, { page: '元素・完全 全頁', kind: '改稿', before: '情動反応性', after: '神経症傾向', why: '通常版の表示名に統一（同じ軸）' });
 const book = (sys, pages) => bind(uni(pages), sys).map((p) => { delete p._left; delete p._side; delete p._def; return p; });
 const SC = { eti: { O: 44, C: 44, E: 59, A: 59, N: 44, AGY: 50, REL: 67, ROL: 42, REF: 38, AUT: 54, SD: 50, ST: 33, HE: 58, AC: 42, PO: 67, SE: 50, CO: 33, TR: 58, BE: 42, UN: 67 }, dti: { ANX: 69, SEP: 70, SUS: 44, WDR: 31, IMP: 20, RSK: 6, PSV: 44, PRF: 56, HOS: 19, ATT: 19, MAN: 31, CAL: 6 } };
 revise({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages, SC });
@@ -21,7 +21,7 @@ const toc = (p) => p.map(({ n, id, group, label, head }) => ({ n, id, group, lab
 const tr = J('trait-assets.json'); const trait = {}; for (const [k, v] of Object.entries({ ...tr.bigfive, ...tr.style, ...tr.values })) trait[k] = { n: v.label, c: v.color, img: 'trait/' + k + '.webp' };
 const ph = Object.fromEntries(Object.entries(tr.phases || tr.dti || {}).map(([k, v]) => [k, { n: v.label, c: v.color, img: 'phase/' + k + '.webp' }]));
 if (Object.keys(trait).length !== 20 || Object.keys(ph).length !== 12) throw new Error('特性の対応 ' + Object.keys(tr) + Object.keys(trait).length + '/' + Object.keys(ph).length);
-const full = { AGY: '主導性', REL: '関係調整', ROL: '役割持続', REF: '媒介思考', AUT: '自律距離', N: '情動反応性' }; for (const k in full) trait[k].f = full[k]; trait.SD.n = '自己志向';
+const full = { AGY: '主導性', REL: '関係調整', ROL: '役割持続', REF: '媒介思考', AUT: '自律距離' }; for (const k in full) trait[k].f = full[k]; trait.SD.n = '自己志向';
 const glo = {}; for (const [k, g] of Object.entries(uni({ ...ec.gloss, ...dc.gloss }))) glo[k] = g;
 // 通常版の辞書は、定義と両端だけ（完全版の辞典本文は入れない）
 const short = Object.fromEntries(Object.entries(glo).map(([k, g]) => [k, { def: g.def.replace(/^目標：/, '').split('両立しやすい')[0], lo: '', hi: '' }]));
