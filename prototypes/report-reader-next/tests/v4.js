@@ -12,22 +12,22 @@ const { chromium } = require('playwright'); const th = process.argv[2] || 'night
       return { c: w && w.className, t: root.getPropertyValue('--t').trim(), h: !h || cs(h).borderLeftWidth === '4px', pretty: [...m.querySelectorAll('p,dd,li')].filter((e) => cs(e).textWrap === 'pretty' || cs(e).textWrapStyle === 'pretty').length, em: ps.filter((e) => e.querySelector('b')).length, over: document.documentElement.scrollWidth - innerWidth,
         plain: [...m.querySelectorAll('.body>p,.fold>div>p,[role=tabpanel]>p')].filter((e) => !e.className && e.textContent.replace(/\s/g, '').length >= 45 && !e.querySelector('b,.axn,em,a')).map((e) => e.textContent.slice(0, 24)) }; });
     if (r.c !== 'tone to-' + t || !r.t || !r.h) tone.push(id + r.c); if (r.pretty) pretty.push(id); if (r.over > 0) long.push(k + id); em += r.em; if (r.plain.length) miss.push(k + id + ' ' + r.plain[0]); }
-  const N = `${th} ${W}px `; ok(N + pages + '頁すべてに頁の色と、見出しの左の線がある', pages === 81 && !tone.length, tone); ok(N + '行を途中で折り返す指定が残っていない', !pretty.length, pretty); ok(N + '色を付けたあとも横のはみ出しなし', !long.length, long); ok(N + '45字以上の説明の段落には、強調か特性の色が一か所以上ある', !miss.length, miss.slice(0, 6)); console.log('   強調のある段落', em);
+  const N = `${th} ${W}px `; ok(N + pages + '頁すべてに頁の色と、見出しの左の線がある', pages === 81 && !tone.length, tone); ok(N + '行を途中で折り返す指定が残っていない', !pretty.length, pretty); ok(N + '色を付けたあとも横のはみ出しなし', !long.length, long); /* v5 で「太字は一節に一か所」に改めた。節ごとの数は tests/data-v5.mjs で数える */ console.log('   強調のある段落', em);
   await go('#/read/eti-complete/p04/r1'); const L = [await col('.lead'), await col('.body>p:not([class])'), await col('.fine,#main .ev')]; ok(N + '結論・説明・注記の明るさが三段階', new Set(L).size === 3, L);
   // 2：四領域
   await go('#/read/dti-complete/p18/d1'); const A = await p.evaluate(() => [...document.querySelectorAll('.body>h3')].map((e) => getComputedStyle(e).color)); ok(N + '四領域の見出しが四つの色', A.length === 4 && new Set(A).size === 4, A);
   await go('#/read/dti-complete/p17/d1'); const R = await p.evaluate(() => [...document.querySelectorAll('.reg td span')].map((e) => getComputedStyle(e).color)); ok(N + '四領域の表も同じ四色で、名前がある', JSON.stringify(R) === JSON.stringify(A), { R, A });
   // 3：特性名
   await go('#/read/dti-standard/c1/d1'); const X = await p.evaluate(() => [...document.querySelectorAll('.axn')].map((e) => e.textContent)); ok(N + '本文の「依存70点」「不安69点」に特性の色', X.includes('依存70点') && X.includes('不安69点'), X);
-  const plain = await p.evaluate(() => RRN.rich('返事がなくて不安になる。安全な場所で刺激を探す。')); ok(N + '普通の言葉としての「不安」「安全」「刺激」には色を付けない', !/axn/.test(plain), plain);
-  ok(N + '記号や命令文字は無害化されたまま', await p.evaluate(() => { const h = RRN.rich('<img src=x onerror=1>不安69点<b>'); return !/<img|<b>/.test(h) && /axn/.test(h); }), 0);
+  const plain = await p.evaluate(() => (RRN.seen = {}) && RRN.rich('返事がなくて不安になる。安全な場所で刺激を探す。')); ok(N + '普通の言葉としての「不安」「安全」「刺激」には色を付けない', !/axn/.test(plain), plain);
+  ok(N + '記号や命令文字は無害化されたまま', await p.evaluate(() => { const h = (RRN.seen = {}, RRN.rich('<img src=x onerror=1>不安69点<b>')); return !/<img|<b>/.test(h) && /axn/.test(h); }), 0);
   // 6・7：目次
   await go('#/read/eti-complete/p13/r1'); await p.click('[data-act=toc]'); const C = await p.evaluate(() => [...document.querySelectorAll('.tsh li[class^=to-] i')].map((e) => getComputedStyle(e).color)); ok(N + '目次の46頁に番号の色があり、三系統以上に分かれる', C.length === 46 && new Set(C).size >= 4, [C.length, new Set(C).size]); await p.keyboard.press('Escape');
   const H = await p.evaluate(() => ['h1', '.body h2', '.kv dt'].map((s) => { const c = getComputedStyle(document.querySelector('#main ' + s)); return parseFloat(c.fontSize); })); ok(N + '題 ＞ 見出し ＞ 項目名 の順に小さくなる', H[0] > H[1] && H[1] > H[2], H);
   // 9：三つの比べ方
   await go('#/read/eti-complete/p36/r1'); const M = await p.evaluate(() => [...document.querySelectorAll('.mx thead th')].slice(1, 4).map((e) => getComputedStyle(e).color)); ok(N + '現在・バランス・目標が三つの色', new Set(M).size === 3, M);
   // 10：凡例
-  for (const [h, c] of [['eti-standard/c1/r1', 3], ['dti-standard/c1/d1', 3], ['eti-complete/p02/r1', 3], ['dti-complete/p02/d1', 4]]) { await go('#/read/' + h); const g = await p.evaluate(() => [...document.querySelectorAll('.lgd li')].map((e) => getComputedStyle(e.querySelector('b')).color)); ok(N + h + ' に色の凡例', g.length === c && new Set(g).size === c, g); }
+  for (const [h, c] of [['eti-standard/c1/r1', 3], ['dti-standard/c1/d1', 3], ['eti-complete/p02/r1', 3], ['dti-complete/p02/d1', 4]]) { await go('#/read/' + h); const body = await p.locator('#main .lgd:visible').count(); await p.click('[data-act=howto]'); const g = await p.evaluate(() => [...document.querySelectorAll('.hw li')].map((e) => getComputedStyle(e.querySelector('b')).color)); ok(N + h + ' の色の凡例は「読み方」にあり、本文の冒頭には置かない', !body && g.length >= c && new Set(g.slice(0, c)).size === c, [body, g]); await p.keyboard.press('Escape'); await p.waitForTimeout(80); }
   // 11：点の区分
   await go('#/read/eti-standard/c1/r1'); const B = await p.evaluate(() => [...document.querySelectorAll('.axes li')].map((l) => { const v = parseInt(l.querySelector('.av').textContent), b = l.querySelector('.bnl'); return b && b.textContent === (v >= 60 ? 'はっきり' : v <= 40 ? '控えめ' : '中間') && b.classList.contains(v >= 60 ? 'b-hi' : v <= 40 ? 'b-lo' : 'b-mid'); })); ok(N + '点の区分の言葉と色が点と一致', B.length > 3 && B.every(Boolean), B);
   // 12・13・P35
