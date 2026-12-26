@@ -1,6 +1,6 @@
 // fixtures/*.js を作る（元の紙面の書き出し → 部品データ）。画面側はここで作られた静的ファイルだけを読む。
 import fs from 'node:fs'; import path from 'node:path';
-import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs'; import { revise3 } from './revise3.mjs';
+import * as ec from './build-eti-complete.mjs'; import * as dc from './build-dti-complete.mjs'; import * as st from './standard.mjs'; import { ledger } from './lib.mjs'; import { revise, sampleData } from './revise.mjs'; import { revise3 } from './revise3.mjs'; import { revise4 } from './revise4.mjs';
 const OUT = path.join(import.meta.dirname, '..', 'fixtures'); const KIT = process.argv[5];
 const J = (f) => JSON.parse(fs.readFileSync(path.join(KIT, f), 'utf8'));
 const chars = {}; for (const c of J('character-assets.json')) { const id = c.mode === 'eti' ? 'eti:' + path.basename(c.file).replace(/\.\w+$/, '') : 'dti:' + c.id; if (chars[id]) throw new Error('重複 ' + id);
@@ -16,9 +16,10 @@ const SC = { eti: { O: 44, C: 44, E: 59, A: 59, N: 44, AGY: 50, REL: 67, ROL: 42
 revise({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages, SC });
 revise3({ ES: st.eti, DS: st.dti, EC: ec.pages, DC: dc.pages });
 const EC = book('eti', ec.pages), DC = book('dti', dc.pages), ES = book('eti', st.eti), DS = book('dti', st.dti);
+console.log('強調', revise4({ 'eti-standard': ES, 'dti-standard': DS, 'eti-complete': EC, 'dti-complete': DC }));
 const people = {}; for (const c of Object.values(ec.charInfo)) people[byName.eti[c.name]] = { meta: c.meta, ranks: c.ranks, why: c.why };
 const EXT = { eti: [3, 25, 26, 27, 28, 34, 36, 37, 39], dti: [1, 3, 15, 16, 18, 19, 20] };
-const toc = (p) => p.map(({ n, id, group, label, head }) => ({ n, id, group, label, head: head.replace(/\*\*/g, '') }));
+const toc = (p) => p.map(({ n, id, group, label, head, tone }) => ({ n, id, group, label, tone, head: head.replace(/\*\*/g, '') }));
 const tr = J('trait-assets.json'); const trait = {}; for (const [k, v] of Object.entries({ ...tr.bigfive, ...tr.style, ...tr.values })) trait[k] = { n: v.label, c: v.color, img: 'trait/' + k + '.webp' };
 const ph = Object.fromEntries(Object.entries(tr.phases || tr.dti || {}).map(([k, v]) => [k, { n: v.label, c: v.color, img: 'phase/' + k + '.webp' }]));
 if (Object.keys(trait).length !== 20 || Object.keys(ph).length !== 12) throw new Error('特性の対応 ' + Object.keys(tr) + Object.keys(trait).length + '/' + Object.keys(ph).length);

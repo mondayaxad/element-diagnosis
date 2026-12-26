@@ -43,18 +43,18 @@
       top(D.type, x.q, one(x.id, '一致度　' + x.v + '%'), '<p>' + rich(x.x) + '</p><section class="panel"><h2>自分のレポートで読めること</h2><p>' + x.p + '</p></section>') +
       buyBox(prod, { href: '#/read/sample-' + s + '/' + x.to, t: x.cta }) +
       '<h2>見本の全6章</h2><p class="center"><a class="tl1" href="#/read/sample-' + s + '/c1">第1章から読む<i aria-hidden="true">›</i></a></p>' +
-      '<ol class="toc6">' + t.map(function (c) { return '<li><a href="#/read/sample-' + s + '/' + c.id + '"><i>' + c.n + '</i><span><small>' + e(c.label) + '</small>' + e(c.head) + '</span></a></li>'; }).join('') + '</ol>' +
+      '<ol class="toc6">' + t.map(function (c) { return '<li class="to-' + c.tone + '"><a href="#/read/sample-' + s + '/' + c.id + '"><i>' + c.n + '</i><span><small>' + e(c.label) + '</small>' + e(c.head) + '</span></a></li>'; }).join('') + '</ol>' +
       '<p class="center"><a class="tl1" href="#/compare/' + s + '">完全解析との違いを見る<i aria-hidden="true">›</i></a></p>' + fine(s) + '</div>' };
   };
   var fine = function (s) { return '<p class="fine">' + (s === 'dti' ? '独自の50問で作った、自己理解のための読み物です。医療診断ではありません。人の回答による信頼性・妥当性の検証は、まだ行っていません。' : 'ETI独自の設問による、自己理解のための読み物です。医療診断ではなく、能力や将来を示すものでもありません。') + '</p>'; };
-  function tocList(prod, sample) { var ex = sample ? R.D.extract[prod.slice(0, 3)] : null, g = '', h = ''; R.D.toc[prod].forEach(function (p) { if (p.group && p.group !== g) { h += (g ? '</ol>' : '') + '<h3>' + e(p.group) + '</h3><ol>'; g = p.group; } var ok = !ex || ex.indexOf(p.id) >= 0, t = '<i>P' + String(p.n).padStart(2, '0') + '</i><span>' + e(p.label) + '</span>'; h += '<li>' + (ok && sample ? '<a href="#/read/' + sample + '/' + p.id + '">' + t + '<em>見本で読める</em></a>' : '<span class="off">' + t + '</span>') + '</li>'; }); return '<div class="tocl">' + h + '</ol></div>'; }
+  function tocList(prod, sample) { var ex = sample ? R.D.extract[prod.slice(0, 3)] : null, g = '', h = ''; R.D.toc[prod].forEach(function (p) { if (p.group && p.group !== g) { h += (g ? '</ol>' : '') + '<h3>' + e(p.group) + '</h3><ol>'; g = p.group; } var ok = !ex || ex.indexOf(p.id) >= 0, t = '<i>P' + String(p.n).padStart(2, '0') + '</i><span>' + e(p.label) + '</span>'; h += '<li class="to-' + p.tone + '">' + (ok && sample ? '<a href="#/read/' + sample + '/' + p.id + '">' + t + '<em>見本で読める</em></a>' : '<span class="off">' + t + '</span>') + '</li>'; }); return '<div class="tocl">' + h + '</ol></div>'; }
   function completeSample(s) {
     var prod = s + '-complete', sm = 'sample-' + prod, ex = R.D.extract[s], p = G[prod], D = R.D.sample[s], x = D.co, T = R.D.toc[prod], h;
     if (s === 'eti') { var same = x.goal === x.now, gn = x.goal && R.D.chars[x.goal].n, nn = R.D.chars[x.now].n;
       h = top(D.type, x.q, R.pairOf(x), '<p>' + (!x.goal ? '目標を選んでいない記録では、今の自分に近い人物だけを比べます。' : same ? '「' + x.goalText + '」を目標にしても、いちばん近いのは' + nn + 'のままです。変わるのは、' + x.move.map(function (m) { return (R.D.axes[m.ax].f || R.D.axes[m.ax].n) + m.from + '→' + m.to; }).join('、') + 'です。' : '<em class="k c3">「' + x.goalText + '」</em>を目標にすると、最も近い人物は' + gn + 'に変わります。') + '</p><section class="panel"><h2>自分のレポートで読めること</h2><p>今の得点の近さ、特徴のバランス、選んだ目標。三つの比べ方で、各10枠の人物を読めます。</p></section>'); }
     else h = top(D.type, x.q, '<div class="cryst">' + orbit(icon(x.el, '')) + '<div><b>' + x.name + '<i>｜</i>' + x.combo + '</b><p>' + x.use.slice(0, 2).map(function (k) { return R.D.axes[k].n + (R.score(k) === null ? '記録なし' : R.score(k) + '点'); }).join('　') + '</p></div></div>', '<p>' + x.x + '</p><dl class="night">' + x.form.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + e(f[1]) + '</dd></div>'; }).join('') + '</dl>');
     return { sys: s, title: SYS[s] + '　完全解析の見本', html: head('#/samples/' + s, '通常版の見本', SYS[s] + '　／　見本') + h + buyBox(prod, { href: '#/read/' + sm + '/' + x.to, t: x.cta }) +
-      '<details class="fold" open><summary>見本で読める' + ex.length + '頁</summary><div><ol class="toc6 pg">' + T.filter(function (t) { return ex.indexOf(t.id) >= 0; }).map(function (t) { return '<li><a href="#/read/' + sm + '/' + t.id + '"><i>P' + String(t.n).padStart(2, '0') + '</i><span><small>' + e(t.label) + '</small>' + e(t.head) + '</span></a></li>'; }).join('') + '</ol></div></details>' +
+      '<details class="fold" open><summary>見本で読める' + ex.length + '頁</summary><div><ol class="toc6 pg">' + T.filter(function (t) { return ex.indexOf(t.id) >= 0; }).map(function (t) { return '<li class="to-' + t.tone + '"><a href="#/read/' + sm + '/' + t.id + '"><i>P' + String(t.n).padStart(2, '0') + '</i><span><small>' + e(t.label) + '</small>' + e(t.head) + '</span></a></li>'; }).join('') + '</ol></div></details>' +
       '<details class="fold"><summary>全' + p.count + '頁の目次を見る</summary><div><p>見本にない頁は、題名だけを載せています。</p>' + tocList(prod, sm) + '</div></details>' + buyBox(prod) + '<p class="center"><a class="tl1" href="#/compare/' + s + '">解析レポートとの違いを見る<i aria-hidden="true">›</i></a></p>' + fine(s) + '</div>' };
   }
   var CMP = {
@@ -109,7 +109,8 @@
   // 途中から描いても、切り替えの番号は頁の先頭から数えたままにする
   function bodyFrom(b, n, cx) { return b.slice(n).map(function (x, i) { return R.blocks([x], cx, null, i + n); }).join(''); }
   // 一頁分。本文画面と印刷で同じものを使う
-  R.page = function (pg, cx, g) {
+  R.page = function (pg, cx, g) { return '<div class="tone to-' + pg.tone + '">' + page1(pg, cx, g) + '</div>'; };
+  function page1(pg, cx, g) {
     var c = g.p.kind === 'complete', no = c ? pg.n + ' ／ ' + g.p.count : '第' + pg.n + '章', H = cx.print ? 'h2' : 'h1', b = pg.blocks, pre = '', door = c ? R.D.toc[g.base].filter(function (x) { return x.group === pg.group; })[0].id === pg.id : true, h1 = '<' + H + ' class="pt1" id="pt-' + pg.id + '">' + rich(pg.head) + '</' + H + '>', kick = '<p class="kick"><span>' + no + '</span>　' + e(c ? pg.label : pg.kicker || pg.label) + '</p>', top;
     if (pg.goal && !cx.goal) b = [{ t: 'note', k: 'この記録では、目標を選んでいません', x: '目標を選んだ記録だけに、この頁の人物と順位が入ります。仮の目標で作った順位は、載せていません。' }, { t: 'links', items: [{ to: 'p26', k: '今の自分に近い人', x: 'P26で読む' }, { to: 'p32', k: '弱みが出る場面', x: 'P32で読む' }] }];
     cx.heads = b.filter(function (x) { return x.t === 'h'; }).map(function (x) { return x.x.replace(/\*\*/g, ''); });
@@ -122,7 +123,7 @@
     else return '<div class="phead' + (door || pg.design ? ' lake' : '') + '">' + kick + h1 + (pg.sub ? '<p>' + e(pg.sub) + '</p>' : '') + '</div><div class="body' + (pg.design === 'practice' ? ' prac' : '') + '">' + B() + '</div>';
     var set = pg.set && !cx.print ? '<nav class="set" aria-label="同じ層の項目">' + pg.set.map(function (id) { var t = R.D.toc[g.base].filter(function (x) { return x.id === id; })[0]; return '<a href="' + cx.href(id) + '"' + (id === pg.id ? ' aria-current="page"' : '') + '>' + e(t.label.replace('不安と付き合う', '不安')) + '</a>'; }).join('') + '</nav>' : '';
     return top + '<div class="body">' + set + (pg.design === 'combo' || (pg.hero && pg.hero.big === pg.head) ? '' : h1) + B() + '</div>';
-  };
+  }
   // 選んでいる人物（P26〜P28）。見出し・紋章・しおりの名前は、すべてこの値から決める
   R.sel = function (pg, cx) { var i = pg.blocks.findIndex(function (b) { return b.t === 'people'; }); if (i < 0) return null; var it = pg.blocks[i].items, n = R.get('ui', {})[cx.route + '#' + i] || 0; if (!it[n]) n = 0; return { i: i, n: n, id: it[n].id, name: R.D.chars[it[n].id].n, rank: it[n].rank }; };
   R.short = function (pg, cx) { var s = R.sel(pg, cx); return s ? (pg.whoShort || '{n}との比較').replace('{n}', s.name) : pg.label; };
